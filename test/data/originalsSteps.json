@@ -1,0 +1,34 @@
+{
+    "Garage Door Anthem": {
+        "steps": 576,
+        "sha256": "c8f4ee857ee57e63f5a4917496955a2b5976a4f3a88a74225f2c8ff42e9668ec"
+    },
+    "Midnight Porch Blues": {
+        "steps": 588,
+        "sha256": "9ee91ca22be5cd596e0720879058a8f9b36db85f0b33ccf24235b0caef65522c"
+    },
+    "Clockwork Minuet": {
+        "steps": 480,
+        "sha256": "25d9eb6632987a2a0d958a5a70aa87fa66e0ad906076550ad66e534f290601d7"
+    },
+    "Blue Lamp Swing": {
+        "steps": 864,
+        "sha256": "19153106146a3f433bfb28835d31f4dc9007bcabd539880e407b71e2713173ce"
+    },
+    "Neon Circuit": {
+        "steps": 1168,
+        "sha256": "acfa751b24fa3bc83125394fd7eb09aa70859865a91d853d25bc102d8c659f7c"
+    },
+    "Slow Tide": {
+        "steps": 704,
+        "sha256": "b677ab9738da6d5d1330b801c54a301191e4c033d974492c9c6a113ec35b6eb6"
+    },
+    "Verano Azul": {
+        "steps": 544,
+        "sha256": "8d5f0011e09d755f6743d427bc4e070833818d171e1bc2da7b7a71b79571ad03"
+    },
+    "Pocket Change": {
+        "steps": 960,
+        "sha256": "f2fd17c890d199b9dd6d8809f3490178d50ddf1cc41f0f7f8c7b5b58e09ca10d"
+    }
+}
