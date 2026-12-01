@@ -1,0 +1,37 @@
+{
+    "type": "module",
+    "name": "bare-script",
+    "version": "5.3.0",
+    "description": "BareScript; a lightweight scripting and expression language",
+    "keywords": [
+        "expression",
+        "language",
+        "script"
+    ],
+    "homepage": "https://github.com/craigahobbs/bare-script#readme",
+    "bugs": "https://github.com/craigahobbs/bare-script/issues",
+    "license": "MIT",
+    "author": {
+        "name": "Craig A. Hobbs",
+        "email": "craigahobbs@gmail.com",
+        "url": "https://github.com/craigahobbs"
+    },
+    "bin": {
+        "bare": "./bin/bare.js"
+    },
+    "files": [
+        "lib/*.js"
+    ],
+    "scripts": {
+        "test": "node --test"
+    },
+    "devDependencies": {
+        "@eslint/js": "~10.0",
+        "c8": "~12.0",
+        "eslint": "~10.14",
+        "globals": "~17.14",
+        "jsdoc": "~4.0",
+        "markdown-model": "~2.4",
+        "schema-markdown": "~1.3"
+    }
+}

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: prompt.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: prompt.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/prompt */
+
+import {albumSkill, artworkStep, songSkill} from './skill.js';
+import {docsFormat} from './docs.js';
+import {instrumentsSingle} from './music.js';
+import {schemaDocMarkdown} from 'bare-script/lib/include.js';
+import {siteURL} from './site.js';
+import {songTypes} from './model.js';
+
+
+/** The name of the song-writing skill's file - it's published with the application */
+export const skillFile = 'SKILL.md';
+
+
+// The most styles of a request whose guides its prompt has
+const stylesMax = 8;
+
+
+// The steps of the song-writing skill that are the skill's - a model that writes a song in one reply reviews and
+// revises it by itself
+const songSteps = ['concept', 'instruments', 'construction', 'writing'];
+
+
+/** The artwork that's the skill's example - a sun over the sea */
+export const artworkExample = '{"background": {"red": 250, "green": 190, "blue": 110}, "shapes": [' +
+    '{"circle": {"color": {"red": 255, "green": 240, "blue": 200}, "x": 50, "y": 46, "radius": 20}}, ' +
+    '{"rect": {"color": {"red": 30, "green": 70, "blue": 120}, "x": 0, "y": 58, "width": 100, "height": 42}}, ' +
+    '{"line": {"color": {"red": 255, "green": 240, "blue": 200}, "x1": 38, "y1": 68, "x2": 62, "y2": 68, "width": 2}}, ' +
+    '{"polygon": {"color": {"red": 20, "green": 30, "blue": 60}, "points": [{"x": 0, "y": 100}, {"x": 22, "y": 74}, ' +
+    '{"x": 44, "y": 100}]}}]}';
+
+
+// Normalize text for matching - its lower-case words
+function words(text) {
+    return ` ${text.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+}
+
+
+/**
+ * Get the styles that a request names - the styles whose title (or ID) is in its description, the longest title first
+ *
+ * @param {module:lib/genres.Genres} genres - The genres
+ * @param {string} description - The request's description (e.g. "A mid-60's surf-rock album")
+ * @returns {Object[]} The styles - 8 at most
+ */
+export function promptStyles(genres, description) {
+    const text = words(description);
+    return genres.styles.filter((style) => text.includes(words(style.title)) || text.includes(words(style.id))).
+        toSorted((style1, style2) => style2.title.length - style1.title.length).slice(0, stylesMax);
+}
+
+
+// Get the models' reference - the song model's documentation, and the album model's (unless only a song is written) -
+// with the pitches said, not listed
+function referenceLines(isAlbum) {
+    const lines = [
+        ...schemaDocMarkdown(songTypes, 'Song', {'headerPrefix': '###'}),
+        ...(isAlbum ? ['', ...schemaDocMarkdown(songTypes, 'Album', {'headerPrefix': '###', 'hideReferenced': true})] : [])
+    ];
+    const reference = [];
+    let heading = '';
+    for (const line of lines) {
+        const isRow = line.startsWith('|');
+        if (line.startsWith('#')) {
+            heading = line.replace(/^#+ /, '');
+        }
+
+        // A pitch is said, not listed - there are 189 of them
+        if (heading === 'enum Pitch' &amp;&amp; isRow) {
+            if (line.startsWith('| Value')) {
+                reference.push('Every pitch class (see "PitchClass") in every octave from 0 to 8 - "C0", "C#0", "Db0" ... "B8".');
+            }
+        } else if ((heading !== 'enum Note' || !isRow || !(/^\| \S+ +\| +\|$/).test(line)) &amp;&amp; !line.startsWith('| unwritten ')) {
+            // A table's cells aren't padded
+            reference.push(isRow ? line.replace(/ {2,}/g, ' ').replace(/-{4,}/g, '---') : line);
+        }
+    }
+    return reference;
+}
+
+
+// Get the lines of a skill's step - its title, and its instructions
+function stepLines(step, number) {
+    return [`### ${number}. ${step.title}`, '', ...step.instructions, ''];
+}
+
+
+/**
+ * Get the song-writing skill's Markdown text lines - all that a model needs to know to write a song or an album for
+ * Plunk in one reply: what to reply, how to write a song (the song-writing skill's steps), the styles, how to write an
+ * album and to draw artwork, and the song file. It's the published skill ("SKILL.md"), and most of a request's prompt.
+ *
+ * @param {module:lib/genres.Genres} genres - The genres
+ * @param {string} [appURL = siteURL] - The URL of the Plunk application - the styles' guides are published with it
+ * @param {?string} [kind = null] - What's written - "song" or "album". The skill of a song has nothing of albums, and
+ *     the skill of neither has all.
+ * @returns {string[]}
+ */
+export function skillMarkdown(genres, appURL = siteURL, kind = null) {
+    const isAlbum = kind !== 'song';
+    const single = [...instrumentsSingle].map((group) => group.toLowerCase()).join(', ');
+    return [
+        '# Writing songs and albums for Plunk',
+        '',
+        `Plunk (${appURL}) is a jukebox that plays instrumental songs that are written as JSON - a song is its chords, the`,
+        'parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own synthesizer.',
+        'You are the composer. You write a song as one JSON object - a song file - or an album as one JSON object that has',
+        "its songs - an album file. Plunk's library loads the file.",
+        '',
+        '## Your reply',
+        '',
+        '- Reply with only the JSON object - a "Song" model, or an "Album" model, as they are described below - in one code',
+        '  block, with nothing before it and nothing after it. If you can write a file, write it as a ".json" file instead.',
+        '- The JSON is complete and valid - every bracket is closed. Write it compactly, as the example song is written: a',
+        '  bar on one line.',
+        '- A song has its "description" - its concept, in a few sentences - and its "artwork". An album has its "notes" and',
+        '  its "artwork", and its songs have their descriptions, and no artwork of their own.',
+        '- A song (or an album) has its "prompt" - the request that it is written from, word for word - and its "model" -',
+        '  your name, as a model (e.g. "claude-opus"). The songs of an album have neither.',
+        '- The file has the members of its model, and no others - what a step decides that the model has no member for',
+        '  ("seconds", "style", "key", "use", "purpose") is not in the file',
+        '- Plunk checks a file as it loads it. If you are told its errors, reply with the complete, corrected JSON object.',
+        '',
+        '## How to write a song',
+        '',
+        'Work as a songwriter does - chords, parts that repeat, a melody, and an arrangement - in these steps, in order.',
+        'Decide each step before you go on to the next, and write the song file last. The steps name what they decide',
+        '("seconds", "purpose" ...) - what the song file has no member for, you keep in mind: the song\'s style and key,',
+        "its length, each voice's use, and each section's purpose. Where a step is stricter than the song file's guide (a",
+        'step gives every bar a chord - a song file may have a bar of none), follow the step.',
+        '',
+        ...songSkill.filter((step) => songSteps.includes(step.name)).flatMap((step, ixStep) => stepLines(step, ixStep + 1)),
+        `### ${songSteps.length + 1}. Review, and revise`,
+        '',
+        'Review the song as a listener and as an arranger would, against its concept and its style - and write again',
+        'what the review finds, before you reply:',
+        '',
+        '- Does it sound like its style - the groove, the bass line, the chords, and the instruments\' parts?',
+        '- Does each section do its job, and do the sections contrast?',
+        '- Does every verse and chorus have a melody that a listener could hum? Does it have a motif, and does it rest?',
+        "- Does the melody agree with the sections' chords - and does each bass note, and each chord that is written in",
+        '  pitches?',
+        '- Is any part too busy, too empty, or too repetitive? Does every voice play in some section?',
+        '- Does the ending resolve?',
+        '',
+        '### Check the song file',
+        '',
+        '- A section has a bar of chords for each of its bars, and a bar\'s chords split it evenly - 1 chord, 2 chords, or a',
+        '  chord for each beat',
+        '- A bar of a part is "beatsPerBar" beats, a beat is "stepsPerBeat" steps, and a step is an array - count them. A',
+        '  step never has notes that sound one after the other. A bar of 4 beats of 2 steps is',
+        '  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]], [[], []]]`, a bar of 3 beats of 2 steps is',
+        '  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]]]`, and a bar of 4 beats of 3 steps is',
+        '  `[[["C4"], ["-"], ["E4"]], [["G4"], ["-"], []], [["E4"], ["-"], ["-"]], [[], [], []]]`.',
+        '- A part has no more bars than its section. A melody has a bar for each of its section\'s bars, and a part that',
+        '  accompanies has 1, 2, or 4 bars that repeat.',
+        '- A part of pitches repeats only where the section\'s chords repeat with it - pitches that repeat while the chords',
+        '  change are out of harmony. Notes of the chord ("root", "chord" ...) follow the chords by themselves.',
+        '- A part that has notes of the chord has its "low"',
+        "- A voice's notes are within its instrument's range (see the instruments), and a voice whose instrument plays one",
+        `  note at a time (the ${single}) has one note at a step`,
+        '- A section\'s "parts" are instrument voices of the song\'s "voices", and its "drums" are drum voices of the song\'s',
+        '  "drums". The form names sections of "sections", and its entries\' "rest" names voices.',
+        "- The song is as long as its style's songs are: 60 * beatsPerBar * (the bars of the form) / bpm seconds",
+        '',
+        '## The styles',
+        '',
+        'The styles, by family - each with its tempos, in beats per minute, its bar ("4x2" is a bar of 4 beats of 2 steps),',
+        'and its typical lengths, in minutes and seconds:',
+        '',
+        ...genres.index(),
+        '',
+        "A style has a guide - its harmony, its form, its instruments' parts, its groove (with a bar of its drums), and its",
+        `ways to stand out. The guides are published at ${appURL}data/styles.json - its "styles", by "id" - so read the`,
+        "song's style's guide there, if you can. Otherwise, write from its family's guide, and from what you know of the",
+        'style:',
+        '',
+        ...genres.families.flatMap((family) => [`### ${family.title}`, '', family.guide, '']),
+        ...(isAlbum ? [
+            '## How to write an album',
+            '',
+            "An album is written as its songs are, one at a time, from a plan. The album file's songs are in the order that",
+            'flows best, and its notes are its final notes.',
+            '',
+            ...albumSkill.filter((step) => step.name !== 'review').flatMap((step, ixStep) => stepLines(step, ixStep + 1)),
+            '### 3. The songs',
+            '',
+            'Write each song as a song is written (see "How to write a song"), from its description in the plan.',
+            ''
+        ] : []),
+        '## The artwork',
+        '',
+        'A song\'s artwork, and an album\'s, is a square picture made of a few simple, flat-colored shapes, like a classic',
+        'record sleeve or a minimalist poster - an "Artwork" model:',
+        '',
+        ...artworkStep.instructions.slice(artworkStep.instructions.indexOf('') + 1),
+        '',
+        'For example - a sun over the sea:',
+        '',
+        '``` json',
+        artworkExample,
+        '```',
+        '',
+        '# The song file',
+        '',
+        ...docsFormat().map((line) => line.replace(/^~~~/, '```').replace(/^## /, '## ')),
+        '',
+        '## Reference',
+        '',
+        ...referenceLines(isAlbum)
+    ];
+}
+
+
+/**
+ * Get the song-writing skill's file text - the skill, with its front matter
+ *
+ * @param {module:lib/genres.Genres} genres - The genres
+ * @param {string} [appURL = siteURL] - The URL of the Plunk application
+ * @returns {string}
+ */
+export function skillText(genres, appURL = siteURL) {
+    return [
+        '---',
+        'name: plunk-songwriting',
+        'description: Write an instrumental song or an album for Plunk, the jukebox that writes its own songs, as a JSON',
+        '  file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.',
+        '---',
+        '',
+        ...skillMarkdown(genres, appURL),
+        ''
+    ].join('\n');
+}
+
+
+// Get the lines of a request - what's to be written
+function requestLines(kind, description) {
+    return [
+        `Write ${kind === 'album' ? 'an album' : 'a song'} for Plunk, from this request:`,
+        '',
+        description.trim(),
+        ''
+    ];
+}
+
+
+/**
+ * Get a request's prompt - all that a model needs to write the song or the album: the request, the guides of the
+ * styles that it names, and the song-writing skill. It's to be pasted into a chat with a model.
+ *
+ * @param {module:lib/genres.Genres} genres - The genres
+ * @param {string} kind - "song" or "album"
+ * @param {string} description - The request's description
+ * @param {string} [appURL = siteURL] - The URL of the Plunk application
+ * @returns {string}
+ */
+export function promptText(genres, kind, description, appURL = siteURL) {
+    const styles = promptStyles(genres, description);
+    return [
+        ...requestLines(kind, description),
+        `Reply with only the JSON object of the ${kind} file. Everything that you need to know follows.`,
+        '',
+        ...(styles.length ? [
+            "# The guides of the request's styles",
+            '',
+            'The guides of the styles that the request names - you need not read them from where they are published:',
+            ''
+        ] : []),
+        ...styles.flatMap((style) => [...genres.guide(style.id).map((line) => line.replace(/^# The style: /, '## ')), '']),
+        ...skillMarkdown(genres, appURL, kind),
+        ''
+    ].join('\n');
+}
+
+
+/**
+ * Get a request's short prompt - the request, and where the song-writing skill is published. It's for a model that can
+ * read a web page.
+ *
+ * @param {string} kind - "song" or "album"
+ * @param {string} description - The request's description
+ * @param {string} [appURL = siteURL] - The URL of the Plunk application
+ * @returns {string}
+ */
+export function promptLinkText(kind, description, appURL = siteURL) {
+    return [
+        `Read Plunk's song-writing skill at ${appURL}${skillFile} - all of it - and follow it.`,
+        '',
+        ...requestLines(kind, description),
+        `Reply with only the JSON object of the ${kind} file.`,
+        ''
+    ].join('\n');
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_create.html">lib/create</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_ollama.html">lib/ollama</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_create.Creator.html">Creator</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_ollama.Ollama.html">Ollama</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_skill.Skill.html">Skill</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

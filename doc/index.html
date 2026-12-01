@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Home</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Home</h1>
+
+    
+
+
+
+    
+
+
+    <h3> </h3>
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+    <section>
+        <article><h1>Plunk</h1>
+<p><strong>Plunk</strong> is a jukebox that writes its own songs. It plays songs - step sequences of notes and drum sounds - that are
+collected in albums: a built-in album, and your own, which are kept in the browser's local storage and can be saved to
+and loaded from files.</p>
+<ul>
+<li><strong>A player.</strong> A song is rendered to audio and played like any other audio in the browser, so it plays on while the
+page is in the background or the screen is locked, and the operating system's media controls (the lock screen, the
+keyboard's media keys, a headset's buttons) play, pause, skip, and seek it.</li>
+<li><strong>A definition of a song.</strong> A song is a model: chords bar by bar, parts that repeat, a melody, and an arrangement.
+It's defined with <a href="https://craigahobbs.github.io/schema-markdown-js/language/">Schema Markdown</a>, and a song or an
+album is a JSON file.</li>
+<li><strong>A songwriter.</strong> If <a href="https://ollama.com">Ollama</a> is running on your computer, its models write (and change) songs
+and albums, a step at a time. Any other model can write them, too - &quot;Copy prompt&quot; copies a prompt that has all
+that a model needs, to paste into a chat, and the song-writing skill is published as <code>SKILL.md</code>.</li>
+<li><strong>A way to try out genres.</strong> Plunk has a guide for each of over a hundred styles - its harmony, its form, its
+instruments, and its groove.</li>
+<li><strong>An album's website.</strong> &quot;Download website&quot; makes a small website that plays just one album, to host anywhere.</li>
+</ul>
+<p>Plunk is a JavaScript application with no build step and two runtime dependencies,
+<a href="https://github.com/craigahobbs/bare-script#readme">BareScript</a> (its library's Schema Markdown and Markdown functions -
+the song model, its validation, and its documentation) and <a href="https://github.com/craigahobbs/picovox#readme">PicoVox</a>
+(which reads an album's notes and a song's description aloud).</p>
+<h2>Development</h2>
+<p>Plunk is developed using <a href="https://github.com/craigahobbs/javascript-build#readme">javascript-build</a>.</p>
+<pre class="prettyprint source"><code>make commit
+</code></pre>
+<p>runs the unit tests, lint, the documentation build, and the 100% code coverage check, and assembles the application in
+<code>build/app/</code>. To run the application:</p>
+<pre class="prettyprint source"><code>make run
+</code></pre></article>
+    </section>
+
+
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_create.html">lib/create</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_ollama.html">lib/ollama</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_create.Creator.html">Creator</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_ollama.Ollama.html">Ollama</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_skill.Skill.html">Skill</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

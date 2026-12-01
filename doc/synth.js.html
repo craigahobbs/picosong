@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: synth.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: synth.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/synth */
+
+
+// The output's limiter - its threshold (decibels) and its ratio - and the gain that undoes its make-up gain
+const limiterThreshold = -3;
+const limiterRatio = 20;
+const limiterTrim = 10 ** (0.6 * limiterThreshold * (1 - 1 / limiterRatio) / 20);
+
+
+// A drum sound's gain envelope - a near-silent floor (exponential ramps cannot reach zero) and a short attack (seconds)
+const soundSilence = 0.0001;
+const soundAttack = 0.005;
+
+
+// The plucked strings - the most buffers that are kept, the longest buffer (seconds), the samples that a buffer's end
+// fades over, the brightest pluck (a part of the sample rate), and the most damping stages
+const stringsMax = 96;
+const stringSecondsMax = 4;
+const stringFade = 256;
+const stringToneMax = 0.45;
+const stringStagesMax = 32;
+
+
+// The amplifiers - the length of the distortion's curve, and the speaker cabinet's low cut (Hz)
+const ampCurveLength = 1025;
+const ampLowCut = 90;
+
+
+/**
+ * A synthesizer for one audio context - it owns the context's output chain and its caches (waves, strings, amplifiers,
+ * bodies). It is a port of MarkdownUp's note and drum synthesizer (windowPlayNote and windowPlaySound) - its notes and
+ * drum sounds are scheduled at times of the audio context, so a song can be played as it sounds (an AudioContext) or
+ * rendered (an OfflineAudioContext). The audio context is never resumed or started - that is its owner's to do.
+ */
+export class Synth {
+    /**
+     * Create a synthesizer
+     *
+     * @param {BaseAudioContext} audioContext - The audio context - an AudioContext or an OfflineAudioContext
+     */
+    constructor(audioContext) {
+        this.audioContext = audioContext;
+
+        // The output is followed by a limiter, so that many sounds playing at once (e.g. a chord over a drum beat) are
+        // turned down instead of clipping
+        const limiter = audioContext.createDynamicsCompressor();
+        limiter.threshold.value = limiterThreshold;
+        limiter.knee.value = 0;
+        limiter.ratio.value = limiterRatio;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.25;
+
+        // Undo the limiter's make-up gain, so that a sound below the threshold plays at its own volume
+        const trim = audioContext.createGain();
+        trim.gain.value = limiterTrim;
+        limiter.connect(trim);
+        trim.connect(audioContext.destination);
+
+        // The output - the node that the notes and the drum sounds are connected to
+        this.output = audioContext.createGain();
+        this.output.connect(limiter);
+
+        // The caches - the one-second white-noise buffer (for the drum sounds), the periodic waves (by their arrays of
+        // harmonic amplitudes), the plucked strings' buffers (by instrument and note), the driven string instruments'
+        // amplifiers (by instrument and volume), and the acoustic string instruments' bodies (by instrument)
+        this.noiseBuffer = null;
+        this.waves = new Map();
+        this.strings = new Map();
+        this.amps = new Map();
+        this.bodies = new Map();
+    }
+
+    /**
+     * Schedule a note. The note sounds for as long as it is held (its duration) and then fades - the notes of a plucked
+     * or struck instrument (e.g. "piano", "guitar") also fade while they are held. Notes are mixed with any other
+     * sounds that are playing.
+     *
+     * @param {number} noteNumber - The MIDI note number, from 0 to 127 (60 is middle C, and 69 is 440 Hz)
+     * @param {string} instrumentName - The instrument name - one of
+     *     [synthInstruments]{@link module:lib/synth.synthInstruments}
+     * @param {number} startTime - When the note starts, in seconds of the audio context's time
+     * @param {number} duration - How long the note is held, in seconds
+     * @param {number} volume - The note's volume, from 0 to 1
+     * @throws {Error} The instrument is unknown
+     */
+    playNote(noteNumber, instrumentName, startTime, duration, volume) {
+        // Unknown instrument?
+        if (!Object.hasOwn(synthInstrumentSettings, instrumentName)) {
+            throw new Error(`Unknown instrument "${instrumentName}"`);
+        }
+        const instrument = synthInstrumentSettings[instrumentName];
+        const {audioContext} = this;
+
+        // The note's times (seconds) - the note is held from its start to its release, and is silent by its stop
+        const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
+        const releaseTime = startTime + duration;
+        const attackTime = Math.min(startTime + instrument.attack, releaseTime);
+        const stopTime = releaseTime + instrument.release;
+
+        // The gain envelope - attack, decay to the sustain level (lower notes ring longer), and release. A driven string
+        // instrument's notes are as loud as each other where they are distorted - their amplifier has their volume.
+        const {filter, vibrato, string} = instrument;
+        const drive = string === null ? null : string.drive;
+        const peak = instrument.gain * (drive === null ? volume : 1);
+        const envelope = audioContext.createGain();
+        envelope.gain.setValueAtTime(0, startTime);
+        envelope.gain.linearRampToValueAtTime(peak, attackTime);
+        envelope.gain.setTargetAtTime(peak * instrument.sustain, attackTime, instrument.decay * 2 ** ((60 - noteNumber) / 36));
+        envelope.gain.setTargetAtTime(0, releaseTime, instrument.release / 6);
+
+        // A driven string instrument's notes are distorted together, by the instrument's amplifier - and an acoustic string
+        // instrument's notes resonate in the instrument's body
+        let destination = this.output;
+        if (drive !== null) {
+            destination = this.amp(instrumentName, drive, volume);
+        } else if (string !== null &amp;&amp; string.body !== null) {
+            destination = this.body(instrumentName, string.body);
+        }
+        envelope.connect(destination);
+
+        // The optional low-pass filter - its cutoff follows the note's frequency and moves as the note sounds
+        let output = envelope;
+        if (filter !== null) {
+            const filterNode = audioContext.createBiquadFilter();
+            filterNode.type = 'lowpass';
+            filterNode.Q.value = filter.q;
+            filterNode.frequency.setValueAtTime(Math.min(Math.max(frequency * filter.ratio, filter.min), filter.max), startTime);
+            filterNode.frequency.setTargetAtTime(
+                Math.min(Math.max(frequency * filter.ratioEnd, filter.min), filter.max), startTime, filter.time
+            );
+            filterNode.connect(envelope);
+            output = filterNode;
+        }
+
+        // The optional vibrato - a low-frequency oscillator that fades in to modulate the oscillators' pitch
+        let vibratoGain = null;
+        if (vibrato !== null) {
+            const vibratoOscillator = audioContext.createOscillator();
+            vibratoOscillator.frequency.setValueAtTime(vibrato.rate, startTime);
+            vibratoGain = audioContext.createGain();
+            vibratoGain.gain.setValueAtTime(0, startTime);
+            vibratoGain.gain.setTargetAtTime(vibrato.depth, startTime + vibrato.delay, 0.1);
+            vibratoOscillator.connect(vibratoGain);
+            vibratoOscillator.start(startTime);
+            vibratoOscillator.stop(stopTime);
+        }
+
+        // The plucked string, if the instrument is one
+        if (string !== null) {
+            const source = audioContext.createBufferSource();
+            source.buffer = this.stringBuffer(instrumentName, string, noteNumber, frequency);
+            source.connect(output);
+            source.start(startTime);
+            source.stop(stopTime);
+        }
+
+        // The oscillators
+        for (const {wave, ratio, detune, gain} of instrument.oscillators) {
+            const oscillator = audioContext.createOscillator();
+            if (typeof wave === 'string') {
+                oscillator.type = wave;
+            } else {
+                oscillator.setPeriodicWave(this.wave(wave));
+            }
+            oscillator.frequency.setValueAtTime(frequency * ratio, startTime);
+            oscillator.detune.setValueAtTime(detune, startTime);
+            if (vibratoGain !== null) {
+                vibratoGain.connect(oscillator.detune);
+            }
+            const oscillatorGain = audioContext.createGain();
+            oscillatorGain.gain.setValueAtTime(gain, startTime);
+            oscillator.connect(oscillatorGain);
+            oscillatorGain.connect(output);
+            oscillator.start(startTime);
+            oscillator.stop(stopTime);
+        }
+    }
+
+    /**
+     * Schedule a drum sound. Drum sounds are mixed with any other sounds that are playing.
+     *
+     * @param {string} soundName - The drum sound's name (e.g. "drumKick") - one of
+     *     [synthSounds]{@link module:lib/synth.synthSounds}
+     * @param {number} startTime - When the drum sound starts, in seconds of the audio context's time
+     * @param {number} volume - The drum sound's volume, from 0 to 1
+     * @throws {Error} The drum sound is unknown
+     */
+    playSound(soundName, startTime, volume) {
+        // Unknown sound?
+        if (!Object.hasOwn(synthSoundTones, soundName)) {
+            throw new Error(`Unknown sound "${soundName}"`);
+        }
+        const {audioContext} = this;
+
+        // Schedule each tone in the sound's sequence
+        let toneTime = startTime;
+        let layerTime = startTime;
+        for (const tone of synthSoundTones[soundName]) {
+            const {type, frequency, duration} = tone;
+            const frequencyEnd = tone.frequencyEnd ?? null;
+            const filter = tone.filter ?? null;
+
+            // A layered tone starts with the previous tone instead of after it
+            if (tone.layer ?? false) {
+                toneTime = layerTime;
+            }
+            const stopTime = toneTime + duration / 1000;
+
+            // Create the source node - a white-noise burst or an oscillator tone
+            let source;
+            if (type === 'noise') {
+                source = audioContext.createBufferSource();
+                source.buffer = this.noise();
+                // Loop the (one-second) noise buffer so tones longer than it still sustain
+                source.loop = true;
+            } else {
+                source = audioContext.createOscillator();
+                source.type = type;
+                source.frequency.setValueAtTime(frequency, toneTime);
+                if (frequencyEnd !== null) {
+                    source.frequency.exponentialRampToValueAtTime(frequencyEnd, stopTime);
+                }
+            }
+
+            // Optional band filter (e.g., the high frequencies of a cymbal)
+            let output = source;
+            if (filter !== null) {
+                const filterNode = audioContext.createBiquadFilter();
+                filterNode.type = filter.type;
+                filterNode.frequency.value = filter.frequency;
+                source.connect(filterNode);
+                output = filterNode;
+            }
+
+            // Apply a percussive gain envelope, clamping the attack to the stop time so the ramp events
+            // stay ordered even for very short tones
+            const gain = audioContext.createGain();
+            const attackTime = Math.min(toneTime + soundAttack, stopTime);
+            gain.gain.setValueAtTime(soundSilence, toneTime);
+            gain.gain.exponentialRampToValueAtTime(Math.max(soundSilence, tone.volume * volume), attackTime);
+            gain.gain.exponentialRampToValueAtTime(soundSilence, stopTime);
+            output.connect(gain);
+            gain.connect(this.output);
+
+            source.start(toneTime);
+            source.stop(stopTime);
+            layerTime = toneTime;
+            toneTime = stopTime;
+        }
+    }
+
+    // Get the one-second white-noise buffer (for the drum sounds), creating it on first use
+    noise() {
+        if (this.noiseBuffer === null) {
+            const {sampleRate} = this.audioContext;
+            this.noiseBuffer = this.audioContext.createBuffer(1, sampleRate, sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let ix = 0; ix &lt; data.length; ix++) {
+                data[ix] = Math.random() * 2 - 1;
+            }
+        }
+        return this.noiseBuffer;
+    }
+
+    // Get the periodic wave for an array of harmonic amplitudes, creating it on first use
+    wave(harmonics) {
+        let wave = this.waves.get(harmonics) ?? null;
+        if (wave === null) {
+            const imag = new Float32Array([0, ...harmonics]);
+            wave = this.audioContext.createPeriodicWave(new Float32Array(imag.length), imag);
+            this.waves.set(harmonics, wave);
+        }
+        return wave;
+    }
+
+    // Get the buffer of a plucked string's note, generating it on first use. The note is generated with the
+    // Karplus-Strong algorithm - a pluck (a burst of noise) is put in a delay line that is as long as the note's period,
+    // and the delay line's output is filtered and fed back to it, so the pluck rings, and decays, as a string does. The
+    // string's settings:
+    //
+    // - "ring" is the time that it rings (seconds, at middle C), which doubles each "ringSlope" semitones lower
+    // - "tone" is the number of the note's harmonics that its pluck has (at middle C - so a low string is not brighter
+    //   than a high one), which doubles each "toneSlope" semitones higher (null if it is the same for every note)
+    // - "pick" is the position along its length that it is plucked at (above 0, to 0.5), which takes harmonics out of the
+    //   pluck (null if it takes none out)
+    // - "loss" is how fast its high harmonics fade - the frequency (Hz) of the string that loses them as an averaging of
+    //   each period does. Every string loses its harmonics at the same rate - except that below middle C, where the
+    //   strings are wound, the rate doubles each "lossSlope" semitones lower (null if it doesn't).
+    //
+    // The acoustic and the nylon guitars' settings were fitted to recordings of real guitars' notes - with a model of the
+    // ear, the settings were found whose notes are heard as closest to the real ones.
+    stringBuffer(instrumentName, string, noteNumber, frequency) {
+        // The buffers of the notes that were played are forgotten when there are many
+        if (this.strings.size >= stringsMax) {
+            this.strings = new Map();
+        }
+        const key = `${instrumentName}:${noteNumber}`;
+        let buffer = this.strings.get(key) ?? null;
+        if (buffer === null) {
+            const {sampleRate} = this.audioContext;
+            const ringSeconds = string.ring * 2 ** ((60 - noteNumber) / string.ringSlope);
+            const seconds = Math.min(ringSeconds, stringSecondsMax);
+            const length = Math.ceil(seconds * sampleRate);
+            buffer = this.audioContext.createBuffer(1, length, sampleRate);
+            const samples = buffer.getChannelData(0);
+
+            // The loop is a period long - the delay line, the damping filters, and the all-pass filter that tunes it. A low
+            // string is damped more than once each period, and a high string by less than a whole averaging, so that every
+            // string's high harmonics fade at the same rate - otherwise a low string's ring on (it buzzes), and a high
+            // string's are gone at once (it is dull).
+            const period = sampleRate / frequency;
+            const lossLow = string.lossSlope === null ? 1 : Math.max(1, 2 ** ((60 - noteNumber) / string.lossSlope));
+            const loss = string.loss * lossLow / frequency;
+            const stages = Math.min(Math.ceil(loss), stringStagesMax);
+            const damp = (1 - Math.sqrt(1 - Math.min(loss / stages, 1))) / 2;
+            const delayLength = Math.max(2, Math.floor(period - stages * damp - 0.1));
+            const tune = period - stages * damp - delayLength;
+            const allpass = (1 - tune) / (1 + tune);
+            const feedback = 0.001 ** (1 / (frequency * ringSeconds));
+
+            // The pluck - noise, low-pass filtered (twice) above the string's brightest harmonic, less its echo from the pick
+            // position, at full volume
+            const pluck = new Float32Array(delayLength);
+            const harmonics = string.tone * (string.toneSlope === null ? 1 : 2 ** ((noteNumber - 60) / string.toneSlope));
+            const tone = 1 - Math.exp(-2 * Math.PI * Math.min(harmonics * frequency / sampleRate, stringToneMax));
+            let noise = 0;
+            let noise2 = 0;
+            for (let ix = 0; ix &lt; delayLength; ix++) {
+                noise += tone * (Math.random() * 2 - 1 - noise);
+                noise2 += tone * (noise - noise2);
+                pluck[ix] = noise2;
+            }
+            const delay = new Float32Array(delayLength);
+            const pick = string.pick === null ? null : Math.max(1, Math.round(string.pick * delayLength));
+            let peak = 0.001;
+            for (let ix = 0; ix &lt; delayLength; ix++) {
+                delay[ix] = pick === null ? pluck[ix] : pluck[ix] - pluck[(ix + delayLength - pick) % delayLength];
+                peak = Math.max(peak, Math.abs(delay[ix]));
+            }
+
+            // The string rings, and its last samples fade
+            const fade = Math.min(stringFade, length);
+            const previous = new Float32Array(stages);
+            let ixDelay = 0;
+            let allpassIn = 0;
+            let allpassOut = 0;
+            for (let ix = 0; ix &lt; length; ix++) {
+                const current = delay[ixDelay];
+                samples[ix] = current / peak * Math.min(1, (length - ix) / fade);
+                let damped = feedback * current;
+                for (let ixStage = 0; ixStage &lt; stages; ixStage++) {
+                    const undamped = damped;
+                    damped = (1 - damp) * undamped + damp * previous[ixStage];
+                    previous[ixStage] = undamped;
+                }
+                allpassOut = allpass * damped + allpassIn - allpass * allpassOut;
+                allpassIn = damped;
+                delay[ixDelay] = allpassOut;
+                ixDelay = (ixDelay + 1) % delayLength;
+            }
+            this.strings.set(key, buffer);
+        }
+        return buffer;
+    }
+
+    // Get the amplifier of a driven string instrument's notes of a volume, creating it on first use - the node that the
+    // notes are connected to. The notes are distorted together, as a guitar amplifier distorts a chord, and the distortion
+    // holds a note's harmonics as its string fades - as a real overdriven guitar's note sings. An instrument's notes of
+    // another volume have an amplifier of their own (a song's voice plays at one volume, so two guitarists don't share an
+    // amplifier), and the volume is the amplifier's - the notes' distortion is the same at any volume. The "drive" is the
+    // amplifier's "gain" (how hard the notes are driven), its "bias" (the asymmetry of its distortion, which adds the even
+    // harmonics), its "cabinet" (the frequency above which its speaker is quiet, in Hz), its "tone" (its resonances - each
+    // a frequency, a gain in decibels, and a Q), and its output "level". The overdriven and the distortion guitars'
+    // settings were fitted to recordings of a real distorted guitar's notes (see stringBuffer).
+    amp(instrumentName, drive, volume) {
+        const {audioContext} = this;
+        const key = `${instrumentName}:${volume}`;
+        let amp = this.amps.get(key) ?? null;
+        if (amp === null) {
+            // The distortion's curve
+            const curve = new Float32Array(ampCurveLength);
+            for (let ix = 0; ix &lt; ampCurveLength; ix++) {
+                const input = 2 * ix / (ampCurveLength - 1) - 1;
+                curve[ix] = Math.tanh(drive.gain * (input + drive.bias)) - Math.tanh(drive.gain * drive.bias);
+            }
+
+            // The amplifier - its distortion, and its speaker cabinet's low cut and high cut
+            amp = audioContext.createGain();
+            const shaper = audioContext.createWaveShaper();
+            shaper.curve = curve;
+            shaper.oversample = '4x';
+            const lowCut = audioContext.createBiquadFilter();
+            lowCut.type = 'highpass';
+            lowCut.frequency.value = ampLowCut;
+            const highCut = audioContext.createBiquadFilter();
+            highCut.type = 'lowpass';
+            highCut.frequency.value = drive.cabinet;
+            let node = highCut;
+            for (const [frequency, gain, quality] of drive.tone) {
+                const resonance = audioContext.createBiquadFilter();
+                resonance.type = 'peaking';
+                resonance.frequency.value = frequency;
+                resonance.gain.value = gain;
+                resonance.Q.value = quality;
+                node.connect(resonance);
+                node = resonance;
+            }
+            const level = audioContext.createGain();
+            level.gain.value = drive.level * volume;
+            amp.connect(shaper);
+            shaper.connect(lowCut);
+            lowCut.connect(highCut);
+            node.connect(level);
+            level.connect(this.output);
+            this.amps.set(key, amp);
+        }
+        return amp;
+    }
+
+    // Get the body of an acoustic string instrument, creating it on first use - the node that the instrument's notes are
+    // connected to. The body is its resonances - each a frequency (Hz), a gain (decibels), and a Q - which give the
+    // strings the warmth of the instrument's wood.
+    body(instrumentName, body) {
+        let input = this.bodies.get(instrumentName) ?? null;
+        if (input === null) {
+            input = this.audioContext.createGain();
+            let node = input;
+            for (const [frequency, gain, quality] of body) {
+                const resonance = this.audioContext.createBiquadFilter();
+                resonance.type = 'peaking';
+                resonance.frequency.value = frequency;
+                resonance.gain.value = gain;
+                resonance.Q.value = quality;
+                node.connect(resonance);
+                node = resonance;
+            }
+            node.connect(this.output);
+            this.bodies.set(instrumentName, input);
+        }
+        return input;
+    }
+}
+
+
+// The instrument harmonic amplitudes that are shared by more than one oscillator
+const pianoHarmonics = [1, 0.55, 0.3, 0.2, 0.12, 0.08, 0.05, 0.03];
+const reedHarmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
+const choirHarmonics = [1, 0.75, 0.45, 0.5, 0.3, 0.12, 0.06, 0.03];
+
+
+// The instruments. An instrument's note is the sum of its "oscillators" - each a "wave" (an oscillator type or an array
+// of harmonic amplitudes), a frequency "ratio" to the note's, a "detune" (cents), and a "gain" - and of its plucked
+// "string", if it is not null (see Synth.stringBuffer), through an optional low-pass "filter" and a gain envelope. A
+// string's "drive" is its amplifier's distortion, or null (see Synth.amp), and its "body" is its instrument's
+// resonances, or null (see Synth.body). The filter's cutoff moves from "ratio" to "ratioEnd" times the note's frequency
+// (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its resonance. The envelope rises
+// to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with the time constant "decay"
+// (seconds, at middle C) while the note is held, and then to silence over "release" (seconds). The optional "vibrato"
+// has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in.
+const synthInstrumentSettings = {
+    // Keyboards
+    'piano': {
+        'oscillators': [
+            {'wave': pianoHarmonics, 'ratio': 1, 'detune': -2, 'gain': 0.5},
+            {'wave': pianoHarmonics, 'ratio': 1, 'detune': 2, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 10, 'ratioEnd': 3, 'min': 600, 'max': 16000, 'time': 0.25, 'q': 0.7},
+        'attack': 0.004, 'decay': 0.9, 'sustain': 0, 'release': 0.25, 'vibrato': null, 'gain': 0.37
+    },
+    'honkyTonkPiano': {
+        'oscillators': [
+            {'wave': pianoHarmonics, 'ratio': 1, 'detune': -14, 'gain': 0.5},
+            {'wave': pianoHarmonics, 'ratio': 1, 'detune': 12, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 10, 'ratioEnd': 3, 'min': 600, 'max': 16000, 'time': 0.25, 'q': 0.7},
+        'attack': 0.004, 'decay': 0.8, 'sustain': 0, 'release': 0.25, 'vibrato': null, 'gain': 0.44
+    },
+    'electricPiano': {
+        'oscillators': [
+            {'wave': [1, 0.3, 0.05, 0.25, 0.03, 0.06], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 9, 'ratioEnd': 2.2, 'min': 400, 'max': 16000, 'time': 0.15, 'q': 0.7},
+        'attack': 0.003, 'decay': 1.3, 'sustain': 0, 'release': 0.2, 'vibrato': null, 'gain': 0.24
+    },
+    'clavinet': {
+        'oscillators': [
+            {'wave': 'square', 'ratio': 1, 'detune': 0, 'gain': 0.6},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 4, 'gain': 0.4}
+        ],
+        'string': null,
+        'filter': {'ratio': 14, 'ratioEnd': 3, 'min': 500, 'max': 16000, 'time': 0.1, 'q': 3},
+        'attack': 0.002, 'decay': 0.45, 'sustain': 0, 'release': 0.06, 'vibrato': null, 'gain': 0.35
+    },
+    'organ': {
+        'oscillators': [
+            {'wave': [1, 0.75, 0.55, 0.45, 0, 0.3, 0, 0.25], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.012, 'decay': 0.1, 'sustain': 1, 'release': 0.08,
+        'vibrato': {'rate': 6.5, 'depth': 5, 'delay': 0}, 'gain': 0.27
+    },
+    'pipeOrgan': {
+        'oscillators': [
+            {'wave': [1, 0.5, 0.35, 0.3, 0.1, 0.2, 0, 0.15], 'ratio': 1, 'detune': 0, 'gain': 0.7},
+            {'wave': 'sine', 'ratio': 0.5, 'detune': 0, 'gain': 0.35},
+            {'wave': 'sine', 'ratio': 2, 'detune': 3, 'gain': 0.25}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.06, 'decay': 0.1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.33
+    },
+    'harpsichord': {
+        'oscillators': [],
+        'string': {
+            'ring': 2.2, 'ringSlope': 24, 'tone': 40, 'toneSlope': null, 'pick': 0.1, 'loss': 370, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.79
+    },
+    'accordion': {
+        'oscillators': [
+            {'wave': reedHarmonics, 'ratio': 1, 'detune': -9, 'gain': 0.5},
+            {'wave': reedHarmonics, 'ratio': 1, 'detune': 9, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 8, 'ratioEnd': 8, 'min': 1500, 'max': 6000, 'time': 0.1, 'q': 0.7},
+        'attack': 0.05, 'decay': 0.2, 'sustain': 0.95, 'release': 0.1, 'vibrato': null, 'gain': 0.44
+    },
+    'celesta': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 2, 'detune': 0, 'gain': 0.2},
+            {'wave': 'sine', 'ratio': 4, 'detune': 0, 'gain': 0.12}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.002, 'decay': 0.7, 'sustain': 0, 'release': 0.3, 'vibrato': null, 'gain': 0.27
+    },
+    'musicBox': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 3, 'detune': 0, 'gain': 0.3},
+            {'wave': 'sine', 'ratio': 6.3, 'detune': 0, 'gain': 0.1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.001, 'decay': 0.9, 'sustain': 0, 'release': 0.5, 'vibrato': null, 'gain': 0.24
+    },
+
+    // Guitars, plucked strings, and basses
+    'guitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 3, 'ringSlope': 18, 'tone': 2, 'toneSlope': 24, 'pick': null, 'loss': 250, 'lossSlope': 12,
+            'body': [[110, 6, 1.2], [220, 6, 1.4], [4500, -3, 0.7]], 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.39
+    },
+    'acousticGuitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 4, 'ringSlope': 36, 'tone': 4, 'toneSlope': 48, 'pick': null, 'loss': 60, 'lossSlope': 5,
+            'body': [[110, 4, 1.2], [220, 4, 1.4]], 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.44
+    },
+    'electricGuitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 3, 'ringSlope': 24, 'tone': 14, 'toneSlope': null, 'pick': 0.18, 'loss': 400, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': {'ratio': 1, 'ratioEnd': 1, 'min': 6000, 'max': 6000, 'time': 0.1, 'q': 0.7},
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.71
+    },
+    'mutedGuitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 0.22, 'ringSlope': 24, 'tone': 6, 'toneSlope': null, 'pick': 0.2, 'loss': 440, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.79
+    },
+    'overdriveGuitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 8, 'ringSlope': 24, 'tone': 2, 'toneSlope': null, 'pick': null, 'loss': 60, 'lossSlope': null,
+            'body': null, 'drive': {'gain': 30, 'bias': 0, 'cabinet': 3200, 'tone': [[700, -3, 1], [2500, 6, 1]], 'level': 0.13}
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.9
+    },
+    'distortionGuitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 12, 'ringSlope': 24, 'tone': 2, 'toneSlope': null, 'pick': null, 'loss': 60, 'lossSlope': null,
+            'body': null, 'drive': {'gain': 160, 'bias': 0, 'cabinet': 3200, 'tone': [[700, -6, 1], [2500, 9, 1]], 'level': 0.1}
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.9
+    },
+    'steelGuitar': {
+        'oscillators': [
+            {'wave': [1, 0.45, 0.25, 0.12, 0.06], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 8, 'ratioEnd': 4, 'min': 500, 'max': 8000, 'time': 0.4, 'q': 0.7},
+        'attack': 0.03, 'decay': 2.2, 'sustain': 0.35, 'release': 0.35,
+        'vibrato': {'rate': 5, 'depth': 12, 'delay': 0.15}, 'gain': 0.25
+    },
+    'banjo': {
+        'oscillators': [],
+        'string': {
+            'ring': 0.9, 'ringSlope': 24, 'tone': 30, 'toneSlope': null, 'pick': 0.07, 'loss': 370, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.79
+    },
+    'mandolin': {
+        'oscillators': [],
+        'string': {
+            'ring': 1.1, 'ringSlope': 24, 'tone': 24, 'toneSlope': null, 'pick': 0.12, 'loss': 400, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.84
+    },
+    'ukulele': {
+        'oscillators': [],
+        'string': {
+            'ring': 1, 'ringSlope': 24, 'tone': 10, 'toneSlope': null, 'pick': 0.25, 'loss': 440, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.8
+    },
+    'harp': {
+        'oscillators': [],
+        'string': {
+            'ring': 3.6, 'ringSlope': 24, 'tone': 8, 'toneSlope': null, 'pick': 0.4, 'loss': 440, 'lossSlope': null,
+            'body': [[150, 3, 1]], 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 0.65
+    },
+    'sitar': {
+        'oscillators': [],
+        'string': {
+            'ring': 3.5, 'ringSlope': 24, 'tone': 40, 'toneSlope': null, 'pick': 0.04, 'loss': 330, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.79
+    },
+    'bass': {
+        'oscillators': [],
+        'string': {
+            'ring': 3.2, 'ringSlope': 48, 'tone': 2, 'toneSlope': null, 'pick': null, 'loss': 440, 'lossSlope': null,
+            'body': [[250, 3, 1]], 'drive': null
+        },
+        'filter': {'ratio': 1, 'ratioEnd': 1, 'min': 2500, 'max': 2500, 'time': 0.1, 'q': 0.7},
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.57
+    },
+    'uprightBass': {
+        'oscillators': [],
+        'string': {
+            'ring': 1.5, 'ringSlope': 24, 'tone': 8, 'toneSlope': null, 'pick': 0.3, 'loss': 440, 'lossSlope': null,
+            'body': [[70, 5, 1], [140, 3, 1.2]], 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.5
+    },
+    'slapBass': {
+        'oscillators': [],
+        'string': {
+            'ring': 2.4, 'ringSlope': 24, 'tone': 40, 'toneSlope': null, 'pick': 0.1, 'loss': 422, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.79
+    },
+    'synthBass': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 12, 'ratioEnd': 2, 'min': 120, 'max': 6000, 'time': 0.07, 'q': 5},
+        'attack': 0.004, 'decay': 0.25, 'sustain': 0.55, 'release': 0.08, 'vibrato': null, 'gain': 0.43
+    },
+    'acidBass': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 10, 'ratioEnd': 1.5, 'min': 100, 'max': 8000, 'time': 0.11, 'q': 12},
+        'attack': 0.003, 'decay': 0.2, 'sustain': 0.5, 'release': 0.05, 'vibrato': null, 'gain': 0.36
+    },
+    'subBass': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 2, 'detune': 0, 'gain': 0.12}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.006, 'decay': 1.4, 'sustain': 0.25, 'release': 0.15, 'vibrato': null, 'gain': 0.35
+    },
+
+    // Strings, brass, woodwinds, and reeds
+    'strings': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -8, 'gain': 0.5},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 8, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 5, 'ratioEnd': 5, 'min': 1200, 'max': 5000, 'time': 0.1, 'q': 0.7},
+        'attack': 0.12, 'decay': 0.3, 'sustain': 0.9, 'release': 0.3,
+        'vibrato': {'rate': 5.5, 'depth': 7, 'delay': 0.25}, 'gain': 0.44
+    },
+    'violin': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 6, 'ratioEnd': 6, 'min': 1800, 'max': 7000, 'time': 0.1, 'q': 1.2},
+        'attack': 0.06, 'decay': 0.3, 'sustain': 0.9, 'release': 0.15,
+        'vibrato': {'rate': 6, 'depth': 14, 'delay': 0.18}, 'gain': 0.27
+    },
+    'cello': {
+        'oscillators': [
+            {'wave': [1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.15, 0.1, 0.07, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 6, 'ratioEnd': 6, 'min': 700, 'max': 3500, 'time': 0.1, 'q': 1},
+        'attack': 0.08, 'decay': 0.3, 'sustain': 0.9, 'release': 0.2,
+        'vibrato': {'rate': 5.2, 'depth': 10, 'delay': 0.25}, 'gain': 0.31
+    },
+    'pizzicato': {
+        'oscillators': [],
+        'string': {
+            'ring': 0.5, 'ringSlope': 24, 'tone': 8, 'toneSlope': null, 'pick': 0.3, 'loss': 440, 'lossSlope': null,
+            'body': null, 'drive': null
+        },
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.8
+    },
+    'brass': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 1.5, 'ratioEnd': 6, 'min': 400, 'max': 6000, 'time': 0.05, 'q': 1},
+        'attack': 0.035, 'decay': 0.4, 'sustain': 0.8, 'release': 0.1,
+        'vibrato': {'rate': 5, 'depth': 4, 'delay': 0.3}, 'gain': 0.32
+    },
+    'trumpet': {
+        'oscillators': [
+            {'wave': [1, 0.9, 0.8, 0.65, 0.5, 0.38, 0.28, 0.2, 0.13, 0.08], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 2, 'ratioEnd': 9, 'min': 600, 'max': 9000, 'time': 0.03, 'q': 1.2},
+        'attack': 0.02, 'decay': 0.4, 'sustain': 0.85, 'release': 0.08,
+        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.35}, 'gain': 0.33
+    },
+    'mutedTrumpet': {
+        'oscillators': [
+            {'wave': [0.35, 0.5, 0.8, 1, 0.85, 0.6, 0.45, 0.3, 0.2, 0.1], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.015, 'decay': 0.3, 'sustain': 0.8, 'release': 0.06, 'vibrato': null, 'gain': 0.41
+    },
+    'trombone': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 1.2, 'ratioEnd': 5, 'min': 300, 'max': 3500, 'time': 0.06, 'q': 1},
+        'attack': 0.05, 'decay': 0.4, 'sustain': 0.85, 'release': 0.12,
+        'vibrato': {'rate': 4.5, 'depth': 4, 'delay': 0.4}, 'gain': 0.33
+    },
+    'frenchHorn': {
+        'oscillators': [
+            {'wave': [1, 0.6, 0.35, 0.15, 0.08, 0.03], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 1.5, 'ratioEnd': 4, 'min': 300, 'max': 2500, 'time': 0.08, 'q': 0.7},
+        'attack': 0.07, 'decay': 0.4, 'sustain': 0.9, 'release': 0.18, 'vibrato': null, 'gain': 0.27
+    },
+    'tuba': {
+        'oscillators': [
+            {'wave': [1, 0.55, 0.3, 0.15, 0.07], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 2, 'ratioEnd': 4, 'min': 150, 'max': 1500, 'time': 0.06, 'q': 0.7},
+        'attack': 0.05, 'decay': 0.4, 'sustain': 0.9, 'release': 0.12, 'vibrato': null, 'gain': 0.29
+    },
+    'saxophone': {
+        'oscillators': [
+            {'wave': [1, 0.8, 0.6, 0.45, 0.3, 0.22, 0.15, 0.1, 0.06], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 3, 'ratioEnd': 5, 'min': 600, 'max': 4000, 'time': 0.06, 'q': 2},
+        'attack': 0.03, 'decay': 0.4, 'sustain': 0.85, 'release': 0.1,
+        'vibrato': {'rate': 5.2, 'depth': 9, 'delay': 0.25}, 'gain': 0.29
+    },
+    'flute': {
+        'oscillators': [
+            {'wave': [1, 0.3, 0.1, 0.04], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.06, 'decay': 0.3, 'sustain': 0.9, 'release': 0.12,
+        'vibrato': {'rate': 5, 'depth': 9, 'delay': 0.2}, 'gain': 0.22
+    },
+    'panFlute': {
+        'oscillators': [
+            {'wave': [1, 0.12, 0.22, 0.03, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.05, 'decay': 0.5, 'sustain': 0.75, 'release': 0.15,
+        'vibrato': {'rate': 4.5, 'depth': 6, 'delay': 0.3}, 'gain': 0.21
+    },
+    'whistle': {
+        'oscillators': [
+            {'wave': [1, 0.06, 0.02], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.03, 'decay': 0.3, 'sustain': 0.9, 'release': 0.08,
+        'vibrato': {'rate': 5.5, 'depth': 5, 'delay': 0.25}, 'gain': 0.21
+    },
+    'clarinet': {
+        'oscillators': [
+            {'wave': [1, 0.02, 0.5, 0.02, 0.28, 0.02, 0.12, 0, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.04, 'decay': 0.3, 'sustain': 0.9, 'release': 0.1, 'vibrato': null, 'gain': 0.21
+    },
+    'oboe': {
+        'oscillators': [
+            {'wave': [0.45, 1, 0.85, 0.7, 0.5, 0.35, 0.22, 0.12, 0.06], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.03, 'decay': 0.3, 'sustain': 0.9, 'release': 0.08,
+        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.25}, 'gain': 0.33
+    },
+    'bassoon': {
+        'oscillators': [
+            {'wave': [1, 0.9, 0.65, 0.4, 0.5, 0.3, 0.15, 0.08], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 8, 'ratioEnd': 8, 'min': 500, 'max': 2500, 'time': 0.1, 'q': 1},
+        'attack': 0.04, 'decay': 0.3, 'sustain': 0.9, 'release': 0.1, 'vibrato': null, 'gain': 0.34
+    },
+    'harmonica': {
+        'oscillators': [
+            {'wave': reedHarmonics, 'ratio': 1, 'detune': -6, 'gain': 0.5},
+            {'wave': reedHarmonics, 'ratio': 1, 'detune': 6, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 6, 'ratioEnd': 6, 'min': 1500, 'max': 4500, 'time': 0.1, 'q': 2},
+        'attack': 0.03, 'decay': 0.3, 'sustain': 0.9, 'release': 0.08,
+        'vibrato': {'rate': 5.5, 'depth': 10, 'delay': 0.3}, 'gain': 0.4
+    },
+
+    // Voices
+    'choir': {
+        'oscillators': [
+            {'wave': choirHarmonics, 'ratio': 1, 'detune': -12, 'gain': 0.5},
+            {'wave': choirHarmonics, 'ratio': 1, 'detune': 12, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 5, 'ratioEnd': 5, 'min': 900, 'max': 2800, 'time': 0.2, 'q': 1},
+        'attack': 0.18, 'decay': 0.4, 'sustain': 0.9, 'release': 0.45,
+        'vibrato': {'rate': 5, 'depth': 8, 'delay': 0.3}, 'gain': 0.41
+    },
+
+    // Mallets and bells
+    'marimba': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 4, 'detune': 0, 'gain': 0.2}
+        ],
+        'string': null,
+        'filter': {'ratio': 12, 'ratioEnd': 1.5, 'min': 200, 'max': 16000, 'time': 0.04, 'q': 0.7},
+        'attack': 0.002, 'decay': 0.3, 'sustain': 0, 'release': 0.1, 'vibrato': null, 'gain': 0.35
+    },
+    'xylophone': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 3, 'detune': 0, 'gain': 0.3}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.001, 'decay': 0.12, 'sustain': 0, 'release': 0.06, 'vibrato': null, 'gain': 0.55
+    },
+    'vibraphone': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 4, 'detune': 0, 'gain': 0.25},
+            {'wave': 'sine', 'ratio': 10, 'detune': 0, 'gain': 0.06}
+        ],
+        'string': null,
+        'filter': {'ratio': 14, 'ratioEnd': 5, 'min': 400, 'max': 16000, 'time': 0.3, 'q': 0.7},
+        'attack': 0.002, 'decay': 1.6, 'sustain': 0, 'release': 0.3, 'vibrato': null, 'gain': 0.23
+    },
+    'glockenspiel': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 2.76, 'detune': 0, 'gain': 0.28},
+            {'wave': 'sine', 'ratio': 5.4, 'detune': 0, 'gain': 0.12}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.001, 'decay': 0.7, 'sustain': 0, 'release': 0.4, 'vibrato': null, 'gain': 0.26
+    },
+    'bell': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 2.76, 'detune': 0, 'gain': 0.45},
+            {'wave': 'sine', 'ratio': 5.4, 'detune': 0, 'gain': 0.25},
+            {'wave': 'sine', 'ratio': 8.93, 'detune': 0, 'gain': 0.1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.002, 'decay': 1.3, 'sustain': 0, 'release': 0.5, 'vibrato': null, 'gain': 0.21
+    },
+    'steelDrum': {
+        'oscillators': [
+            {'wave': [1, 0.55, 0.12, 0.2], 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 10, 'ratioEnd': 3, 'min': 400, 'max': 16000, 'time': 0.08, 'q': 0.7},
+        'attack': 0.003, 'decay': 0.5, 'sustain': 0, 'release': 0.15, 'vibrato': null, 'gain': 0.34
+    },
+    'kalimba': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'triangle', 'ratio': 1, 'detune': 0, 'gain': 0.2},
+            {'wave': 'sine', 'ratio': 5.6, 'detune': 0, 'gain': 0.12}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.002, 'decay': 0.45, 'sustain': 0, 'release': 0.2, 'vibrato': null, 'gain': 0.29
+    },
+    'timpani': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 1.5, 'detune': 0, 'gain': 0.45},
+            {'wave': 'sine', 'ratio': 1.99, 'detune': 0, 'gain': 0.25},
+            {'wave': 'sine', 'ratio': 2.44, 'detune': 0, 'gain': 0.12}
+        ],
+        'string': null,
+        'filter': {'ratio': 10, 'ratioEnd': 3, 'min': 150, 'max': 2000, 'time': 0.1, 'q': 0.7},
+        'attack': 0.003, 'decay': 0.8, 'sustain': 0, 'release': 0.5, 'vibrato': null, 'gain': 0.24
+    },
+
+    // Synthesizers
+    'synthLead': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -9, 'gain': 0.5},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 9, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 8, 'ratioEnd': 5, 'min': 800, 'max': 9000, 'time': 0.15, 'q': 2},
+        'attack': 0.008, 'decay': 0.3, 'sustain': 0.8, 'release': 0.1,
+        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.3}, 'gain': 0.42
+    },
+    'synthSquare': {
+        'oscillators': [
+            {'wave': 'square', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.004, 'decay': 0.2, 'sustain': 0.8, 'release': 0.05, 'vibrato': null, 'gain': 0.19
+    },
+    'synthSine': {
+        'oscillators': [
+            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
+            {'wave': 'sine', 'ratio': 2, 'detune': 0, 'gain': 0.08}
+        ],
+        'string': null,
+        'filter': null,
+        'attack': 0.012, 'decay': 0.3, 'sustain': 0.95, 'release': 0.1,
+        'vibrato': {'rate': 5.5, 'depth': 8, 'delay': 0.3}, 'gain': 0.21
+    },
+    'superSaw': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -22, 'gain': 0.2},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -11, 'gain': 0.2},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 0.2},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 11, 'gain': 0.2},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 22, 'gain': 0.2}
+        ],
+        'string': null,
+        'filter': {'ratio': 12, 'ratioEnd': 8, 'min': 1500, 'max': 12000, 'time': 0.2, 'q': 1},
+        'attack': 0.006, 'decay': 0.3, 'sustain': 0.85, 'release': 0.15, 'vibrato': null, 'gain': 0.66
+    },
+    'synthPluck': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
+        ],
+        'string': null,
+        'filter': {'ratio': 12, 'ratioEnd': 1.5, 'min': 250, 'max': 12000, 'time': 0.06, 'q': 3},
+        'attack': 0.003, 'decay': 0.35, 'sustain': 0, 'release': 0.12, 'vibrato': null, 'gain': 0.46
+    },
+    'synthPad': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -11, 'gain': 0.5},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 11, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 3, 'ratioEnd': 4, 'min': 500, 'max': 3000, 'time': 0.5, 'q': 0.7},
+        'attack': 0.35, 'decay': 0.5, 'sustain': 0.9, 'release': 0.8, 'vibrato': null, 'gain': 0.47
+    },
+    'synthStrings': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -14, 'gain': 0.34},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 0.33},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 14, 'gain': 0.33}
+        ],
+        'string': null,
+        'filter': {'ratio': 4, 'ratioEnd': 4, 'min': 900, 'max': 4000, 'time': 0.3, 'q': 0.7},
+        'attack': 0.22, 'decay': 0.4, 'sustain': 0.9, 'release': 0.6, 'vibrato': null, 'gain': 0.57
+    },
+    'synthBrass': {
+        'oscillators': [
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': -7, 'gain': 0.5},
+            {'wave': 'sawtooth', 'ratio': 1, 'detune': 7, 'gain': 0.5}
+        ],
+        'string': null,
+        'filter': {'ratio': 1.5, 'ratioEnd': 7, 'min': 400, 'max': 7000, 'time': 0.07, 'q': 2},
+        'attack': 0.02, 'decay': 0.35, 'sustain': 0.8, 'release': 0.1, 'vibrato': null, 'gain': 0.45
+    }
+};
+
+
+// The drum sounds, each a sequence of tones. A tone is one of an oscillator ("sine", "square", "triangle", "sawtooth")
+// or a "noise" burst, with its "duration" (milliseconds) and its "volume". "frequencyEnd" ramps the oscillator pitch
+// for sweeps, "filter" band-passes the source (e.g. cymbals), and "layer" starts it with the previous tone instead of
+// after it.
+const synthSoundTones = {
+    // Drum set
+    'drumKick': [
+        {'type': 'sine', 'frequency': 150, 'frequencyEnd': 50, 'duration': 180, 'volume': 0.9}
+    ],
+    'drumKick808': [
+        {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'duration': 600, 'volume': 0.9}
+    ],
+    'drumSnare': [
+        {'type': 'noise', 'duration': 200, 'volume': 0.6, 'filter': {'type': 'highpass', 'frequency': 1500}}
+    ],
+    'drumBrush': [
+        {'type': 'noise', 'duration': 160, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 3500}}
+    ],
+    'drumHihat': [
+        {'type': 'noise', 'duration': 50, 'volume': 0.4, 'filter': {'type': 'highpass', 'frequency': 7000}}
+    ],
+    'drumOpenhat': [
+        {'type': 'noise', 'duration': 300, 'volume': 0.4, 'filter': {'type': 'highpass', 'frequency': 7000}}
+    ],
+    'drumTomLow': [
+        {'type': 'sine', 'frequency': 160, 'frequencyEnd': 80, 'duration': 260, 'volume': 0.7}
+    ],
+    'drumTomMid': [
+        {'type': 'sine', 'frequency': 220, 'frequencyEnd': 110, 'duration': 220, 'volume': 0.7}
+    ],
+    'drumTomHigh': [
+        {'type': 'sine', 'frequency': 300, 'frequencyEnd': 150, 'duration': 200, 'volume': 0.7}
+    ],
+    'drumClap': [
+        {'type': 'noise', 'duration': 120, 'volume': 0.5, 'filter': {'type': 'highpass', 'frequency': 1000}}
+    ],
+    'drumCrash': [
+        {'type': 'noise', 'duration': 800, 'volume': 0.5, 'filter': {'type': 'highpass', 'frequency': 5000}}
+    ],
+    'drumRide': [
+        {'type': 'noise', 'duration': 500, 'volume': 0.35, 'filter': {'type': 'highpass', 'frequency': 8000}}
+    ],
+    'drumRideBell': [
+        {'type': 'triangle', 'frequency': 3100, 'duration': 350, 'volume': 0.25},
+        {'type': 'noise', 'duration': 200, 'volume': 0.15, 'filter': {'type': 'highpass', 'frequency': 9000}, 'layer': true}
+    ],
+
+    // Percussion
+    'drumRim': [
+        {'type': 'triangle', 'frequency': 1750, 'duration': 30, 'volume': 0.5},
+        {'type': 'noise', 'duration': 20, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 3000}, 'layer': true}
+    ],
+    'drumCowbell': [
+        {'type': 'square', 'frequency': 545, 'duration': 280, 'volume': 0.2, 'filter': {'type': 'bandpass', 'frequency': 2600}},
+        {
+            'type': 'square', 'frequency': 815, 'duration': 280, 'volume': 0.2,
+            'filter': {'type': 'bandpass', 'frequency': 2600}, 'layer': true
+        }
+    ],
+    'drumClave': [
+        {'type': 'sine', 'frequency': 2450, 'duration': 70, 'volume': 0.5}
+    ],
+    'drumWoodblock': [
+        {'type': 'triangle', 'frequency': 1050, 'duration': 60, 'volume': 0.5}
+    ],
+    'drumShaker': [
+        {'type': 'noise', 'duration': 80, 'volume': 0.25, 'filter': {'type': 'bandpass', 'frequency': 6500}}
+    ],
+    'drumTambourine': [
+        {'type': 'noise', 'duration': 180, 'volume': 0.3, 'filter': {'type': 'highpass', 'frequency': 9000}}
+    ],
+    'drumCongaHigh': [
+        {'type': 'sine', 'frequency': 340, 'frequencyEnd': 250, 'duration': 180, 'volume': 0.6}
+    ],
+    'drumCongaLow': [
+        {'type': 'sine', 'frequency': 230, 'frequencyEnd': 165, 'duration': 240, 'volume': 0.6}
+    ],
+    'drumBongoHigh': [
+        {'type': 'sine', 'frequency': 520, 'frequencyEnd': 400, 'duration': 110, 'volume': 0.6}
+    ],
+    'drumBongoLow': [
+        {'type': 'sine', 'frequency': 400, 'frequencyEnd': 300, 'duration': 140, 'volume': 0.6}
+    ],
+    'drumTimbale': [
+        {'type': 'triangle', 'frequency': 700, 'frequencyEnd': 480, 'duration': 160, 'volume': 0.5},
+        {'type': 'noise', 'duration': 40, 'volume': 0.2, 'filter': {'type': 'bandpass', 'frequency': 4000}, 'layer': true}
+    ],
+    'drumGuiro': [
+        {'type': 'noise', 'duration': 60, 'volume': 0.25, 'filter': {'type': 'bandpass', 'frequency': 4500}},
+        {'type': 'noise', 'duration': 140, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 5200}}
+    ],
+    'drumTriangle': [
+        {'type': 'sine', 'frequency': 5200, 'duration': 500, 'volume': 0.2},
+        {'type': 'sine', 'frequency': 7900, 'duration': 500, 'volume': 0.1, 'layer': true}
+    ]
+};
+
+
+/**
+ * The synthesizer's instrument names
+ *
+ * @type {string[]}
+ */
+export const synthInstruments = Object.keys(synthInstrumentSettings);
+
+
+/**
+ * The synthesizer's drum sound names
+ *
+ * @type {string[]}
+ */
+export const synthSounds = Object.keys(synthSoundTones);
+
+
+// Get the time that a drum sound sounds, in seconds - its tones are scheduled as Synth.playSound schedules them
+function soundSeconds(tones) {
+    let seconds = 0;
+    let toneTime = 0;
+    let layerTime = 0;
+    for (const tone of tones) {
+        if (tone.layer ?? false) {
+            toneTime = layerTime;
+        }
+        layerTime = toneTime;
+        toneTime += tone.duration / 1000;
+        seconds = Math.max(seconds, toneTime);
+    }
+    return seconds;
+}
+
+
+/**
+ * The longest time, in seconds, that anything still sounds after a note's release or a drum sound's start - the longest
+ * of the instruments' releases and of the drum sounds. It is how much longer than its last step a song must be rendered.
+ *
+ * @type {number}
+ */
+export const synthTail = Math.max(
+    ...Object.values(synthInstrumentSettings).map((instrument) => instrument.release),
+    ...Object.values(synthSoundTones).map(soundSeconds)
+);
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_create.html">lib/create</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_ollama.html">lib/ollama</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_create.Creator.html">Creator</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_ollama.Ollama.html">Ollama</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_skill.Skill.html">Skill</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
