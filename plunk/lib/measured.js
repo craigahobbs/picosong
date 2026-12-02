@@ -3,14 +3,15 @@
 
 /** @module lib/measured */
 
+import {bassData} from './bassData.js';
 import {guitarData} from './guitarData.js';
 import {pianoData} from './pianoData.js';
 
 
 /**
  * The measured instruments - each is synthesized from measurements of a real instrument's notes (its "data" - see
- * lib/pianoData.js and lib/guitarData.js): its lowest note's number ("low" - its data has a note for each note from it),
- * the note below which its knock (a piano's hammer's, a guitar's pluck's) is no quieter ("knockLow"), and how far its
+ * lib/pianoData.js, lib/guitarData.js, and lib/bassData.js): its lowest note's number ("low" - its data has a note for each note from it),
+ * the note below which its knock (a piano's hammer's, a string's pluck's) is no quieter ("knockLow"), and how far its
  * note's two sounds (its prompt sound and its aftersound) are detuned from each other - at least "detune" cents, and up
  * to "detuneRange" more (each note's is its own)
  *
@@ -18,7 +19,8 @@ import {pianoData} from './pianoData.js';
  */
 export const measuredInstruments = {
     'piano': {'data': pianoData, 'low': 21, 'knockLow': 48, 'detune': 0.4, 'detuneRange': 0.8},
-    'guitar': {'data': guitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3}
+    'guitar': {'data': guitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3},
+    'bass': {'data': bassData, 'low': 24, 'knockLow': 24, 'detune': 0.1, 'detuneRange': 0.3}
 };
 
 
