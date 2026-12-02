@@ -31,7 +31,9 @@
 
 /** @module lib/synth */
 
-import {measuredDynamic, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredSamples} from './measured.js';
+import {
+    measuredDynamic, measuredHeldInstruments, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredSamples
+} from './measured.js';
 
 
 // The output's limiter - its threshold (decibels) and its ratio - and the gain that undoes its make-up gain
@@ -75,10 +77,13 @@ const soundAttack = 0.005;
 const chokeTime = 0.015;
 
 
-// The measured instruments - the most buffers of their notes that are kept, and the fewest seconds of a note that are
-// synthesized
+// The measured instruments - the most buffers of their notes that are kept, the fewest seconds of a note that are
+// synthesized, and how many times a note's seconds are synthesized, so that a longer note may use it (a held note's are
+// fewer - its every sample is its harmonics', and it's held for as long as it's played)
 const measuredMax = 64;
 const measuredSecondsMin = 1;
+const measuredAhead = 2;
+const measuredHeldAhead = 1.25;
 
 
 // The plucked strings - the most buffers that are kept, the longest buffer (seconds), the samples that a buffer's end
@@ -544,7 +549,8 @@ export class Synth {
         let entry = this.measured.get(key) ?? null;
         if (entry === null || entry.seconds &lt; seconds) {
             const {sampleRate} = this.audioContext;
-            const synthSeconds = Math.max(2 * seconds, measuredSecondsMin);
+            const ahead = Object.hasOwn(measuredHeldInstruments, measured.name) ? measuredHeldAhead : measuredAhead;
+            const synthSeconds = Math.max(ahead * seconds, measuredSecondsMin);
             const options = {'detune': measured.detune, 'seconds': synthSeconds, 'tilt': measured.tilt};
             const samples = measuredSamples(measured.name, noteNumber, dynamic, sampleRate, options);
             const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
@@ -950,14 +956,11 @@ const synthInstrumentSettings = {
         'vibrato': {'rate': 6, 'depth': 14, 'delay': 0.18}, 'gain': 0.27
     },
     'cello': {
-        'oscillators': [
-            {'wave': [1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.15, 0.1, 0.07, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 6, 'ratioEnd': 6, 'min': 700, 'max': 3500, 'time': 0.1, 'q': 1},
-        'attack': 0.08, 'decay': 0.3, 'sustain': 0.9, 'release': 0.2,
-        'vibrato': {'rate': 5.2, 'depth': 10, 'delay': 0.25}, 'gain': 0.31
+        'measured': {'name': 'cello', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.75
     },
     'pizzicato': {
         'oscillators': [],
@@ -1500,7 +1503,7 @@ export function reverbChannels(sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

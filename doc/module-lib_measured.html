@@ -112,7 +112,83 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line295">line 295</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line514">line 514</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
+<h4 class="name" id=".measuredHeldInstruments"><span class="type-signature">(static, constant) </span>measuredHeldInstruments<span class="type-signature"> :Object</span></h4>
+
+
+
+
+<div class="description">
+    <p>The measured held instruments - each is synthesized from measurements of a real instrument's held (bowed) notes (its
+&quot;data&quot; - see lib/celloData.js): its notes' attacks at pp, mf, and ff (seconds - each harmonic's attack is measured
+relative to its note's, and a note's is shorter than its recording's, whose player swelled into it), and its vibrato
+(which its recordings haven't) - its &quot;rate&quot; (Hz), its &quot;depth&quot; (cents), the &quot;delay&quot; (seconds) before it starts, and the
+time that it fades in over (&quot;fade&quot;, seconds)</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line299">line 299</a>
     </li></ul></dd>
     
 
@@ -184,7 +260,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line303">line 303</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line522">line 522</a>
     </li></ul></dd>
     
 
@@ -260,7 +336,7 @@ to &quot;detuneRange&quot; more (each note's is its own)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line21">line 21</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line22">line 22</a>
     </li></ul></dd>
     
 
@@ -390,7 +466,7 @@ different dynamics of a note to synthesize)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line61">line 61</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line62">line 62</a>
     </li></ul></dd>
     
 
@@ -550,7 +626,7 @@ louder hit is another hit, as a sampled drum kit's is.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line313">line 313</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line532">line 532</a>
     </li></ul></dd>
     
 
@@ -765,7 +841,7 @@ resonator's, normalized), each rising to its peak and fading fast, and then slow
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line336">line 336</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line555">line 555</a>
     </li></ul></dd>
     
 
@@ -843,6 +919,9 @@ pluck's</li>
 </ul>
 <p>A louder dynamic is brighter, and its knock is harder - but a note's samples are as loud at any dynamic (the note's
 volume is its envelope's), so its volume is the song's mix.</p>
+<p>A held instrument's note (see <a href="module-lib_measured.html#.measuredHeldInstruments">measuredHeldInstruments</a>) is held for
+as long as it's synthesized: its harmonics, which rise at their attacks, waver, and move with its vibrato (as a body's
+resonances move them), and its bow's noise, which is louder at its attack.</p>
 </div>
 
 
@@ -1163,7 +1242,7 @@ tuned instrument's (each note's own)</p></td>
             
 
             <td class="description last"><p>The most seconds of the note that are synthesized - null for all of it,
-until it fades away. A note that's released sooner needs only its start.</p></td>
+until it fades away (eight seconds of a held note). A note that's released sooner needs only its start.</p></td>
         </tr>
 
     
@@ -1251,7 +1330,7 @@ brighter instrument than the measured one's (a steel-string guitar's, say)</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line143">line 143</a>
+        <a href="measured.js.html">measured.js</a>, <a href="measured.js.html#line148">line 148</a>
     </li></ul></dd>
     
 
@@ -1319,7 +1398,7 @@ brighter instrument than the measured one's (a steel-string guitar's, say)</p></
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
