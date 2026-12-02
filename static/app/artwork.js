@@ -3,7 +3,16 @@
 
 /** @module app/artwork */
 
-import {colorCSS} from 'plunk/lib/model.js';
+
+/**
+ * Get a color's CSS text (e.g. "#1e90ff")
+ *
+ * @param {Object} color - The color model
+ * @returns {string}
+ */
+export function colorCSS(color) {
+    return `#${[color.red, color.green, color.blue].map((component) => (256 + component).toString(16).slice(1)).join('')}`;
+}
 
 
 // The colors of the artwork of an album that has none - a record, on a sleeve - each the sleeve's color and the

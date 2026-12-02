@@ -25,16 +25,16 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
  * @param {module:app/elements~ElementModel} elements - The element models
  */
 export function renderElements(parent, elements) {
-    parent.replaceChildren(...createElements(parent.ownerDocument, elements));
+    parent.replaceChildren(...createNodes(parent.ownerDocument, elements));
 }
 
 
 // Create the nodes of element models
-function createElements(document, elements) {
+function createNodes(document, elements) {
     if (elements === null) {
         return [];
     } else if (Array.isArray(elements)) {
-        return elements.flatMap((element) => createElements(document, element));
+        return elements.flatMap((element) => createNodes(document, element));
     } else if ('text' in elements) {
         return [document.createTextNode(elements.text)];
     }
@@ -47,7 +47,7 @@ function createElements(document, elements) {
     for (const [eventType, handler] of Object.entries(elements.on ?? {})) {
         node.addEventListener(eventType, handler);
     }
-    node.append(...createElements(document, elements.elem ?? null));
+    node.append(...createNodes(document, elements.elem ?? null));
     return [node];
 }
 
@@ -58,13 +58,12 @@ function createElements(document, elements) {
  * @param {string} text - The button's text
  * @param {string} className - The button's class name
  * @param {function} onClick - The button's click handler
- * @param {?Object} [attr = null] - The button's other attributes
  * @returns {Object}
  */
-export function buttonElements(text, className, onClick, attr = null) {
+export function buttonElements(text, className, onClick) {
     return {
         'html': 'button',
-        'attr': {'type': 'button', 'class': className, ...attr},
+        'attr': {'type': 'button', 'class': className},
         'elem': {'text': text},
         'on': {'click': onClick}
     };
@@ -77,47 +76,9 @@ export function buttonElements(text, className, onClick, attr = null) {
  * @param {string} text - The link's text
  * @param {string} className - The link's class name
  * @param {string} href - The link's URL
- * @param {?Object} [attr = null] - The link's other attributes
  * @returns {Object}
  */
-export function linkElements(text, className, href, attr = null) {
-    return {'html': 'a', 'attr': {'class': className, href, ...attr}, 'elem': {'text': text}};
+export function linkElements(text, className, href) {
+    return {'html': 'a', 'attr': {'class': className, href}, 'elem': {'text': text}};
 }
 
-
-/**
- * Find the element models that have an attribute value, in render order - for unit tests
- *
- * @param {module:app/elements~ElementModel} elements - The element models
- * @param {string} name - The attribute's name
- * @param {string} value - The attribute's value
- * @returns {Object[]}
- */
-export function findElements(elements, name, value) {
-    if (elements === null) {
-        return [];
-    } else if (Array.isArray(elements)) {
-        return elements.flatMap((element) => findElements(element, name, value));
-    } else if ('text' in elements) {
-        return [];
-    }
-    return [...(elements.attr?.[name] === value ? [elements] : []), ...findElements(elements.elem ?? null, name, value)];
-}
-
-
-/**
- * Get the text of element models - their text nodes' text, in render order
- *
- * @param {module:app/elements~ElementModel} elements - The element models
- * @returns {string}
- */
-export function elementsText(elements) {
-    if (elements === null) {
-        return '';
-    } else if (Array.isArray(elements)) {
-        return elements.map((element) => elementsText(element)).join('');
-    } else if ('text' in elements) {
-        return elements.text;
-    }
-    return elementsText(elements.elem ?? null);
-}

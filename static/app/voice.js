@@ -13,7 +13,7 @@ const speechLead = 0.05;
  * block at a time, in a web worker (see app/voiceWorker.js), and its blocks play in the application's audio output as
  * they're synthesized - the first in a fraction of a second. One text is read at a time.
  *
- * @property {?string} key - The key of the text that's being read (e.g. "album-1") - null if none is
+ * @property {?Object} key - The key of the text that's being read (e.g. its album model) - null if none is
  * @property {string} status - "idle", "loading" (its first speech is being synthesized), or "playing"
  */
 export class Voice {
@@ -22,7 +22,7 @@ export class Voice {
      *
      * @param {Object} options - The voice's options
      * @param {Window} options.window - The window - its Blob, URL, and Worker classes
-     * @param {module:app/output~Output} options.output - The audio output
+     * @param {module:app/output.Output} options.output - The audio output
      * @param {string} options.workerURL - The URL of the voice worker's module
      * @param {?function} [options.onChange = null] - The function that's called when the voice changes - it starts or
      *     stops reading
@@ -44,7 +44,7 @@ export class Voice {
     /**
      * Read a text aloud - or stop reading it, if it's the text that's being read
      *
-     * @param {string} key - The text's key (e.g. "album-1")
+     * @param {Object} key - The text's key (e.g. its album model)
      * @param {string} text - The text
      */
     speak(key, text) {
@@ -53,8 +53,7 @@ export class Voice {
         if (isReading) {
             return;
         }
-        this.output.start();
-        this.output.hold('voice', true);
+        this.output.hold('voice');
         this.key = key;
         this.status = 'loading';
         this.nextTime = 0;
@@ -69,7 +68,7 @@ export class Voice {
             this.worker.addEventListener('message', (event) => this.onMessage(event.data));
             this.worker.addEventListener('error', () => this.stop());
         }
-        this.worker.postMessage({'id': this.speechCount, text, 'voice': null, 'sampleRate': this.output.sampleRate});
+        this.worker.postMessage({'id': this.speechCount, text, 'sampleRate': this.output.sampleRate});
     }
 
     /**
@@ -88,7 +87,7 @@ export class Voice {
         this.sources.clear();
         this.key = null;
         this.status = 'idle';
-        this.output.hold('voice', false);
+        this.output.release('voice');
         this.changed();
     }
 

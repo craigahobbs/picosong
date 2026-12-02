@@ -11,7 +11,7 @@ import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from 'plun
 import {linkElements, renderElements} from './elements.js';
 import {paramsHref, paramsParse} from './params.js';
 import {promptLinkText, promptText} from './prompt.js';
-import {repairs, replyError, replyParse} from './skill.js';
+import {repairs, replyError, replyParse} from './reply.js';
 import {Genres} from './genres.js';
 import {Library} from './library.js';
 import {Output} from './output.js';
@@ -38,21 +38,27 @@ function stateNew() {
 
 
 /**
- * The Plunk application - a jukebox that writes its own songs. It plays songs - step sequences of notes and drum
- * sounds - that are collected in albums: its built-in album, and the user's albums, which are stored in the browser's
- * local storage and can be saved to and loaded from files. A song or an album is written by a model that the user
- * chats with - its prompt is copied, and the model's reply is pasted and loaded.
+ * The Plunk application - a jukebox that writes its own songs. It plays songs (see lib/) that are collected in albums:
+ * its built-in album, and the user's albums, which are stored in the browser's local storage and can be saved to and
+ * loaded from files. A song or an album is written by a model that the user chats with - its prompt is copied, and the
+ * model's reply is pasted and loaded.
  *
  * @property {Window} window - The window
  * @property {string} appURL - The URL of the application - where it's published
+ * @property {?string} albumURL - The URL of the album file of the album's website - null if it's not one
  * @property {boolean} isSite - If true, the application is an album's website - it plays just the album
- * @property {module:app/library~Library} library - The library
- * @property {module:app/output~Output} output - The audio output - the music, the voice, and the sound check play in it
- * @property {module:app/player~Player} player - The player
- * @property {module:app/voice~Voice} voice - The voice
+ * @property {module:app/library.Library} library - The library
+ * @property {module:app/output.Output} output - The audio output - the music, the voice, and the sound check play in it
+ * @property {module:app/player.Player} player - The player
+ * @property {module:app/voice.Voice} voice - The voice
+ * @property {module:app/sounds.Sounds} sounds - The sound check's sounds
+ * @property {string} soundsInstrument - The sound check's instrument
  * @property {?module:app/genres.Genres} genres - The styles' guides - null if they can't be fetched
  * @property {Object} params - The URL's parameters
  * @property {Object} state - The view's state - what isn't the URL's (e.g. a delete to confirm)
+ * @property {Object} inputs - What's typed, by the input's ID
+ * @property {boolean} seeking - If true, the seek bar is being moved - the song's time doesn't move it
+ * @property {Map} images - The promises of the artworks' images' URLs, by the artwork's JSON
  */
 export class Plunk {
     /**
@@ -75,7 +81,7 @@ export class Plunk {
         this.state = stateNew();
         this.inputs = {};
         this.seeking = false;
-        this.images = new WeakMap();
+        this.images = new Map();
         this.output = new Output(window);
         this.sounds = new Sounds(window, this.output);
         this.soundsInstrument = soundsInstrument;
@@ -157,12 +163,13 @@ export class Plunk {
     }
 
     // Get the promise of the URL of a song's artwork's image - an artwork's image is made once. A song that has no
-    // artwork has its album's - and an album that has none has a record on a sleeve.
+    // artwork has its album's - and an album that has none has a record on a sleeve, of its title's colors.
     songImage(song) {
         const {album} = this.library.songEntry(song);
-        const key = 'artwork' in song ? song.artwork : ('artwork' in album ? album.artwork : album);
+        const artwork = songArtwork(song, album);
+        const key = JSON.stringify(artwork);
         if (!this.images.has(key)) {
-            this.images.set(key, artworkImage(this.window, songArtwork(song, album)));
+            this.images.set(key, artworkImage(this.window, artwork));
         }
         return this.images.get(key);
     }
@@ -177,7 +184,7 @@ export class Plunk {
 
         // The view's header to show, if the URL has one
         if ('header' in this.params) {
-            const header = this.window.document.getElementById(this.window.location.hash.slice(1));
+            const header = this.window.document.getElementById(paramsHref({'view': 'docs', 'header': this.params.header}).slice(1));
             if (header !== null) {
                 header.scrollIntoView();
             }
@@ -248,7 +255,7 @@ export class Plunk {
         // What's typed is kept - the input that has the focus has it again
         const {activeElement} = document;
         const focusId = activeElement !== null && activeElement.id !== '' ? activeElement.id : null;
-        const selection = focusId !== null && 'selectionStart' in activeElement
+        const selection = focusId !== null && typeof activeElement.selectionStart === 'number'
             ? [activeElement.selectionStart, activeElement.selectionEnd] : null;
 
         // The header - the application's title and what it has. An album's website has none.
@@ -312,7 +319,6 @@ export class Plunk {
         if (seek === null || this.seeking) {
             return;
         }
-        seek.max = String(Math.round(this.player.duration));
         seek.value = String(Math.floor(this.player.time));
         time.textContent = `${formatTime(this.player.time)} / ${formatTime(this.player.duration)}`;
     }
@@ -465,10 +471,10 @@ export class Plunk {
         let errors;
         if (reply !== null) {
             errors = isAlbum ? validateAlbum(reply) : validateSong(reply);
-        } else if (replyText.includes('{')) {
+        } else if (replyText.startsWith('{')) {
             // It has a JSON object that isn't JSON (it was cut off, say) - the error says where
             kind = null;
-            errors = [replyError(replyText.slice(replyText.indexOf('{')))];
+            errors = [replyError(replyText)];
         } else {
             this.setState({'notice': `${name} is not an album or a song.`, 'errors': null, 'loaded': null});
             return;
@@ -539,7 +545,7 @@ export class Plunk {
     /**
      * A read-aloud button's click handler - read a title and its text aloud, or stop reading them if they're being read
      *
-     * @param {string} key - The text's key (e.g. "album-1")
+     * @param {Object} key - The model whose text it is - the album or the song
      * @param {string} title - The title
      * @param {string} text - The text
      */

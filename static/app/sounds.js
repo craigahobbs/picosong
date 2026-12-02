@@ -147,7 +147,7 @@ export class Sounds {
      * Create the sound check's sounds
      *
      * @param {Window} window - The window - its timers
-     * @param {module:app/output~Output} output - The audio output
+     * @param {module:app/output.Output} output - The audio output
      */
     constructor(window, output) {
         this.window = window;
@@ -160,13 +160,12 @@ export class Sounds {
     // the sounds play.
     start(seconds) {
         this.stop();
-        this.output.start();
-        this.output.hold('sounds', true);
+        this.output.hold('sounds');
         this.playCount += 1;
         const {playCount} = this;
         this.window.setTimeout(() => {
             if (this.playCount === playCount) {
-                this.output.hold('sounds', false);
+                this.output.release('sounds');
             }
         }, 1000 * (seconds + synthTail));
         this.synth = new Synth(this.output.context, this.output.main);
@@ -212,7 +211,7 @@ export class Sounds {
 /**
  * Create the sound check view's element model - hear one instrument at a time, played as a song plays it
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
  */
 export function soundsElements(app) {

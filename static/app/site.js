@@ -36,10 +36,9 @@ function escapeHTML(text) {
  * (a JSON file) and a small HTML file that loads the Plunk application's files from where it's published.
  *
  * @param {Object} album - The album model
- * @param {string} [appURL = siteURL] - The URL of the Plunk application
  * @returns {Object[]} The files - each file's "name" and its "text"
  */
-export function siteFiles(album, appURL = siteURL) {
+export function siteFiles(album) {
     // The website's album is the album as it is - what it has yet to have isn't the website's
     const siteAlbum = {...album};
     delete siteAlbum.unwritten;
@@ -54,14 +53,14 @@ export function siteFiles(album, appURL = siteURL) {
         '        <meta charset="utf-8">',
         ...(description !== '' ? [`        <meta name="description" content="${description}">`] : []),
         '        <meta name="viewport" content="width=device-width, initial-scale=1">',
-        `        <link rel="stylesheet" href="${appURL}app.css">`,
-        `        <link rel="modulepreload" href="${appURL}app/app.js">`,
+        `        <link rel="stylesheet" href="${siteURL}app.css">`,
+        `        <link rel="modulepreload" href="${siteURL}app/app.js">`,
         '    </head>',
         '    <body>',
         '        <script type="module">',
         // The import's quotes are double quotes - the application's build rewrites its files' package imports, which
         // have single quotes, and this isn't one
-        `            import {Plunk} from "${appURL}app/app.js";`,
+        `            import {Plunk} from "${siteURL}app/app.js";`,
         "            const app = new Plunk(window, {'albumURL': 'album.json'});",
         '            window.plunk = app;',
         '            app.run();',
@@ -73,7 +72,7 @@ export function siteFiles(album, appURL = siteURL) {
     const readmeLines = [
         album.title,
         '',
-        `This is the website of the album "${album.title}", made with Plunk (${appURL}).`,
+        `This is the website of the album "${album.title}", made with Plunk (${siteURL}).`,
         '',
         'To publish it, copy these files to any web server that serves static files - GitHub Pages, for example. The',
         'page plays the album in "album.json" with the Plunk application\'s files, which it loads from where Plunk is',
@@ -161,9 +160,8 @@ export async function gzipBytes(window, bytes) {
  * @param {Window} window - The window - its Blob, CompressionStream, and Response classes
  * @param {Object} album - The album model
  * @param {number} [mtime = 0] - The files' modification time, in seconds since 1970
- * @param {string} [appURL = siteURL] - The URL of the Plunk application
  * @returns {Promise<Blob>} The promise of the tarball - a gzip-compressed tar archive
  */
-export function siteTarball(window, album, mtime = 0, appURL = siteURL) {
-    return gzipBytes(window, tarFiles(siteFiles(album, appURL), mtime));
+export function siteTarball(window, album, mtime = 0) {
+    return gzipBytes(window, tarFiles(siteFiles(album), mtime));
 }

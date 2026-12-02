@@ -81,9 +81,9 @@ The application, `static/app/`:
 - `static/app/voice.js`, `static/app/voiceWorker.js` - reading aloud: PicoVox's speech, streamed from a web worker
 - `static/app/site.js` - an album's website: its files, and the tarball of them
 - `static/app/genres.js` - the style guides' functions (the guides are `static/data/styles.json`)
-- `static/app/skill.js` - the song-writing, album-writing, and artwork skills - the steps by which an AI model writes,
-  and each step's instructions - and a model's reply: its JSON object (`replyParse`), and the error of one that isn't
-  JSON
+- `static/app/skill.js` - the song-writing and album-writing skills - the steps by which an AI model writes, and each
+  step's instructions - and the artwork's instructions
+- `static/app/reply.js` - a model's reply: its JSON object (`replyParse`), and the error of one that isn't JSON
 - `static/app/prompt.js` - the song-writing skill as one text: the published skill (`SKILL.md`), and a request's
   prompts to paste into a chat with a model
 - `static/app/sounds.js` - the sound check: hear one instrument at a time
@@ -99,12 +99,20 @@ The application, `static/app/`:
 `static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the built-in album,
 `data/originals.json`, and the style guides, `data/styles.json`), and the shim (`lib/app.js`).
 
-Tests in `test/` use `node --test`, with mocks: `audioMock.js` (Web Audio contexts that record what's scheduled - an
-offline context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks),
-`windowMock.js` (the media element, workers, object URLs, intervals, and the Media Session), `appMock.js` (a jsdom
-window with them all, a clipboard, and a running application), and `util.js` (fixtures, the styles' data, and the
-skill's recorded texts). The test files are covered too - a test helper that's never called fails the gate. The mock
-offline context has no audio worklet, so a rendering in the application's tests is one block (the fallback).
+Tests use `node --test`, and are the library's and the application's, as the code is:
+
+- `test/lib/` - the library's tests, with `audioMock.js` (Web Audio contexts that record what's scheduled - an offline
+  context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks) and
+  `util.js` (the song, album, and artwork fixtures). They test the library alone - nothing of `test/lib/` imports the
+  application, or the application's tests.
+- `test/app/` - the application's tests, with `windowMock.js` (the media element, workers, object URLs, intervals,
+  and the Media Session), `appMock.js` (a jsdom window with them all, a clipboard, and a running application), and
+  `util.js` (the styles' data, the skill's recorded texts, a storage, the element model finders, and the library's
+  fixtures). They use the library's mocks and fixtures, too. The styles' data is validated by its test
+  (`testGenres.js`).
+
+The test files are covered too - a test helper that's never called fails the gate. The mock offline context has no
+audio worklet, so a rendering in the application's tests is one block (the fallback).
 
 ## Conventions
 
@@ -114,8 +122,8 @@ offline context has no audio worklet, so a rendering in the application's tests 
   user's stored albums aren't validated again when they're loaded, if the library stored them (`storageCheck`, in
   `static/app/library.js`) - validating a song takes tens of milliseconds, and a library has many. Add one to `checkVersion`
   when the models change what's valid.
-- `test/testSteps.js` checks that the built-in songs play, step for step, as MusicJukebox played them
-  (`test/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
+- `test/lib/testSteps.js` checks that the built-in songs play, step for step, as MusicJukebox played them
+  (`test/lib/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that the application parses.
 - Songs and albums are known by their model objects, not by indexes - the player's queue, what the create view
@@ -136,8 +144,9 @@ offline context has no audio worklet, so a rendering in the application's tests 
   it, so that the browser treats the page as playing media (its Media Session, the media keys, playing on in the
   background). On iOS the context's output plays through the media element (a `MediaStreamDestination`), and the audio
   session is `playback` - so it plays with the ringer switch silent, and with the screen locked. The output is held
-  while something plays (`hold` - the music, the voice, the sound check) - when nothing does, the element is paused
-  and the context suspended. A context that the browser closed or interrupted is created again at the next click.
+  while something plays (`hold` and `release` - the music, the voice, the sound check) - holding it starts it, at a
+  click, and when nothing holds it, the element is paused and the context suspended. A context that the browser closed
+  or interrupted is created again at the next click.
 - A song's audio (`SongAudio`) is kept for the playing song, the next, and the songs played last (`Player.audios`) - a
   song that's played again, or sought, starts at once. Seeking plays a new `SongPlayback` from the time; pausing stops
   it. The playback schedules its blocks ten seconds ahead, on the audio clock.
@@ -185,8 +194,10 @@ skill.
   reads its style's guide from the published `data/styles.json`. "Copy Full Prompt" copies a prompt that has all that
   a model needs (`promptText`): the request, the guides of the styles that the request names, and the song-writing
   skill as one text (`skillMarkdown` - what to reply, the song-writing skill's steps, the styles' index and their
-  families' guides, the album and artwork steps, the song file's guide from the documentation, and the models'
-  reference, with the pitches said and not listed).
+  families' guides, the album steps and the artwork, the song file's guide from the documentation, and the models'
+  reference, with the pitches said and not listed). A copied prompt is unwrapped (`unwrapMarkdown` - each paragraph and
+  list item is one line, as the request's description was typed): it's wrapped where it's pasted, and lines that were
+  wrapped before look ragged there. The published skill is wrapped, as its source is.
 - The prompts and the published skill are generated from the skill's steps (`static/app/skill.js`), the styles, the
   documentation, and the models - never write the skill's text by hand, or it drifts. The skill's knowledge is data: the
   style guides (`static/data/styles.json`) and the instruments (`lib/music.js`).
@@ -196,12 +207,12 @@ skill.
   lengths (the guide's "seconds"), the concept chooses the song's length, and the form is written to be that long - a
   form gets longer by playing its sections again, so a longer song has no more notes to write.
 - The skill's texts are recorded - the lengths and the hashes of the published skill, and of a song's and an album's
-  prompts (`test/data/skill.json`, `skillTexts` in `test/util.js`) - so that a text doesn't change by accident. After
+  prompts (`test/app/data/skill.json`, `skillTexts` in `test/app/util.js`) - so that a text doesn't change by accident. After
   changing a text on purpose (or the styles, the documentation, or the models, which the texts have), record them
   again (`node tools/skillTexts.js`).
 - A model is asked for a file, if it can create one (a file or an artifact to download or copy), and otherwise for
   the JSON in a code block - an album is a long reply to copy out of a chat, and a model that can run code can check
-  that its file parses. It's said in the skill ("Your reply") and again as a prompt's last line (`replyLines`): a model
+  that its file parses. It's said in the skill ("Your reply") and again as a request's last line (`replyLine`): a model
   does what it's told last, so the two say the same thing. The skill also tells a model that can run code to write
   the notes itself - not with a program that generates them.
 - A model's reply is a song file or an album file, and it's loaded as any file is (`Plunk.loadText`): "Paste and Load"
