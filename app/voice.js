@@ -103,12 +103,12 @@ export class Voice {
             this.isSynthesized = true;
             this.onEnded();
         } else {
-            const {context, main} = this.output;
+            const {context, voice} = this.output;
             const buffer = context.createBuffer(1, reply.samples.length, this.output.sampleRate);
             buffer.copyToChannel(reply.samples, 0);
             const source = context.createBufferSource();
             source.buffer = buffer;
-            source.connect(main);
+            source.connect(voice);
             source.onended = () => {
                 this.sources.delete(source);
                 this.onEnded();
