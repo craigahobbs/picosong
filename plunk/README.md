@@ -92,16 +92,17 @@ The rendering stops if the blocks stop being taken. A browser that can't run an 
 Render a song. Returns a Promise of `{channels, sampleRate}` - `channels` is `[left, right]`, the `Float32Array` samples
 of its stereo channels. `options.onProgress` is called with the rendering's progress, from 0 to 1.
 
-A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle,
-the drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's
-played in a room - a reverb. The pianos, the guitars, the mandolin, and the upright bass are synthesized from
-measurements of real instruments' notes (the University of Iowa's recordings of a Steinway, a guitar, and a plucked
-double bass - a mandolin is a guitar's shorter, brighter strings, in pairs) - each partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So are the
-cello and the violin (their bowed notes: each harmonic's level, attack, and waver, and the bow's noise), the harmonica
-(the Versilian Community Sample Library's Hohner Special 20s), and the drum kit (Karoryfer
-Samples' Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample Library's):
-each hit's resonances, and its noise in third-octave bands. The choir is synthesized from a
-voice's acoustics - its harmonics through the formants of voices singing "ah" - four singers to a note.
+A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle, the
+drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's played
+in a room - a reverb. The pianos, the guitars, the mandolin, and the upright bass are synthesized from measurements of
+real instruments' notes (the University of Iowa's recordings of a Steinway, a guitar, and a plucked double bass - a
+mandolin is a guitar's shorter, brighter strings, in pairs) - each partial's level, its fades, and its inharmonicity,
+and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin, and the string section's
+cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and
+the bow's noise), the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit
+(Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample
+Library's): each hit's resonances, and its noise in third-octave bands. The choir is synthesized from a voice's
+acoustics - its harmonics through the formants of voices singing "ah" - four singers to a note.
 
 ### `toWav(channels, sampleRate)`
 

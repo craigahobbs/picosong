@@ -38,6 +38,7 @@ import {drumData} from './drumData.js';
 import {guitarData} from './guitarData.js';
 import {harmonicaData} from './harmonicaData.js';
 import {pianoData} from './pianoData.js';
+import {violaData} from './violaData.js';
 import {violinData} from './violinData.js';
 
 
@@ -323,6 +324,21 @@ function addKnock(samples, instrument, noteNumber, dynamic, sampleRate, scale) {
 }
 
 
+// The string section's data - each note is its section's: the cellos' below G3, the violas' below G4, and the violins'
+// from G4 (to C7)
+const stringsViolas = 55;
+const stringsViolins = 67;
+const stringsHigh = 96;
+const stringsData = {
+    'low': celloData.low,
+    'notes': Array.from({'length': stringsHigh - celloData.low + 1}, (unused, ix) => {
+        const noteNumber = celloData.low + ix;
+        const data = noteNumber &lt; stringsViolas ? celloData : (noteNumber &lt; stringsViolins ? violaData : violinData);
+        return data.notes[noteNumber - data.low];
+    })
+};
+
+
 /**
  * The measured held instruments - each is synthesized from measurements of a real instrument's held (bowed or blown)
  * notes (its "data" - see lib/celloData.js, lib/violinData.js, and lib/harmonicaData.js): its notes' attacks at pp, mf,
@@ -335,7 +351,8 @@ function addKnock(samples, instrument, noteNumber, dynamic, sampleRate, scale) {
  * its own; a harmonica's is measured. A section (a choir) is several players of the same notes (its "singers"), each
  * detuned (cents), starting late (its "delay", seconds), with its own vibrato's rate (a fraction of the instrument's) and
  * phase (turns), and its own "color" (its harmonics' levels vary from the note's, dB RMS) - an instrument that's one
- * player has no section (null). The choir's data isn't measured, but computed (see lib/choirData.js).
+ * player has no section (null). The choir's data isn't measured, but computed (see lib/choirData.js). The string section's
+ * data is its cellos' (below G3), its violas' (see lib/violaData.js - below G4), and its violins'.
  *
  * @type {Object}
  */
@@ -362,6 +379,19 @@ export const measuredHeldInstruments = {
         'data': harmonicaData, 'attacks': [0.08, 0.05, 0.03],
         'vibrato': {'rate': 5, 'depth': 2, 'delay': 0.3, 'fade': 0.4, 'pulse': [1.2, 2.5], 'resonance': 0},
         'section': null
+    },
+    'strings': {
+        'data': stringsData, 'attacks': [0.16, 0.1, 0.06],
+        'vibrato': {'rate': 5.5, 'depth': 12, 'delay': 0.2, 'fade': 0.4, 'pulse': [0, 0], 'resonance': 5},
+        'section': {
+            'singers': [
+                {'detune': -6, 'delay': 0, 'rate': 0.95, 'phase': 0},
+                {'detune': 4, 'delay': 0.02, 'rate': 1.06, 'phase': 0.35},
+                {'detune': -2, 'delay': 0.035, 'rate': 1, 'phase': 0.65},
+                {'detune': 8, 'delay': 0.012, 'rate': 0.97, 'phase': 0.9}
+            ],
+            'color': 2
+        }
     },
     'violin': {
         'data': violinData, 'attacks': [0.1, 0.07, 0.04],
@@ -743,7 +773,7 @@ export function measuredHitSamples(drumName, dynamic, sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
