@@ -8,6 +8,7 @@ import {
 import {strict as assert} from 'node:assert';
 import {bassData} from '../../lib/bassData.js';
 import {celloData} from '../../lib/celloData.js';
+import {choirData} from '../../lib/choirData.js';
 import {drumData} from '../../lib/drumData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {harmonicaData} from '../../lib/harmonicaData.js';
@@ -153,16 +154,18 @@ test('measuredSamples, every note and dynamic', () => {
 
 
 test('measuredHeldInstruments', () => {
-    // The cello's data has every note from C2 to A5, the harmonica's from C3 to C7, and the violin's from G3 to E7, at pp,
-    // mf, and ff - a note's three dynamics have the same harmonics
-    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello', 'harmonica', 'violin']);
+    // The cello's data has every note from C2 to A5, the choir's from E2 to C6, the harmonica's from C3 to C7, and the
+    // violin's from G3 to E7, at pp, mf, and ff - a note's three dynamics have the same harmonics
+    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello', 'choir', 'harmonica', 'violin']);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
+    assert.equal(measuredHeldInstruments.choir.data, choirData);
     assert.equal(measuredHeldInstruments.harmonica.data, harmonicaData);
     assert.equal(measuredHeldInstruments.violin.data, violinData);
     assert.deepEqual([celloData.low, celloData.notes.length], [36, 81 - 36 + 1]);
+    assert.deepEqual([choirData.low, choirData.notes.length], [40, 84 - 40 + 1]);
     assert.deepEqual([harmonicaData.low, harmonicaData.notes.length], [48, 96 - 48 + 1]);
     assert.deepEqual([violinData.low, violinData.notes.length], [55, 100 - 55 + 1]);
-    for (const noteData of [...celloData.notes, ...harmonicaData.notes, ...violinData.notes]) {
+    for (const noteData of [...celloData.notes, ...choirData.notes, ...harmonicaData.notes, ...violinData.notes]) {
         assert.equal(noteData.length, 3);
         const [count] = noteData.map(([levels]) => levels.length);
         for (const [levels, attacks, fluctuations, bandFirst, noise, attackNoise] of noteData) {
@@ -225,6 +228,15 @@ test('measuredSamples, held', () => {
         return Math.max(...levels) - Math.min(...levels);
     };
     assert.equal(blockLevels(1.5, 2.9) > blockLevels(0.1, 0.3) + 0.5, true);
+
+    // A choir's note is its singers', each starting a little later - the same each time, and louder brighter
+    const choir = measuredSamples('choir', 57, 1, 44100, {'seconds': 1});
+    assert.deepEqual(measuredSamples('choir', 57, 1, 44100, {'seconds': 1}), choir);
+    assert.equal(Math.abs(levelDB(choir, 22050, 22050) - levelDB(samples, 22050, 22050)) < 6, true);
+    const choirPP = measuredSamples('choir', 48, 0, 44100, {'seconds': 1});
+    const choirFF = measuredSamples('choir', 48, 2, 44100, {'seconds': 1});
+    assert.equal(brightnessDB(choirFF, 44100) > brightnessDB(choirPP, 44100) + 2, true);
+    assert.equal(measuredSamples('choir', 57, 1, 44100, {'seconds': 0.01}).length, 441);
 
     // Every note of every held instrument, at every dynamic
     for (const [instrumentName, {data}] of Object.entries(measuredHeldInstruments)) {

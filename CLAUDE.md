@@ -79,12 +79,14 @@ The library, `lib/`:
   loudness is its gain's). A hit is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed
   hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
   drum mixes are as they were.
-- `lib/measured.js`'s held instruments - the cello, the violin, and the harmonica (`measuredHeldInstruments`) - are
-  held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
+- `lib/measured.js`'s held instruments - the cello, the violin, the harmonica, and the choir (`measuredHeldInstruments`)
+  - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
-  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). A held note's buffer is a quarter longer than the note (`measuredHeldAhead`) - not twice, as a struck
+  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). The choir is a section - four
+  singers of each note (`section`), each detuned, starting a little late, with its own vibrato and its own color - whose
+  harmonics are summed, with one breath's noise. A held note's buffer is a quarter longer than the note (`measuredHeldAhead`) - not twice, as a struck
   note's is.
 - `lib/celloData.js`, `lib/violinData.js` - the cello's and the violin's measurements (generated - the University of
   Iowa's recordings of a cello and a violin, bowed without vibrato, measured on the string of the first position; only
@@ -92,6 +94,10 @@ The library, `lib/`:
 - `lib/harmonicaData.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
   of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
   pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
+- `lib/choirData.js` - the choir's data, which isn't measured but computed - no recording is free enough (the free
+  choirs' licenses ask for credit): a voice's source (its harmonics' slope, brighter as it's louder) through the
+  formants of a voice singing "ah" (the published values - a bass's, a tenor's, an alto's, and a soprano's, between them
+  by pitch), and its breath's noise through the same formants. Keep it free of any recording.
 - `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
   hit's close and overhead microphones mixed, and measured; only the measurements are here)
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
