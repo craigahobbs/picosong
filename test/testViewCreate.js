@@ -51,7 +51,8 @@ test('createElements, a song', () => {
     assert.deepEqual(classTexts(elements, 'text'), [
         'A model that you chat with - Claude, say - writes the song. First, describe it:',
         'Then copy its prompt, and paste it into a chat with the model:',
-        'The model replies with a song file. Copy its reply, and load it - or, if it wrote a file, load the file:'
+        'The model writes a song file - a file to download, if it can make one, or its reply. Copy it and "Paste and Load" - or ' +
+            'download it, and "Load File":'
     ]);
     assert.deepEqual(classTexts(elements, 'button button-primary'), ['Copy Prompt', 'Paste and Load']);
     assert.deepEqual(classTexts(elements, 'button'), ['Copy Full Prompt', 'Load File']);
@@ -90,7 +91,8 @@ test('createElements, an album', () => {
     assert.deepEqual(classTexts(elements, 'text'), [
         'A model that you chat with - Claude, say - writes the album. First, describe it:',
         'Then copy its prompt, and paste it into a chat with the model:',
-        'The model replies with an album file. Copy its reply, and load it - or, if it wrote a file, load the file:'
+        'The model writes an album file - a file to download, if it can make one, or its reply. Copy it and "Paste and Load" - ' +
+            'or download it, and "Load File":'
     ]);
     const [prompt] = findElements(elements, 'id', 'plunk-prompt');
     assert.equal(elementsText(prompt), '');

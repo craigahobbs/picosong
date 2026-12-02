@@ -71,6 +71,13 @@ test('skillMarkdown', () => {
     assert.deepEqual(validateArtwork(JSON.parse(artworkExample)), []);
     assert.equal(lines.includes(artworkExample), true);
 
+    // What's written is a file, if the model can create one - it checks the file, and writes the notes itself
+    assert.equal(
+        text.includes('If you can\n  create a file or an artifact that can be downloaded or copied, write the JSON object to one'), true
+    );
+    assert.equal(text.includes('If you cannot create a\n  file, reply with only the JSON object, in one code block'), true);
+    assert.equal(text.includes('- If you can run code, check that the file parses as JSON before you say that it is done.'), true);
+
     // A bar's shape is shown, and what a step decides that the model has no member for isn't the file's
     assert.equal(text.includes('A bar of 4 beats of 2 steps is\n  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]], [[], []]]`'), true);
     assert.equal(text.includes('("seconds", "style", "key", "use", "purpose") is not in the file'), true);
@@ -120,7 +127,8 @@ test('promptText', () => {
     const text = promptText(genres, 'album', " Create a mid-60's surf-rock summer fun album with 5 songs ");
     assert.equal(text.startsWith(
         "Write an album for Plunk, from this request:\n\nCreate a mid-60's surf-rock summer fun album with 5 songs\n\n" +
-            'Reply with only the JSON object of the album file. Everything that you need to know follows.\n\n' +
+            'Write the album file as a file or an artifact that I can download or copy, if you can create one. Otherwise,\n' +
+            'reply with only its JSON object, in one code block.\nEverything that you need to know follows.\n\n' +
             "# The guides of the request's styles\n\nThe guides of the styles that the request names - you need not read them from " +
             'where they are published:\n\n## Surf Rock\n\nRock is guitars, bass, and drums'
     ), true);
@@ -131,8 +139,10 @@ test('promptText', () => {
     // A request that names no style has no guides
     const plain = promptText(genres, 'song', 'A happy song', 'http://localhost:8080/');
     assert.equal(plain.startsWith(
-        'Write a song for Plunk, from this request:\n\nA happy song\n\nReply with only the JSON object of the song file. Everything ' +
-            'that you need to know follows.\n\n# Writing songs and albums for Plunk\n\nPlunk (http://localhost:8080/) is a jukebox'
+        'Write a song for Plunk, from this request:\n\nA happy song\n\n' +
+            'Write the song file as a file or an artifact that I can download or copy, if you can create one. Otherwise,\n' +
+            'reply with only its JSON object, in one code block.\nEverything that you need to know follows.\n\n' +
+            '# Writing songs and albums for Plunk\n\nPlunk (http://localhost:8080/) is a jukebox'
     ), true);
     assert.equal(plain.endsWith(`${skillMarkdown(genres, 'http://localhost:8080/', 'song').join('\n')}\n`), true);
     assert.equal(plain.includes('## How to write an album'), false);
@@ -143,11 +153,15 @@ test('promptLinkText', () => {
     assert.equal(
         promptLinkText('song', ' A happy song '),
         "Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md - all of it - and follow it.\n\n" +
-            'Write a song for Plunk, from this request:\n\nA happy song\n\nReply with only the JSON object of the song file.\n'
+            'Write a song for Plunk, from this request:\n\nA happy song\n\n' +
+            'Write the song file as a file or an artifact that I can download or copy, if you can create one. Otherwise,\n' +
+            'reply with only its JSON object, in one code block.\n'
     );
     assert.equal(
         promptLinkText('album', 'Sea songs', 'http://localhost:8080/'),
         "Read Plunk's song-writing skill at http://localhost:8080/SKILL.md - all of it - and follow it.\n\n" +
-            'Write an album for Plunk, from this request:\n\nSea songs\n\nReply with only the JSON object of the album file.\n'
+            'Write an album for Plunk, from this request:\n\nSea songs\n\n' +
+            'Write the album file as a file or an artifact that I can download or copy, if you can create one. Otherwise,\n' +
+            'reply with only its JSON object, in one code block.\n'
     );
 });

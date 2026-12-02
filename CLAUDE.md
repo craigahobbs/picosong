@@ -149,6 +149,11 @@ skill.
   prompts (`test/data/skill.json`, `skillTexts` in `test/util.js`) - so that a text doesn't change by accident. After
   changing a text on purpose (or the styles, the documentation, or the models, which the texts have), record them
   again (`node tools/skillTexts.js`).
+- A model is asked for a file, if it can create one (a file or an artifact to download or copy), and otherwise for
+  the JSON in a code block - an album is a long reply to copy out of a chat, and a model that can run code can check
+  that its file parses. It's said in the skill ("Your reply") and again as a prompt's last line (`replyLines`): a model
+  does what it's told last, so the two say the same thing. The skill also tells a model that can run code to write
+  the notes itself - not with a program that generates them.
 - A model's reply is a song file or an album file, and it's loaded as any file is (`Plunk.loadText`): "Paste and Load"
   reads the clipboard (where it can't be read, the reply is pasted into a text box), and "Load" - in the library, and
   in the create view - loads a file, for a model that wrote one. A reply is parsed leniently and validated strictly:

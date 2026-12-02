@@ -295,7 +295,9 @@ test('Plunk, load and save', async () => {
         'cut.json is not an album or a song: The reply is not JSON - these 3 are never closed: the object, the object "voices", ' +
             'the object "lead". Close each where it ends. Copy Errors'
     );
-    assert.equal(app.state.errors.startsWith("Plunk can't load the reply - correct this error, and reply with"), true);
+    assert.equal(
+        app.state.errors.startsWith("Plunk can't load the reply - correct this error, and write the complete, corrected file again:"), true
+    );
 
     // A model's reply that's saved as a file - it may have text around its JSON, and all of its errors are said
     const untitled = testSong('Five');
@@ -314,7 +316,7 @@ test('Plunk, load and save', async () => {
 
     // Its errors are copied, for the model that wrote it to correct - one to a line
     const errorLines = app.state.errors.split('\n');
-    assert.equal(errorLines[0], "Plunk can't load the song - correct these errors, and reply with the complete, corrected JSON object:");
+    assert.equal(errorLines[0], "Plunk can't load the song - correct these errors, and write the complete, corrected song file again:");
     assert.equal(errorLines.length > 4, true);
     assert.equal(errorLines.includes('- The form has the unknown section "bridge"'), true);
     clickText(document, '.notice .button', 'Copy Errors');
@@ -491,8 +493,9 @@ test('Plunk, create', async () => {
     await settled();
     assert.deepEqual(clipboard, [promptLinkText('song', 'A surf rock song')]);
     assert.equal(clipboard[0].startsWith("Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md"), true);
-    assert.equal(selectText(document, '.notice'), `The prompt is copied (${clipboard[0].length} characters) - paste it into a chat ` +
-        'with a model. Then copy the model\'s reply, and "Paste and Load" it.');
+    const then = 'paste it into a chat with a model. Then copy what the model writes and "Paste and Load" it - or, if it wrote a ' +
+        'file, download the file and "Load File".';
+    assert.equal(selectText(document, '.notice'), `The prompt is copied (${clipboard[0].length} characters) - ${then}`);
     assert.equal(document.getElementById('plunk-prompt').value, ' A surf rock song ');
 
     // The full prompt has all that a model needs - the request, the guides of its styles, and the song-writing skill
@@ -517,8 +520,10 @@ test('Plunk, create', async () => {
     typeText(noClipboard.window, 'plunk-prompt', 'A surf rock song');
     clickText(noClipboard.document, '.button', 'Copy Full Prompt');
     await settled();
-    assert.equal(selectText(noClipboard.document, '.notice'), 'The prompt could not be copied, so it is saved to a file ' +
-        '("plunk-prompt.md") - paste it into a chat with a model. Then copy the model\'s reply, and "Paste and Load" it.');
+    assert.equal(
+        selectText(noClipboard.document, '.notice'),
+        `The prompt could not be copied, so it is saved to a file ("plunk-prompt.md") - ${then}`
+    );
     assert.deepEqual(noClipboard.window.downloaded.map(([name]) => name), ['plunk-prompt.md']);
     assert.equal(noClipboard.window.blobs.at(-1).parts[0], clipboard[1]);
 });
@@ -537,7 +542,7 @@ test('Plunk, paste and load', async () => {
     assert.equal(selectText(document, '.notice'), 'The reply is not a valid song: Unknown member "tempo" Copy Errors');
     assert.equal(
         app.state.errors,
-        'Plunk can\'t load the song - correct this error, and reply with the complete, corrected JSON object:\n\n' +
+        'Plunk can\'t load the song - correct this error, and write the complete, corrected song file again:\n\n' +
             '- Unknown member "tempo"\n'
     );
     clipboard.push(`Here is the song:\n\`\`\`json\n${JSON.stringify(testSong('Three'))}\n\`\`\``);
