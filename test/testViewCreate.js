@@ -13,8 +13,7 @@ import test from 'node:test';
 // its methods, and of its player's
 function mockApp({albums = [], state = {}, inputs = {}} = {}) {
     const calls = [];
-    const titles = (arg) => (Array.isArray(arg) ? arg.map((item) => item.title) : arg);
-    const record = (name) => (...args) => calls.push([name, ...args.map(titles)]);
+    const record = (name) => (...args) => calls.push([name, ...args]);
     return {
         calls,
         'library': new Library(testStorage({'plunk.albums': JSON.stringify(albums)}), testAlbum('Originals', 'One', 'Two')),
@@ -100,35 +99,14 @@ test('createElements, an album', () => {
 
 
 test('createElements, what was loaded', () => {
-    // A song that was loaded can be played, and its album opened
-    const app = mockApp({'albums': [testAlbum('Album', 'Three', 'Four')], 'state': {'notice': 'Loaded the song Four.'}});
+    // The notice of a song that was loaded says where it is - it can be played, and its album opened
+    const app = mockApp({'albums': [testAlbum('My Songs', 'Three', 'Four')], 'state': {'notice': 'Loaded the song Four.'}});
     const [, {album}] = app.library.albums;
     [, app.state.loaded] = album.songs;
     const elements = createElements(app);
-    assert.deepEqual(classTexts(elements, 'notice'), ['Loaded the song Four.']);
-    assert.deepEqual(classTexts(elements, 'button button-small'), ['New album', 'Play', 'Open album']);
+    assert.deepEqual(classTexts(elements, 'notice'), ["Loaded the song Four. It's in the album My Songs. Play Open album"]);
     click(elements, 'button button-small', 'Play');
     assert.deepEqual(app.calls, [['player.play', album.songs[1]]]);
-    const hrefs = (found) => findElements(found, 'class', 'button button-small').filter((button) => 'href' in button.attr).map(
-        (link) => link.attr.href
-    );
-    assert.deepEqual(hrefs(elements), ['#album=1&song=3&view=album']);
-
-    // An album that was loaded
-    app.calls.length = 0;
-    app.state.loaded = album;
-    const albumElements = createElements(app);
-    click(albumElements, 'button button-small', 'Play');
-    assert.deepEqual(app.calls, [['player.playSongs', ['Three', 'Four']]]);
-    assert.deepEqual(hrefs(albumElements), ['#album=1&view=album']);
-
-    // What was loaded, and deleted since, isn't the library's
-    const [, four] = album.songs;
-    app.library.deleteSong(four);
-    app.state.loaded = four;
-    assert.deepEqual(classTexts(createElements(app), 'button button-small'), ['New album']);
-    app.state.loaded = testAlbum('Other');
-    assert.deepEqual(classTexts(createElements(app), 'button button-small'), ['New album']);
 });
 
 

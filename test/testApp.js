@@ -261,15 +261,19 @@ test('Plunk, load and save', async () => {
 
     // Load an album file, and a song file - the song is added to the first of the user's albums
     await load('album.json', JSON.stringify(testAlbum('Album', 'Three')));
-    assert.equal(selectText(document, '.notice'), 'Loaded the album Album.');
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Album. Play Open album');
     assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
     const songText = () => Promise.resolve(JSON.stringify(testSong('Four')));
     const target = {'files': [{'name': 'song.json', 'text': songText}], 'value': 'song.json'};
     await app.onLoad(target);
     assert.equal(target.value, '');
-    assert.equal(selectText(document, '.notice'), 'Loaded the song Four.');
-    assert.deepEqual(app.library.songs.map((entry) => entry.song.title), ['One', 'Two', 'Three', 'Four']);
-    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].songs.length, 2);
+    assert.equal(selectText(document, '.notice'), "Loaded the song Four. It's in the album My Songs. Play Open album");
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs']);
+    assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
+        ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'Album'], ['Four', 'My Songs']
+    ]);
+    assert.deepEqual(JSON.parse(window.localStorage.getItem('plunk.albums')).map((album) => album.songs.length), [1, 1]);
+    assert.equal(document.querySelector('.notice a').getAttribute('href'), '#album=2&song=3&view=album');
 
     // A file that isn't an album or a song, or that isn't valid - and no file
     for (const text of ['', '[1]', '"text"', 'null', 'I cannot do that.']) {
@@ -282,7 +286,7 @@ test('Plunk, load and save', async () => {
     await load('song.json', '{"title": "Song"}');
     assert.equal(selectText(document, '.notice'), 'song.json is not a valid song: Required member "genre" missing Copy Errors');
     await app.onLoad({'files': []});
-    assert.equal(app.library.albums.length, 2);
+    assert.equal(app.library.albums.length, 3);
 
     // A file whose JSON object isn't JSON - the error says where
     await load('cut.json', 'The song:\n{"title": "Song", "voices": {"lead": {');
@@ -330,7 +334,7 @@ test('Plunk, load and save', async () => {
     untitled.form.pop();
     delete untitled.sections.verse.parts.organ;
     await load('reply.md', `Here is the song:\n\`\`\`json\n${JSON.stringify(untitled)}\n\`\`\``);
-    assert.equal(selectText(document, '.notice'), 'Loaded the song Five.');
+    assert.equal(selectText(document, '.notice'), "Loaded the song Five. It's in the album My Songs. Play Open album");
     assert.equal(app.state.loaded, app.library.songs.at(-1).song);
     app.library.deleteSong(app.library.songs.at(-1).song);
 
@@ -338,7 +342,10 @@ test('Plunk, load and save', async () => {
     const text = JSON.stringify(testSong('Six'));
     assert.equal(text.includes('[["-"]]]]}'), true);
     await load('reply.json', text.replace('[["-"]]]]}', '[["-"]]]]]}'));
-    assert.equal(selectText(document, '.notice'), 'Loaded the song Six. Its JSON was repaired - brackets that do not match.');
+    assert.equal(
+        selectText(document, '.notice'),
+        "Loaded the song Six. Its JSON was repaired - brackets that do not match. It's in the album My Songs. Play Open album"
+    );
     assert.deepEqual(app.library.songs.at(-1).song, testSong('Six'));
     app.library.deleteSong(app.library.songs.at(-1).song);
 
@@ -346,14 +353,14 @@ test('Plunk, load and save', async () => {
     const input = document.getElementById('plunk-load');
     input.dispatchEvent(new window.Event('change'));
     await settled();
-    assert.equal(app.library.albums.length, 2);
+    assert.equal(app.library.albums.length, 3);
 
     // Save an album, and a song - a file is downloaded
-    await setHash(window, '#view=album&album=1&song=3');
+    await setHash(window, '#view=album&album=2&song=3');
     clickText(document, '.album-actions .button', 'Save');
-    assert.deepEqual(window.downloaded, [['album.json', `blob:${window.blobs.length}`]]);
+    assert.deepEqual(window.downloaded, [['my-songs.json', `blob:${window.blobs.length}`]]);
     assert.equal(window.blobs.at(-1).type, 'application/json');
-    assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.albums[1].album);
+    assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.albums[2].album);
     assert.equal(document.querySelector('a[download]'), null);
     assert.equal(window.timeouts.length, 1);
     window.timeouts[0][0]();
@@ -366,9 +373,9 @@ test('Plunk, load and save', async () => {
     clickText(document, '.album-actions .button', 'Download website');
     await settled();
     await settled();
-    assert.equal(window.downloaded[2][0], 'album.tar.gz');
+    assert.equal(window.downloaded[2][0], 'my-songs.tar.gz');
     const tar = gunzipSync(new Uint8Array(await window.blobs.at(-1).arrayBuffer()));
-    assert.equal(new TextDecoder().decode(tar.subarray(0, 16)), 'album/README.txt');
+    assert.equal(new TextDecoder().decode(tar.subarray(0, 19)), 'my-songs/README.txt');
 });
 
 
@@ -536,13 +543,12 @@ test('Plunk, paste and load', async () => {
     clipboard.push(`Here is the song:\n\`\`\`json\n${JSON.stringify(testSong('Three'))}\n\`\`\``);
     clickText(document, '.button', 'Paste and Load');
     await settled();
-    assert.equal(selectText(document, '.notice'), 'Loaded the song Three.');
+    assert.equal(selectText(document, '.notice'), "Loaded the song Three. It's in the album My Songs. Play Open album");
     assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
         ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'My Songs']
     ]);
 
     // What's loaded can be played, and its album opened
-    assert.deepEqual(selectTexts(document, '.row .button-small'), ['New song', 'New album', 'Play', 'Open album']);
     clickText(document, '.button', 'Play');
     assert.equal(app.player.song.title, 'Three');
     assert.equal(document.querySelector('a.button-small').getAttribute('href'), '#album=1&song=2&view=album');
@@ -551,7 +557,7 @@ test('Plunk, paste and load', async () => {
     clipboard.push(JSON.stringify(testAlbum('Album', 'Four', 'Five')));
     clickText(document, '.button', 'Paste and Load');
     await settled();
-    assert.equal(selectText(document, '.notice'), 'Loaded the album Album.');
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Album. Play Open album');
     clickText(document, '.button', 'Play');
     assert.deepEqual([app.player.song.title, ...app.player.queue.map((song) => song.title)], ['Four', 'Five']);
     assert.equal(document.querySelector('a.button-small').getAttribute('href'), '#album=2&view=album');
@@ -559,12 +565,13 @@ test('Plunk, paste and load', async () => {
     // What's loaded isn't the next view's
     await setHash(window, '#view=album&album=2');
     await setHash(window, '#view=create');
-    assert.deepEqual(selectTexts(document, '.row .button-small'), ['New song', 'New album']);
+    assert.equal(selectText(document, '.notice'), null);
+    assert.equal(app.state.loaded, null);
 
     // A file is loaded, too
     assert.equal(selectText(document, 'label[for="plunk-load"]'), 'Load File');
     await app.onLoad({'files': [{'name': 'song.json', 'text': () => Promise.resolve(JSON.stringify(testSong('Six')))}], 'value': ''});
-    assert.equal(selectText(document, '.notice'), 'Loaded the song Six.');
+    assert.equal(selectText(document, '.notice'), "Loaded the song Six. It's in the album My Songs. Play Open album");
     assert.equal(document.getElementById('plunk-reply'), null);
 
     // The clipboard can't be read - the reply is pasted by hand
@@ -580,7 +587,9 @@ test('Plunk, paste and load', async () => {
     noClipboard.app.render();
     assert.equal(noClipboard.document.getElementById('plunk-reply').value, JSON.stringify(testSong('Three')));
     clickText(noClipboard.document, '.button', 'Load');
-    assert.equal(selectText(noClipboard.document, '.notice'), 'Loaded the song Three.');
+    assert.equal(
+        selectText(noClipboard.document, '.notice'), "Loaded the song Three. It's in the album My Songs. Play Open album"
+    );
     assert.equal(noClipboard.document.getElementById('plunk-reply'), null);
     assert.deepEqual(noClipboard.app.inputs, {});
     assert.equal(noClipboard.app.library.songs.at(-1).song.title, 'Three');

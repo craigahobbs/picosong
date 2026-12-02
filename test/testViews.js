@@ -23,7 +23,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         isSite,
         'appURL': 'https://craigahobbs.github.io/plunk/',
         params,
-        'state': {'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, ...state},
+        'state': {'notice': null, 'errors': null, 'loaded': null, 'confirm': null, 'albumEdit': false, 'songRename': false, ...state},
         'player': {
             'song': null, 'status': 'idle', 'queue': [], 'error': null, 'progress': 0, 'time': 0, 'duration': 0,
             ...Object.fromEntries(['play', 'playSongs', 'queueSongs', 'clearQueue', 'pause', 'resume', 'next', 'previous', 'stop'].map(
@@ -106,6 +106,35 @@ test('noticeElements, loadElements', () => {
     assert.deepEqual(classTexts(elements, 'notice'), ['song.json is not a valid song: An error Copy Errors']);
     click(elements, 'button button-small', 'Copy Errors');
     assert.deepEqual(app.calls, [['onErrors']]);
+
+    // The notice of a song that was loaded says where it is - it can be played, and its album opened
+    const loaded = mockApp({'albums': [testAlbum('My Songs', 'Three', 'Four')], 'state': {'notice': 'Loaded the song Four.'}});
+    const [, {album}] = loaded.library.albums;
+    const [, four] = album.songs;
+    loaded.state.loaded = four;
+    const loadedElements = noticeElements(loaded);
+    assert.deepEqual(classTexts(loadedElements, 'notice'), ["Loaded the song Four. It's in the album My Songs. Play Open album"]);
+    click(loadedElements, 'button button-small', 'Play');
+    assert.deepEqual(loaded.calls, [['player.play', four]]);
+    assert.deepEqual(classHrefs(loadedElements, 'button button-small'), ['#album=1&song=3&view=album']);
+
+    // The notice of an album that was loaded
+    loaded.calls.length = 0;
+    Object.assign(loaded.state, {'notice': 'Loaded the album My Songs.', 'loaded': album});
+    const albumNotice = noticeElements(loaded);
+    assert.deepEqual(classTexts(albumNotice, 'notice'), ['Loaded the album My Songs. Play Open album']);
+    click(albumNotice, 'button button-small', 'Play');
+    assert.deepEqual(loaded.calls, [['player.playSongs', ['Three', 'Four']]]);
+    assert.deepEqual(classHrefs(albumNotice, 'button button-small'), ['#album=1&view=album']);
+
+    // What was loaded, and deleted since, isn't the library's - and there's no notice without a notice
+    loaded.library.deleteSong(four);
+    Object.assign(loaded.state, {'notice': 'Loaded the song Four.', 'loaded': four});
+    assert.deepEqual(classTexts(noticeElements(loaded), 'notice'), ['Loaded the song Four.']);
+    loaded.state.loaded = testAlbum('Other');
+    assert.deepEqual(classTexts(noticeElements(loaded), 'notice'), ['Loaded the song Four.']);
+    loaded.state.notice = null;
+    assert.deepEqual(noticeElements(loaded), []);
 
     // The "Load" button - a file input, and its label
     app.calls.length = 0;

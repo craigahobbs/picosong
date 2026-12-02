@@ -105,42 +105,46 @@ test('Library, songs', () => {
     const storage = testStorage();
     const library = new Library(storage, testAlbum('Originals', 'One'));
 
-    // Add a song - the user has no albums, so it has one
+    // Add a song - it's added to the album of the user's songs, which is created. It isn't added to another album.
+    library.addAlbum(testAlbum('Album', 'Other'));
     const two = testSong('Two');
     library.addSong(two);
     assert.deepEqual(library.albums.map((entry) => [entry.album.title, entry.album.notes, entry.builtin]), [
         ['Originals', 'The notes of Originals', true],
+        ['Album', 'The notes of Album', false],
         ['My Songs', 'Songs written for Plunk.', false]
     ]);
     const three = testSong('Three');
-    library.addAlbum(testAlbum('Album'));
     library.addSong(three);
     assert.deepEqual(library.songs.map((entry) => [entry.song.title, entry.album.title]), [
-        ['One', 'Originals'], ['Two', 'My Songs'], ['Three', 'My Songs']
+        ['One', 'Originals'], ['Other', 'Album'], ['Two', 'My Songs'], ['Three', 'My Songs']
     ]);
-
     assert.equal(library.songEntry(three).number, 2);
-    assert.equal(library.songEntry(testSong('Other')), null);
+    assert.equal(library.songEntry(testSong('Unknown')), null);
 
     // Delete a song
     library.deleteSong(two);
-    assert.deepEqual(library.songs.map((entry) => entry.song), [library.albums[0].album.songs[0], three]);
-    assert.deepEqual(JSON.parse(storage.items[storageAlbums])[0].songs.map((song) => song.title), ['Three']);
+    assert.deepEqual(library.songs.map((entry) => entry.song.title), ['One', 'Other', 'Three']);
+    assert.deepEqual(JSON.parse(storage.items[storageAlbums])[1].songs.map((song) => song.title), ['Three']);
 
-    // An album has 16 songs at most - a song is added to the first of the user's albums that has room for it, and to a
-    // new album if none has
+    // An album has 16 songs at most - when the album of the user's songs is full, there's another
     for (let number = 4; number <= 18; number++) {
         library.addSong(testSong(`Song ${number}`));
     }
     assert.deepEqual(library.albums.map((entry) => [entry.album.title, entry.album.songs.length]), [
-        ['Originals', 1], ['My Songs', 16], ['Album', 0]
+        ['Originals', 1], ['Album', 1], ['My Songs', 16]
     ]);
     library.addSong(testSong('Song 19'));
-    assert.deepEqual(library.albums.map((entry) => entry.album.songs.length), [1, 16, 1]);
-    library.deleteAlbum(library.albums[2].album);
     library.addSong(testSong('Song 20'));
     assert.deepEqual(library.albums.map((entry) => [entry.album.title, entry.album.songs.length]), [
-        ['Originals', 1], ['My Songs', 16], ['My Songs', 1]
+        ['Originals', 1], ['Album', 1], ['My Songs', 16], ['My Songs', 2]
+    ]);
+
+    // A built-in album that has the title isn't the user's
+    const builtin = new Library(testStorage(), testAlbum('My Songs', 'One'));
+    builtin.addSong(testSong('Two'));
+    assert.deepEqual(builtin.albums.map((entry) => [entry.album.title, entry.album.songs.length, entry.builtin]), [
+        ['My Songs', 1, true], ['My Songs', 1, false]
     ]);
 });
 

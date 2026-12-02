@@ -156,6 +156,10 @@ skill.
   writes a song's thousands of brackets by hand, and miscounts them), and the last closing braces that are missing
   are added - the notice says what was repaired. A reply that still isn't JSON has an error that says what's wrong,
   and where (`replyError`) - a model that's told only that its reply isn't JSON writes the same reply again.
+- A loaded album is one of the user's albums, and a loaded song is added to the album of the user's songs ("My
+  Songs" - `Library.addSong` - which is created when there is none that has room), never to another of the user's
+  albums. A song that's added to an album adds no card to the library, so the notice of what was loaded says where it
+  is, and has its "Play" and "Open album" (`noticeElements`).
 - A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
   correct them, to paste back into the chat. The correction is a copy and a paste, too.
 - The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old
