@@ -79,14 +79,15 @@ The library, `lib/`:
   loudness is its gain's). A hit is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed
   hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
   drum mixes are as they were.
-- `lib/measured.js`'s held instruments - the cello (`measuredHeldInstruments`) - are held for as long as they're
-  played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
-  third-octave bands (louder at the attack), at pp, mf, and ff. Its recordings have no vibrato and swell slowly, so its
-  vibrato is its own (the harmonics' levels move with it, as a body's resonances move them), and its attack is shorter
+- `lib/measured.js`'s held instruments - the cello and the violin (`measuredHeldInstruments`) - are held for as long
+  as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
+  third-octave bands (louder at the attack), at pp, mf, and ff. Their recordings have no vibrato and swell slowly, so a
+  held instrument's vibrato is its own (the harmonics' levels move with it, as a body's resonances move them), and its attack is shorter
   than theirs. A held note's buffer is a quarter longer than the note (`measuredHeldAhead`) - not twice, as a struck
   note's is.
-- `lib/celloData.js` - the cello's measurements (generated - the University of Iowa's recordings of a cello, bowed
-  without vibrato, measured on the string of the first position; only the measurements are here)
+- `lib/celloData.js`, `lib/violinData.js` - the cello's and the violin's measurements (generated - the University of
+  Iowa's recordings of a cello and a violin, bowed without vibrato, measured on the string of the first position; only
+  the measurements are here)
 - `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
   hit's close and overhead microphones mixed, and measured; only the measurements are here)
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's

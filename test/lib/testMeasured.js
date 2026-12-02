@@ -12,6 +12,7 @@ import {drumData} from '../../lib/drumData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import test from 'node:test';
+import {violinData} from '../../lib/violinData.js';
 
 
 // The RMS of samples, in dB
@@ -151,12 +152,14 @@ test('measuredSamples, every note and dynamic', () => {
 
 
 test('measuredHeldInstruments', () => {
-    // The cello's data has every note from C2 to A5, at pp, mf, and ff - a note's three dynamics have the same harmonics
-    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello']);
+    // The cello's data has every note from C2 to A5, and the violin's from G3 to E7, at pp, mf, and ff - a note's three
+    // dynamics have the same harmonics
+    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello', 'violin']);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
-    assert.equal(celloData.low, 36);
-    assert.equal(celloData.notes.length, 81 - 36 + 1);
-    for (const noteData of celloData.notes) {
+    assert.equal(measuredHeldInstruments.violin.data, violinData);
+    assert.deepEqual([celloData.low, celloData.notes.length], [36, 81 - 36 + 1]);
+    assert.deepEqual([violinData.low, violinData.notes.length], [55, 100 - 55 + 1]);
+    for (const noteData of [...celloData.notes, ...violinData.notes]) {
         assert.equal(noteData.length, 3);
         const [count] = noteData.map(([levels]) => levels.length);
         for (const [levels, attacks, fluctuations, bandFirst, noise, attackNoise] of noteData) {
@@ -208,6 +211,16 @@ test('measuredSamples, held', () => {
         assert.equal(outside.every((value) => Number.isFinite(value)), true);
     }
     assert.equal(measuredSamples('cello', 60, 1, 44100, {'seconds': 0.001}).length, 45);
+
+    // Every note of every held instrument, at every dynamic
+    for (const [instrumentName, {data}] of Object.entries(measuredHeldInstruments)) {
+        for (let noteNumber = data.low; noteNumber < data.low + data.notes.length; noteNumber++) {
+            for (const dynamic of [0, 1, 2]) {
+                const note = measuredSamples(instrumentName, noteNumber, dynamic, 22050, {'seconds': 0.2});
+                assert.equal(note.every((value) => Number.isFinite(value) && Math.abs(value) < 2), true, `${instrumentName} ${noteNumber}`);
+            }
+        }
+    }
 });
 
 
