@@ -2,15 +2,24 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {artworkExample, promptLinkText, promptStyles, promptText, skillFile, skillMarkdown, skillText} from '../lib/prompt.js';
+import {skillTexts, stylesData} from './util.js';
 import {Genres} from '../lib/genres.js';
 import {strict as assert} from 'node:assert';
-import {stylesData} from './utilCreate.js';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {validateArtwork} from '../lib/model.js';
 
 
 // The genres
 const genres = new Genres(stylesData);
+
+
+test("the skill's texts are the texts that were recorded", () => {
+    // The published skill, and the prompts of a song's and an album's request. A text that changed on purpose is
+    // recorded again - "node tools/skillTexts.js".
+    const recorded = JSON.parse(readFileSync(new URL('data/skill.json', import.meta.url), 'utf-8'));
+    assert.deepEqual(skillTexts(), recorded);
+});
 
 
 test('promptStyles', () => {

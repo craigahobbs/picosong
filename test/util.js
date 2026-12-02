@@ -1,6 +1,37 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
+import {promptLinkText, promptText, skillText} from '../lib/prompt.js';
+import {Genres} from '../lib/genres.js';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+
+
+/** The styles' data */
+export const stylesData = JSON.parse(readFileSync(new URL('../static/data/styles.json', import.meta.url), 'utf-8'));
+
+
+/**
+ * Get the lengths and the hashes of the song-writing skill's texts - the published skill, and the prompts of a song's
+ * and an album's request. They're recorded in "test/data/skill.json" (by "tools/skillTexts.js"), so that a text doesn't
+ * change by accident.
+ *
+ * @returns {Object} Each text's "length" and "sha256", by the text's name
+ */
+export function skillTexts() {
+    const genres = new Genres(stylesData);
+    const texts = {
+        'skill': skillText(genres),
+        'prompt, a song': promptText(genres, 'song', 'A surf rock song for a summer drive'),
+        'prompt, an album': promptText(genres, 'album', 'An album of sea songs - a waltz, a polka, and a slow blues'),
+        'short prompt, a song': promptLinkText('song', 'A surf rock song for a summer drive'),
+        'short prompt, an album': promptLinkText('album', 'An album of sea songs - a waltz, a polka, and a slow blues')
+    };
+    return Object.fromEntries(Object.entries(texts).map(
+        ([name, text]) => [name, {'length': text.length, 'sha256': createHash('sha256').update(text).digest('hex')}]
+    ));
+}
+
 
 /**
  * Create a valid song - a held note over a kick and a hi-hat, a bar of two one-second beats
@@ -63,7 +94,7 @@ export function testArtwork() {
 
 
 /**
- * Create a storage (like the window's local storage) of items - it records the calls that set and remove items
+ * Create a storage (like the window's local storage) of items - it records the calls that set items
  *
  * @param {Object} [items = {}] - The stored items
  * @returns {Object} The storage - its "items", and its "calls"
@@ -76,10 +107,6 @@ export function testStorage(items = {}) {
         'setItem': (key, value) => {
             storage.items[key] = value;
             storage.calls.push(['setItem', key, value]);
-        },
-        'removeItem': (key) => {
-            delete storage.items[key];
-            storage.calls.push(['removeItem', key]);
         }
     };
     return storage;

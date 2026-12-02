@@ -1,7 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {albumElements, albumText, iconElements, libraryElements, playerElements, writtenText} from '../lib/views.js';
+import {albumElements, albumText, iconElements, libraryElements, loadElements, noticeElements, playerElements, writtenText}
+    from '../lib/views.js';
 import {elementsText, findElements} from '../lib/elements.js';
 import {testAlbum, testArtwork, testStorage} from './util.js';
 import {Library} from '../lib/library.js';
@@ -11,7 +12,7 @@ import test from 'node:test';
 
 // Create a mock application - its library is a built-in album and the user's albums, and its "calls" are the calls of
 // its methods, and of its player's
-function mockApp({albums = [], isSite = false, hasOllama = false, params = {}, state = {}, player = {}, status = {}} = {}) {
+function mockApp({albums = [], isSite = false, params = {}, state = {}, player = {}} = {}) {
     const calls = [];
     const titles = (arg) => (Array.isArray(arg) ? arg.map((item) => item.title) : arg);
     const record = (name) => (...args) => calls.push([name, ...args.map(titles)]);
@@ -20,9 +21,9 @@ function mockApp({albums = [], isSite = false, hasOllama = false, params = {}, s
         calls,
         library,
         isSite,
-        hasOllama,
+        'appURL': 'https://craigahobbs.github.io/plunk/',
         params,
-        'state': {'notice': null, 'confirm': null, 'albumEdit': false, 'songRename': false, ...state},
+        'state': {'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, ...state},
         'player': {
             'song': null, 'status': 'idle', 'queue': [], 'error': null, 'progress': 0, 'time': 0, 'duration': 0,
             ...Object.fromEntries(['play', 'playSongs', 'queueSongs', 'clearQueue', 'pause', 'resume', 'next', 'previous', 'stop'].map(
@@ -31,12 +32,11 @@ function mockApp({albums = [], isSite = false, hasOllama = false, params = {}, s
             ...player
         },
         'voice': {'key': null},
-        'targetStatus': (kind, value) => status[value.title] ?? null,
         'input': (id, value) => `${value}!`,
         ...Object.fromEntries(
             [
                 'setState', 'onInput', 'onSpeak', 'onPlayAll', 'onLoad', 'onSongSave', 'onDelete', 'onSave', 'onAlbumSave', 'onSite',
-                'onSeek', 'onForget'
+                'onSeek', 'onErrors'
             ].map((name) => [name, record(name)])
         )
     };
@@ -67,9 +67,6 @@ test('albumText', () => {
     assert.equal(albumText(testAlbum('Album')), '0 songs');
     assert.equal(albumText(testAlbum('Album', 'One')), '1 song - 0:04');
     assert.equal(albumText(testAlbum('Album', 'One', 'Two')), '2 songs - 0:08');
-    const unwritten = {'concept': 'Songs', 'songs': [{'title': 'Two', 'description': 'A waltz'}]};
-    assert.equal(albumText({...testAlbum('Album', 'One'), unwritten}), '1 song - 0:04 - 1 not written');
-    assert.equal(albumText({...testAlbum('Album'), unwritten}), '0 songs - 1 not written');
 });
 
 
@@ -97,6 +94,31 @@ test('iconElements', () => {
 });
 
 
+test('noticeElements, loadElements', () => {
+    // A view's notice - the player's error, if there's no other
+    assert.deepEqual(noticeElements(mockApp()), []);
+    assert.equal(elementsText(noticeElements(mockApp({'state': {'notice': 'A notice'}}))), 'A notice');
+    assert.equal(elementsText(noticeElements(mockApp({'player': {'error': 'A song can\'t be played'}}))), 'A song can\'t be played');
+
+    // The notice of what wasn't loaded - its errors are copied
+    const app = mockApp({'state': {'notice': 'song.json is not a valid song: An error', 'errors': 'The errors'}});
+    const elements = noticeElements(app);
+    assert.deepEqual(classTexts(elements, 'notice'), ['song.json is not a valid song: An error Copy Errors']);
+    click(elements, 'button button-small', 'Copy Errors');
+    assert.deepEqual(app.calls, [['onErrors']]);
+
+    // The "Load" button - a file input, and its label
+    app.calls.length = 0;
+    const load = loadElements(app, 'Load File');
+    assert.equal(elementsText(load), 'Load File');
+    assert.deepEqual(load.map((element) => [element.html, element.attr.for ?? element.attr.id]), [
+        ['label', 'plunk-load'], ['input', 'plunk-load']
+    ]);
+    load[1].on.change({'target': 'the input'});
+    assert.deepEqual(app.calls, [['onLoad', 'the input']]);
+});
+
+
 test('libraryElements', () => {
     // The library - its buttons, and its albums, each a link to the album's view
     const app = mockApp({'albums': [{...testAlbum('Album', 'Three'), 'artwork': testArtwork()}]});
@@ -116,13 +138,9 @@ test('libraryElements', () => {
     assert.deepEqual(findElements(elements, 'for', 'plunk-load').map((label) => elementsText(label)), ['Load']);
     assert.deepEqual(app.calls, [['onPlayAll', false], ['onPlayAll', true], ['onLoad', 'the input']]);
 
-    // The notice, the queue, the playing song's album, and an album that a model is writing
+    // The notice, the queue, and the playing song's album
     const {songs} = app.library;
-    const playing = mockApp({
-        'albums': [testAlbum('Album', 'Three')],
-        'state': {'notice': 'A notice'},
-        'status': {'Album': 'Writing - 1 of 3 songs'}
-    });
+    const playing = mockApp({'albums': [testAlbum('Album', 'Three')], 'state': {'notice': 'A notice'}});
     playing.player.song = playing.library.songs[2].song;
     playing.player.queue = playing.library.songs.slice(0, 2).map((entry) => entry.song);
     const playingElements = libraryElements(playing);
@@ -130,7 +148,6 @@ test('libraryElements', () => {
     assert.deepEqual(classTexts(playingElements, 'queue'), ['Up next: One, Two Clear']);
     assert.deepEqual(classTexts(playingElements, 'card-title playing'), ['Album']);
     assert.deepEqual(classTexts(playingElements, 'card-title'), ['Originals']);
-    assert.deepEqual(classTexts(playingElements, 'writing'), ['Writing - 1 of 3 songs']);
     click(playingElements, 'button button-small', 'Clear');
     assert.deepEqual(playing.calls, [['player.clearQueue']]);
 
@@ -142,7 +159,7 @@ test('libraryElements', () => {
 
 
 test('albumElements, the built-in album', () => {
-    const app = mockApp({'params': {'view': 'album', 'album': 0}, 'hasOllama': true});
+    const app = mockApp({'params': {'view': 'album', 'album': 0}});
     app.library.albums[0].album.songs[0].description = 'About One';
     app.library.albums[0].album.songs[1].artwork = testArtwork();
     const elements = albumElements(app, 0);
@@ -205,7 +222,7 @@ test('albumElements, a user album', () => {
     Object.assign(album.songs[1], {'prompt': 'A shanty', 'model': 'gemma3:4b', 'description': 'About Four', 'artwork': testArtwork()});
     const params = {'view': 'album', 'album': 1};
 
-    // Without Ollama - the album can be edited, saved, downloaded as a website, and deleted
+    // The album can be edited, saved, downloaded as a website, and deleted
     const app = mockApp({'albums': [album], params, 'state': {'notice': 'A notice'}});
     const elements = albumElements(app, 1);
     assert.deepEqual(classTexts(elements, 'album-actions'), ['EditSaveDownload websiteDelete']);
@@ -217,27 +234,15 @@ test('albumElements, a user album', () => {
     }
     assert.deepEqual(app.calls, [['setState', {'albumEdit': true}], ['onSave', userAlbum], ['setState', {'confirm': userAlbum}]]);
 
-    // With Ollama - the album can be changed, written again, and its artwork drawn. An album that a model is writing
-    // says so, and so does a song.
-    const ollama = mockApp({'albums': [album], params, 'hasOllama': true, 'status': {'Album': 'Writing', 'Four': 'Writing'}});
-    const ollamaElements = albumElements(ollama, 1);
-    assert.deepEqual(
-        classTexts(ollamaElements, 'album-actions'), ['WritingChangeRegenerateDuplicateArtworkEditSaveDownload websiteDelete']
-    );
-    const hrefs = (found) => found.filter((element) => 'href' in element.attr).map((link) => link.attr.href);
-    assert.deepEqual(hrefs(findElements(findElements(ollamaElements, 'class', 'album-actions'), 'class', 'button button-small')), [
-        '#album=1&view=create', '#album=1&mode=regenerate&view=create', '#album=1&mode=duplicate&view=create',
-        '#album=1&mode=artwork&view=create'
-    ]);
-    assert.deepEqual(classTexts(ollamaElements, 'song-actions'), ['PlayQueueMore', 'PlayQueueWritingMore']);
+    assert.deepEqual(classTexts(elements, 'song-actions'), ['PlayQueueMore', 'PlayQueueMore']);
+    assert.equal(findElements(elements, 'class', 'made').length, 0);
 
-    // An album that has no prompt isn't written again - and an album that has no songs and no notes
-    const noPrompt = mockApp({'albums': [{'title': 'Empty', 'notes': '', 'songs': []}], params, 'hasOllama': true});
-    const noPromptElements = albumElements(noPrompt, 1);
-    assert.equal(
-        elementsText(noPromptElements), 'All albumsEmpty0 songsChangeArtworkEditSaveDownload websiteDeleteThe album has no songs.'
-    );
-    assert.equal(findElements(noPromptElements, 'class', 'speak').length, 0);
+    // An album that has no songs and no notes - and that no model wrote
+    const empty = mockApp({'albums': [{'title': 'Empty', 'notes': '', 'songs': []}], params});
+    const emptyElements = albumElements(empty, 1);
+    assert.equal(elementsText(emptyElements), 'All albumsEmpty0 songsEditSaveDownload websiteDeleteThe album has no songs.');
+    assert.equal(findElements(emptyElements, 'class', 'speak').length, 0);
+    assert.equal(findElements(emptyElements, 'class', 'written').length, 0);
 
     // The album's delete is to be confirmed
     const confirm = mockApp({'albums': [album], params});
@@ -266,39 +271,11 @@ test('albumElements, a user album', () => {
 });
 
 
-test('albumElements, an album that has songs yet to be written', () => {
-    // An album whose writing was interrupted - a model continues it, or the songs that it has yet to have are forgotten
-    const unwritten = {'concept': 'Songs of the sea', 'songs': [
-        {'title': 'Five', 'description': 'A waltz'}, {'title': 'Six', 'description': 'A march'}
-    ]};
-    const album = {...testAlbum('Album', 'Three', 'Four'), 'prompt': 'Sea songs', 'model': 'gemma3:4b', unwritten};
-    const params = {'view': 'album', 'album': 1};
-    const app = mockApp({'albums': [album], params, 'hasOllama': true});
-    const elements = albumElements(app, 1);
-    assert.deepEqual(classTexts(elements, 'card-text'), ['2 songs - 0:08 - 2 not written']);
-    assert.deepEqual(classTexts(elements, 'row unwritten'), ['Not written yet: Five, SixContinueForget']);
-    assert.deepEqual(classHrefs(elements, 'button button-small button-primary'), ['#album=1&mode=continue&view=create']);
-    click(elements, 'button button-small', 'Forget');
-    assert.deepEqual(app.calls, [['onForget', app.library.albums[1].album]]);
-
-    // Without Ollama, it isn't continued - and it's neither continued nor forgotten while a model is writing it
-    assert.deepEqual(classTexts(albumElements(mockApp({'albums': [album], params}), 1), 'row unwritten'), [
-        'Not written yet: Five, SixForget'
-    ]);
-    const writing = mockApp({'albums': [album], params, 'hasOllama': true, 'status': {'Album': 'Writing - 2 of 4 songs'}});
-    assert.deepEqual(classTexts(albumElements(writing, 1), 'row unwritten'), ['Not written yet: Five, Six']);
-
-    // An album's website doesn't say
-    const site = mockApp({'albums': [album], 'isSite': true, 'params': {}});
-    assert.deepEqual(classTexts(albumElements(site, 1), 'row unwritten'), []);
-});
-
-
 test('albumElements, a user song', () => {
     const album = testAlbum('Album', 'Three', 'Four');
     Object.assign(album.songs[1], {'prompt': 'A shanty', 'model': 'gemma3:4b', 'description': 'About Four', 'artwork': testArtwork()});
 
-    // A song's details, without Ollama - it can be renamed, saved, and deleted
+    // A song's details - it can be renamed, saved, and deleted
     const app = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 3}});
     const [, , , {'song': four}] = app.library.songs;
     const elements = albumElements(app, 1);
@@ -312,18 +289,9 @@ test('albumElements, a user song', () => {
         ['setState', {'songRename': true}], ['onSave', four], ['setState', {'confirm': four}], ['onSpeak', 'song-3', 'Four', 'About Four']
     ]);
 
-    // With Ollama - it can be changed, written again, and its artwork drawn
-    const ollama = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 3}, 'hasOllama': true});
-    const details = findElements(albumElements(ollama, 1), 'class', 'song-details');
-    assert.deepEqual(classTexts(details, 'row'), ['ChangeRegenerateDuplicateArtworkRenameSaveDelete']);
-    assert.deepEqual(classHrefs(details, 'button button-small'), [
-        '#song=3&view=create', '#mode=regenerate&song=3&view=create', '#mode=duplicate&song=3&view=create',
-        '#mode=artwork&song=3&view=create'
-    ]);
-
-    // A song that has no prompt isn't written again - and it has nothing to show but what can be done with it
-    const noPrompt = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 2}, 'hasOllama': true});
-    assert.deepEqual(classTexts(albumElements(noPrompt, 1), 'song-details'), ['ChangeArtworkRenameSaveDelete']);
+    // A song that no model wrote has nothing to show but what can be done with it
+    const plain = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 2}});
+    assert.deepEqual(classTexts(albumElements(plain, 1), 'song-details'), ['RenameSaveDelete']);
 
     // The song's title is being edited - what's typed is kept
     const rename = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 2}, 'state': {'songRename': true}});
@@ -350,15 +318,25 @@ test('albumElements, a user song', () => {
 
 test('albumElements, an album\'s website', () => {
     // An album's website is its album - it can't be changed, and there's no library to go back to
-    const app = mockApp({'isSite': true, 'hasOllama': true, 'params': {'song': 0}});
+    const app = mockApp({'isSite': true, 'params': {'song': 0}});
     app.library.albums[0].builtin = false;
     app.library.albums[0].album.songs[0].description = 'About One';
     const elements = albumElements(app, 0);
     assert.equal(
         elementsText(elements),
-        'Originals2 songs - 0:08PlayQueueThe notes of Originals1OneTest0:04PlayQueueMoreAbout One2TwoTest0:04PlayQueue'
+        'Originals2 songs - 0:08PlayQueueThe notes of OriginalsDownload album1OneTest0:04PlayQueueMoreAbout One2TwoTest0:04PlayQueue' +
+            'Made with Plunk, a jukebox that writes its own songs. To play this album there, download it ("Download album") and ' +
+            'load the file in Plunk\'s library.'
     );
     assert.equal(findElements(elements, 'class', 'toolbar').length, 0);
+
+    // Its album can be downloaded, to load in Plunk - and it says what it's made with
+    assert.deepEqual(classTexts(elements, 'album-actions'), ['Download album']);
+    click(elements, 'button button-small', 'Download album');
+    assert.deepEqual(app.calls, [['onSave', app.library.albums[0].album]]);
+    assert.deepEqual(findElements(elements, 'class', 'made-link').map((link) => [link.attr.href, elementsText(link)]), [
+        ['https://craigahobbs.github.io/plunk/', 'Plunk']
+    ]);
 });
 
 

@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Library, albumSongsMax, albumsCheck, copyPlace, storageAlbums, storageCheck} from '../lib/library.js';
+import {Library, albumsCheck, storageAlbums, storageCheck} from '../lib/library.js';
 import {songTypes, typeJSON} from '../lib/model.js';
 import {testAlbum, testSong, testStorage} from './util.js';
 import {strict as assert} from 'node:assert';
@@ -16,7 +16,6 @@ function albumsJSON(albums) {
 
 test('Library', () => {
     assert.equal(storageAlbums, 'plunk.albums');
-    assert.equal(albumSongsMax, 16);
 
     // The built-in album, and the user's stored albums - a stored album that isn't valid is left out
     const originals = testAlbum('Originals', 'One', 'Two');
@@ -76,37 +75,29 @@ test('Library, albums', () => {
     assert.equal(changes, 1);
     assert.deepEqual(library.songs.map((entry) => entry.song.title), ['One', 'Two']);
 
-    // Copy an album - the copy follows the album, and its other copies
+    // Add more albums, and delete one
+    const second = testAlbum('Second', 'Three');
     const other = testAlbum('Other');
+    library.addAlbum(second);
     library.addAlbum(other);
-    const copy = testAlbum('Whatever', 'Three');
-    library.copyAlbum(first, copy);
-    assert.equal(copy.title, 'Album #2');
-    const copy3 = testAlbum('Whatever');
-    library.copyAlbum(copy, copy3);
-    assert.equal(copy3.title, 'Album #3');
-    assert.deepEqual(library.albums.map((entry) => entry.album), [originals, first, copy, copy3, other]);
+    library.deleteAlbum(first);
+    assert.deepEqual(library.albums.map((entry) => entry.album), [originals, second, other]);
+    assert.deepEqual(library.albums[1], {'album': second, 'builtin': false});
+    assert.equal(library.albumIndex(other), 2);
+    assert.equal(library.albumIndex(first), -1);
+    assert.deepEqual(storage.calls.at(-2), ['setItem', storageAlbums, albumsJSON([second, other])]);
     assert.equal(changes, 4);
 
-    // Replace an album, and delete one
-    const replaced = testAlbum('Replaced', 'Four');
-    library.replaceAlbum(copy, replaced);
-    library.deleteAlbum(first);
-    assert.deepEqual(library.albums.map((entry) => entry.album), [originals, replaced, copy3, other]);
-    assert.deepEqual(library.albums[1], {'album': replaced, 'builtin': false});
-    assert.deepEqual(storage.calls.at(-2), ['setItem', storageAlbums, albumsJSON([replaced, copy3, other])]);
-    assert.equal(changes, 6);
-
     // An album that's changed in place
-    replaced.title = 'Renamed';
+    second.title = 'Renamed';
     library.changed();
-    assert.deepEqual(storage.calls.at(-2), ['setItem', storageAlbums, albumsJSON([replaced, copy3, other])]);
+    assert.deepEqual(storage.calls.at(-2), ['setItem', storageAlbums, albumsJSON([second, other])]);
     assert.equal(JSON.parse(storage.items[storageAlbums])[0].title, 'Renamed');
 
     // The stored albums are the library's when it's loaded again
     library.load();
-    assert.deepEqual(library.albums.map((entry) => entry.album), [originals, replaced, copy3, other]);
-    assert.notEqual(library.albums[1].album, replaced);
+    assert.deepEqual(library.albums.map((entry) => entry.album), [originals, second, other]);
+    assert.notEqual(library.albums[1].album, second);
 });
 
 
@@ -128,20 +119,29 @@ test('Library, songs', () => {
         ['One', 'Originals'], ['Two', 'My Songs'], ['Three', 'My Songs']
     ]);
 
-    // Copy a song - the copy follows the song, and its other copies
-    const copy = testSong('Whatever');
-    library.copySong(two, copy);
-    const copy3 = testSong('Whatever');
-    library.copySong(copy, copy3);
-    assert.deepEqual(library.songs.map((entry) => entry.song.title), ['One', 'Two', 'Two #2', 'Two #3', 'Three']);
-    assert.equal(library.songEntry(copy3).number, 3);
+    assert.equal(library.songEntry(three).number, 2);
+    assert.equal(library.songEntry(testSong('Other')), null);
 
-    // Replace a song, and delete one
-    const replaced = testSong('Replaced');
-    library.replaceSong(copy, replaced);
+    // Delete a song
     library.deleteSong(two);
-    assert.deepEqual(library.songs.map((entry) => entry.song), [library.albums[0].album.songs[0], replaced, copy3, three]);
-    assert.deepEqual(JSON.parse(storage.items[storageAlbums])[0].songs.map((song) => song.title), ['Replaced', 'Two #3', 'Three']);
+    assert.deepEqual(library.songs.map((entry) => entry.song), [library.albums[0].album.songs[0], three]);
+    assert.deepEqual(JSON.parse(storage.items[storageAlbums])[0].songs.map((song) => song.title), ['Three']);
+
+    // An album has 16 songs at most - a song is added to the first of the user's albums that has room for it, and to a
+    // new album if none has
+    for (let number = 4; number <= 18; number++) {
+        library.addSong(testSong(`Song ${number}`));
+    }
+    assert.deepEqual(library.albums.map((entry) => [entry.album.title, entry.album.songs.length]), [
+        ['Originals', 1], ['My Songs', 16], ['Album', 0]
+    ]);
+    library.addSong(testSong('Song 19'));
+    assert.deepEqual(library.albums.map((entry) => entry.album.songs.length), [1, 16, 1]);
+    library.deleteAlbum(library.albums[2].album);
+    library.addSong(testSong('Song 20'));
+    assert.deepEqual(library.albums.map((entry) => [entry.album.title, entry.album.songs.length]), [
+        ['Originals', 1], ['My Songs', 16], ['My Songs', 1]
+    ]);
 });
 
 
@@ -169,11 +169,3 @@ test('Library, check', () => {
     assert.equal(new Library(changed).albums.length, 1);
 });
 
-
-test('copyPlace', () => {
-    assert.deepEqual(copyPlace('Song', ['Song', 'Other'], 0), {'title': 'Song #2', 'index': 1});
-    assert.deepEqual(copyPlace('Song', ['Other', 'Song', 'Song #2', 'Song #7', 'Last'], 1), {'title': 'Song #8', 'index': 4});
-    assert.deepEqual(copyPlace('Song #2', ['Song', 'Song #2', 'Other #9'], 1), {'title': 'Song #3', 'index': 2});
-    assert.deepEqual(copyPlace('Song #2', ['Song #2', 'Other', 'Song'], 0), {'title': 'Song #3', 'index': 3});
-    assert.deepEqual(copyPlace('x'.repeat(100), ['x'.repeat(100)], 0), {'title': `${'x'.repeat(90)} #2`, 'index': 1});
-});

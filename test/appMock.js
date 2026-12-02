@@ -3,46 +3,9 @@
 
 import {JSDOM, VirtualConsole} from 'jsdom/lib/api.js';
 import {MockAudioContext, MockOfflineAudioContext} from './audioMock.js';
+import {stylesData, testAlbum} from './util.js';
 import {Plunk} from '../lib/app.js';
 import {mockWindow} from './windowMock.js';
-import {stylesData} from './utilCreate.js';
-import {testAlbum} from './util.js';
-
-
-/** Ollama's response to a request for its models - a chat model on this computer, a cloud model, and an embedding model */
-export const ollamaTags = {'models': [
-    {'name': 'gemma3:4b', 'size': 3221225472, 'details': {'parameter_size': '4.3B'}, 'capabilities': ['completion']},
-    {
-        'name': 'glm:cloud', 'size': 384, 'details': {'parameter_size': '753B'}, 'capabilities': ['completion'],
-        'remote_host': 'https://ollama.com'
-    },
-    {'name': 'embed:latest', 'size': 104857600, 'details': {}, 'capabilities': ['embedding']}
-]};
-
-
-/**
- * Create a response that's streamed - its lines of JSON are sent by the test
- *
- * @returns {Object} The stream - the fetch function that responds with it ("fetch" - its request's abort signal stops
- *     the response), the function that sends a line's JSON value ("send"), and the function that ends the response
- *     ("close")
- */
-export function mockStream() {
-    const encoder = new TextEncoder();
-    const stream = {};
-    const response = new Response(new ReadableStream({
-        start(controller) {
-            stream.send = (value) => controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
-            stream.close = () => controller.close();
-            stream.abort = () => controller.error(new DOMException('Aborted', 'AbortError'));
-        }
-    }), {'status': 200});
-    stream.fetch = (url, options) => {
-        options.signal.addEventListener('abort', stream.abort);
-        return Promise.resolve(response);
-    };
-    return stream;
-}
 
 
 /**
@@ -68,12 +31,12 @@ export function settled() {
  * @param {Object} [options.resources = {}] - The JSON resources that are fetched, by the end of their URL - a resource
  *     that's null isn't found, and a resource that's a function is called for its response
  * @param {?Object} [options.originals] - The built-in album (null if it can't be fetched)
- * @param {boolean} [options.ollama = false] - If true, Ollama is running - it has the test models (see "ollamaTags")
- * @param {boolean} [options.styles = ollama] - If true, the styles' data can be fetched
+ * @param {?string[]} [options.clipboard = null] - The clipboard's texts - the last is the text that's read, and a text
+ *     that's written is added. A window that has none has no clipboard.
  * @returns {Window}
  */
 export function mockAppWindow({
-    hash = '', albums = null, resources = {}, originals = testAlbum('Originals', 'One', 'Two'), ollama = false, styles = ollama
+    hash = '', albums = null, resources = {}, originals = testAlbum('Originals', 'One', 'Two'), clipboard = null
 } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><head><title>Loading</title></head><body></body></html>', {
         'url': `http://localhost:8080/index.html${hash}`,
@@ -113,8 +76,7 @@ export function mockAppWindow({
         window.fetched.push(url);
         const allResources = {
             'data/originals.json': originals,
-            ...(styles ? {'data/styles.json': stylesData} : {}),
-            ...(ollama ? {'/api/version': {'version': '0.40.1'}, '/api/tags': ollamaTags} : {}),
+            'data/styles.json': stylesData,
             ...resources
         };
         const [resourceKey = null] = Object.keys(allResources).filter((key) => url.endsWith(key));
@@ -137,6 +99,14 @@ export function mockAppWindow({
     };
     if (albums !== null) {
         window.localStorage.setItem('plunk.albums', JSON.stringify(albums));
+    }
+
+    // The clipboard
+    if (clipboard !== null) {
+        Object.defineProperty(window.navigator, 'clipboard', {'value': {
+            'readText': () => Promise.resolve(clipboard.at(-1)),
+            'writeText': (text) => Promise.resolve(clipboard.push(text))
+        }});
     }
     return window;
 }

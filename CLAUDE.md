@@ -25,10 +25,11 @@ Package-specific targets:
 
 ## What Plunk is
 
-Plunk is a jukebox that writes its own songs: a player of albums and songs, a definition of a song (the song model), an
-AI song and album writer (with a local [Ollama](https://ollama.com)), and a way to try out music genres. It was first
-built as a BareScript application, MusicJukebox - Plunk is that application rebuilt in JavaScript, so that a song plays
-as the browser's audio (see "Playback").
+Plunk is a jukebox that writes its own songs: a player of albums and songs, a definition of a song (the song model), a
+way to have an AI model write songs and albums (a prompt to copy into a chat with a model, and the model's reply to
+paste back - see "Writing songs"), and a way to try out music genres. It was first built as a BareScript application,
+MusicJukebox - Plunk is that application rebuilt in JavaScript, so that a song plays as the browser's audio (see
+"Playback").
 
 There is no bundler and no framework - the browser loads the ES modules in `lib/` as they are. The only runtime
 dependencies are `bare-script` (its `lib/include.js` has the Schema Markdown, Markdown, and URL functions - the models,
@@ -52,19 +53,17 @@ build copies them from `node_modules` into `build/app/` and rewrites the package
 - `lib/voice.js`, `lib/voiceWorker.js` - reading aloud: PicoVox's speech, synthesized in a web worker
 - `lib/site.js` - an album's website: its files, and the tarball of them
 - `lib/genres.js` - the style guides' functions (the guides are `static/data/styles.json`)
-- `lib/skill.js` - the song-writing, album-writing, and artwork skills - the steps by which an AI model writes, each
-  step's instructions, request, and reply schema, and the rules that its reply is validated with
-- `lib/ollama.js` - the Ollama client
-- `lib/create.js` - the writing engine (`Creator`): a model writes (or changes) a song or an album, by the skills
-- `lib/prompt.js` - the song-writing skill as one text, for a model that isn't Ollama's: the published skill
-  (`SKILL.md`), and a request's prompt to paste into a chat with a model
+- `lib/skill.js` - the song-writing, album-writing, and artwork skills - the steps by which an AI model writes, and
+  each step's instructions - and a model's reply: its JSON object (`replyParse`), and the error of one that isn't JSON
+- `lib/prompt.js` - the song-writing skill as one text: the published skill (`SKILL.md`), and a request's prompts to
+  paste into a chat with a model
 - `lib/sounds.js` - the sound check: hear one instrument at a time
 - `lib/docs.js` - the documentation of the song and album models (Markdown, with the models' generated reference)
 - `lib/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element models
 - `lib/params.js` - the URL parameters
 - `lib/views.js` - the library view, the album view, and the player's elements
-- `lib/viewCreate.js` - the create view (a model's writing: its form, its steps, its reply as it's written, and its
-  status), and the models view (Ollama's models: list, delete, and download)
+- `lib/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's reply
+  is pasted and loaded
 - `lib/app.js` - the application (`Plunk`): its state, its views, and its event handlers
 
 `static/` has the page (`index.html`), the stylesheet (`app.css`), and the data that's fetched: the built-in album
@@ -72,9 +71,8 @@ build copies them from `node_modules` into `build/app/` and rewrites the package
 
 Tests in `test/` use `node --test`, with mocks: `audioMock.js` (a Web Audio context that records what's scheduled),
 `windowMock.js` (the audio element, workers, object URLs, and the Media Session), `appMock.js` (a jsdom window with
-them all, a running application, and Ollama's responses), `util.js` (fixtures), and `utilCreate.js` (the writing
-engine's fixtures: a mock Ollama whose replies the test writes, and a mock clock). The test files are covered too -
-a test helper that's never called fails the gate.
+them all, a clipboard, and a running application), and `util.js` (fixtures, the styles' data, and the skill's recorded
+texts). The test files are covered too - a test helper that's never called fails the gate.
 
 ## Conventions
 
@@ -88,8 +86,8 @@ a test helper that's never called fails the gate.
   (`test/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that the application parses.
-- Songs and albums are known by their model objects, not by indexes - the player's queue, the writing engine's target,
-  and the library's methods all take the objects. Only a URL (and a stored writing, to resume) has indexes.
+- Songs and albums are known by their model objects, not by indexes - the player's queue, what the create view
+  loaded, and the library's methods all take the objects. Only a URL has indexes.
 
 ### Playback
 
@@ -112,79 +110,54 @@ a test helper that's never called fails the gate.
 - The view is the URL's (`lib/params.js`) - links are plain links, and the browser's back button works. A view's
   state that isn't the URL's (a delete to confirm, a title being edited, a notice) is `Plunk.state`, and a navigation
   clears it.
-- The create and models views are Ollama's: the application asks Ollama for its version when it starts
-  (`Plunk.detect`), and has the views (and the links to them) only if it answers. An album's website never asks.
-- A model's writing changes often (its reply grows) - the writing engine's change handler (`Plunk.onCreator`) renders
-  the application only when what it shows has changed (a step's status, a notice, what's selected), and otherwise just
-  the reply and the writing's status (`Plunk.renderWriting`), so that what's typed and what's scrolled stay put.
+- The create view's prompts are written from the styles' guides, which are fetched when the application starts - the
+  application has the view (and its tab) only if they're fetched. An album's website doesn't have it.
 - The layout is the stylesheet's (`static/app.css`) - the page fits a narrow window (a phone) with media queries and
   wrapping. Look at a changed view at 390 pixels wide, as well as at desktop width.
 - An album's website (`lib/site.js`) is the application with one album (`new Plunk(window, {'albumURL': ...})`): a
   small HTML file that loads the application's files from where Plunk is published (`siteURL`). Its files are another
   origin's, so the voice's worker is a module that a small module imports (`lib/voice.js`), and the application's
   files are served with CORS (GitHub Pages does). An album file must stay loadable by later versions of the
-  application - don't change the models in ways that make a valid album invalid.
+  application - don't change the models in ways that make a valid album invalid. The website links back to Plunk
+  (`Plunk.appURL` - where its application's files are), and its "Download album" saves the album's file, to load in
+  Plunk's library.
 
 ### Writing songs
 
-`lib/skill.js` and `lib/create.js` are ports of MusicJukebox's skill and create modules - its design decisions hold:
+Plunk doesn't write songs itself - a model that the user chats with does (Claude, say), and the songs go between the two
+by copy and paste. Plunk once wrote them with a local Ollama, a step at a time (MusicJukebox's skill and create
+modules, ported) - that's gone, and what's left of it is the skill's steps, which are now the text of the published
+skill.
 
-- The song-writing skill is a process guide - each step decides one thing, is told only what it needs, and can't undo
-  what's settled. A review's changes are structured (each is to one voice's part in one section), and the revision
-  writes only those parts again.
-- A reply's format is defined as fully as it can be (a JSON Schema that Ollama holds the model to), and a reply is
-  still validated - the model is asked to correct a reply that isn't valid. A reply has a most number of tokens, a
-  reply that stops growing for a minute is stopped (the model is asked again), and a reply is repaired before it's
-  validated, where the repair is simple and reliable.
-- What a model writes is in the library as early as possible, and an album's artwork is drawn once the album is
-  planned, before its songs are written.
-- The skill's knowledge is data: the style guides (`static/data/styles.json`) and the instruments (`lib/music.js`).
-- A song has a length that's decided: a style has its typical lengths (the guide's "seconds"), the concept chooses the
-  song's length (its "seconds" - the style's, unless the description asks for another), the rough construction's
-  request has the bars that the length is, and its form is held to the length (`lengthErrors` - the error says how
-  many bars longer or shorter the form is to be). MusicJukebox's skill has no length - a model writes a form that is
-  one time through its style's sections, which is about a minute of a song of three. A form gets longer by playing
-  its sections again, so a longer song has no more notes to write.
-- The skill's texts are recorded - the lengths and the hashes of its instructions, requests, formats, and error
-  messages, for a set of cases (`test/data/skill.json`, `skillCases` in `test/utilCreate.js`) - so that a text doesn't
-  change by accident. They were first MusicJukebox's skill's texts, byte for byte; the texts that have the song's
-  length have changed since. After changing a text on purpose, record them again (`node tools/skillTexts.js`) and
-  look at which cases changed (`git diff --stat` won't say - compare the case names).
-- Ollama's cloud models aren't held to a reply's schema - they write the JSON by hand (in a code fence, which the
-  "text" repair removes), so whatever the schema would have held them to, they get wrong: a model wrote a section for
-  each time the form plays it ("verse1", "verse2" ...), three times the notes, and lost count of its brackets. So a
-  rule that the schema holds is also said, where a model gets it wrong (the writing step's reminder of the sections'
-  names), and a reply that isn't JSON has an error that says what's wrong, and where (`replyError` - the bracket that
-  doesn't match, or the objects that are never closed, and for a song's notes how a section's objects nest,
-  `notesHint`). A model that's told only that its reply isn't JSON writes the same reply again. Test a change to the
-  skill with a model that isn't held to the schema, as well as with one that is.
-- A model that isn't held to the schema can't count a song's brackets - nearly every reply of its notes has a bar
-  that's closed once too often, an array that's left open, or a section that's nested in the section before it, and a
-  correction rewrites the whole reply and miscounts somewhere else. So the brackets are repaired, since what they
-  should be is known: a reply's brackets that don't match are balanced (`replyBalance` - the "brackets" repair), and
-  a song's notes that aren't valid are repaired (`notesRepair`) - a part's bars are nested again from its steps (a bar
-  is the song's beats and steps), what's open at the reply's end is closed, a planned section (or a section's drums)
-  that's nested in what's before it is put where it belongs, a section's parts (or drums) that are left out are
-  empty, and a section's length that's left out (of a revision) is its plan's. The repaired notes are validated as any reply is, and their errors (a note that's out of its instrument's
-  range, say) are what the model is asked to correct - not its brackets. The repairs are the entries of `repairs`,
-  and they're counted per model, as MusicJukebox's are.
-- An album's writing can be continued. An album that's planned has the songs that it has yet to have (the album
-  model's "unwritten" - its concept, and each song's title and description), from when it's planned until they're
-  written - so an album whose writing is stopped, fails, or leaves a song unwritten is kept, and its album view has
-  "Continue" (the create view's "continue" mode - `Creator.start`). A continued writing is the album's plan again: the
-  songs that it has are the plan's first songs (slots that are listed already), the songs that it has yet to have are
-  written, and the album's review follows. "Forget" removes what's unwritten. A new album that's stopped before it's
-  planned isn't kept, and an album's website doesn't have what's unwritten.
-- Another model can write a song or an album - a frontier model, in a chat. The create view's "Copy prompt" copies
-  a request's prompt (`promptText`), which has all that the model needs: the request, the guides of the styles that
-  the request names, and the song-writing skill as one text (`skillMarkdown` - what to reply, the song-writing
-  skill's steps, the styles' index and their families' guides, the album and artwork steps, the song file's guide
-  from the documentation, and the models' reference, with the pitches said and not listed). "Copy short prompt" has
-  the request and where the skill is published (`SKILL.md`, generated by `make app`) - for a model that can read
-  the web, which reads its style's guide from the published `data/styles.json`. Both are generated from the skill's
-  steps, the styles, the documentation, and the models - never write the skill's text by hand, or it drifts. The
-  model's reply is a song file or an album file, which the library's "Load" loads - it takes a reply that has text
-  around its JSON, and it says all of the file's errors, for the model to correct. The create view is there without
-  Ollama, for the prompt alone (`promptElements`) - the styles are fetched when the application starts.
-- A stored writing has a version (`createRunVersion`) - add one to it when what a writing's state has changes shape
-  (e.g. a step's model), so that a writing that the old code stored isn't resumed.
+- The create view is the flow: describe a song or an album, "Copy Prompt", paste the prompt into a chat with a model,
+  copy the model's reply, and "Paste and Load". "Copy Prompt" copies the short prompt (`promptLinkText`) - the request,
+  and where the skill is published (`SKILL.md`, generated by `make app`) - for a model that can read the web, which
+  reads its style's guide from the published `data/styles.json`. "Copy Full Prompt" copies a prompt that has all that
+  a model needs (`promptText`): the request, the guides of the styles that the request names, and the song-writing
+  skill as one text (`skillMarkdown` - what to reply, the song-writing skill's steps, the styles' index and their
+  families' guides, the album and artwork steps, the song file's guide from the documentation, and the models'
+  reference, with the pitches said and not listed).
+- The prompts and the published skill are generated from the skill's steps (`lib/skill.js`), the styles, the
+  documentation, and the models - never write the skill's text by hand, or it drifts. The skill's knowledge is data: the
+  style guides (`static/data/styles.json`) and the instruments (`lib/music.js`).
+- The song-writing skill is a process guide - each step decides one thing, and can't undo what's settled: the concept
+  (with the song's style and its length), the instruments, the rough construction, and the writing, and then the
+  model reviews and revises its song before it replies. A song has a length that's decided: a style has its typical
+  lengths (the guide's "seconds"), the concept chooses the song's length, and the form is written to be that long - a
+  form gets longer by playing its sections again, so a longer song has no more notes to write.
+- The skill's texts are recorded - the lengths and the hashes of the published skill, and of a song's and an album's
+  prompts (`test/data/skill.json`, `skillTexts` in `test/util.js`) - so that a text doesn't change by accident. After
+  changing a text on purpose (or the styles, the documentation, or the models, which the texts have), record them
+  again (`node tools/skillTexts.js`).
+- A model's reply is a song file or an album file, and it's loaded as any file is (`Plunk.loadText`): "Paste and Load"
+  reads the clipboard (where it can't be read, the reply is pasted into a text box), and "Load" - in the library, and
+  in the create view - loads a file, for a model that wrote one. A reply is parsed leniently and validated strictly:
+  it may have text around its JSON (a code fence), brackets that don't match are balanced (`replyBalance` - a model
+  writes a song's thousands of brackets by hand, and miscounts them), and the last closing braces that are missing
+  are added - the notice says what was repaired. A reply that still isn't JSON has an error that says what's wrong,
+  and where (`replyError`) - a model that's told only that its reply isn't JSON writes the same reply again.
+- A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
+  correct them, to paste back into the chat. The correction is a copy and a paste, too.
+- The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old
+  writing engine's. Nothing reads it or writes it now - it's in the model so that an album file that has it stays
+  valid, and an album's website and the skill's reference leave it out.

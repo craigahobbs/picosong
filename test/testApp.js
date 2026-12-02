@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {clickText, mockApp, mockStream, selectText, setHash, settled} from './appMock.js';
+import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
 import {promptLinkText, promptText} from '../lib/prompt.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
 import {Plunk} from '../lib/app.js';
@@ -23,11 +23,10 @@ test('Plunk, the library', async () => {
     assert.equal(window.fetched.length, 2);
     assert.equal(window.fetched[0].endsWith('/data/originals.json'), true);
     assert.equal(window.fetched[1].endsWith('/data/styles.json'), true);
-    assert.equal(app.hasOllama, false);
-    assert.equal(app.targetStatus('album', app.library.albums[1].album), null);
+    assert.equal(app.appURL, new URL('../', import.meta.url).href);
     assert.equal(document.title, 'Plunk');
     assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
-    assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Create', 'Sound check', 'Song format']);
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library']);
     assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
     assert.equal(selectText(document, '.player'), 'Nothing is playing');
@@ -42,6 +41,11 @@ test('Plunk, the library', async () => {
     assert.equal(selectText(none.document, '.title'), 'Plunk0 songs on 0 albums');
     const failed = await mockApp({'resources': {'data/originals.json': () => Promise.reject(new Error('No network'))}});
     assert.equal(selectText(failed.document, '.title'), 'Plunk0 songs on 0 albums');
+
+    // The create view's prompts are written from the styles' guides - there's no create view if they can't be fetched
+    const noStyles = await mockApp({'resources': {'data/styles.json': null}, 'hash': '#view=create'});
+    assert.deepEqual(selectTexts(noStyles.document, '.tab'), ['Library', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(noStyles.document, '.tab-selected'), ['Library']);
 });
 
 
@@ -63,13 +67,17 @@ test('Plunk, views', async () => {
     assert.equal(app.state.confirm, null);
 
     // An album that isn't the library's, and a view that isn't the application's, are the library
-    for (const hash of ['#view=album&album=2', '#view=album', '#view=unknown', '#other=1', '#view=create', '']) {
+    for (const hash of ['#view=album&album=2', '#view=album', '#view=unknown', '#other=1', '#view=models', '']) {
         await setHash(window, '#view=sounds');
         await setHash(window, hash);
         assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album'], hash);
     }
 
-    // The sound check, and the documentation - a link to one of the documentation's headers shows the header
+    // The create view, the sound check, and the documentation - a link to one of the documentation's headers shows the
+    // header
+    await setHash(window, '#view=create');
+    assert.equal(selectText(document, '.heading'), 'Create a song');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Create']);
     await setHash(window, '#view=sounds');
     assert.equal(selectText(document, '.heading'), 'Sound check');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Sound check']);
@@ -98,8 +106,15 @@ test('Plunk, an album\'s website', async () => {
     assert.equal(document.getElementById('plunk-header').childNodes.length, 0);
     assert.equal(selectText(document, '.album-title'), 'Sea Songs');
     assert.equal(selectText(document, '.toolbar'), null);
-    assert.deepEqual(selectTexts(document, '.album-actions .button'), []);
     assert.equal(window.localStorage.getItem('plunk.albums'), null);
+
+    // It says what it's made with - and its album can be downloaded, to load in Plunk
+    assert.deepEqual(selectTexts(document, '.album-actions .button'), ['Download album']);
+    assert.equal(selectText(document, '.made').startsWith('Made with Plunk, a jukebox that writes its own songs.'), true);
+    assert.equal(document.querySelector('.made a').getAttribute('href'), app.appURL);
+    clickText(document, '.album-actions .button', 'Download album');
+    assert.deepEqual(window.downloaded.map(([name]) => name), ['sea-songs.json']);
+    assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), album);
 
     // Its playing song's title is its title
     clickText(document, '.button', 'Play');
@@ -257,23 +272,33 @@ test('Plunk, load and save', async () => {
     assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].songs.length, 2);
 
     // A file that isn't an album or a song, or that isn't valid - and no file
-    for (const text of ['{', '[1]', '"text"', 'null']) {
+    for (const text of ['', '[1]', '"text"', 'null', 'I cannot do that.']) {
         await load('other.txt', text);
         assert.equal(selectText(document, '.notice'), 'other.txt is not an album or a song.', text);
+        assert.equal(app.state.errors, null);
     }
     await load('album.json', '{"title": "Album", "songs": []}');
-    assert.equal(selectText(document, '.notice'), 'album.json is not a valid album: Required member "notes" missing');
+    assert.equal(selectText(document, '.notice'), 'album.json is not a valid album: Required member "notes" missing Copy Errors');
     await load('song.json', '{"title": "Song"}');
-    assert.equal(selectText(document, '.notice'), 'song.json is not a valid song: Required member "genre" missing');
+    assert.equal(selectText(document, '.notice'), 'song.json is not a valid song: Required member "genre" missing Copy Errors');
     await app.onLoad({'files': []});
     assert.equal(app.library.albums.length, 2);
+
+    // A file whose JSON object isn't JSON - the error says where
+    await load('cut.json', 'The song:\n{"title": "Song", "voices": {"lead": {');
+    assert.equal(
+        selectText(document, '.notice'),
+        'cut.json is not an album or a song: The reply is not JSON - these 3 are never closed: the object, the object "voices", ' +
+            'the object "lead". Close each where it ends. Copy Errors'
+    );
+    assert.equal(app.state.errors.startsWith("Plunk can't load the reply - correct this error, and reply with"), true);
 
     // A model's reply that's saved as a file - it may have text around its JSON, and all of its errors are said
     const untitled = testSong('Five');
     delete untitled.title;
     untitled.form.push({'section': 'bridge'});
     await load('reply.json', `Here is the song:\n\`\`\`json\n${JSON.stringify(untitled)}\n\`\`\``);
-    assert.equal(selectText(document, '.notice'), 'reply.json is not a valid song: Required member "title" missing');
+    assert.equal(selectText(document, '.notice'), 'reply.json is not a valid song: Required member "title" missing Copy Errors');
     untitled.title = 'Five';
     await load('reply.json', JSON.stringify(untitled));
     assert.equal(
@@ -282,10 +307,39 @@ test('Plunk, load and save', async () => {
     untitled.sections.verse.parts.organ = untitled.sections.verse.parts.lead;
     await load('reply.json', JSON.stringify(untitled));
     assert.equal(selectText(document, '.notice').includes('; The form has the unknown section "bridge"'), true);
+
+    // Its errors are copied, for the model that wrote it to correct - one to a line
+    const errorLines = app.state.errors.split('\n');
+    assert.equal(errorLines[0], "Plunk can't load the song - correct these errors, and reply with the complete, corrected JSON object:");
+    assert.equal(errorLines.length > 4, true);
+    assert.equal(errorLines.includes('- The form has the unknown section "bridge"'), true);
+    clickText(document, '.notice .button', 'Copy Errors');
+    await settled();
+    assert.equal(selectText(document, '.notice').startsWith(`The errors could not be copied: ${errorLines[0]}`), true);
+    assert.equal(app.state.errors, null);
+    await load('reply.json', JSON.stringify(untitled));
+    const copied = [];
+    Object.defineProperty(window.navigator, 'clipboard', {'value': {'writeText': (text) => Promise.resolve(copied.push(text))}});
+    clickText(document, '.notice .button', 'Copy Errors');
+    await settled();
+    assert.deepEqual(copied, [errorLines.join('\n')]);
+    assert.equal(
+        selectText(document, '.notice'),
+        'The errors are copied - paste them into the chat with the model, and load its corrected reply.'
+    );
     untitled.form.pop();
     delete untitled.sections.verse.parts.organ;
     await load('reply.md', `Here is the song:\n\`\`\`json\n${JSON.stringify(untitled)}\n\`\`\``);
     assert.equal(selectText(document, '.notice'), 'Loaded the song Five.');
+    assert.equal(app.state.loaded, app.library.songs.at(-1).song);
+    app.library.deleteSong(app.library.songs.at(-1).song);
+
+    // A model's reply whose brackets don't match is repaired - and the notice says so
+    const text = JSON.stringify(testSong('Six'));
+    assert.equal(text.includes('[["-"]]]]}'), true);
+    await load('reply.json', text.replace('[["-"]]]]}', '[["-"]]]]]}'));
+    assert.equal(selectText(document, '.notice'), 'Loaded the song Six. Its JSON was repaired - brackets that do not match.');
+    assert.deepEqual(app.library.songs.at(-1).song, testSong('Six'));
     app.library.deleteSong(app.library.songs.at(-1).song);
 
     // The load file input
@@ -410,321 +464,124 @@ function typeText(window, id, text) {
 }
 
 
-test('Plunk, Ollama', async () => {
-    // Ollama is running - the application has its create and models views
-    const album = testAlbum('Album', 'Three', 'Four');
-    Object.assign(album.songs[1], {'prompt': 'A shanty', 'model': 'gemma3:4b'});
-    const {app, window, document} = await mockApp({'ollama': true, 'albums': [album], 'hash': '#view=create'});
-    assert.deepEqual(window.fetched.slice(1).map((url) => url.replace(/^.*\/(data|api)\//, '$1/')), [
-        'data/styles.json', 'api/version', 'api/tags'
-    ]);
-    assert.equal(app.hasOllama, true);
-    assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Create', 'Models', 'Sound check', 'Song format']);
+test('Plunk, create', async () => {
+    // A song or an album is described, and its prompt is copied, for a model that the user chats with to write it
+    const clipboard = [];
+    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard});
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Create']);
-    assert.deepEqual(selectTexts(document, '.heading'), ['Create a song', 'The steps']);
-    assert.equal(selectText(document, '#plunk-status'), '');
-
-    // The URL's song or album is what the create view changes, or writes again - one that isn't isn't
-    await setHash(window, '#view=create&song=3');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Change Four', 'The steps']);
-    assert.equal(app.targetStatus('song', album.songs[1]), null);
-    await setHash(window, '#view=create&song=3&mode=regenerate');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Regenerate Four', 'The steps']);
-    await setHash(window, '#view=create&album=1');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Change the album Album', 'The steps']);
-    await setHash(window, '#view=create&album=7');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Change the album Album', 'The steps']);
-    await setHash(window, '#view=create&song=7');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Change the album Album', 'The steps']);
-
-    // A new album, and a new song - the URL is the create view's
-    clickText(document, '.button', 'New album');
-    await settled();
-    assert.equal(window.location.hash, '#view=create');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Create an album', 'The steps']);
-    typeText(window, 'plunk-prompt', 'Sea songs');
-    clickText(document, '.button', 'New song');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Create a song', 'The steps']);
-    assert.equal(document.getElementById('plunk-prompt').value, '');
-
-    // The models view
-    await setHash(window, '#view=models');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Ollama models', 'Download a model']);
-});
-
-
-test('Plunk, an album to continue', async () => {
-    // An album whose writing was interrupted - its album view says what it has yet to have, and a model continues it
-    const unwritten = {'concept': 'Songs of the sea', 'songs': [{'title': 'Five', 'description': 'A waltz'}]};
-    const album = {...testAlbum('Album', 'Three', 'Four'), 'prompt': 'Sea songs', unwritten};
-    const {app, window, document} = await mockApp({'ollama': true, 'albums': [album], 'hash': '#view=album&album=1'});
-    assert.equal(selectText(document, '.unwritten'), 'Not written yet: FiveContinueForget');
-    assert.equal(document.querySelector('.unwritten a').getAttribute('href'), '#album=1&mode=continue&view=create');
-    await setHash(window, '#album=1&mode=continue&view=create');
-    assert.deepEqual(selectTexts(document, '.heading'), ['Continue the album Album', 'The steps']);
-    assert.equal(app.creator.mode, 'continue');
-
-    // The songs that it has yet to have are forgotten - they aren't the album's any more
-    await setHash(window, '#view=album&album=1');
-    clickText(document, '.button', 'Forget');
-    assert.equal(selectText(document, '.unwritten'), null);
-    assert.equal('unwritten' in app.library.albums[1].album, false);
-    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].unwritten ?? null, null);
-});
-
-
-test('Plunk, a prompt', async () => {
-    // Ollama isn't running - a song or an album is described, and its prompt is copied, for another model to write it
-    const {app, window, document} = await mockApp({'styles': true, 'hash': '#view=create'});
-    const copied = [];
-    let canCopy = true;
-    Object.defineProperty(window.navigator, 'clipboard', {'value': {
-        'writeText': (text) => (canCopy ? Promise.resolve(copied.push(text)) : Promise.reject(new Error('Not allowed')))
-    }});
-    assert.equal(app.hasOllama, false);
-    assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Create', 'Sound check', 'Song format']);
     assert.deepEqual(selectTexts(document, '.heading'), ['Create a song']);
-    assert.deepEqual(selectTexts(document, '.button-copy'), ['Copy prompt', 'Copy short prompt']);
+    assert.deepEqual(selectTexts(document, '.button-primary'), ['Copy Prompt', 'Paste and Load']);
 
     // It has a description
-    clickText(document, '.button', 'Copy prompt');
+    clickText(document, '.button', 'Copy Prompt');
     await settled();
     assert.equal(selectText(document, '.notice'), 'Describe the song first.');
-    assert.deepEqual(copied, []);
+    assert.deepEqual(clipboard, []);
 
-    // The prompt has all that a model needs - the request, the guides of its styles, and the song-writing skill
+    // The prompt has the request, and where the song-writing skill is published
     typeText(window, 'plunk-prompt', ' A surf rock song ');
-    clickText(document, '.button', 'Copy prompt');
+    clickText(document, '.button', 'Copy Prompt');
     await settled();
-    assert.equal(copied.length, 1);
-    assert.equal(copied[0], promptText(app.genres, 'song', 'A surf rock song'));
-    assert.equal(copied[0].startsWith('Write a song for Plunk, from this request:\n\nA surf rock song\n'), true);
-    assert.equal(selectText(document, '.notice'), `The prompt is copied (${copied[0].length} characters) - paste it into a chat with ` +
-        'a model, save the model\'s reply as a ".json" file, and load the file in the library.');
+    assert.deepEqual(clipboard, [promptLinkText('song', 'A surf rock song')]);
+    assert.equal(clipboard[0].startsWith("Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md"), true);
+    assert.equal(selectText(document, '.notice'), `The prompt is copied (${clipboard[0].length} characters) - paste it into a chat ` +
+        'with a model. Then copy the model\'s reply, and "Paste and Load" it.');
     assert.equal(document.getElementById('plunk-prompt').value, ' A surf rock song ');
 
-    // An album's short prompt has where the song-writing skill is published
+    // The full prompt has all that a model needs - the request, the guides of its styles, and the song-writing skill
+    clickText(document, '.button', 'Copy Full Prompt');
+    await settled();
+    assert.equal(clipboard[1], promptText(app.genres, 'song', 'A surf rock song'));
+    assert.equal(clipboard[1].startsWith('Write a song for Plunk, from this request:\n\nA surf rock song\n'), true);
+    assert.equal(selectText(document, '.notice').startsWith(`The prompt is copied (${clipboard[1].length} characters)`), true);
+
+    // An album - what's typed is kept
     clickText(document, '.button', 'New album');
     assert.deepEqual(selectTexts(document, '.heading'), ['Create an album']);
     assert.equal(selectText(document, '.notice'), null);
-    clickText(document, '.button', 'Copy short prompt');
+    clickText(document, '.button', 'Copy Prompt');
     await settled();
-    assert.equal(copied[1], promptLinkText('album', 'A surf rock song'));
-    assert.equal(copied[1].startsWith("Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md"), true);
+    assert.equal(clipboard[2], promptLinkText('album', 'A surf rock song'));
     clickText(document, '.button', 'New song');
     assert.deepEqual(selectTexts(document, '.heading'), ['Create a song']);
 
     // A prompt that can't be copied is saved to a file
-    canCopy = false;
-    clickText(document, '.button', 'Copy prompt');
+    const noClipboard = await mockApp({'hash': '#view=create'});
+    typeText(noClipboard.window, 'plunk-prompt', 'A surf rock song');
+    clickText(noClipboard.document, '.button', 'Copy Full Prompt');
     await settled();
+    assert.equal(selectText(noClipboard.document, '.notice'), 'The prompt could not be copied, so it is saved to a file ' +
+        '("plunk-prompt.md") - paste it into a chat with a model. Then copy the model\'s reply, and "Paste and Load" it.');
+    assert.deepEqual(noClipboard.window.downloaded.map(([name]) => name), ['plunk-prompt.md']);
+    assert.equal(noClipboard.window.blobs.at(-1).parts[0], clipboard[1]);
+});
+
+
+test('Plunk, paste and load', async () => {
+    // The model's reply that's copied is loaded - a song is added to one of the user's albums
+    const clipboard = ['I cannot do that.'];
+    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard});
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'The reply is not an album or a song.');
+    clipboard.push(`Here is the song:\n\`\`\`json\n${JSON.stringify({...testSong('Three'), 'tempo': 100})}\n\`\`\``);
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'The reply is not a valid song: Unknown member "tempo" Copy Errors');
     assert.equal(
-        selectText(document, '.notice').startsWith('The prompt could not be copied, so it is saved to a file ("plunk-prompt.md")'), true
+        app.state.errors,
+        'Plunk can\'t load the song - correct this error, and reply with the complete, corrected JSON object:\n\n' +
+            '- Unknown member "tempo"\n'
     );
-    assert.deepEqual(window.downloaded.map(([name]) => name), ['plunk-prompt.md']);
-    assert.equal(window.blobs.at(-1).parts[0], copied[0]);
-
-    // With Ollama, the create view has the prompt of what's new, too - the kind is the create view's
-    const ollama = await mockApp({'ollama': true, 'hash': '#view=create'});
-    Object.defineProperty(ollama.window.navigator, 'clipboard', {'value': {'writeText': (text) => Promise.resolve(copied.push(text))}});
-    clickText(ollama.document, '.button', 'New album');
-    typeText(ollama.window, 'plunk-prompt', 'Sea songs');
-    clickText(ollama.document, '.button', 'Copy prompt');
+    clipboard.push(`Here is the song:\n\`\`\`json\n${JSON.stringify(testSong('Three'))}\n\`\`\``);
+    clickText(document, '.button', 'Paste and Load');
     await settled();
-    assert.equal(copied.at(-1), promptText(ollama.app.genres, 'album', 'Sea songs'));
-    assert.equal(selectText(ollama.document, '.notice').startsWith('The prompt is copied ('), true);
-});
-
-
-test('Plunk, Ollama isn\'t found', async () => {
-    // The styles can't be fetched
-    const noStyles = await mockApp({'ollama': true, 'resources': {'data/styles.json': null}, 'hash': '#view=create'});
-    assert.equal(noStyles.app.hasOllama, false);
-    assert.deepEqual(selectTexts(noStyles.document, '.tab-selected'), ['Library']);
-
-    // There's no built-in album - Ollama isn't asked
-    const noOriginals = await mockApp({'ollama': true, 'originals': null});
-    assert.equal(noOriginals.app.hasOllama, false);
-    assert.equal(noOriginals.window.fetched.length, 2);
-
-    // An album's website has no writing
-    const site = await mockApp({
-        'ollama': true, 'appOptions': {'albumURL': 'album.json'}, 'resources': {'album.json': testAlbum('Album', 'Three')}
-    });
-    assert.equal(site.app.hasOllama, false);
-    assert.equal(site.window.fetched.length, 1);
-});
-
-
-test('Plunk, a writing', async () => {
-    const stream = mockStream();
-    const {app, window, document} = await mockApp({'ollama': true, 'hash': '#view=create', 'resources': {'/api/chat': stream.fetch}});
-
-    // The time - a reply is rendered as it grows, now and then
-    let now = 1000;
-    app.creator.now = () => now;
-
-    // A song has a description
-    clickText(document, '.button', 'Write');
-    assert.deepEqual(selectTexts(document, '.notice-line'), ['Describe the song first.']);
-    assert.equal(app.creator.run, null);
-
-    // A model writes the song - its steps, its reply as it's written, and its status, with the player
-    typeText(window, 'plunk-prompt', 'A waltz');
-    app.setState({'taskOpen': 0});
-    clickText(document, '.button', 'Write');
-    await settled();
-    assert.equal(app.state.taskOpen, null);
-    assert.deepEqual(selectTexts(document, '.text'), ['gemma3:4b is writing the song Stop']);
-    assert.deepEqual(selectTexts(document, '.written'), ["The song's prompt: A waltz"]);
-    assert.equal(selectText(document, '.status-text'), 'gemma3:4b is writing the concept');
-    assert.equal(selectText(document, '.panel-header'), 'Writing the concept - 0 characters');
-    assert.equal(window.localStorage.getItem('plunk.model'), 'gemma3:4b');
-    now += 5000;
-    stream.send({'message': {'content': '{"title"'}, 'done': false});
-    await settled();
-    assert.equal(selectText(document, '.panel-header'), 'Writing the concept - 8 characters');
-    assert.equal(selectText(document, '.panel-text'), '{"title"');
-
-    // The status is rendered in every view
-    await setHash(window, '');
-    assert.equal(selectText(document, '.panel-header'), null);
-    now += 5000;
-    stream.send({'message': {'content': ': "Wal'}, 'done': false});
-    await settled();
-    assert.equal(selectText(document, '.status-text'), 'gemma3:4b is writing the concept');
-    assert.equal(app.creator.run.text, '{"title": "Wal');
-
-    // The writing is stopped
-    await setHash(window, '#view=create');
-    clickText(document, '.button', 'Stop');
-    await settled();
-    assert.equal(app.creator.run, null);
-    assert.deepEqual(selectTexts(document, '.notice-line'), ['Stopped writing.']);
-    assert.equal(selectText(document, '#plunk-status'), '');
-    assert.equal(selectText(document, '.status-text'), null);
-});
-
-
-test('Plunk, an album\'s writing', async () => {
-    // A new album is one of the albums as its writing starts - the application is rendered then, before the writing's
-    // first step has started
-    const stream = mockStream();
-    const {app, window, document} = await mockApp({'ollama': true, 'hash': '#view=create', 'resources': {'/api/chat': stream.fetch}});
-    clickText(document, '.button', 'New album');
-    typeText(window, 'plunk-prompt', 'Surf rock');
-    clickText(document, '.button', 'Write');
-    await settled();
-    assert.equal(app.library.albums.length, 2);
-    assert.deepEqual(selectTexts(document, '.text'), ['gemma3:4b is writing the album Stop']);
-    assert.equal(selectText(document, '.status-text'), "gemma3:4b is writing the album's concept");
-    assert.equal(selectText(document, '.panel-header'), "Writing the album's concept - 0 characters");
-    assert.equal(app.targetStatus('album', app.library.albums[1].album), 'Writing');
-
-    // The album is in the library, with its status
-    await setHash(window, '');
-    assert.deepEqual(selectTexts(document, '.card-title').length, 2);
-
-    // A new album that's stopped before it has a song isn't kept
-    app.creator.stop();
-    await settled();
-    assert.equal(app.library.albums.length, 1);
-    assert.equal(selectText(document, '.status-text'), null);
-});
-
-
-test('Plunk, the models', async () => {
-    const resources = {
-        'models/models.json': null,
-        '/api/delete': {}
-    };
-    const {app, window, document} = await mockApp({'ollama': true, 'hash': '#view=models', resources});
-    const rowTexts = () => [...document.querySelectorAll('.steps tr')].map((row) => [...row.children].map((cell) => cell.textContent));
-    assert.deepEqual(rowTexts().slice(1).map((row) => row[0]), ['embed:latest', 'gemma3:4b', 'glm:cloud']);
-
-    // The models to download can't be listed
-    clickText(document, '.button', 'List the models to download');
-    assert.equal(selectTexts(document, '.text').at(-1), 'Listing the models to download...');
-    await settled();
-    assert.equal(selectText(document, '.notice'), 'The models to download could not be listed.');
-
-    // The models to download
-    resources['models/models.json'] = [
-        {'description': 'A small model', 'downloads': 10, 'variants': [{'id': 'gemma3:4b', 'parameters': 4300000000}]},
-        {'description': 'Another model', 'downloads': 20, 'variants': [{'id': 'qwen3:8b', 'parameters': 8000000000}]}
-    ];
-    clickText(document, '.button', 'List the models to download');
-    await settled();
-    assert.equal(selectText(document, '.notice'), null);
-    assert.deepEqual(rowTexts().slice(4), [
-        ['Model', 'Parameters', 'Description', ''],
-        ['qwen3:8b', '8B', 'Another model', 'Download'],
-        ['gemma3:4b', '4.3B', 'A small model', 'Downloaded']
+    assert.equal(selectText(document, '.notice'), 'Loaded the song Three.');
+    assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
+        ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'My Songs']
     ]);
 
-    // The search text
-    typeText(window, 'plunk-models-search', 'small');
-    assert.deepEqual(rowTexts().slice(5).map((row) => row[0]), ['gemma3:4b']);
-    assert.equal(document.activeElement.id, 'plunk-models-search');
-    typeText(window, 'plunk-models-search', '');
+    // What's loaded can be played, and its album opened
+    assert.deepEqual(selectTexts(document, '.row .button-small'), ['New song', 'New album', 'Play', 'Open album']);
+    clickText(document, '.button', 'Play');
+    assert.equal(app.player.song.title, 'Three');
+    assert.equal(document.querySelector('a.button-small').getAttribute('href'), '#album=1&song=2&view=album');
 
-    // A model is downloaded - the download's status is rendered by itself, and one model is downloaded at a time
-    let pull = mockStream();
-    resources['/api/pull'] = pull.fetch;
-    clickText(document, '.button', 'Download');
+    // An album
+    clipboard.push(JSON.stringify(testAlbum('Album', 'Four', 'Five')));
+    clickText(document, '.button', 'Paste and Load');
     await settled();
-    assert.equal(selectText(document, '#plunk-pull'), 'Downloading qwen3:8b - starting ');
-    pull.send({'status': 'pulling 6a07', 'completed': 1, 'total': 3});
-    await settled();
-    assert.equal(selectText(document, '#plunk-pull'), 'Downloading qwen3:8b - pulling 6a07 33% ');
-    clickText(document, '.button', 'Download');
-    assert.equal(selectText(document, '.notice'), 'qwen3:8b is being downloaded - one model is downloaded at a time.');
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Album.');
+    clickText(document, '.button', 'Play');
+    assert.deepEqual([app.player.song.title, ...app.player.queue.map((song) => song.title)], ['Four', 'Five']);
+    assert.equal(document.querySelector('a.button-small').getAttribute('href'), '#album=2&view=album');
 
-    // The download's status isn't rendered in another view
-    await setHash(window, '');
-    pull.send({'status': 'pulling 6a07', 'completed': 2, 'total': 3});
-    await settled();
-    assert.equal(app.models.pull.status, 'pulling 6a07 66%');
-    await setHash(window, '#view=models');
-    assert.equal(selectText(document, '#plunk-pull'), 'Downloading qwen3:8b - pulling 6a07 66% ');
-    pull.close();
-    await settled();
-    assert.equal(selectText(document, '.notice'), 'Downloaded qwen3:8b.');
-    assert.equal(selectText(document, '#plunk-pull'), null);
+    // What's loaded isn't the next view's
+    await setHash(window, '#view=album&album=2');
+    await setHash(window, '#view=create');
+    assert.deepEqual(selectTexts(document, '.row .button-small'), ['New song', 'New album']);
 
-    // A download fails, and a download is stopped
-    pull = mockStream();
-    resources['/api/pull'] = pull.fetch;
-    clickText(document, '.button', 'Download');
-    await settled();
-    pull.send({'error': 'No such model'});
-    await settled();
-    assert.equal(selectText(document, '.notice'), 'qwen3:8b was not downloaded: No such model');
-    pull = mockStream();
-    resources['/api/pull'] = pull.fetch;
-    clickText(document, '.button', 'Download');
-    await settled();
-    clickText(document, '.button', 'Stop');
-    await settled();
-    assert.equal(selectText(document, '.notice'), 'Stopped downloading qwen3:8b.');
+    // A file is loaded, too
+    assert.equal(selectText(document, 'label[for="plunk-load"]'), 'Load File');
+    await app.onLoad({'files': [{'name': 'song.json', 'text': () => Promise.resolve(JSON.stringify(testSong('Six')))}], 'value': ''});
+    assert.equal(selectText(document, '.notice'), 'Loaded the song Six.');
+    assert.equal(document.getElementById('plunk-reply'), null);
 
-    // A model is deleted - its delete is confirmed
-    clickText(document, '.button', 'Delete', 1);
-    assert.equal(rowTexts()[2][3], 'Delete? Yes No');
-    clickText(document, '.button', 'No');
-    assert.equal(rowTexts()[2][3], 'Delete');
-    clickText(document, '.button', 'Delete', 1);
-    clickText(document, '.button', 'Yes');
+    // The clipboard can't be read - the reply is pasted by hand
+    const noClipboard = await mockApp({'hash': '#view=create'});
+    clickText(noClipboard.document, '.button', 'Paste and Load');
     await settled();
-    assert.equal(selectText(document, '.notice'), 'Deleted gemma3:4b.');
-    assert.equal(window.fetched.at(-2), 'http://127.0.0.1:11434/api/delete');
-
-    // A model isn't deleted - and a navigation clears the notice
-    resources['/api/delete'] = null;
-    clickText(document, '.button', 'Delete', 0);
-    clickText(document, '.button', 'Yes');
-    await settled();
-    assert.equal(selectText(document, '.notice').startsWith('embed:latest was not deleted: '), true);
-    await setHash(window, '#view=models&header=x');
-    assert.equal(selectText(document, '.notice'), null);
+    assert.equal(
+        selectText(noClipboard.document, '.notice'), "The clipboard can't be read here - paste the model's reply below, and load it."
+    );
+    clickText(noClipboard.document, '.button', 'Load');
+    assert.equal(selectText(noClipboard.document, '.notice'), 'The reply is not an album or a song.');
+    typeText(noClipboard.window, 'plunk-reply', JSON.stringify(testSong('Three')));
+    noClipboard.app.render();
+    assert.equal(noClipboard.document.getElementById('plunk-reply').value, JSON.stringify(testSong('Three')));
+    clickText(noClipboard.document, '.button', 'Load');
+    assert.equal(selectText(noClipboard.document, '.notice'), 'Loaded the song Three.');
+    assert.equal(noClipboard.document.getElementById('plunk-reply'), null);
+    assert.deepEqual(noClipboard.app.inputs, {});
+    assert.equal(noClipboard.app.library.songs.at(-1).song.title, 'Three');
 });

@@ -4,7 +4,7 @@
 // Record the lengths and the hashes of the skill's texts ("test/data/skill.json") - run it after changing a text of the
 // skill on purpose: "node tools/skillTexts.js"
 
-import {skillTexts} from '../test/utilCreate.js';
+import {skillTexts} from '../test/util.js';
 import {writeFileSync} from 'node:fs';
 
 

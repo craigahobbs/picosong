@@ -10,12 +10,14 @@ and loaded from files.
 - **A definition of a song.** A song is a model: chords bar by bar, parts that repeat, a melody, and an arrangement.
   It's defined with [Schema Markdown](https://craigahobbs.github.io/schema-markdown-js/language/), and a song or an
   album is a JSON file.
-- **A songwriter.** If [Ollama](https://ollama.com) is running on your computer, its models write (and change) songs
-  and albums, a step at a time. Any other model can write them, too - "Copy prompt" copies a prompt that has all
-  that a model needs, to paste into a chat, and the song-writing skill is published as `SKILL.md`.
+- **A songwriter.** A model that you chat with - Claude, say - writes the songs and the albums. Describe a song,
+  "Copy Prompt", and paste the prompt into a chat with the model - then copy the model's reply, and "Paste and Load" it.
+  The song-writing skill that the prompt points the model to is published as `SKILL.md`, and "Copy Full Prompt" has all
+  of it, for a model that can't read the web.
 - **A way to try out genres.** Plunk has a guide for each of over a hundred styles - its harmony, its form, its
   instruments, and its groove.
-- **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere.
+- **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere. It
+  links back to Plunk, and its "Download album" saves the album's file, to load in Plunk.
 
 Plunk is a JavaScript application with no build step and two runtime dependencies,
 [BareScript](https://github.com/craigahobbs/bare-script#readme) (its library's Schema Markdown and Markdown functions -
