@@ -1285,12 +1285,6 @@ const synthSoundTones = {
     'drumWoodblock': [
         {'type': 'triangle', 'frequency': 1050, 'duration': 60, 'volume': 0.5}
     ],
-    'drumShaker': [
-        {'type': 'noise', 'duration': 80, 'volume': 0.25, 'filter': {'type': 'bandpass', 'frequency': 6500}}
-    ],
-    'drumTambourine': [
-        {'type': 'noise', 'duration': 180, 'volume': 0.3, 'filter': {'type': 'highpass', 'frequency': 9000}}
-    ],
     'drumCongaHigh': [
         {'type': 'sine', 'frequency': 340, 'frequencyEnd': 250, 'duration': 180, 'volume': 0.6}
     ],
@@ -1310,10 +1304,6 @@ const synthSoundTones = {
     'drumGuiro': [
         {'type': 'noise', 'duration': 60, 'volume': 0.25, 'filter': {'type': 'bandpass', 'frequency': 4500}},
         {'type': 'noise', 'duration': 140, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 5200}}
-    ],
-    'drumTriangle': [
-        {'type': 'sine', 'frequency': 5200, 'duration': 500, 'volume': 0.2},
-        {'type': 'sine', 'frequency': 7900, 'duration': 500, 'volume': 0.1, 'layer': true}
     ]
 };
 
@@ -1340,7 +1330,10 @@ const synthMeasuredSounds = {
     'drumTomHigh': {'drum': 'highTom', 'gain': 6.72, 'choke': null},
     'drumCrash': {'drum': 'crash', 'gain': 5.92, 'choke': null},
     'drumRide': {'drum': 'ride', 'gain': 2.72, 'choke': null},
-    'drumRideBell': {'drum': 'rideBell', 'gain': 2.48, 'choke': null}
+    'drumRideBell': {'drum': 'rideBell', 'gain': 2.48, 'choke': null},
+    'drumShaker': {'drum': 'shaker', 'gain': 0.52, 'choke': null},
+    'drumTambourine': {'drum': 'tambourine', 'gain': 1.32, 'choke': null},
+    'drumTriangle': {'drum': 'triangle', 'gain': 2.91, 'choke': null}
 };
 
 
