@@ -213,6 +213,10 @@ test('Synth.playNote, piano', () => {
     assert.equal(buffer.length, measuredSamples('piano', 60, measuredDynamic(0.4), context.sampleRate, {seconds}).length);
     assert.deepEqual([source.startTime, source.stopTime], [10, 10.65]);
     assert.deepEqual(source.connections, [envelope]);
+
+    // The envelope is silent before its first event - a note's source may start a sample sooner (a measured note's first
+    // sample is its loudest)
+    assert.equal(envelope.gain.value, 0);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
         ['linear', 0.68 * 0.4, 10.001],
@@ -373,15 +377,15 @@ test('Synth.playNote, string', () => {
     const {tones, sources, filters, gains, buffers, shapers} = context;
 
     // A plucked string's note is a generated buffer - one period of noise that rings and decays
-    synth.playNote(45, 'uprightBass', 10, 0.25, 0.5);
-    assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10.37}]);
+    synth.playNote(69, 'harp', 10, 0.25, 0.5);
+    assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10.75}]);
     assert.equal(buffers.length, 1);
     assert.equal(buffers[0].numberOfChannels, 1);
     assert.equal(buffers[0].sampleRate, 8000);
-    assert.equal(buffers[0].length, Math.ceil(1.5 * 2 ** ((60 - 45) / 24) * 8000));
+    assert.equal(buffers[0].length, Math.ceil(3.6 * 2 ** ((60 - 69) / 24) * 8000));
     const samples = buffers[0].getChannelData(0);
     const peak = (start, end) => samples.slice(start, end).reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
-    assert.equal(Math.abs(peak(0, 70) - 1) < 1e-6, true);
+    assert.equal(Math.abs(peak(0, 17) - 1) < 1e-6, true);
     assert.equal(peak(4000, 8000) < peak(0, 4000), true);
     assert.equal(peak(buffers[0].length - 400, buffers[0].length) < 0.01, true);
     assert.equal(samples[buffers[0].length - 1] < 0.001, true);
@@ -390,28 +394,26 @@ test('Synth.playNote, string', () => {
     assert.equal(sources[0].buffer, buffers[0]);
     assert.equal(sources[0].loop, false);
     assert.deepEqual(sources[0].connections, [gains[0]]);
-    assert.deepEqual(gains[0].gain.events[1], ['linear', 0.25, 10.002]);
+    assert.deepEqual(gains[0].gain.events[1], ['linear', 0.65 * 0.5, 10.002]);
 
     // An acoustic string instrument's notes resonate in its body
     assert.deepEqual(filters.map((filter) => [filter.type, filter.frequency.value, filter.gain.value, filter.Q.value]), [
-        ['peaking', 70, 5, 1],
-        ['peaking', 140, 3, 1.2]
+        ['peaking', 150, 3, 1]
     ]);
     assert.deepEqual(gains[0].connections, [gains[1]]);
     assert.deepEqual(gains[1].connections, [filters[0]]);
-    assert.deepEqual(filters[0].connections, [filters[1]]);
-    assert.deepEqual(filters[1].connections, [output]);
+    assert.deepEqual(filters[0].connections, [output]);
 
     // The note's buffer is generated once, and the instrument has one body
-    synth.playNote(45, 'uprightBass', 10, 0.5, 1);
+    synth.playNote(69, 'harp', 10, 0.5, 1);
     assert.equal(buffers.length, 1);
     assert.equal(sources[1].buffer, buffers[0]);
-    assert.equal(filters.length, 2);
+    assert.equal(filters.length, 1);
     assert.deepEqual(gains[2].connections, [gains[1]]);
     synth.playNote(69, 'banjo', 10, 0.5, 1);
     assert.equal(buffers.length, 2);
     assert.deepEqual(gains[3].connections, [output]);
-    synth.playNote(24, 'uprightBass', 10, 0.5, 1);
+    synth.playNote(45, 'harp', 10, 0.5, 1);
     assert.equal(buffers.length, 3);
     assert.equal(buffers[2].length, 4 * 8000);
     filters.length = 0;
@@ -449,7 +451,7 @@ test('Synth.playNote, string', () => {
     assert.equal(other.context.shapers.length, 1);
     assert.equal(other.context.buffers.length, 1);
     assert.deepEqual(other.context.gains[2].connections, [other.output]);
-    other.synth.playNote(40, 'uprightBass', 10, 0.5, 1);
+    other.synth.playNote(40, 'harp', 10, 0.5, 1);
     assert.equal(other.context.buffers.length, 2);
     assert.deepEqual(other.context.filters[other.context.filters.length - 1].connections, [other.output]);
     assert.equal(shapers.length, 1);

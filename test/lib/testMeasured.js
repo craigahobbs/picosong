@@ -3,6 +3,7 @@
 
 import {measuredDynamic, measuredInstruments, measuredSamples} from '../../lib/measured.js';
 import {strict as assert} from 'node:assert';
+import {bassData} from '../../lib/bassData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import test from 'node:test';
@@ -41,12 +42,15 @@ test('measuredDynamic', () => {
 
 
 test('measuredInstruments', () => {
-    // The piano's data has a note for each key, A0 to C8, and the guitar's a note for each from D2 to C6
-    assert.deepEqual(Object.keys(measuredInstruments), ['piano', 'guitar']);
+    // The piano's data has a note for each key, A0 to C8, the guitar's a note for each from D2 to C6, and the double
+    // bass's a note for each from C1 to C4
+    assert.deepEqual(Object.keys(measuredInstruments), ['piano', 'guitar', 'bass']);
     assert.equal(measuredInstruments.piano.data, pianoData);
     assert.equal(measuredInstruments.guitar.data, guitarData);
+    assert.equal(measuredInstruments.bass.data, bassData);
     assert.equal(pianoData.notes.length, 88);
     assert.equal(guitarData.notes.length, 47);
+    assert.equal(bassData.notes.length, 37);
 
     // Each note has its tuning, its inharmonicity, and its partials
     for (const {data} of Object.values(measuredInstruments)) {
@@ -123,7 +127,7 @@ test('measuredSamples, guitar', () => {
 
 test('measuredSamples, every note and dynamic', () => {
     // Every note, at every dynamic step, at a low sample rate (the partials and knock bands above it are left out)
-    for (const [instrumentName, low, high] of [['piano', 21, 108], ['guitar', 38, 84]]) {
+    for (const [instrumentName, low, high] of [['piano', 21, 108], ['guitar', 38, 84], ['bass', 24, 60]]) {
         for (let noteNumber = low; noteNumber <= high; noteNumber += 1) {
             for (const dynamic of [0.25, 0.5, 1.25, 1.75]) {
                 const samples = measuredSamples(instrumentName, noteNumber, dynamic, 8000);

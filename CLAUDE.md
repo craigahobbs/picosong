@@ -64,7 +64,7 @@ The library, `lib/`:
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's Plunk's own: the measured instruments - the pianos, the guitar, and the acoustic guitar (`lib/measured.js`,
+  what's Plunk's own: the measured instruments - the pianos, the guitars, and the upright bass (`lib/measured.js`,
   an instrument's `measured` setting) - the stereo mix (a note's or a drum sound's pan - its panner), the room's reverb
   (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the limiter.
 - `lib/measured.js` - the measured instruments' notes, synthesized from measurements of a real instrument's
@@ -73,9 +73,11 @@ The library, `lib/`:
   dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic (steel-string) guitar
   is the measured guitar, brighter. The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
   much of it as is played.
-- `lib/pianoData.js`, `lib/guitarData.js` - the piano's and the guitar's measurements (generated - the University of
-  Iowa's recordings of a Steinway model B and of a guitar, measured; only the measurements are here). A guitar's note
-  is measured on the string that it's played on in the first position, and tuned to equal temperament.
+- `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
+  measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
+  plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
+  played on in the first position, and tuned to equal temperament. A measured note starts at its loudest, so a note's
+  envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/render.js` - a song rendered to audio with an `OfflineAudioContext`: all at once (`renderSong`), or as a stream
   of blocks (`renderStream`)
 - `lib/renderTap.js` - the render tap: an audio worklet, the synthesizer's destination in a rendering, that posts the
