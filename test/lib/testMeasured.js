@@ -263,7 +263,7 @@ test('measuredHitDynamic', () => {
 test('measuredHitSamples', () => {
     // The measured drums are the drum data's - each has three hits, each its tones and its noise bands
     assert.deepEqual(measuredDrums, Object.keys(drumData));
-    assert.equal(measuredDrums.length, 12);
+    assert.equal(measuredDrums.length, 15);
     assert.equal(measuredHitSeconds, 2);
     for (const drumName of measuredDrums) {
         assert.equal(drumData[drumName].length, 3);

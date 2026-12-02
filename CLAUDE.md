@@ -99,7 +99,8 @@ The library, `lib/`:
   formants of a voice singing "ah" (the published values - a bass's, a tenor's, an alto's, and a soprano's, between them
   by pitch), and its breath's noise through the same formants. Keep it free of any recording.
 - `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
-  hit's close and overhead microphones mixed, and measured; only the measurements are here)
+  hit's close and overhead microphones mixed, and measured), and the shaker's, the tambourine's, and the triangle's (the
+  Versilian Community Sample Library's, which is CC0, too); only the measurements are here
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's

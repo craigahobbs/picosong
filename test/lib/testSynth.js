@@ -677,14 +677,16 @@ test('Synth.playSound, noise', () => {
     const {synth, context} = testSynth();
     const {tones, sources, filters, buffers} = context;
 
-    synth.playSound('drumTambourine', 10, 1);
+    synth.playSound('drumGuiro', 10, 1);
 
-    // The "drumTambourine" is a filtered noise burst
-    assert.deepEqual(tones, [
-        {'type': 'buffer', 'start': 10, 'stop': 10.18}
+    // The "drumGuiro" is two filtered noise bursts, one after the other
+    assert.deepEqual(tones.map((tone) => ({...tone, 'stop': Math.round(tone.stop * 1000) / 1000})), [
+        {'type': 'buffer', 'start': 10, 'stop': 10.06},
+        {'type': 'buffer', 'start': 10.06, 'stop': 10.2}
     ]);
     assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'highpass', 'frequency': 9000}
+        {'type': 'bandpass', 'frequency': 4500},
+        {'type': 'bandpass', 'frequency': 5200}
     ]);
 
     // The noise is a looped, one-second buffer of white noise
@@ -698,11 +700,12 @@ test('Synth.playSound, noise', () => {
     assert.equal(samples.some((sample) => sample > 0.5), true);
 
     // The noise buffer is created once for the synthesizer
-    synth.playSound('drumShaker', 10, 1);
-    assert.equal(buffers.length, 1);
     assert.equal(sources[1].buffer, buffers[0]);
+    synth.playSound('drumGuiro', 11, 1);
+    assert.equal(buffers.length, 1);
+    assert.equal(sources[2].buffer, buffers[0]);
     const other = testSynth();
-    other.synth.playSound('drumShaker', 10, 1);
+    other.synth.playSound('drumGuiro', 10, 1);
     assert.equal(other.context.buffers.length, 1);
     assert.notEqual(other.context.buffers[0], buffers[0]);
     assert.equal(buffers.length, 1);
@@ -788,5 +791,6 @@ test('synthTail', () => {
     assert.equal(Math.abs(tails.synthPad - 0.8) < 1e-9, true);
     assert.equal(Math.abs(tails.drumCrash - dryTail) < 1e-9, true);
     assert.equal(Math.abs(tails.drumGuiro - 0.2) < 1e-9, true);
-    assert.equal(Math.abs(tails.drumTriangle - 0.5) < 1e-9, true);
+    assert.equal(Math.abs(tails.drumWoodblock - 0.06) < 1e-9, true);
+    assert.equal(Math.abs(tails.drumTriangle - dryTail) < 1e-9, true);
 });
