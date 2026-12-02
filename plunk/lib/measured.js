@@ -140,6 +140,8 @@ function partialsPower(partials) {
  *     [measuredDynamic]{@link module:lib/measured.measuredDynamic}
  * @param {number} sampleRate - The sample rate (Hz)
  * @param {Object} [options = {}] - The options
+ * @param {number} [options.decay = 1] - How much faster the note's partials fade than the measured instrument's (a
+ *     shorter string's - a mandolin's, say)
  * @param {?number} [options.detune = null] - The detune of the note's two sounds from each other (cents) - null for a
  *     tuned instrument's (each note's own)
  * @param {?number} [options.seconds = null] - The most seconds of the note that are synthesized - null for all of it,
@@ -148,7 +150,9 @@ function partialsPower(partials) {
  *     brighter instrument than the measured one's (a steel-string guitar's, say)
  * @returns {Float32Array} The samples - as many as the note's, or as the seconds', whichever is fewer
  */
-export function measuredSamples(instrumentName, noteNumber, dynamic, sampleRate, {detune = null, seconds = null, tilt = 0} = {}) {
+export function measuredSamples(
+    instrumentName, noteNumber, dynamic, sampleRate, {decay = 1, detune = null, seconds = null, tilt = 0} = {}
+) {
     if (Object.hasOwn(measuredHeldInstruments, instrumentName)) {
         return heldSamples(measuredHeldInstruments[instrumentName], noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
     }
@@ -159,8 +163,9 @@ export function measuredSamples(instrumentName, noteNumber, dynamic, sampleRate,
     const [cents, inharmonicity] = noteData;
     const frequency = 440 * 2 ** ((noteNumber - 69) / 12 + cents / 1200);
     const partialFrequency = (partialNumber) => partialNumber * frequency * Math.sqrt(1 + inharmonicity * partialNumber * partialNumber);
-    const tilted = (partials) => partials.map(([partialNumber, level, ...fades]) => [
-        partialNumber, level + tilt * Math.max(0, Math.log2(partialFrequency(partialNumber) / tiltFrequency)), ...fades
+    const tilted = (partials) => partials.map(([partialNumber, level, fadeFirst, knee, fadeSecond]) => [
+        partialNumber, level + tilt * Math.max(0, Math.log2(partialFrequency(partialNumber) / tiltFrequency)),
+        decay * fadeFirst, knee / decay, decay * fadeSecond
     ]);
     const partials = tilted(notePartials(noteData, dynamic));
 

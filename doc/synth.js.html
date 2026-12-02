@@ -551,7 +551,7 @@ export class Synth {
             const {sampleRate} = this.audioContext;
             const ahead = Object.hasOwn(measuredHeldInstruments, measured.name) ? measuredHeldAhead : measuredAhead;
             const synthSeconds = Math.max(ahead * seconds, measuredSecondsMin);
-            const options = {'detune': measured.detune, 'seconds': synthSeconds, 'tilt': measured.tilt};
+            const options = {'decay': measured.decay, 'detune': measured.detune, 'seconds': synthSeconds, 'tilt': measured.tilt};
             const samples = measuredSamples(measured.name, noteNumber, dynamic, sampleRate, options);
             const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
             buffer.copyToChannel(samples, 0);
@@ -653,7 +653,8 @@ const reedHarmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
 // "string", if it is not null (see Synth.stringBuffer), and of its "measured" note, if it is not null (see
 // Synth.measuredBuffer), through an optional low-pass "filter" and a gain envelope. A measured instrument's note is its
 // "name"'s (see lib/measured.js), its "detune" is its strings' (cents - null for a tuned instrument's), its "tilt"
-// brightens it (dB per octave above 1 kHz), "width" is how far its lowest and highest notes are from its pan (a piano is
+// brightens it (dB per octave above 1 kHz), its "decay" is how much faster it fades than the measured instrument's (a
+// shorter string's note fades faster), "width" is how far its lowest and highest notes are from its pan (a piano is
 // heard from the player's seat: its low notes on the left, its high notes on the right), and its notes from "undamped"
 // up (null for none) have no dampers, so they fade over "undampedRelease" (seconds) when they're released. A
 // string's "drive" is its amplifier's distortion, or null (see Synth.amp), and its "body" is its instrument's
@@ -667,14 +668,14 @@ const synthInstrumentSettings = {
     'piano': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'piano', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8},
+        'measured': {'name': 'piano', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8, 'decay': 1},
         'filter': null,
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.68
     },
     'honkyTonkPiano': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'piano', 'detune': 14, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8},
+        'measured': {'name': 'piano', 'detune': 14, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8, 'decay': 1},
         'filter': null,
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.8
     },
@@ -765,14 +766,14 @@ const synthInstrumentSettings = {
     'guitar': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'guitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'guitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.33
     },
     'acousticGuitar': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'guitar', 'detune': null, 'tilt': 4, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'guitar', 'detune': null, 'tilt': 4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.29
     },
@@ -838,13 +839,10 @@ const synthInstrumentSettings = {
     },
     'mandolin': {
         'oscillators': [],
-        'string': {
-            'ring': 1.1, 'ringSlope': 24, 'tone': 24, 'pick': 0.12, 'loss': 400,
-            'body': null, 'drive': null
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'guitar', 'detune': 4, 'tilt': 7, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 2.5},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.84
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.15
     },
     'ukulele': {
         'oscillators': [],
@@ -889,7 +887,7 @@ const synthInstrumentSettings = {
     'uprightBass': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'bass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'bass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.17
     },
@@ -947,14 +945,14 @@ const synthInstrumentSettings = {
     'violin': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'violin', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'violin', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.25, 'vibrato': null, 'gain': 0.72
     },
     'cello': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'cello', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'cello', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.75
     },
@@ -1096,7 +1094,7 @@ const synthInstrumentSettings = {
     'harmonica': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'harmonica', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'harmonica', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.76
     },
@@ -1105,7 +1103,7 @@ const synthInstrumentSettings = {
     'choir': {
         'oscillators': [],
         'string': null,
-        'measured': {'name': 'choir', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0},
+        'measured': {'name': 'choir', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.4, 'vibrato': null, 'gain': 0.65
     },
