@@ -5,6 +5,7 @@
 
 import {bassData} from './bassData.js';
 import {celloData} from './celloData.js';
+import {choirData} from './choirData.js';
 import {drumData} from './drumData.js';
 import {guitarData} from './guitarData.js';
 import {harmonicaData} from './harmonicaData.js';
@@ -298,22 +299,41 @@ function addKnock(samples, instrument, noteNumber, dynamic, sampleRate, scale) {
  * brighter it makes the note, together - the fundamental's and the other harmonics' levels, dB, as a harmonica player's
  * throat does), and its "resonance" (how much it moves the harmonics' levels each its own way, at 2 kHz and above - dB
  * RMS, as a string instrument's body's resonances do). A bowed instrument's recordings have no vibrato, so its vibrato is
- * its own; a harmonica's is measured.
+ * its own; a harmonica's is measured. A section (a choir) is several players of the same notes (its "singers"), each
+ * detuned (cents), starting late (its "delay", seconds), with its own vibrato's rate (a fraction of the instrument's) and
+ * phase (turns), and its own "color" (its harmonics' levels vary from the note's, dB RMS) - an instrument that's one
+ * player has no section (null). The choir's data isn't measured, but computed (see lib/choirData.js).
  *
  * @type {Object}
  */
 export const measuredHeldInstruments = {
     'cello': {
         'data': celloData, 'attacks': [0.12, 0.08, 0.05],
-        'vibrato': {'rate': 5.3, 'depth': 14, 'delay': 0.2, 'fade': 0.4, 'pulse': [0, 0], 'resonance': 5}
+        'vibrato': {'rate': 5.3, 'depth': 14, 'delay': 0.2, 'fade': 0.4, 'pulse': [0, 0], 'resonance': 5},
+        'section': null
+    },
+    'choir': {
+        'data': choirData, 'attacks': [0.2, 0.12, 0.07],
+        'vibrato': {'rate': 5.5, 'depth': 20, 'delay': 0.25, 'fade': 0.5, 'pulse': [0, 0], 'resonance': 3},
+        'section': {
+            'singers': [
+                {'detune': -7, 'delay': 0, 'rate': 0.94, 'phase': 0},
+                {'detune': 5, 'delay': 0.025, 'rate': 1.07, 'phase': 0.3},
+                {'detune': -2, 'delay': 0.045, 'rate': 1.01, 'phase': 0.6},
+                {'detune': 9, 'delay': 0.015, 'rate': 0.97, 'phase': 0.85}
+            ],
+            'color': 2
+        }
     },
     'harmonica': {
         'data': harmonicaData, 'attacks': [0.08, 0.05, 0.03],
-        'vibrato': {'rate': 5, 'depth': 2, 'delay': 0.3, 'fade': 0.4, 'pulse': [1.2, 2.5], 'resonance': 0}
+        'vibrato': {'rate': 5, 'depth': 2, 'delay': 0.3, 'fade': 0.4, 'pulse': [1.2, 2.5], 'resonance': 0},
+        'section': null
     },
     'violin': {
         'data': violinData, 'attacks': [0.1, 0.07, 0.04],
-        'vibrato': {'rate': 5.8, 'depth': 16, 'delay': 0.15, 'fade': 0.35, 'pulse': [0, 0], 'resonance': 5}
+        'vibrato': {'rate': 5.8, 'depth': 16, 'delay': 0.15, 'fade': 0.35, 'pulse': [0, 0], 'resonance': 5},
+        'section': null
     }
 };
 
@@ -390,27 +410,23 @@ function heldRandom(seed) {
 }
 
 
-// Synthesize a held instrument's note - its harmonics, which rise at their attacks, waver, and move with the vibrato, and
-// its bow's noise, which is louder at its attack. Its harmonics are summed by the recurrence sin((n + 1)x) =
-// 2cos(x)sin(nx) - sin((n - 1)x), so that its pitch moves freely.
-function heldSamples(instrument, noteNumber, dynamic, sampleRate, seconds) {
-    const {data, attacks, vibrato} = instrument;
-    const dataNote = Math.min(Math.max(noteNumber, data.low), data.low + data.notes.length - 1);
-    const measurements = heldMeasurements(data.notes[dataNote - data.low], dynamic);
-    const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
-    const random = heldRandom(noteNumber * 16 + Math.round(dynamic * 4));
-    const length = Math.ceil(seconds * sampleRate);
-    const samples = new Float32Array(length);
-
-    // The note's attack - between the attacks of the dynamics around it
-    const ixAttack = Math.min(Math.floor(dynamic), 1);
-    const attack = attacks[ixAttack] + (attacks[ixAttack + 1] - attacks[ixAttack]) * (dynamic - ixAttack);
+// Add a player's harmonics of a held note to its samples - they rise at their attacks, waver, and move with the
+// vibrato. They're summed by the recurrence sin((n + 1)x) = 2cos(x)sin(nx) - sin((n - 1)x), so that their pitch moves
+// freely. A player of a section is detuned, starts late (its "delay", seconds), has its own vibrato's rate (a fraction of
+// the instrument's) and phase (turns), and its own color - its harmonics' levels vary from the note's (dB RMS).
+function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sampleRate, random, singer, gain, color) {
+    const {vibrato} = instrument;
+    const frequency = 440 * 2 ** ((noteNumber - 69) / 12 + singer.detune / 1200);
+    const offset = Math.min(samples.length, Math.round(singer.delay * sampleRate));
+    const length = samples.length - offset;
 
     // The harmonics below the Nyquist frequency, at the vibrato's highest
     const highest = frequency * 2 ** ((vibrato.depth + 3 * heldWander) / 1200);
     const audible = measurements.levels.findLastIndex((level) => level >= heldHarmonicFloor) + 1;
     const count = Math.min(audible, Math.floor(0.45 * sampleRate / highest));
-    const amplitudes = measurements.levels.slice(0, count).map((level) => heldScale * 10 ** (level / 20));
+    const amplitudes = measurements.levels.slice(0, count).map((level) => (
+        gain * heldScale * 10 ** ((level + (color === 0 ? 0 : color * random.normal())) / 20)
+    ));
     const rises = measurements.attacks.slice(0, count).map((tenths) => Math.max(0.01, 0.2 * tenths * attack));
     const sigmas = measurements.fluctuations.slice(0, count).map((fluctuation) => heldFluctuationScale * fluctuation);
     const slopes = amplitudes.map((unused, ix) => (
@@ -428,8 +444,8 @@ function heldSamples(instrument, noteNumber, dynamic, sampleRate, seconds) {
     const current = new Float64Array(count);
     const steps = new Float64Array(count);
     let phase = 0;
-    let vibratoPhase = 0;
-    const vibratoTurn = 2 * Math.PI * vibrato.rate / sampleRate;
+    let vibratoPhase = 2 * Math.PI * singer.phase;
+    const vibratoTurn = 2 * Math.PI * vibrato.rate * singer.rate / sampleRate;
     for (let blockStart = 0; blockStart < length; blockStart += heldBlock) {
         const blockEnd = Math.min(blockStart + heldBlock, length);
         const time = blockEnd / sampleRate;
@@ -460,8 +476,40 @@ function heldSamples(instrument, noteNumber, dynamic, sampleRate, seconds) {
                 sinPrevious = sinCurrent;
                 sinCurrent = sinNext;
             }
-            samples[ixSample] = sum;
+            samples[offset + ixSample] += sum;
         }
+    }
+}
+
+
+// The singer of a held instrument that has no section - its one player
+const heldSoloist = {'detune': 0, 'delay': 0, 'rate': 1, 'phase': 0};
+
+
+// Synthesize a held instrument's note - its harmonics, which rise at their attacks, waver, and move with the vibrato, and
+// its bow's (or breath's) noise, which is louder at its attack. A section's note is each of its players' harmonics,
+// summed, and its noise.
+function heldSamples(instrument, noteNumber, dynamic, sampleRate, seconds) {
+    const {data, attacks, section} = instrument;
+    const dataNote = Math.min(Math.max(noteNumber, data.low), data.low + data.notes.length - 1);
+    const measurements = heldMeasurements(data.notes[dataNote - data.low], dynamic);
+    const random = heldRandom(noteNumber * 16 + Math.round(dynamic * 4));
+    const length = Math.ceil(seconds * sampleRate);
+    const samples = new Float32Array(length);
+
+    // The note's attack - between the attacks of the dynamics around it
+    const ixAttack = Math.min(Math.floor(dynamic), 1);
+    const attack = attacks[ixAttack] + (attacks[ixAttack + 1] - attacks[ixAttack]) * (dynamic - ixAttack);
+
+    // The players' harmonics - the first's random numbers are the note's, and each other's its own
+    if (section === null) {
+        heldHarmonics(samples, instrument, measurements, noteNumber, attack, sampleRate, random, heldSoloist, 1, 0);
+    } else {
+        const gain = 1 / Math.sqrt(section.singers.length);
+        section.singers.forEach((singer, ixSinger) => {
+            const singerRandom = ixSinger === 0 ? random : heldRandom(noteNumber * 16 + Math.round(dynamic * 4) + 7919 * ixSinger);
+            heldHarmonics(samples, instrument, measurements, noteNumber, attack, sampleRate, singerRandom, singer, gain, section.color);
+        });
     }
 
     // The bow's noise - each third-octave band's (a two-pole resonator's, normalized to an RMS of 1, for uniform noise of
