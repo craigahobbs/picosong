@@ -48,9 +48,9 @@ const playAhead = 10;
  *
  * @property {number} length - The audio's length, in samples - it's known before the song is rendered
  * @property {number} sampleRate - The audio's sample rate
- * @property {Object[]} blocks - The blocks that are rendered, in order - each block's "samples" (a Float32Array of mono
- *     samples) and its "start" (the number of samples before it)
- * @property {number} frames - The number of samples that are rendered
+ * @property {Object[]} blocks - The blocks that are rendered, in order - each block's "channels" (its channels' samples -
+ *     Float32Arrays, the left's and the right's) and its "start" (the number of samples before it)
+ * @property {number} frames - The number of samples that are rendered (of each channel)
  * @property {boolean} done - If true, all of the audio is rendered
  * @property {?Error} error - The error of audio that can't be rendered (or whose rendering was stopped) - null if there's
  *     none
@@ -86,11 +86,11 @@ export class SongAudio {
     /**
      * Add a block of samples - the next that's rendered
      *
-     * @param {Float32Array} samples - The block's samples
+     * @param {Float32Array[]} channels - The block's channels' samples (as long as each other)
      */
-    add(samples) {
-        this.blocks.push({samples, 'start': this.frames});
-        this.frames += samples.length;
+    add(channels) {
+        this.blocks.push({channels, 'start': this.frames});
+        this.frames += channels[0].length;
         this.changed();
     }
 
@@ -172,7 +172,7 @@ export class SongAudio {
  */
 export function renderAudio(song, {window = globalThis, onProgress = null} = {}) {
     const audio = new SongAudio(renderLength(song));
-    const render = renderStream(song, window, (samples) => audio.add(samples), onProgress);
+    const render = renderStream(song, window, (channels) => audio.add(channels), onProgress);
     audio.stopRender = render.stop;
     render.promise.then(() => audio.end(), (error) => audio.end(error));
     return audio;
@@ -285,9 +285,10 @@ export class SongPlayback {
 
             // Schedule the block, from the next sample
             const block = audio.blocks[audio.blockIndex(this.position)];
-            const samples = block.samples.subarray(this.position - block.start);
-            const buffer = context.createBuffer(1, samples.length, sampleRate);
-            buffer.copyToChannel(samples, 0);
+            const channels = block.channels.map((samples) => samples.subarray(this.position - block.start));
+            const [{length}] = channels;
+            const buffer = context.createBuffer(channels.length, length, sampleRate);
+            channels.forEach((samples, ixChannel) => buffer.copyToChannel(samples, ixChannel));
             const source = context.createBufferSource();
             source.buffer = buffer;
             source.connect(this.destination);
@@ -298,8 +299,8 @@ export class SongPlayback {
             source.start(this.nextTime);
             this.sources.add(source);
             this.anchor = this.nextTime - this.position / sampleRate;
-            this.nextTime += samples.length / sampleRate;
-            this.position += samples.length;
+            this.nextTime += length / sampleRate;
+            this.position += length;
             if (this.onStart !== null) {
                 const {onStart} = this;
                 this.onStart = null;
@@ -340,7 +341,7 @@ export class SongPlayback {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

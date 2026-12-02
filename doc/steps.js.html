@@ -31,8 +31,10 @@
 
 /** @module lib/steps */
 
-import {chordQualities, drums, drumsTime, instrumentsByName, instrumentsStrummed, levels, pitchClassSemitones, pitchNames, pitchNumbers}
-    from './music.js';
+import {
+    chordQualities, drums, drumsTime, instrumentsBass, instrumentsByName, instrumentsStrummed, levels, pitchClassSemitones, pitchNames,
+    pitchNumbers
+} from './music.js';
 
 
 // A strummed chord - the most milliseconds between its notes' starts, and how loud an up-stroke is
@@ -46,6 +48,48 @@ const accentMiddle = 0.8;
 const accentOther = 0.65;
 
 
+// The stereo mix - a song's voices are placed across the stereo field, as a band is mixed. The basses and the drums are
+// in the middle, and the other voices are spread evenly, in their order - wider the more there are, to the widest. The
+// drum kit is spread as the drummer sits (the hi-hat on the left, the ride on the right), and so is the percussion.
+const panWidthBase = 0.15;
+const panWidthVoice = 0.1;
+const panWidthMax = 0.6;
+const drumPans = {
+    'hihat': -0.3, 'openHihat': -0.3, 'ride': 0.35, 'rideBell': 0.35, 'crash': 0.3,
+    'highTom': -0.25, 'midTom': 0.05, 'lowTom': 0.35,
+    'shaker': 0.45, 'tambourine': -0.45, 'cowbell': 0.3, 'claves': -0.3, 'woodblock': 0.3, 'guiro': -0.4, 'triangle': 0.45,
+    'highConga': -0.2, 'lowConga': 0.2, 'highBongo': -0.3, 'lowBongo': 0.15, 'timbale': 0.35
+};
+
+
+/**
+ * Get a valid song's voices' places in the stereo mix - each voice's pan, from -1 (left) to 1 (right), by voice name.
+ * The basses (and the drum voices) are in the middle, and the other voices are spread evenly across the middle of the
+ * stereo field, in their order.
+ *
+ * @param {Object} song - The song model
+ * @returns {Object} The voices' pans, by voice name
+ */
+export function songPans(song) {
+    const pans = {};
+    const spread = [];
+    for (const [voiceName, {instrument}] of Object.entries(song.voices)) {
+        pans[voiceName] = 0;
+        if (instrumentsByName[instrument].group !== instrumentsBass) {
+            spread.push(voiceName);
+        }
+    }
+    const width = Math.min(panWidthBase + panWidthVoice * spread.length, panWidthMax);
+    for (const [ixVoice, voiceName] of spread.entries()) {
+        pans[voiceName] = spread.length === 1 ? 0 : -width + 2 * width * ixVoice / (spread.length - 1);
+    }
+    for (const voiceName of Object.keys(song.drums)) {
+        pans[voiceName] = 0;
+    }
+    return pans;
+}
+
+
 /**
  * A sound event - a note or a drum sound
  *
@@ -56,6 +100,8 @@ const accentOther = 0.65;
  * @property {number} steps - The length, in steps - a note that's held is one event
  * @property {number} offset - How long after its step it starts, in milliseconds (the notes of a strummed chord start
  *     one after another)
+ * @property {number} pan - Its place in the stereo mix, from -1 (left) to 1 (right) - its voice's (see
+ *     [songPans]{@link module:lib/steps.songPans}), and a drum's place in the drum kit
  */
 
 
@@ -82,10 +128,11 @@ export function songSteps(song) {
     // Play the sections in the order of the song's form - a section that's played the same way again has the same steps
     const entrySteps = {};
     const steps = [];
+    const pans = songPans(song);
     for (const entry of song.form) {
         const entryKey = JSON.stringify([entry.section, entry.level ?? null, entry.rest ?? null]);
         if (!(entryKey in entrySteps)) {
-            entrySteps[entryKey] = sectionSteps(song, entry);
+            entrySteps[entryKey] = sectionSteps(song, entry, pans);
         }
         steps.push(...entrySteps[entryKey]);
     }
@@ -106,7 +153,7 @@ export function songSeconds(song) {
 
 
 // Get the steps of an entry of a song's form - its section, as loud as the entry's level, without the voices that rest
-function sectionSteps(song, entry) {
+function sectionSteps(song, entry, pans) {
     const section = song.sections[entry.section];
     const level = levels[entry.level ?? 'loud'];
     const rest = entry.rest ?? [];
@@ -117,7 +164,7 @@ function sectionSteps(song, entry) {
             if (!rest.includes(voiceName)) {
                 const voice = (isDrums ? song.drums : song.voices)[voiceName];
                 const bars = partBars(song, entry.section, partKind, voiceName);
-                partSteps(song, steps, bars, isDrums ? null : voice.instrument, voice.volume * level);
+                partSteps(song, steps, bars, isDrums ? null : voice.instrument, voice.volume * level, pans[voiceName]);
             }
         }
     }
@@ -245,7 +292,7 @@ function chordInterval(intervals, least, most, none) {
 // whose length is its steps), or a drum voice's drum sounds (the instrument is null). A chord of a strummed instrument
 // is strummed - its notes start one after another, down on the beat and up (and softer) off it - and a time-keeping
 // drum sound (e.g. a hi-hat) is louder on the beat than between the beats.
-function partSteps(song, steps, bars, instrument, volume) {
+function partSteps(song, steps, bars, instrument, volume, pan) {
     const {stepsPerBeat} = song;
     const isOdd = stepsPerBeat % 2 === 1;
     const isStrummed = instrument !== null &amp;&amp; instrumentsByName[instrument].group === instrumentsStrummed;
@@ -279,7 +326,8 @@ function partSteps(song, steps, bars, instrument, volume) {
                             'volume': volume * drum.volume * (drumsTime.has(sound) ? accent : 1),
                             'instrument': null,
                             'steps': 1,
-                            'offset': 0
+                            'offset': 0,
+                            'pan': pan + (drumPans[sound] ?? 0)
                         });
                     }
                 }
@@ -298,7 +346,8 @@ function partSteps(song, steps, bars, instrument, volume) {
                         'volume': volume * (isStrum &amp;&amp; isOff ? strumUp : 1),
                         instrument,
                         'steps': 1,
-                        'offset': isStrum ? ixNote * strumOffset : 0
+                        'offset': isStrum ? ixNote * strumOffset : 0,
+                        pan
                     };
                     events.push(event);
                     steps[ixStep].push(event);
@@ -319,7 +368,7 @@ function partSteps(song, steps, bars, instrument, volume) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

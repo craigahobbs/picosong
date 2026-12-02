@@ -564,7 +564,7 @@ joins click.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="index.js.html">index.js</a>, <a href="index.js.html#line172">line 172</a>
+        <a href="index.js.html">index.js</a>, <a href="index.js.html#line174">line 174</a>
     </li></ul></dd>
     
 
@@ -895,7 +895,7 @@ joins click.</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="index.js.html">index.js</a>, <a href="index.js.html#line95">line 95</a>
+        <a href="index.js.html">index.js</a>, <a href="index.js.html#line96">line 96</a>
     </li></ul></dd>
     
 
@@ -980,7 +980,8 @@ joins click.</p></td>
 
         
 <div class="param-desc">
-    <p>The song's audio - its &quot;samples&quot; (a Float32Array of mono samples, from -1 to 1) and its &quot;sampleRate&quot;</p>
+    <p>The song's audio - its &quot;channels&quot; (its stereo channels' samples - Float32Arrays, the left's and the
+right's, from -1 to 1) and its &quot;sampleRate&quot;</p>
 </div>
 
 
@@ -1009,7 +1010,7 @@ joins click.</p></td>
     
 
     
-    <h4 class="name" id=".stream"><span class="type-signature">(static) </span>stream<span class="signature">(song, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {AsyncIterable.&lt;Float32Array>}</span></h4>
+    <h4 class="name" id=".stream"><span class="type-signature">(static) </span>stream<span class="signature">(song, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {AsyncIterable.&lt;Array.&lt;Float32Array>>}</span></h4>
     
 
     
@@ -1017,10 +1018,11 @@ joins click.</p></td>
 
 
 <div class="description">
-    <p>Render a song to audio as a stream - an async iterable of blocks of samples (Float32Arrays of mono samples, from -1
-to 1), about a quarter second each, as they're rendered. The first block comes in a few milliseconds - a song renders
-many times faster than it plays (and the blocks are kept until they're taken). The blocks, concatenated, are a
-rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s samples are. A browser that has no audio worklets
+    <p>Render a song to audio as a stream - an async iterable of blocks of samples, about a quarter second each, as they're
+rendered - each block is its stereo channels' samples (Float32Arrays, the left's and the right's, from -1 to 1). The
+first block comes in a few milliseconds - a song renders many times faster than it plays (and the blocks are kept
+until they're taken). The blocks' channels, concatenated, are a rendering of the song, as
+<a href="module-lib_index.html#.render">render</a>'s channels are. A browser that has no audio worklets
 (in a page that isn't https, say) renders the song all at once, as one block.</p>
 </div>
 
@@ -1169,7 +1171,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="index.js.html">index.js</a>, <a href="index.js.html#line116">line 116</a>
+        <a href="index.js.html">index.js</a>, <a href="index.js.html#line118">line 118</a>
     </li></ul></dd>
     
 
@@ -1265,7 +1267,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
     </dt>
     <dd>
         
-<span class="param-type">AsyncIterable.&lt;Float32Array></span>
+<span class="param-type">AsyncIterable.&lt;Array.&lt;Float32Array>></span>
 
 
     </dd>
@@ -1283,7 +1285,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
     
 
     
-    <h4 class="name" id=".toWav"><span class="type-signature">(static) </span>toWav<span class="signature">(samples, rate<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Uint8Array}</span></h4>
+    <h4 class="name" id=".toWav"><span class="type-signature">(static) </span>toWav<span class="signature">(channels, rate<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Uint8Array}</span></h4>
     
 
     
@@ -1291,7 +1293,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
 
 
 <div class="description">
-    <p>Encode samples as a WAV file - 16-bit PCM, mono</p>
+    <p>Encode audio as a WAV file - 16-bit PCM, stereo (or mono)</p>
 </div>
 
 
@@ -1331,12 +1333,15 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
 
         <tr>
             
-                <td class="name"><code>samples</code></td>
+                <td class="name"><code>channels</code></td>
             
 
             <td class="type">
             
                 
+<span class="param-type">Array.&lt;(Float32Array|Array.&lt;number>)></span>
+|
+
 <span class="param-type">Float32Array</span>
 |
 
@@ -1362,7 +1367,9 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
                 </td>
             
 
-            <td class="description last"><p>The samples, from -1 to 1 (values beyond are clipped)</p></td>
+            <td class="description last"><p>The channels' samples, from -1 to 1 (values
+beyond are clipped) - the left's and the right's, as <a href="module-lib_index.html#.render">render</a>'s are (or a mono
+audio's samples)</p></td>
         </tr>
 
     
@@ -1442,7 +1449,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="index.js.html">index.js</a>, <a href="index.js.html#line219">line 219</a>
+        <a href="index.js.html">index.js</a>, <a href="index.js.html#line230">line 230</a>
     </li></ul></dd>
     
 
@@ -1472,7 +1479,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
 <dl>
     <dt>
         <div class="param-desc">
-        <p>The samples or the sample rate aren't valid</p>
+        <p>The channels or the sample rate aren't valid</p>
         </div>
     </dt>
     <dd></dd>
@@ -1663,7 +1670,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="index.js.html">index.js</a>, <a href="index.js.html#line150">line 150</a>
+        <a href="index.js.html">index.js</a>, <a href="index.js.html#line152">line 152</a>
     </li></ul></dd>
     
 
@@ -1693,7 +1700,7 @@ rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s s
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

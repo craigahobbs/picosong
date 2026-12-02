@@ -156,7 +156,7 @@ export class Output {
                 // Elsewhere, the audio context plays itself, and the media element loops silence
                 this.main.connect(context.destination);
                 this.element.loop = true;
-                const silence = encodeWav(new Float32Array(silenceSeconds * silenceSampleRate), silenceSampleRate);
+                const silence = encodeWav([new Float32Array(silenceSeconds * silenceSampleRate)], silenceSampleRate);
                 this.element.src = window.URL.createObjectURL(new window.Blob([silence], {'type': 'audio/wav'}));
             }
         }

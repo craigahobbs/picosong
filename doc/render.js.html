@@ -41,6 +41,10 @@ import {renderTapName} from './renderTap.js';
 export const renderSampleRate = 44100;
 
 
+/** The channels of a rendered song - it's stereo: its left channel and its right */
+export const renderChannels = 2;
+
+
 // The silence before a rendered song's first step, in seconds - a sound that starts at the very start of the audio clicks
 const renderLead = 0.05;
 
@@ -52,8 +56,10 @@ const renderTail = synthTail + 0.05;
 
 // The length of the parts in which a song's sounds are scheduled as it's rendered, in seconds. A song has thousands of
 // notes - scheduled a part at a time, they don't hold up the page, and the rendering reports its progress (and can be
-// stopped).
+// stopped). The first part is short, so that the song's first block is rendered soon (a piano's notes are synthesized
+// as they're scheduled).
 const renderPart = 8;
+const renderFirstPart = 2;
 
 
 /**
@@ -96,9 +102,11 @@ function renderParts(song, context, destination, onProgress, isStopped) {
             for (const event of steps[ixStep]) {
                 const startTime = stepTime + event.offset / 1000;
                 if (event.instrument !== null) {
-                    synth.playNote(pitchNumbers[event.sound], event.instrument, startTime, event.steps * stepSeconds, event.volume);
+                    synth.playNote(
+                        pitchNumbers[event.sound], event.instrument, startTime, event.steps * stepSeconds, event.volume, event.pan
+                    );
                 } else {
-                    synth.playSound(event.sound, startTime, event.volume);
+                    synth.playSound(event.sound, startTime, event.volume, event.pan);
                 }
             }
             ixStep += 1;
@@ -106,17 +114,22 @@ function renderParts(song, context, destination, onProgress, isStopped) {
         return ixStep;
     };
 
+    // The parts' ends - the first part's, and then each part's after it
+    const partEnds = [];
+    for (let partEnd = renderFirstPart; partEnd &lt; seconds - renderTail; partEnd = (Math.floor(partEnd / renderPart) + 1) * renderPart) {
+        partEnds.push(partEnd);
+    }
+
     // Schedule the song's first part - the rendering is suspended at each part's end, where the next part is scheduled.
     // A part is scheduled a second before it starts: the rendering is suspended a little after the time that's asked for
     // (at a block of samples' start), and a sound can't be scheduled in the past.
-    let ixStepNext = schedule(0, renderPart + 1);
-    const partCount = Math.ceil((seconds - renderTail) / renderPart);
-    Array.from({'length': partCount - 1}, (unused, ixPart) => (ixPart + 1) * renderPart).forEach((partSeconds) => {
+    let ixStepNext = schedule(0, (partEnds[0] ?? seconds) + 1);
+    partEnds.forEach((partSeconds, ixPart) => {
         context.suspend(partSeconds).then(() => {
             if (isStopped()) {
                 return;
             }
-            ixStepNext = schedule(ixStepNext, partSeconds + renderPart + 1);
+            ixStepNext = schedule(ixStepNext, (partEnds[ixPart + 1] ?? seconds) + 1);
             if (onProgress !== null) {
                 onProgress(partSeconds / seconds);
             }
@@ -134,12 +147,18 @@ function renderParts(song, context, destination, onProgress, isStopped) {
  * @param {Object} song - The song model
  * @param {Object} window - The window - its OfflineAudioContext class
  * @param {?function} [onProgress = null] - The function that's called with the rendering's progress, from 0 to 1
- * @returns {Float32Array} The song's audio - mono samples at the render sample rate
+ * @returns {Float32Array[]} The song's audio - its channels' samples (left and right) at the render sample rate
  */
 export async function renderSong(song, window, onProgress = null) {
-    const context = new window.OfflineAudioContext(1, renderLength(song), renderSampleRate);
+    const context = new window.OfflineAudioContext(renderChannels, renderLength(song), renderSampleRate);
     const buffer = await renderParts(song, context, null, onProgress, () => false);
-    return buffer.getChannelData(0);
+    return bufferChannels(buffer, 0);
+}
+
+
+// Get an audio buffer's channels' samples, from a sample
+function bufferChannels(buffer, start) {
+    return Array.from({'length': renderChannels}, (unused, ixChannel) => buffer.getChannelData(ixChannel).slice(start));
 }
 
 
@@ -154,8 +173,8 @@ export async function renderSong(song, window, onProgress = null) {
 
 
 /**
- * Render a valid song to audio as a stream - its samples a block at a time (about a quarter second), as they're
- * rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
+ * Render a valid song to audio as a stream - its samples a block at a time (about a quarter second of each channel's),
+ * as they're rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
  * concatenated, are a rendering of the song, as [renderSong]{@link module:lib/render.renderSong}'s samples are (no two
  * renderings are the same sample for sample - the synthesizer's noise is random).
  *
@@ -165,7 +184,8 @@ export async function renderSong(song, window, onProgress = null) {
  *
  * @param {Object} song - The song model
  * @param {Object} window - The window - its OfflineAudioContext and AudioWorkletNode classes
- * @param {function} onBlock - The function that's called with each block of samples (a Float32Array), in order
+ * @param {function} onBlock - The function that's called with each block - its channels' samples (Float32Arrays, left
+ *     and right), in order
  * @param {?function} [onProgress = null] - The function that's called with the rendering's progress, from 0 to 1
  * @returns {module:lib/render~RenderStream}
  */
@@ -173,18 +193,23 @@ export function renderStream(song, window, onBlock, onProgress = null) {
     let isStopped = false;
     const promise = (async () => {
         const length = renderLength(song);
-        const context = new window.OfflineAudioContext(1, length, renderSampleRate);
+        const context = new window.OfflineAudioContext(renderChannels, length, renderSampleRate);
         const tap = await renderTap(window, context);
 
-        // The tap's blocks - the last may run past the song's end (a block is whole render quanta)
+        // The tap's blocks - each channel's samples, one after another. The last may run past the song's end (a block is
+        // whole render quanta).
         let frames = 0;
         let isRendered = false;
         if (tap !== null) {
             tap.port.onmessage = (event) => {
-                const samples = event.data.subarray(0, length - frames);
-                if (!isRendered &amp;&amp; !isStopped &amp;&amp; samples.length) {
-                    frames += samples.length;
-                    onBlock(samples);
+                const channelLength = event.data.length / renderChannels;
+                const blockLength = Math.min(channelLength, length - frames);
+                if (!isRendered &amp;&amp; !isStopped &amp;&amp; blockLength > 0) {
+                    frames += blockLength;
+                    onBlock(Array.from(
+                        {'length': renderChannels},
+                        (unused, ixChannel) => event.data.subarray(ixChannel * channelLength, ixChannel * channelLength + blockLength)
+                    ));
                 }
             };
         }
@@ -192,9 +217,8 @@ export function renderStream(song, window, onBlock, onProgress = null) {
         // The song is rendered - the samples that weren't posted (or whose blocks haven't come) are the last block
         const buffer = await renderParts(song, context, tap, onProgress, () => isStopped);
         isRendered = true;
-        const samples = buffer.getChannelData(0);
-        if (!isStopped &amp;&amp; frames &lt; samples.length) {
-            onBlock(samples.slice(frames));
+        if (!isStopped &amp;&amp; frames &lt; length) {
+            onBlock(bufferChannels(buffer, frames));
         }
     })();
     return {promise, 'stop': () => {
@@ -215,7 +239,8 @@ async function renderTap(window, context) {
         return null;
     }
     const tap = new window.AudioWorkletNode(context, renderTapName, {
-        'numberOfInputs': 1, 'numberOfOutputs': 1, 'outputChannelCount': [1], 'channelCount': 1, 'channelCountMode': 'explicit'
+        'numberOfInputs': 1, 'numberOfOutputs': 1, 'outputChannelCount': [renderChannels], 'channelCount': renderChannels,
+        'channelCountMode': 'explicit'
     });
     tap.connect(context.destination);
     return tap;
@@ -230,7 +255,7 @@ async function renderTap(window, context) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

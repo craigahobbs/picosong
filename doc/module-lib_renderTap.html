@@ -139,9 +139,10 @@
 
 <div class="description">
     <p>Create the render tap's audio worklet processor class. The render tap is the last node of a song's rendering (see
-lib/render.js): it passes its input on, as it is, and posts it to the page a block at a time (a Float32Array of about a
-quarter second's samples), as it's rendered - an offline audio context's audio is the page's only when the whole song
-is rendered.</p>
+lib/render.js): it passes its input on, as it is, and posts it to the page a block at a time, as it's rendered - an
+offline audio context's audio is the page's only when the whole song is rendered. A block is a Float32Array of about a
+quarter second's samples of each of its output's channels, one channel after another (the left's, then the right's).
+An input that has fewer channels than the output is the output's first channel's.</p>
 </div>
 
 
@@ -234,7 +235,7 @@ is rendered.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="renderTap.js.html">renderTap.js</a>, <a href="renderTap.js.html#line24">line 24</a>
+        <a href="renderTap.js.html">renderTap.js</a>, <a href="renderTap.js.html#line25">line 25</a>
     </li></ul></dd>
     
 
@@ -302,7 +303,7 @@ is rendered.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

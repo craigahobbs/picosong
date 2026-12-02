@@ -116,28 +116,30 @@ function checkWebAudio(functionName, className) {
  * @param {Object} song - The song model
  * @param {Object} [options = {}] - The options
  * @param {function} [options.onProgress] - The function that's called with the rendering's progress, from 0 to 1
- * @returns {Object} The song's audio - its "samples" (a Float32Array of mono samples, from -1 to 1) and its "sampleRate"
+ * @returns {Object} The song's audio - its "channels" (its stereo channels' samples - Float32Arrays, the left's and the
+ *     right's, from -1 to 1) and its "sampleRate"
  * @throws {TypeError} The song isn't valid, or an option isn't
  * @throws {Error} There is no Web Audio (as under Node)
  */
 export async function render(song, options = {}) {
     checkArguments(song, options, ['onProgress']);
     checkWebAudio('render', 'OfflineAudioContext');
-    const samples = await renderSong(song, globalThis, options.onProgress ?? null);
-    return {samples, sampleRate};
+    const channels = await renderSong(song, globalThis, options.onProgress ?? null);
+    return {channels, sampleRate};
 }
 
 
 /**
- * Render a song to audio as a stream - an async iterable of blocks of samples (Float32Arrays of mono samples, from -1
- * to 1), about a quarter second each, as they're rendered. The first block comes in a few milliseconds - a song renders
- * many times faster than it plays (and the blocks are kept until they're taken). The blocks, concatenated, are a
- * rendering of the song, as [render]{@link module:lib/index.render}'s samples are. A browser that has no audio worklets
+ * Render a song to audio as a stream - an async iterable of blocks of samples, about a quarter second each, as they're
+ * rendered - each block is its stereo channels' samples (Float32Arrays, the left's and the right's, from -1 to 1). The
+ * first block comes in a few milliseconds - a song renders many times faster than it plays (and the blocks are kept
+ * until they're taken). The blocks' channels, concatenated, are a rendering of the song, as
+ * [render]{@link module:lib/index.render}'s channels are. A browser that has no audio worklets
  * (in a page that isn't https, say) renders the song all at once, as one block.
  *
  * @param {Object} song - The song model
  * @param {Object} [options = {}] - The options - there are none
- * @returns {AsyncIterable&lt;Float32Array>} The blocks
+ * @returns {AsyncIterable&lt;Float32Array[]>} The blocks
  * @throws {TypeError} The song isn't valid, or an option isn't
  * @throws {Error} There is no Web Audio (as under Node)
  */
@@ -162,7 +164,7 @@ async function* streamBlocks(audio) {
                 });
             }
             if (ixBlock &lt; audio.blocks.length) {
-                yield audio.blocks[ixBlock].samples;
+                yield audio.blocks[ixBlock].channels;
             } else if (audio.error !== null) {
                 throw audio.error;
             } else {
@@ -236,22 +238,35 @@ export function play(song, options = {}) {
 }
 
 
+// Is a value samples - a Float32Array, a Float64Array, or an array of numbers?
+function isSamples(value) {
+    return value instanceof Float32Array || value instanceof Float64Array ||
+        (Array.isArray(value) &amp;&amp; value.every((sample) => typeof sample === 'number'));
+}
+
+
 /**
- * Encode samples as a WAV file - 16-bit PCM, mono
+ * Encode audio as a WAV file - 16-bit PCM, stereo (or mono)
  *
- * @param {Float32Array|number[]} samples - The samples, from -1 to 1 (values beyond are clipped)
+ * @param {Array&lt;Float32Array|number[]>|Float32Array|number[]} channels - The channels' samples, from -1 to 1 (values
+ *     beyond are clipped) - the left's and the right's, as [render]{@link module:lib/index.render}'s are (or a mono
+ *     audio's samples)
  * @param {number} [rate = 44100] - The sample rate (Hz), a positive integer
  * @returns {Uint8Array} The WAV file's bytes
- * @throws {TypeError|RangeError} The samples or the sample rate aren't valid
+ * @throws {TypeError|RangeError} The channels or the sample rate aren't valid
  */
-export function toWav(samples, rate = sampleRate) {
-    if (!(samples instanceof Float32Array || samples instanceof Float64Array || Array.isArray(samples))) {
-        throw new TypeError(`The samples must be a Float32Array (or an array of numbers), not ${describe(samples)}`);
+export function toWav(channels, rate = sampleRate) {
+    const channelsList = isSamples(channels) ? [channels] : channels;
+    if (!Array.isArray(channelsList) || !channelsList.length || channelsList.length > 2 || !channelsList.every(isSamples)) {
+        throw new TypeError(`The channels must be an array of one or two Float32Arrays (or arrays of numbers), not ${describe(channels)}`);
+    }
+    if (channelsList.some((samples) => samples.length !== channelsList[0].length)) {
+        throw new TypeError('The channels must be as long as each other');
     }
     if (!Number.isInteger(rate) || rate &lt; 1 || rate > 0x7fffffff) {
         throw new RangeError(`The sample rate must be a positive integer, not ${typeof rate === 'number' ? rate : describe(rate)}`);
     }
-    return encodeWav(samples, rate);
+    return encodeWav(channelsList, rate);
 }
 </code></pre>
         </article>
@@ -263,7 +278,7 @@ export function toWav(samples, rate = sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

@@ -46,8 +46,8 @@ Render a song and save it as a WAV file:
 ```js
 import {render, toWav} from 'plunk';
 
-const {samples, sampleRate} = await render(song, {'onProgress': (fraction) => console.log(fraction)});
-const url = URL.createObjectURL(new Blob([toWav(samples, sampleRate)], {'type': 'audio/wav'}));
+const {channels, sampleRate} = await render(song, {'onProgress': (fraction) => console.log(fraction)});
+const url = URL.createObjectURL(new Blob([toWav(channels, sampleRate)], {'type': 'audio/wav'}));
 ```
 
 Stream a song - a quarter of a second at a time, as it's rendered:
@@ -56,7 +56,7 @@ Stream a song - a quarter of a second at a time, as it's rendered:
 import {stream} from 'plunk';
 
 for await (const block of stream(song)) {
-    // block is a Float32Array of 44.1 kHz mono samples
+    // block is [left, right] - Float32Arrays of 44.1 kHz samples
 }
 ```
 
@@ -82,19 +82,25 @@ resampled each apart.
 
 ### `stream(song, options)`
 
-Render a song as a stream - an async iterable of `Float32Array` blocks of 44.1 kHz mono samples, as they're rendered.
+Render a song as a stream - an async iterable of blocks of 44.1 kHz stereo samples, as they're rendered. A block is
+`[left, right]`, the `Float32Array` samples of its channels.
 The rendering stops if the blocks stop being taken. A browser that can't run an audio worklet in an
 `OfflineAudioContext` renders the song first, and yields it as one block.
 
 ### `render(song, options)`
 
-Render a song. Returns a Promise of `{samples, sampleRate}`. `options.onProgress` is called with the rendering's
-progress, from 0 to 1.
+Render a song. Returns a Promise of `{channels, sampleRate}` - `channels` is `[left, right]`, the `Float32Array` samples
+of its stereo channels. `options.onProgress` is called with the rendering's progress, from 0 to 1.
 
-### `toWav(samples, sampleRate)`
+A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle,
+the drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's
+played in a room - a reverb.
 
-Encode samples (a `Float32Array`, or an array of numbers, -1 to 1 - values beyond are clipped) as a 16-bit PCM mono WAV
-file - a `Uint8Array` of the file's bytes. The sample rate defaults to 44,100.
+### `toWav(channels, sampleRate)`
+
+Encode audio as a 16-bit PCM WAV file - a `Uint8Array` of the file's bytes. `channels` is `[left, right]` (stereo, as
+`render`'s are) or `[samples]` (mono) - each a `Float32Array`, or an array of numbers, -1 to 1 (values beyond are
+clipped) - or a mono audio's samples. The sample rate defaults to 44,100.
 
 ### `validateSong(song)`, `validateAlbum(album)`
 

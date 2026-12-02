@@ -13,14 +13,17 @@ function writeASCII(bytes, offset, text) {
 
 
 /**
- * Encode audio as a WAV file - 16-bit PCM, mono
+ * Encode audio as a WAV file - 16-bit PCM, of one channel or more (stereo's are the left and the right)
  *
- * @param {Float32Array|number[]} samples - The audio's mono samples, from -1 to 1 (values beyond are clipped)
+ * @param {Array<Float32Array|number[]>} channels - The audio's channels' samples, from -1 to 1 (values beyond are
+ *     clipped) - as long as each other
  * @param {number} sampleRate - The audio's sample rate (Hz)
  * @returns {Uint8Array} The WAV file's bytes
  */
-export function encodeWav(samples, sampleRate) {
-    const dataBytes = samples.length * 2;
+export function encodeWav(channels, sampleRate) {
+    const channelCount = channels.length;
+    const [{length}] = channels;
+    const dataBytes = length * channelCount * 2;
     const bytes = new Uint8Array(44 + dataBytes);
     const view = new DataView(bytes.buffer);
     writeASCII(bytes, 0, 'RIFF');
@@ -29,15 +32,18 @@ export function encodeWav(samples, sampleRate) {
     writeASCII(bytes, 12, 'fmt ');
     view.setUint32(16, 16, true);
     view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
+    view.setUint16(22, channelCount, true);
     view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * 2, true);
-    view.setUint16(32, 2, true);
+    view.setUint32(28, sampleRate * channelCount * 2, true);
+    view.setUint16(32, channelCount * 2, true);
     view.setUint16(34, 16, true);
     writeASCII(bytes, 36, 'data');
     view.setUint32(40, dataBytes, true);
-    for (let ix = 0; ix < samples.length; ix++) {
-        view.setInt16(44 + ix * 2, Math.round(Math.max(-1, Math.min(1, samples[ix])) * 32767), true);
+    for (let ix = 0; ix < length; ix++) {
+        for (const [ixChannel, samples] of channels.entries()) {
+            const value = Math.round(Math.max(-1, Math.min(1, samples[ix])) * 32767);
+            view.setInt16(44 + (ix * channelCount + ixChannel) * 2, value, true);
+        }
     }
     return bytes;
 }

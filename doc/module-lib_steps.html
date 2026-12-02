@@ -211,7 +211,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line136">line 136</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line183">line 183</a>
     </li></ul></dd>
     
 
@@ -437,7 +437,7 @@ are the notes of the chord that's played at their beat.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line111">line 111</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line158">line 158</a>
     </li></ul></dd>
     
 
@@ -640,7 +640,7 @@ each the first one at or above the low note.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line178">line 178</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line225">line 225</a>
     </li></ul></dd>
     
 
@@ -677,6 +677,167 @@ each the first one at or above the low note.</p>
     <dd>
         
 <span class="param-type">Array.&lt;number></span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".songPans"><span class="type-signature">(static) </span>songPans<span class="signature">(song)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Get a valid song's voices' places in the stereo mix - each voice's pan, from -1 (left) to 1 (right), by voice name.
+The basses (and the drum voices) are in the middle, and the other voices are spread evenly across the middle of the
+stereo field, in their order.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>song</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The song model</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line45">line 45</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>The voices' pans, by voice name</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
 
 
     </dd>
@@ -795,7 +956,7 @@ each the first one at or above the low note.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line74">line 74</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line121">line 121</a>
     </li></ul></dd>
     
 
@@ -952,7 +1113,7 @@ the beats.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line53">line 53</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line99">line 99</a>
     </li></ul></dd>
     
 
@@ -1111,7 +1272,7 @@ the beats.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line40">line 40</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line86">line 86</a>
     </li></ul></dd>
     
 
@@ -1365,6 +1526,36 @@ one after another)</p></td>
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>pan</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>Its place in the stereo mix, from -1 (left) to 1 (right) - its voice's (see
+<a href="module-lib_steps.html#.songPans">songPans</a>), and a drum's place in the drum kit</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -1400,7 +1591,7 @@ one after another)</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line21">line 21</a>
+        <a href="steps.js.html">steps.js</a>, <a href="steps.js.html#line65">line 65</a>
     </li></ul></dd>
     
 
@@ -1430,7 +1621,7 @@ one after another)</p></td>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

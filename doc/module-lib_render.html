@@ -58,6 +58,68 @@
 
         
             
+<h4 class="name" id=".renderChannels"><span class="type-signature">(static, constant) </span>renderChannels<span class="type-signature"></span></h4>
+
+
+
+
+<div class="description">
+    <p>The channels of a rendered song - it's stereo: its left channel and its right</p>
+</div>
+
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line17">line 17</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+        
+            
 <h4 class="name" id=".renderSampleRate"><span class="type-signature">(static, constant) </span>renderSampleRate<span class="type-signature"></span></h4>
 
 
@@ -231,7 +293,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line49">line 49</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line55">line 55</a>
     </li></ul></dd>
     
 
@@ -387,7 +449,7 @@ its last sounds ring out</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line38">line 38</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line44">line 44</a>
     </li></ul></dd>
     
 
@@ -441,7 +503,7 @@ its last sounds ring out</p>
     
 
     
-    <h4 class="name" id=".renderSong"><span class="type-signature">(async, static) </span>renderSong<span class="signature">(song, window, onProgress<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"> &rarr; {Float32Array}</span></h4>
+    <h4 class="name" id=".renderSong"><span class="type-signature">(async, static) </span>renderSong<span class="signature">(song, window, onProgress<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"> &rarr; {Array.&lt;Float32Array>}</span></h4>
     
 
     
@@ -634,7 +696,7 @@ its last sounds ring out</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line111">line 111</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line124">line 124</a>
     </li></ul></dd>
     
 
@@ -663,7 +725,7 @@ its last sounds ring out</p>
 
         
 <div class="param-desc">
-    <p>The song's audio - mono samples at the render sample rate</p>
+    <p>The song's audio - its channels' samples (left and right) at the render sample rate</p>
 </div>
 
 
@@ -674,7 +736,7 @@ its last sounds ring out</p>
     </dt>
     <dd>
         
-<span class="param-type">Float32Array</span>
+<span class="param-type">Array.&lt;Float32Array></span>
 
 
     </dd>
@@ -700,8 +762,8 @@ its last sounds ring out</p>
 
 
 <div class="description">
-    <p>Render a valid song to audio as a stream - its samples a block at a time (about a quarter second), as they're
-rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
+    <p>Render a valid song to audio as a stream - its samples a block at a time (about a quarter second of each channel's),
+as they're rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
 concatenated, are a rendering of the song, as <a href="module-lib_render.html#.renderSong">renderSong</a>'s samples are (no two
 renderings are the same sample for sample - the synthesizer's noise is random).</p>
 <p>The blocks are taken from the rendering by an audio worklet (see lib/renderTap.js). A browser that can't add the
@@ -844,7 +906,8 @@ one block.</p>
                 </td>
             
 
-            <td class="description last"><p>The function that's called with each block of samples (a Float32Array), in order</p></td>
+            <td class="description last"><p>The function that's called with each block - its channels' samples (Float32Arrays, left
+and right), in order</p></td>
         </tr>
 
     
@@ -926,7 +989,7 @@ one block.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line144">line 144</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line164">line 164</a>
     </li></ul></dd>
     
 
@@ -1112,7 +1175,7 @@ promise may never be settled)</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line118">line 118</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line137">line 137</a>
     </li></ul></dd>
     
 
@@ -1142,7 +1205,7 @@ promise may never be settled)</p></td>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_piano.html">lib/piano</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

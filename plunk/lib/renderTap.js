@@ -14,9 +14,10 @@ const blockQuanta = 86;
 
 /**
  * Create the render tap's audio worklet processor class. The render tap is the last node of a song's rendering (see
- * lib/render.js): it passes its input on, as it is, and posts it to the page a block at a time (a Float32Array of about a
- * quarter second's samples), as it's rendered - an offline audio context's audio is the page's only when the whole song
- * is rendered.
+ * lib/render.js): it passes its input on, as it is, and posts it to the page a block at a time, as it's rendered - an
+ * offline audio context's audio is the page's only when the whole song is rendered. A block is a Float32Array of about a
+ * quarter second's samples of each of its output's channels, one channel after another (the left's, then the right's).
+ * An input that has fewer channels than the output is the output's first channel's.
  *
  * @param {function} AudioWorkletProcessor - The audio worklet's AudioWorkletProcessor class
  * @returns {function} The render tap's processor class
@@ -31,17 +32,20 @@ export function renderTapProcessor(AudioWorkletProcessor) {
 
         process(inputs, outputs) {
             // An input that's silent may have no channels - its samples are zeros
-            const [[output]] = outputs;
-            const [[input = null]] = inputs;
-            if (input !== null) {
-                output.set(input);
+            const [output] = outputs;
+            const [input] = inputs;
+            const quantum = output[0].length;
+            this.block ??= new Float32Array(blockQuanta * quantum * output.length);
+            const channelLength = this.block.length / output.length;
+            for (const [ixChannel, channel] of output.entries()) {
+                const samples = input[ixChannel] ?? input[0] ?? null;
+                if (samples !== null) {
+                    channel.set(samples);
+                    this.block.set(samples, ixChannel * channelLength + this.length);
+                }
             }
-            this.block ??= new Float32Array(blockQuanta * output.length);
-            if (input !== null) {
-                this.block.set(input, this.length);
-            }
-            this.length += output.length;
-            if (this.length === this.block.length) {
+            this.length += quantum;
+            if (this.length === channelLength) {
                 // The block is transferred, so its length is taken first
                 const {length} = this.block;
                 this.port.postMessage(this.block, [this.block.buffer]);
