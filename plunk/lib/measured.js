@@ -4,6 +4,7 @@
 /** @module lib/measured */
 
 import {bassData} from './bassData.js';
+import {drumData} from './drumData.js';
 import {guitarData} from './guitarData.js';
 import {pianoData} from './pianoData.js';
 
@@ -275,4 +276,144 @@ function addKnock(samples, instrument, noteNumber, dynamic, sampleRate, scale) {
             samples[ixSample] += gain * band[ixSample] * envelope[ixSample];
         }
     });
+}
+
+
+// The measured drum hits - their longest time (seconds), the level below their loudest that they end at (dB), the
+// longest time that their end fades over (seconds), and their noise bands' lowest center (Hz)
+const hitSecondsMax = 2;
+const hitEndLevel = -60;
+const hitEndFade = 1;
+const hitBandLow = 25;
+
+
+/**
+ * The measured drum sounds' names (e.g. "kick") - see lib/drumData.js
+ *
+ * @type {string[]}
+ */
+export const measuredDrums = Object.keys(drumData);
+
+
+/**
+ * The longest time of a measured drum hit, in seconds
+ *
+ * @type {number}
+ */
+export const measuredHitSeconds = hitSecondsMax;
+
+
+/**
+ * Get a drum hit's dynamic for its volume - 0 (soft), 1 (medium), or 2 (hard). A drum's hits are its recordings' - a
+ * louder hit is another hit, as a sampled drum kit's is.
+ *
+ * @param {number} volume - The hit's volume, from 0 to 1
+ * @returns {number} The dynamic
+ */
+export function measuredHitDynamic(volume) {
+    return Math.round(measuredDynamic(volume));
+}
+
+
+/**
+ * Synthesize a measured drum hit - the samples of the hit, until it fades away. The hit is synthesized from
+ * measurements of a real drum kit's hits (see lib/drumData.js):
+ *
+ * - its tones - the drum's or the cymbal's resonances, each a sinusoid (starting at zero) that fades fast, and then
+ *   slowly
+ * - its noise - the stick's crack, the snare's wires, the cymbal's wash: noise in third-octave bands (each a two-pole
+ *   resonator's, normalized), each rising to its peak and fading fast, and then slowly
+ *
+ * A drum's hits are as loud as each other (a hit's volume is its gain's), but a hard hit is brighter than a soft one.
+ *
+ * @param {string} drumName - The drum sound's name - one of
+ *     [measuredDrums]{@link module:lib/measured.measuredDrums}
+ * @param {number} dynamic - The hit's dynamic - 0 (soft), 1 (medium), or 2 (hard) - see
+ *     [measuredHitDynamic]{@link module:lib/measured.measuredHitDynamic}
+ * @param {number} sampleRate - The sample rate (Hz)
+ * @returns {Float32Array} The samples
+ */
+export function measuredHitSamples(drumName, dynamic, sampleRate) {
+    const [tones, bands] = drumData[drumName][dynamic];
+
+    // The hit's components - [kind, frequency, level, rise (seconds), first fade, knee, second fade]
+    const components = [];
+    for (let ix = 0; ix < tones.length; ix += 5) {
+        const [frequency, level, fadeFirst, knee, fadeSecond] = tones.slice(ix, ix + 5);
+        components.push(['tone', frequency, level, 0, fadeFirst, knee, fadeSecond]);
+    }
+    for (let ix = 0; ix < bands.length; ix += 6) {
+        const [band, level, rise, fadeFirst, knee, fadeSecond] = bands.slice(ix, ix + 6);
+        components.push(['noise', hitBandLow * 2 ** (band / 3), level, rise, fadeFirst, knee, fadeSecond]);
+    }
+
+    // The hit's length - until its slowest component fades to its end level, or its longest
+    const nyquist = 0.45 * sampleRate;
+    const audible = components.filter(([, frequency]) => frequency < nyquist);
+    const endLevel = Math.max(...audible.map(([, , level]) => level)) + hitEndLevel;
+    let hitSeconds = 0;
+    for (const [, , level, rise, fadeFirst, knee, fadeSecond] of audible) {
+        const toEnd = level - endLevel;
+        const firstSeconds = toEnd / -fadeFirst;
+        const seconds = firstSeconds <= knee ? firstSeconds : knee + (toEnd + fadeFirst * knee) / -fadeSecond;
+        hitSeconds = Math.max(hitSeconds, rise + seconds);
+    }
+    const length = Math.ceil(Math.min(hitSeconds, hitSecondsMax) * sampleRate);
+    const samples = new Float32Array(length);
+
+    // Each component - its sinusoid or its band's noise, through its envelope
+    let state = 0x9e3779b9 ^ ((measuredDrums.indexOf(drumName) * 3 + dynamic + 1) * 0x85ebca6b);
+    for (const [kind, frequency, level, rise, fadeFirst, knee, fadeSecond] of audible) {
+        const riseLength = Math.max(1, Math.round(rise * sampleRate));
+        const kneeLength = riseLength + Math.round(knee * sampleRate);
+        const shrinkFirst = 10 ** (fadeFirst / 20 / sampleRate);
+        const shrinkSecond = 10 ** (fadeSecond / 20 / sampleRate);
+        const amplitude = 10 ** (level / 20);
+        if (kind === 'tone') {
+            // A decaying sinusoid - a complex number turned each sample
+            const turn = 2 * Math.PI * frequency / sampleRate;
+            const turnRe = Math.cos(turn);
+            const turnIm = Math.sin(turn);
+            let re = 1;
+            let im = 0;
+            let gain = amplitude;
+            for (let ixSample = 0; ixSample < length; ixSample++) {
+                samples[ixSample] += gain * im;
+                const nextRe = re * turnRe - im * turnIm;
+                im = re * turnIm + im * turnRe;
+                re = nextRe;
+                gain *= ixSample < kneeLength ? shrinkFirst : shrinkSecond;
+            }
+        } else {
+            // The band's noise - a two-pole resonator's, normalized to an RMS of 1 (its variance, for uniform noise of
+            // variance 1/3)
+            const width = frequency * (2 ** (1 / 6) - 2 ** (-1 / 6));
+            const radius = Math.exp(-Math.PI * width / sampleRate);
+            const a1 = 2 * radius * Math.cos(2 * Math.PI * frequency / sampleRate);
+            const a2 = -radius * radius;
+            const variance = (1 - a2) / ((1 + a2) * ((1 - a2) ** 2 - a1 * a1)) / 3;
+            let gain = amplitude / Math.sqrt(variance);
+            let y1 = 0;
+            let y2 = 0;
+            for (let ixSample = 0; ixSample < length; ixSample++) {
+                state ^= state << 13;
+                state ^= state >>> 17;
+                state ^= state << 5;
+                const value = state / 0x80000000 + a1 * y1 + a2 * y2;
+                y2 = y1;
+                y1 = value;
+                samples[ixSample] += gain * value * Math.min(1, (ixSample + 1) / riseLength);
+                if (ixSample >= riseLength) {
+                    gain *= ixSample < kneeLength ? shrinkFirst : shrinkSecond;
+                }
+            }
+        }
+    }
+
+    // The hit's end fades
+    const fadeLength = Math.min(Math.ceil(hitEndFade * sampleRate), Math.ceil(length / 2));
+    for (let ix = 0; ix < fadeLength; ix++) {
+        samples[length - 1 - ix] *= ix / fadeLength;
+    }
+    return samples;
 }

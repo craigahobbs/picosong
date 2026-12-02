@@ -31,7 +31,7 @@
 
 /** @module lib/synth */
 
-import {measuredDynamic, measuredSamples} from './measured.js';
+import {measuredDynamic, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredSamples} from './measured.js';
 
 
 // The output's limiter - its threshold (decibels) and its ratio - and the gain that undoes its make-up gain
@@ -68,9 +68,11 @@ const reverbReflections = [
 const panSteps = 20;
 
 
-// A drum sound's gain envelope - a near-silent floor (exponential ramps cannot reach zero) and a short attack (seconds)
+// A drum sound's gain envelope - a near-silent floor (exponential ramps cannot reach zero) and a short attack (seconds) -
+// and the time constant of a choked sound's fade (seconds)
 const soundSilence = 0.0001;
 const soundAttack = 0.005;
+const chokeTime = 0.015;
 
 
 // The measured instruments - the most buffers of their notes that are kept, and the fewest seconds of a note that are
@@ -159,6 +161,7 @@ export class Synth {
         this.waves = new Map();
         this.strings = new Map();
         this.measured = new Map();
+        this.chokes = new Map();
         this.amps = new Map();
         this.bodies = new Map();
     }
@@ -299,11 +302,38 @@ export class Synth {
      */
     playSound(soundName, startTime, volume, pan = 0) {
         // Unknown sound?
-        if (!Object.hasOwn(synthSoundTones, soundName)) {
+        const isMeasured = Object.hasOwn(synthMeasuredSounds, soundName);
+        if (!isMeasured &amp;&amp; !Object.hasOwn(synthSoundTones, soundName)) {
             throw new Error(`Unknown sound "${soundName}"`);
         }
         const {audioContext} = this;
         const panner = this.panner(pan);
+
+        // A measured drum's hit, at its volume's dynamic - its gain is the hit's volume from its start
+        if (isMeasured) {
+            const {drum, gain, choke} = synthMeasuredSounds[soundName];
+            const source = audioContext.createBufferSource();
+            source.buffer = this.measuredHitBuffer(drum, measuredHitDynamic(volume));
+            const hitGain = audioContext.createGain();
+            hitGain.gain.value = gain * volume;
+            source.connect(hitGain);
+            hitGain.connect(panner);
+            source.start(startTime);
+            source.stop(startTime + source.buffer.length / source.buffer.sampleRate);
+
+            // A choke group's sound stops the group's sounds that started before it
+            if (choke !== null) {
+                for (const choked of this.chokes.get(choke) ?? []) {
+                    if (choked.startTime &lt; startTime) {
+                        choked.gain.gain.setTargetAtTime(0, startTime, chokeTime);
+                    }
+                }
+                this.chokes.set(choke, [...(this.chokes.get(choke) ?? []).filter((choked) => choked.startTime >= startTime), {
+                    'gain': hitGain, startTime
+                }]);
+            }
+            return;
+        }
 
         // Schedule each tone in the sound's sequence
         let toneTime = startTime;
@@ -361,6 +391,21 @@ export class Synth {
             layerTime = toneTime;
             toneTime = stopTime;
         }
+    }
+
+    // Get the buffer of a measured drum's hit at a dynamic, synthesizing it when it's first played (see lib/measured.js)
+    measuredHitBuffer(drumName, dynamic) {
+        const key = `drum:${drumName}:${dynamic}`;
+        let entry = this.measured.get(key) ?? null;
+        if (entry === null) {
+            const {sampleRate} = this.audioContext;
+            const samples = measuredHitSamples(drumName, dynamic, sampleRate);
+            const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
+            buffer.copyToChannel(samples, 0);
+            entry = {buffer, 'seconds': Infinity};
+            this.measured.set(key, entry);
+        }
+        return entry.buffer;
     }
 
     // Get the panner of a place in the stereo mix, creating it on first use - the node that the notes and the drum sounds
@@ -1256,52 +1301,14 @@ const synthInstrumentSettings = {
 // after it.
 const synthSoundTones = {
     // Drum set
-    'drumKick': [
-        {'type': 'sine', 'frequency': 150, 'frequencyEnd': 50, 'duration': 180, 'volume': 0.9}
-    ],
     'drumKick808': [
         {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'duration': 600, 'volume': 0.9}
-    ],
-    'drumSnare': [
-        {'type': 'noise', 'duration': 200, 'volume': 0.6, 'filter': {'type': 'highpass', 'frequency': 1500}}
-    ],
-    'drumBrush': [
-        {'type': 'noise', 'duration': 160, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 3500}}
-    ],
-    'drumHihat': [
-        {'type': 'noise', 'duration': 50, 'volume': 0.4, 'filter': {'type': 'highpass', 'frequency': 7000}}
-    ],
-    'drumOpenhat': [
-        {'type': 'noise', 'duration': 300, 'volume': 0.4, 'filter': {'type': 'highpass', 'frequency': 7000}}
-    ],
-    'drumTomLow': [
-        {'type': 'sine', 'frequency': 160, 'frequencyEnd': 80, 'duration': 260, 'volume': 0.7}
-    ],
-    'drumTomMid': [
-        {'type': 'sine', 'frequency': 220, 'frequencyEnd': 110, 'duration': 220, 'volume': 0.7}
-    ],
-    'drumTomHigh': [
-        {'type': 'sine', 'frequency': 300, 'frequencyEnd': 150, 'duration': 200, 'volume': 0.7}
     ],
     'drumClap': [
         {'type': 'noise', 'duration': 120, 'volume': 0.5, 'filter': {'type': 'highpass', 'frequency': 1000}}
     ],
-    'drumCrash': [
-        {'type': 'noise', 'duration': 800, 'volume': 0.5, 'filter': {'type': 'highpass', 'frequency': 5000}}
-    ],
-    'drumRide': [
-        {'type': 'noise', 'duration': 500, 'volume': 0.35, 'filter': {'type': 'highpass', 'frequency': 8000}}
-    ],
-    'drumRideBell': [
-        {'type': 'triangle', 'frequency': 3100, 'duration': 350, 'volume': 0.25},
-        {'type': 'noise', 'duration': 200, 'volume': 0.15, 'filter': {'type': 'highpass', 'frequency': 9000}, 'layer': true}
-    ],
 
     // Percussion
-    'drumRim': [
-        {'type': 'triangle', 'frequency': 1750, 'duration': 30, 'volume': 0.5},
-        {'type': 'noise', 'duration': 20, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 3000}, 'layer': true}
-    ],
     'drumCowbell': [
         {'type': 'square', 'frequency': 545, 'duration': 280, 'volume': 0.2, 'filter': {'type': 'bandpass', 'frequency': 2600}},
         {
@@ -1356,12 +1363,30 @@ const synthSoundTones = {
 export const synthInstruments = Object.keys(synthInstrumentSettings);
 
 
+// The measured drum sounds - each is a measured drum's hits (see lib/measured.js), at its "gain". A sound of a "choke"
+// group stops the group's sounds that are ringing (a hi-hat that's closed stops the open hi-hat's ring).
+const synthMeasuredSounds = {
+    'drumKick': {'drum': 'kick', 'gain': 9.39, 'choke': null},
+    'drumSnare': {'drum': 'snare', 'gain': 4.22, 'choke': null},
+    'drumBrush': {'drum': 'brushSnare', 'gain': 0.95, 'choke': null},
+    'drumRim': {'drum': 'rim', 'gain': 0.91, 'choke': null},
+    'drumHihat': {'drum': 'hihat', 'gain': 0.78, 'choke': 'hihat'},
+    'drumOpenhat': {'drum': 'openHihat', 'gain': 2.48, 'choke': 'hihat'},
+    'drumTomLow': {'drum': 'lowTom', 'gain': 9.02, 'choke': null},
+    'drumTomMid': {'drum': 'midTom', 'gain': 6.72, 'choke': null},
+    'drumTomHigh': {'drum': 'highTom', 'gain': 6.72, 'choke': null},
+    'drumCrash': {'drum': 'crash', 'gain': 5.92, 'choke': null},
+    'drumRide': {'drum': 'ride', 'gain': 2.72, 'choke': null},
+    'drumRideBell': {'drum': 'rideBell', 'gain': 2.48, 'choke': null}
+};
+
+
 /**
  * The synthesizer's drum sound names
  *
  * @type {string[]}
  */
-export const synthSounds = Object.keys(synthSoundTones);
+export const synthSounds = [...Object.keys(synthMeasuredSounds), ...Object.keys(synthSoundTones)];
 
 
 // Get the time that a drum sound sounds, in seconds - its tones are scheduled as Synth.playSound schedules them
@@ -1391,7 +1416,8 @@ function soundSeconds(tones) {
 export const synthTail = Math.max(
     ...Object.values(synthInstrumentSettings).map((instrument) => instrument.release),
     ...Object.values(synthInstrumentSettings).map((instrument) => instrument.measured?.undampedRelease ?? 0),
-    ...Object.values(synthSoundTones).map(soundSeconds)
+    ...Object.values(synthSoundTones).map(soundSeconds),
+    measuredHitSeconds
 ) + reverbSeconds;
 
 
@@ -1474,7 +1500,7 @@ export function reverbChannels(sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
