@@ -61,19 +61,36 @@ export function albumText(album) {
 }
 
 
+// Has a song or an album a record of how it was written - the model that wrote it, or the prompt that it was written from?
+function isWritten(written) {
+    return 'prompt' in written || 'model' in written;
+}
+
+
 /**
- * Get the text of how a song or an album was written - the model that wrote it, and the prompt that it was first
- * written from
+ * Create the element models of how a song or an album was written - the model that wrote it, and the prompt that it
+ * was first written from, which is hidden until it's shown
  *
+ * @param {module:app/app.Plunk} app - The application
  * @param {Object} written - The song model or the album model
- * @returns {?string} The text - null if no model wrote it
+ * @returns {Object[]} The element models - none if there's no record of how it was written
  */
-export function writtenText(written) {
-    if (!('prompt' in written) && !('model' in written)) {
-        return null;
+export function writtenElements(app, written) {
+    if (!isWritten(written)) {
+        return [];
     }
-    const model = 'model' in written ? ` by ${written.model}` : '';
-    return `Written${model}${'prompt' in written ? ` from the prompt: ${written.prompt}` : ''}`;
+    const hasPrompt = 'prompt' in written;
+    const isShown = hasPrompt && app.state.prompt === written;
+    return [
+        {'html': 'p', 'attr': {'class': 'written'}, 'elem': [
+            {'text': `Written${'model' in written ? ` by ${written.model}` : ''}${hasPrompt ? ' from a prompt' : ''}`},
+            hasPrompt ? buttonElements(
+                isShown ? 'Hide prompt' : 'Show prompt', 'button button-small written-button',
+                () => app.setState({'prompt': isShown ? null : written})
+            ) : null
+        ]},
+        isShown ? {'html': 'p', 'attr': {'class': 'written written-prompt'}, 'elem': {'text': written.prompt}} : null
+    ];
 }
 
 
@@ -82,6 +99,29 @@ function speakElements(app, key, title, text) {
     const isReading = app.voice.key === key;
     const label = isReading ? 'Stop reading' : 'Read aloud';
     return iconElements('speaker', label, isReading ? 'speak speak-reading' : 'speak', () => app.onSpeak(key, title, text));
+}
+
+
+// Create the element models of an album's notes - their first lines, which can be opened to read all of them, and the
+// read-aloud button, which reads all of them (the notes' lines are shown by the stylesheet, and the application hides
+// the "More" button of notes that fit - see Plunk.renderNotes)
+function notesElements(app, album) {
+    if (album.notes === '') {
+        return [];
+    }
+    const isOpen = app.state.notesOpen === album;
+    return [
+        {'html': 'div', 'attr': {'class': isOpen ? 'album-notes' : 'album-notes album-notes-closed'}, 'elem': [
+            {'html': 'p', 'attr': {'class': 'album-notes-text'}, 'elem': {'text': album.notes}},
+            {'html': 'div', 'attr': {'class': 'album-notes-actions'}, 'elem': [
+                speakElements(app, album, album.title, album.notes),
+                buttonElements(
+                    isOpen ? 'Less' : 'More', 'button button-small album-notes-more',
+                    () => app.setState({'notesOpen': isOpen ? null : album})
+                )
+            ]}
+        ]}
+    ];
 }
 
 
@@ -226,10 +266,7 @@ function songDetailElements(app, entry) {
             speakElements(app, song, song.title, song.description)
         ]});
     }
-    const written = writtenText(song);
-    if (written !== null) {
-        elements.push({'html': 'p', 'attr': {'class': 'written'}, 'elem': {'text': written}});
-    }
+    elements.push(...writtenElements(app, song));
     if (builtin || app.isSite) {
         return elements;
     }
@@ -280,7 +317,7 @@ function songsElements(app, albumEntry, ixAlbum) {
         const {song} = entry;
         const ixSong = app.library.songs.indexOf(entry);
         const isOpen = app.params.song === ixSong;
-        const hasDetails = (!builtin && !app.isSite) || 'description' in song || 'artwork' in song || writtenText(song) !== null;
+        const hasDetails = (!builtin && !app.isSite) || 'description' in song || 'artwork' in song || isWritten(song);
         rows.push({'html': 'div', 'attr': {'class': 'song'}, 'elem': [
             {'html': 'div', 'attr': {'class': 'song-info'}, 'elem': [
                 {'html': 'div', 'attr': {'class': 'song-number'}, 'elem': {'text': String(entry.number)}},
@@ -355,7 +392,6 @@ export function albumElements(app, ixAlbum) {
     } else {
         // Playing the album comes first. The user's albums can be edited, saved to a file, and deleted, and any album
         // can be downloaded as a website - whose album can be downloaded as a file.
-        const written = writtenText(album);
         const isUser = !builtin && !app.isSite;
         const actions = [
             ...(isUser ? [
@@ -380,11 +416,8 @@ export function albumElements(app, ixAlbum) {
                 buttonElements('Play', 'button button-primary', () => app.player.playSongs(album.songs)),
                 buttonElements('Queue', 'button', () => app.player.queueSongs(album.songs))
             ]} : null,
-            album.notes !== '' ? {'html': 'p', 'attr': {'class': 'album-notes'}, 'elem': [
-                {'text': album.notes},
-                speakElements(app, album, album.title, album.notes)
-            ]} : null,
-            written !== null ? {'html': 'p', 'attr': {'class': 'written'}, 'elem': {'text': written}} : null,
+            ...notesElements(app, album),
+            ...writtenElements(app, album),
             {'html': 'div', 'attr': {'class': 'album-actions'}, 'elem': actions}
         ];
     }

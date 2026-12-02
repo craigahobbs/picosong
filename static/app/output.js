@@ -13,7 +13,12 @@ const silenceSampleRate = 8000;
 
 
 // The music's volume while a voice reads aloud - the music plays under the voice
-const duckVolume = 0.3;
+const duckVolume = 0.2;
+
+
+// The voice's gain - speech is quieter than a song, so it's made louder, and limited so that its peaks don't clip
+const voiceGain = 2;
+const voiceLimit = -3;
 
 
 // How quickly the music's volume changes, in seconds (a time constant)
@@ -46,8 +51,9 @@ export function isAppleMobile(window) {
  *
  * @property {number} sampleRate - The audio context's sample rate - a song's
  * @property {?AudioContext} context - The audio context - null until the output is started
- * @property {?GainNode} main - The node that the voice and the sound check play into
+ * @property {?GainNode} main - The node that the sound check plays into
  * @property {?GainNode} music - The node that the music plays into - it's quieter while a voice reads aloud
+ * @property {?GainNode} voice - The node that the voice plays into - it's louder, and limited
  */
 export class Output {
     /**
@@ -61,6 +67,7 @@ export class Output {
         this.context = null;
         this.main = null;
         this.music = null;
+        this.voice = null;
         this.element = null;
         this.holds = new Set();
         this.isDucked = false;
@@ -129,6 +136,16 @@ export class Output {
             this.music = context.createGain();
             this.music.gain.value = this.isDucked ? duckVolume : 1;
             this.music.connect(this.main);
+            this.voice = context.createGain();
+            this.voice.gain.value = voiceGain;
+            const limiter = context.createDynamicsCompressor();
+            limiter.threshold.value = voiceLimit;
+            limiter.knee.value = 0;
+            limiter.ratio.value = 20;
+            limiter.attack.value = 0.002;
+            limiter.release.value = 0.1;
+            this.voice.connect(limiter);
+            limiter.connect(this.main);
             this.element = new window.Audio();
             if (isAppleMobile(window)) {
                 // An iPhone plays the audio context's output through the media element - one output, the media's

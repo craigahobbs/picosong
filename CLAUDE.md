@@ -140,7 +140,8 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   random, or by their lengths and levels.
 - All of the application's sound plays in one audio context (`Output`, at the songs' sample rate, created at the first
   click - a browser lets audio start only at one): the music into its `music` node, which is quieter while a voice
-  reads (`duck`), and the voice and the sound check into its `main` node. A silent looping media element plays with
+  reads (`duck`), the voice into its `voice` node (louder than the speech, and limited - speech is quieter than a
+  song), and the sound check into its `main` node. A silent looping media element plays with
   it, so that the browser treats the page as playing media (its Media Session, the media keys, playing on in the
   background). On iOS the context's output plays through the media element (a `MediaStreamDestination`), and the audio
   session is `playback` - so it plays with the ringer switch silent, and with the screen locked. The output is held

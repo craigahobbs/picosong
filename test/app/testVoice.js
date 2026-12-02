@@ -116,7 +116,7 @@ test('Voice', async () => {
     assert.deepEqual(changes.at(-1), ['album-1', 'playing']);
     worker.listeners.message({'data': {id, 'samples': new Float32Array(4410)}});
     assert.deepEqual(
-        context.sources.map((source) => [Math.round(source.startTime * 1000) / 1000, source.connections[0] === output.main]),
+        context.sources.map((source) => [Math.round(source.startTime * 1000) / 1000, source.connections[0] === output.voice]),
         [[1.05, true], [1.15, true]]
     );
     assert.equal(context.sources[0].buffer.getChannelData(0)[0], 0.5);

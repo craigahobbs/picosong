@@ -149,6 +149,7 @@ export class Plunk {
             {'html': 'footer', 'attr': {'id': 'plunk-player', 'class': 'player'}}
         ]});
         window.addEventListener('hashchange', () => this.navigate());
+        window.addEventListener('resize', () => this.renderNotes());
         this.navigate();
     }
 
@@ -282,6 +283,7 @@ export class Plunk {
             'docs': () => docsElements((header) => paramsHref({'view': 'docs', header}))
         };
         renderElements(document.getElementById('plunk-view'), views[name]());
+        this.renderNotes();
         this.renderPlayer();
 
         // The focus
@@ -309,6 +311,14 @@ export class Plunk {
     renderPlayer() {
         this.seeking = false;
         renderElements(this.window.document.getElementById('plunk-player'), playerElements(this));
+    }
+
+    // Hide the "More" button of an album's closed notes that fit in their lines - there's no more to show
+    renderNotes() {
+        for (const notes of this.window.document.querySelectorAll('.album-notes-closed')) {
+            const text = notes.querySelector('.album-notes-text');
+            notes.classList.toggle('album-notes-fits', text.scrollHeight <= text.clientHeight + 1);
+        }
     }
 
     // Render the playing song's time - its seek bar (unless it's being moved), and its time

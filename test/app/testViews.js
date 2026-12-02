@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {albumElements, albumText, iconElements, libraryElements, loadElements, noticeElements, playerElements, writtenText}
+import {albumElements, albumText, iconElements, libraryElements, loadElements, noticeElements, playerElements, writtenElements}
     from '../../static/app/views.js';
 import {elementsText, findElements, testAlbum, testArtwork, testStorage} from './util.js';
 import {Library} from '../../static/app/library.js';
@@ -69,11 +69,25 @@ test('albumText', () => {
 });
 
 
-test('writtenText', () => {
-    assert.equal(writtenText({}), null);
-    assert.equal(writtenText({'model': 'gemma3:4b'}), 'Written by gemma3:4b');
-    assert.equal(writtenText({'prompt': 'A song'}), 'Written from the prompt: A song');
-    assert.equal(writtenText({'model': 'gemma3:4b', 'prompt': 'A song'}), 'Written by gemma3:4b from the prompt: A song');
+test('writtenElements', () => {
+    // How a song was written - its prompt is hidden until it's shown
+    const app = mockApp();
+    const song = {'model': 'gemma3:4b', 'prompt': 'A song'};
+    assert.deepEqual(writtenElements(app, {}), []);
+    assert.equal(elementsText(writtenElements(app, {'model': 'gemma3:4b'})), 'Written by gemma3:4b');
+    assert.equal(elementsText(writtenElements(app, {'prompt': 'A song'})), 'Written from a promptShow prompt');
+    const elements = writtenElements(app, song);
+    assert.equal(elementsText(elements), 'Written by gemma3:4b from a promptShow prompt');
+    findElements(elements, 'class', 'button button-small written-button')[0].on.click();
+    assert.deepEqual(app.calls, [['setState', {'prompt': song}]]);
+
+    // The prompt is shown - and it can be hidden
+    app.calls.length = 0;
+    app.state.prompt = song;
+    const shown = writtenElements(app, song);
+    assert.equal(elementsText(shown), 'Written by gemma3:4b from a promptHide promptA song');
+    findElements(shown, 'class', 'button button-small written-button')[0].on.click();
+    assert.deepEqual(app.calls, [['setState', {'prompt': null}]]);
 });
 
 
@@ -193,7 +207,8 @@ test('albumElements, the built-in album', () => {
     const elements = albumElements(app, 0);
     assert.equal(
         elementsText(elements),
-        'All albumsOriginals2 songs - 0:08PlayQueueThe notes of OriginalsDownload website1OneTest0:04PlayQueueMore2TwoTest0:04PlayQueueMore'
+        'All albumsOriginals2 songs - 0:08PlayQueueThe notes of OriginalsMoreDownload website' +
+            '1OneTest0:04PlayQueueMore2TwoTest0:04PlayQueueMore'
     );
     assert.deepEqual(classHrefs(elements, 'button'), ['#']);
     assert.deepEqual(classHrefs(elements, 'button button-small'), [
@@ -212,6 +227,22 @@ test('albumElements, the built-in album', () => {
         ['onSite', app.library.albums[0].album],
         ['onSpeak', app.library.albums[0].album, 'Originals', 'The notes of Originals']
     ]);
+
+    // The album's notes show their first lines - they can be opened, and closed again, and read aloud either way
+    app.calls.length = 0;
+    const [notes] = findElements(elements, 'class', 'album-notes album-notes-closed');
+    click([notes], 'button button-small album-notes-more', 'More');
+    assert.deepEqual(app.calls, [['setState', {'notesOpen': app.library.albums[0].album}]]);
+    app.calls.length = 0;
+    app.state.notesOpen = app.library.albums[0].album;
+    const openNotes = albumElements(app, 0);
+    assert.equal(findElements(openNotes, 'class', 'album-notes album-notes-closed').length, 0);
+    const [openedNotes] = findElements(openNotes, 'class', 'album-notes');
+    click([openedNotes], 'button button-small album-notes-more', 'Less');
+    assert.deepEqual(app.calls, [['setState', {'notesOpen': null}]]);
+    assert.equal(findElements([openedNotes], 'class', 'speak').length, 1);
+    delete app.state.notesOpen;
+    app.calls.length = 0;
 
     // The songs' buttons
     app.calls.length = 0;
@@ -257,7 +288,7 @@ test('albumElements, a user album', () => {
     const app = mockApp({'albums': [album], params, 'state': {'notice': 'A notice'}});
     const elements = albumElements(app, 1);
     assert.deepEqual(classTexts(elements, 'album-actions'), ['EditSaveDownload websiteDelete']);
-    assert.deepEqual(classTexts(elements, 'written'), ['Written by gemma3:4b from the prompt: Sea songs']);
+    assert.deepEqual(classTexts(elements, 'written'), ['Written by gemma3:4b from a promptShow prompt']);
     assert.deepEqual(classTexts(elements, 'notice'), ['A notice']);
     const userAlbum = app.library.albums[1].album;
     for (const text of ['Edit', 'Save', 'Delete']) {
@@ -310,7 +341,7 @@ test('albumElements, a user song', () => {
     const app = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 3}});
     const [, , , {'song': four}] = app.library.songs;
     const elements = albumElements(app, 1);
-    assert.deepEqual(classTexts(elements, 'song-details'), ['About FourWritten by gemma3:4b from the prompt: A shantyRenameSaveDelete']);
+    assert.deepEqual(classTexts(elements, 'song-details'), ['About FourWritten by gemma3:4b from a promptShow promptRenameSaveDelete']);
     assert.equal(findElements(elements, 'class', 'artwork song-artwork').length, 1);
     for (const text of ['Rename', 'Save', 'Delete']) {
         click(findElements(elements, 'class', 'song-details'), 'button button-small', text);
@@ -355,7 +386,7 @@ test('albumElements, an album\'s website', () => {
     const elements = albumElements(app, 0);
     assert.equal(
         elementsText(elements),
-        'Originals2 songs - 0:08PlayQueueThe notes of OriginalsDownload album1OneTest0:04PlayQueueMoreAbout One2TwoTest0:04PlayQueue' +
+        'Originals2 songs - 0:08PlayQueueThe notes of OriginalsMoreDownload album1OneTest0:04PlayQueueMoreAbout One2TwoTest0:04PlayQueue' +
             'Made with Plunk, a jukebox that writes its own songs. To play this album there, download it ("Download album") and ' +
             'load the file in Plunk\'s library.'
     );

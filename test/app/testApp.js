@@ -58,6 +58,13 @@ test('Plunk, views', async () => {
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library']);
     assert.deepEqual(app.params, {'view': 'album', 'album': 1});
 
+    // The album's notes fit in their lines - they have no "More" - until the window is too narrow for them
+    const notes = document.querySelector('.album-notes-closed');
+    assert.equal(notes.classList.contains('album-notes-fits'), true);
+    Object.defineProperty(notes.querySelector('.album-notes-text'), 'scrollHeight', {'value': 100});
+    window.dispatchEvent(new window.Event('resize'));
+    assert.equal(notes.classList.contains('album-notes-fits'), false);
+
     // A view's state isn't the next view's
     app.setState({'notice': 'A notice', 'confirm': app.library.albums[1].album});
     assert.equal(selectText(document, '.notice'), 'A notice');
@@ -234,9 +241,9 @@ test('Plunk, read aloud and the sound check', async () => {
     const {music} = app.output;
     assert.deepEqual(music.gain.events.map(([, value]) => value), [1]);
     window.workers[0].listeners.message({'data': {'id': 1, 'samples': new Float32Array(4)}});
-    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.3]);
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.2]);
     document.querySelector('.speak').click();
-    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.3, 1]);
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.2, 1]);
     assert.equal(document.querySelector('.speak').getAttribute('aria-label'), 'Read aloud');
 
     // The sound check - its instrument is stored, and a test and a drum sound pause the playing song

@@ -59,7 +59,13 @@ test('Output', async () => {
     assert.deepEqual(context.calls, ['resume']);
     assert.deepEqual(output.music.connections, [output.main]);
     assert.deepEqual(output.main.connections, [context.destination]);
-    assert.equal(output.music.gain.value, 0.3);
+    assert.equal(output.music.gain.value, 0.2);
+
+    // The voice is louder, and limited
+    assert.equal(output.voice.gain.value, 2);
+    const [limiter] = output.voice.connections;
+    assert.deepEqual(limiter.connections, [output.main]);
+    assert.equal(limiter.threshold.value, -3);
     const {element} = output;
     assert.equal(element.loop, true);
     assert.equal(element.src, 'blob:1');
