@@ -3,7 +3,7 @@
 
 import {Synth, reverbChannels, synthInstruments, synthSounds, synthTail} from '../../lib/synth.js';
 import {drums, instruments} from '../../lib/music.js';
-import {measuredDynamic, measuredSamples} from '../../lib/measured.js';
+import {measuredDynamic, measuredHitSamples, measuredSamples} from '../../lib/measured.js';
 import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
@@ -100,7 +100,7 @@ test('Synth, output', () => {
     synth.playSound('drumHihat', 0.5, 1, -0.3);
     synth.playNote(60, 'accordion', 0, 0.5, 1, 0.31);
     assert.equal(context.compressors.length, 1);
-    assert.equal(context.buffers.length, 2);
+    assert.equal(context.buffers.length, 3);
     const {panners} = context;
     assert.deepEqual(panners.map((panner) => panner.pan.value), [0, -0.3, 0.3]);
     assert.deepEqual(panners.map((panner) => panner.connections), [[output], [output], [output]]);
@@ -595,14 +595,14 @@ test('Synth.playSound, layers', () => {
     const {synth, context} = testSynth();
     const {tones, oscillators, filters, gains} = context;
 
-    // The "drumRim" is a tone layered with a filtered noise burst - both start together
-    synth.playSound('drumRim', 10.5, 1);
+    // The "drumTimbale" is a tone layered with a filtered noise burst - both start together
+    synth.playSound('drumTimbale', 10.5, 1);
     assert.deepEqual(tones, [
-        {'type': 'triangle', 'frequency': 1750, 'frequencyEnd': null, 'start': 10.5, 'stop': 10.53},
-        {'type': 'buffer', 'start': 10.5, 'stop': 10.52}
+        {'type': 'triangle', 'frequency': 700, 'frequencyEnd': 480, 'start': 10.5, 'stop': 10.66},
+        {'type': 'buffer', 'start': 10.5, 'stop': 10.54}
     ]);
     assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'bandpass', 'frequency': 3000}
+        {'type': 'bandpass', 'frequency': 4000}
     ]);
 
     // The "drumCowbell" is two layered, filtered tones
@@ -640,13 +640,13 @@ test('Synth.playSound, pitch sweep', () => {
     const {synth, context} = testSynth();
     const {tones, oscillators, filters} = context;
 
-    synth.playSound('drumKick', 10, 1);
+    synth.playSound('drumKick808', 10, 1);
 
-    // The "drumKick" is a single sine tone whose pitch ramps down
+    // The "drumKick808" is a single sine tone whose pitch ramps down
     assert.deepEqual(tones, [
-        {'type': 'sine', 'frequency': 150, 'frequencyEnd': 50, 'start': 10, 'stop': 10.18}
+        {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'start': 10, 'stop': 10.6}
     ]);
-    assert.deepEqual(oscillators[0].frequency.events, [['set', 150, 10], ['exponential', 50, 10.18]]);
+    assert.deepEqual(oscillators[0].frequency.events, [['set', 120, 10], ['exponential', 40, 10.6]]);
     assert.deepEqual(filters, []);
 });
 
@@ -655,14 +655,14 @@ test('Synth.playSound, noise', () => {
     const {synth, context} = testSynth();
     const {tones, sources, filters, buffers} = context;
 
-    synth.playSound('drumHihat', 10, 1);
+    synth.playSound('drumTambourine', 10, 1);
 
-    // The "drumHihat" is a filtered noise burst
+    // The "drumTambourine" is a filtered noise burst
     assert.deepEqual(tones, [
-        {'type': 'buffer', 'start': 10, 'stop': 10.05}
+        {'type': 'buffer', 'start': 10, 'stop': 10.18}
     ]);
     assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'highpass', 'frequency': 7000}
+        {'type': 'highpass', 'frequency': 9000}
     ]);
 
     // The noise is a looped, one-second buffer of white noise
@@ -676,14 +676,53 @@ test('Synth.playSound, noise', () => {
     assert.equal(samples.some((sample) => sample > 0.5), true);
 
     // The noise buffer is created once for the synthesizer
-    synth.playSound('drumSnare', 10, 1);
+    synth.playSound('drumShaker', 10, 1);
     assert.equal(buffers.length, 1);
     assert.equal(sources[1].buffer, buffers[0]);
     const other = testSynth();
-    other.synth.playSound('drumSnare', 10, 1);
+    other.synth.playSound('drumShaker', 10, 1);
     assert.equal(other.context.buffers.length, 1);
     assert.notEqual(other.context.buffers[0], buffers[0]);
     assert.equal(buffers.length, 1);
+});
+
+
+test('Synth.playSound, measured', () => {
+    const {synth, context, output} = testSynth();
+    const {tones, sources, gains, buffers} = context;
+
+    // A measured drum's hit is its samples - synthesized for its volume's dynamic - at its gain and volume, from its start
+    synth.playSound('drumSnare', 10, 0.4);
+    assert.equal(buffers.length, 1);
+    const [buffer] = buffers;
+    assert.equal(buffer.length, measuredHitSamples('snare', 1, context.sampleRate).length);
+    assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10 + buffer.length / buffer.sampleRate}]);
+    assert.equal(sources[0].buffer, buffer);
+    assert.deepEqual(sources[0].connections, [gains[0]]);
+    assert.equal(gains[0].gain.value, 4.22 * 0.4);
+    assert.deepEqual(gains[0].gain.events, []);
+    assert.deepEqual(gains[0].connections, [output]);
+
+    // A hit's buffer is synthesized once for each dynamic - a louder hit is another hit
+    synth.playSound('drumSnare', 11, 0.4);
+    assert.equal(buffers.length, 1);
+    assert.equal(sources[1].buffer, buffer);
+    synth.playSound('drumSnare', 11, 1);
+    assert.equal(buffers.length, 2);
+    synth.playSound('drumSnare', 11, 0.1);
+    assert.equal(buffers.length, 3);
+
+    // An open hi-hat rings until the hi-hat is played again - not by a sound at the same time, or another drum's
+    gains.length = 0;
+    synth.playSound('drumOpenhat', 12, 0.4);
+    synth.playSound('drumHihat', 12, 0.4);
+    synth.playSound('drumSnare', 12.5, 0.4);
+    assert.deepEqual(gains.map((gain) => gain.gain.events), [[], [], []]);
+    synth.playSound('drumHihat', 13, 0.4);
+    assert.deepEqual(gains.map((gain) => gain.gain.events), [[['target', 0, 13, 0.015]], [['target', 0, 13, 0.015]], [], []]);
+    synth.playSound('drumOpenhat', 14, 0.4);
+    assert.deepEqual(gains.map((gain) => gain.gain.events.length), [1, 1, 0, 1, 0]);
+    assert.equal(synth.chokes.get('hihat').length, 1);
 });
 
 
@@ -705,8 +744,9 @@ test('Synth.playSound, unknown sound', () => {
 
 
 test('synthTail', () => {
-    // The longest of the instruments' releases and of the drum sounds, and then the reverb's
-    assert.equal(Math.abs(synthTail - (0.8 + 1.6)) < 1e-9, true);
+    // The longest of the instruments' releases and of the drum sounds (a measured drum's hit is two seconds, at most),
+    // and then the reverb's
+    assert.equal(Math.abs(synthTail - (2 + 1.6)) < 1e-9, true);
     const dryTail = synthTail - 1.6;
 
     // Nothing sounds for longer after a note's release, or after a drum sound's start
@@ -723,8 +763,8 @@ test('synthTail', () => {
     }
     const tailMax = Math.max(...Object.values(tails));
     assert.equal(Math.abs(tailMax - dryTail) < 1e-9, true);
-    assert.equal(Math.abs(tails.synthPad - dryTail) < 1e-9, true);
+    assert.equal(Math.abs(tails.synthPad - 0.8) < 1e-9, true);
     assert.equal(Math.abs(tails.drumCrash - dryTail) < 1e-9, true);
     assert.equal(Math.abs(tails.drumGuiro - 0.2) < 1e-9, true);
-    assert.equal(Math.abs(tails.drumRideBell - 0.35) < 1e-9, true);
+    assert.equal(Math.abs(tails.drumTriangle - 0.5) < 1e-9, true);
 });

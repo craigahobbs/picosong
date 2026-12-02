@@ -65,14 +65,22 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the guitars, and the upright bass (`lib/measured.js`,
-  an instrument's `measured` setting) - the stereo mix (a note's or a drum sound's pan - its panner), the room's reverb
+  an instrument's `measured` setting) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
+  mix (a note's or a drum sound's pan - its panner), the room's reverb
   (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the limiter.
 - `lib/measured.js` - the measured instruments' notes, synthesized from measurements of a real instrument's
   (`measuredInstruments`, `measuredSamples`): each partial's level, its two fades, and its inharmonicity, and the
   knock (a piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`measuredDynamic` - a note's volume chooses its
   dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic (steel-string) guitar
   is the measured guitar, brighter. The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
-  much of it as is played.
+  much of it as is played. The measured drums' hits (`measuredDrums`, `measuredHitSamples`) are their tones (each a
+  sinusoid with two fades) and their noise (each third-octave band's, with its rise and its two fades), at soft,
+  medium, and hard (`measuredHitDynamic` - the nearest to a hit's volume, as a sampled drum kit's layers are; its
+  loudness is its gain's). A hit is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed
+  hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
+  drum mixes are as they were.
+- `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
+  hit's close and overhead microphones mixed, and measured; only the measurements are here)
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's

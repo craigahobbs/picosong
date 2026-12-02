@@ -1,9 +1,12 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {measuredDynamic, measuredInstruments, measuredSamples} from '../../lib/measured.js';
+import {
+    measuredDrums, measuredDynamic, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredInstruments, measuredSamples
+} from '../../lib/measured.js';
 import {strict as assert} from 'node:assert';
 import {bassData} from '../../lib/bassData.js';
+import {drumData} from '../../lib/drumData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import test from 'node:test';
@@ -142,4 +145,51 @@ test('measuredSamples, every note and dynamic', () => {
         assert.equal(below.length, measuredSamples(instrumentName, low, 1, 8000).length);
         assert.equal(above.length > 0, true);
     }
+});
+
+
+test('measuredHitDynamic', () => {
+    // A drum hit's dynamic is soft, medium, or hard - a song's typical volume is medium
+    assert.equal(measuredHitDynamic(0.4), 1);
+    assert.equal(measuredHitDynamic(0.25), 0);
+    assert.equal(measuredHitDynamic(0), 0);
+    assert.equal(measuredHitDynamic(0.6), 2);
+    assert.equal(measuredHitDynamic(1), 2);
+});
+
+
+test('measuredHitSamples', () => {
+    // The measured drums are the drum data's - each has three hits, each its tones and its noise bands
+    assert.deepEqual(measuredDrums, Object.keys(drumData));
+    assert.equal(measuredDrums.length, 12);
+    assert.equal(measuredHitSeconds, 2);
+    for (const drumName of measuredDrums) {
+        assert.equal(drumData[drumName].length, 3);
+        const levels = [];
+        for (const dynamic of [0, 1, 2]) {
+            const [tones, bands] = drumData[drumName][dynamic];
+            assert.equal(tones.length % 5, 0);
+            assert.equal(bands.length % 6, 0);
+
+            // A hit's samples - finite, starting near silence, at most two seconds, and fading to silence
+            const samples = measuredHitSamples(drumName, dynamic, 44100);
+            assert.equal(samples.every((value) => Number.isFinite(value)), true, drumName);
+            assert.equal(samples.length > 0 && samples.length <= 2 * 44100, true, drumName);
+            assert.equal(Math.abs(samples[0]) < 0.15, true, drumName);
+            assert.equal(samples.at(-1) === 0, true, drumName);
+            levels.push(levelDB(samples, 0, Math.min(samples.length, 4410)));
+        }
+
+        // A drum's hits are about as loud as each other
+        assert.equal(Math.max(...levels) - Math.min(...levels) < 12, true, drumName);
+    }
+
+    // A hit is the same each time - its noise is its own - and another dynamic's is another hit
+    assert.deepEqual(measuredHitSamples('snare', 1, 44100), measuredHitSamples('snare', 1, 44100));
+    assert.notDeepEqual(measuredHitSamples('snare', 2, 44100).slice(0, 441), measuredHitSamples('snare', 1, 44100).slice(0, 441));
+
+    // A cymbal rings longer than a closed hi-hat, and a hit's components above the Nyquist frequency are left out
+    assert.equal(measuredHitSamples('crash', 1, 44100).length > measuredHitSamples('hihat', 1, 44100).length, true);
+    const low = measuredHitSamples('hihat', 1, 8000);
+    assert.equal(low.every((value) => Number.isFinite(value)), true);
 });
