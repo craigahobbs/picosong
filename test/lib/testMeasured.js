@@ -2,10 +2,12 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    measuredDrums, measuredDynamic, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredInstruments, measuredSamples
+    measuredDrums, measuredDynamic, measuredHeldInstruments, measuredHitDynamic, measuredHitSamples, measuredHitSeconds,
+    measuredInstruments, measuredSamples
 } from '../../lib/measured.js';
 import {strict as assert} from 'node:assert';
 import {bassData} from '../../lib/bassData.js';
+import {celloData} from '../../lib/celloData.js';
 import {drumData} from '../../lib/drumData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {pianoData} from '../../lib/pianoData.js';
@@ -145,6 +147,67 @@ test('measuredSamples, every note and dynamic', () => {
         assert.equal(below.length, measuredSamples(instrumentName, low, 1, 8000).length);
         assert.equal(above.length > 0, true);
     }
+});
+
+
+test('measuredHeldInstruments', () => {
+    // The cello's data has every note from C2 to A5, at pp, mf, and ff - a note's three dynamics have the same harmonics
+    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello']);
+    assert.equal(measuredHeldInstruments.cello.data, celloData);
+    assert.equal(celloData.low, 36);
+    assert.equal(celloData.notes.length, 81 - 36 + 1);
+    for (const noteData of celloData.notes) {
+        assert.equal(noteData.length, 3);
+        const [count] = noteData.map(([levels]) => levels.length);
+        for (const [levels, attacks, fluctuations, bandFirst, noise, attackNoise] of noteData) {
+            assert.deepEqual([levels.length, attacks.length, fluctuations.length], [count, count, count]);
+            assert.equal(Number.isInteger(bandFirst), true);
+            assert.equal(noise.length, attackNoise.length);
+        }
+    }
+});
+
+
+test('measuredSamples, held', () => {
+    // A held note is as long as it's asked to be (eight seconds, if it isn't), and the same each time
+    const samples = measuredSamples('cello', 57, 1, 44100, {'seconds': 1.5});
+    assert.equal(samples.length, Math.ceil(1.5 * 44100));
+    assert.deepEqual(measuredSamples('cello', 57, 1, 44100, {'seconds': 1.5}), samples);
+    assert.equal(measuredSamples('cello', 57, 1, 8000).length, 8 * 8000);
+
+    // It starts at silence, rises at its attack, is held at its level, and its end fades to silence
+    assert.equal(samples.every((value) => Number.isFinite(value)), true);
+    assert.equal(Math.abs(samples[0]) < 0.01, true);
+    assert.equal(samples.at(-1) === 0, true);
+    const held = levelDB(samples, 22050, 22050);
+    assert.equal(levelDB(samples, 0, 441) < held - 6, true);
+    assert.equal(Math.abs(levelDB(samples, 44100, 11025) - held) < 3, true);
+    assert.equal(held > -24 && held < -6, true);
+
+    // Its pitch is its note's - A3 (220 Hz) repeats every 200 samples, not half a period later
+    const correlation = (lag) => {
+        let sum = 0;
+        for (let ix = 22050; ix < 33075; ix++) {
+            sum += samples[ix] * samples[ix + lag];
+        }
+        return sum;
+    };
+    assert.equal(correlation(200) > 0, true);
+    assert.equal(correlation(100) < correlation(200), true);
+
+    // A louder dynamic is brighter, and every dynamic's note is about as loud (its volume is its envelope's)
+    const pp = measuredSamples('cello', 48, 0, 44100, {'seconds': 1});
+    const ff = measuredSamples('cello', 48, 2, 44100, {'seconds': 1});
+    assert.equal(brightnessDB(ff, 44100) > brightnessDB(pp, 44100) + 3, true);
+    assert.equal(Math.abs(levelDB(ff, 22050, 22050) - levelDB(pp, 22050, 22050)) < 6, true);
+
+    // A note outside the data is its nearest note's, transposed - a short note, and a low sample rate's
+    for (const noteNumber of [30, 90]) {
+        const outside = measuredSamples('cello', noteNumber, 1.5, 8000, {'seconds': 0.5});
+        assert.equal(outside.length, 4000);
+        assert.equal(outside.every((value) => Number.isFinite(value)), true);
+    }
+    assert.equal(measuredSamples('cello', 60, 1, 44100, {'seconds': 0.001}).length, 45);
 });
 
 

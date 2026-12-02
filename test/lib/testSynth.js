@@ -296,6 +296,28 @@ test('Synth.playNote, guitar', () => {
 });
 
 
+test('Synth.playNote, cello', () => {
+    const {synth, context, output} = testSynth();
+    const {sources, gains, buffers} = context;
+
+    // A cello's note is a measured held instrument's - its buffer is as long as the note is held and released, and a
+    // quarter longer (a longer note may use it)
+    synth.playNote(48, 'cello', 10, 2, 0.4);
+    assert.equal(buffers.length, 1);
+    assert.equal(buffers[0].length, Math.ceil(1.25 * (12.3 - 10) * 8000));
+    assert.deepEqual([sources[0].startTime, sources[0].stopTime], [10, 12.3]);
+    assert.deepEqual(gains[0].gain.events.at(-1), ['target', 0, 12, 0.3 / 6]);
+    assert.deepEqual(gains[0].connections, [output]);
+
+    // A shorter note uses its buffer, and a longer note's is synthesized again
+    synth.playNote(48, 'cello', 13, 1, 0.4);
+    assert.equal(buffers.length, 1);
+    synth.playNote(48, 'cello', 15, 3, 0.4);
+    assert.equal(buffers.length, 2);
+    assert.equal(buffers[1].length, Math.ceil(1.25 * (18.3 - 15) * 8000));
+});
+
+
 test('Synth.playNote, duration, volume, and start time', () => {
     const {synth, context, output} = testSynth();
     const {tones, oscillators, filters, gains, waves} = context;
