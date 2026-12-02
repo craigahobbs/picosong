@@ -130,6 +130,12 @@ test('measuredSamples, guitar', () => {
     const tilted = measuredSamples('guitar', 60, 1, 44100, {'tilt': 4});
     assert.equal(brightnessDB(tilted, 4410) > brightnessDB(mf, 4410) + 1, true);
     assert.equal(Math.abs(levelDB(tilted, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
+
+    // A note that decays faster (a mandolin's - a shorter string's) is as loud at its start, and fades sooner
+    const shorter = measuredSamples('guitar', 60, 1, 44100, {'decay': 2.5});
+    assert.equal(Math.abs(levelDB(shorter, 0, 441) - levelDB(mf, 0, 441)) < 1, true);
+    assert.equal(levelDB(shorter, 22050, 4410) < levelDB(mf, 22050, 4410) - 10, true);
+    assert.equal(levelDB(shorter, 88200, 4410) < levelDB(mf, 88200, 4410) - 20, true);
 });
 
 
