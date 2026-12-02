@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {fileName, gzipBytes, siteFiles, siteTarball, siteURL, tarFiles} from '../lib/site.js';
+import {fileName, gzipBytes, siteFiles, siteTarball, siteURL, tarFiles} from '../static/app/site.js';
 import {songTypes, typeJSON} from '../lib/model.js';
 import {strict as assert} from 'node:assert';
 import {gunzipSync} from 'node:zlib';
@@ -67,11 +67,11 @@ test('siteFiles', () => {
         <meta name="description" content="Songs of the &quot;sea&quot;.">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="https://craigahobbs.github.io/plunk/app.css">
-        <link rel="modulepreload" href="https://craigahobbs.github.io/plunk/lib/app.js">
+        <link rel="modulepreload" href="https://craigahobbs.github.io/plunk/app/app.js">
     </head>
     <body>
         <script type="module">
-            import {Plunk} from "https://craigahobbs.github.io/plunk/lib/app.js";
+            import {Plunk} from "https://craigahobbs.github.io/plunk/app/app.js";
             const app = new Plunk(window, {'albumURL': 'album.json'});
             window.plunk = app;
             app.run();
@@ -83,7 +83,7 @@ test('siteFiles', () => {
     // An album that has no notes has no description - and the application's URL can be another
     const noNotes = siteFiles({...testAlbum('Album'), 'notes': ''}, 'http://localhost:8080/');
     assert.equal(noNotes[2].text.includes('<meta name="description"'), false);
-    assert.equal(noNotes[2].text.includes('import {Plunk} from "http://localhost:8080/lib/app.js";'), true);
+    assert.equal(noNotes[2].text.includes('import {Plunk} from "http://localhost:8080/app/app.js";'), true);
 });
 
 

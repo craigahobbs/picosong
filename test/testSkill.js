@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {albumSkill, artworkStep, repairs, replyBalance, replyError, replyParse, songSkill} from '../lib/skill.js';
+import {albumSkill, artworkStep, repairs, replyBalance, replyError, replyParse, songSkill} from '../static/app/skill.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

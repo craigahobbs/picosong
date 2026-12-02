@@ -2,10 +2,10 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {albumElements, albumText, iconElements, libraryElements, loadElements, noticeElements, playerElements, writtenText}
-    from '../lib/views.js';
-import {elementsText, findElements} from '../lib/elements.js';
+    from '../static/app/views.js';
+import {elementsText, findElements} from '../static/app/elements.js';
 import {testAlbum, testArtwork, testStorage} from './util.js';
-import {Library} from '../lib/library.js';
+import {Library} from '../static/app/library.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

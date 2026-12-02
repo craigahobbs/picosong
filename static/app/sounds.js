@@ -1,10 +1,10 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/sounds */
+/** @module app/sounds */
 
-import {drums, instruments, instrumentsByName, pitchNumbers} from './music.js';
-import {Synth} from './synth.js';
+import {Synth, synthTail} from 'plunk/lib/synth.js';
+import {drums, instruments, instrumentsByName, pitchNumbers} from 'plunk/lib/music.js';
 import {buttonElements} from './elements.js';
 
 
@@ -140,31 +140,37 @@ export function soundsNotes(instrument, testName) {
 
 /**
  * The sound check's sounds - an instrument's tests' notes and the drum sounds, played as they're asked for (they aren't
- * rendered, as a song is)
+ * rendered, as a song is) in the application's audio output
  */
 export class Sounds {
     /**
      * Create the sound check's sounds
      *
-     * @param {Window} window - The window - its AudioContext class
+     * @param {Window} window - The window - its timers
+     * @param {module:app/output~Output} output - The audio output
      */
-    constructor(window) {
+    constructor(window, output) {
         this.window = window;
-        this.audioContext = null;
+        this.output = output;
         this.synth = null;
+        this.playCount = 0;
     }
 
-    // Start a synthesizer - the sounds that are playing stop, so that a test is heard alone
-    start() {
+    // Start a synthesizer - the sounds that are playing stop, so that a test is heard alone. The output is held while
+    // the sounds play.
+    start(seconds) {
         this.stop();
-        if (this.audioContext === null) {
-            this.audioContext = new this.window.AudioContext();
-        }
-        if (this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
-        }
-        this.synth = new Synth(this.audioContext);
-        return this.audioContext.currentTime + 0.05;
+        this.output.start();
+        this.output.hold('sounds', true);
+        this.playCount += 1;
+        const {playCount} = this;
+        this.window.setTimeout(() => {
+            if (this.playCount === playCount) {
+                this.output.hold('sounds', false);
+            }
+        }, 1000 * (seconds + synthTail));
+        this.synth = new Synth(this.output.context, this.output.main);
+        return this.output.context.currentTime + 0.05;
     }
 
     /**
@@ -172,7 +178,7 @@ export class Sounds {
      */
     stop() {
         if (this.synth !== null) {
-            this.synth.output.gain.setTargetAtTime(0, this.audioContext.currentTime, 0.01);
+            this.synth.output.gain.setTargetAtTime(0, this.output.context.currentTime, 0.01);
             this.synth = null;
         }
     }
@@ -184,8 +190,9 @@ export class Sounds {
      * @param {string} testName - The test's name
      */
     playTest(instrumentName, testName) {
-        const startTime = this.start();
-        for (const [startMs, noteNumber, heldMs, volume] of soundsNotes(instrumentsByName[instrumentName], testName)) {
+        const notes = soundsNotes(instrumentsByName[instrumentName], testName);
+        const startTime = this.start(Math.max(...notes.map(([startMs, , heldMs]) => startMs + heldMs)) / 1000);
+        for (const [startMs, noteNumber, heldMs, volume] of notes) {
             this.synth.playNote(noteNumber, instrumentName, startTime + startMs / 1000, heldMs / 1000, testVolume * volume);
         }
     }
@@ -196,7 +203,7 @@ export class Sounds {
      * @param {string} drumName - The drum's name
      */
     playDrum(drumName) {
-        const startTime = this.start();
+        const startTime = this.start(0);
         this.synth.playSound(drums[drumName].sound, startTime, drums[drumName].volume);
     }
 }
@@ -205,7 +212,7 @@ export class Sounds {
 /**
  * Create the sound check view's element model - hear one instrument at a time, played as a song plays it
  *
- * @param {module:lib/app~Plunk} app - The application
+ * @param {module:app/app~Plunk} app - The application
  * @returns {Object[]}
  */
 export function soundsElements(app) {

@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {paramsHref, paramsParse, paramsTypes} from '../lib/params.js';
+import {paramsHref, paramsParse, paramsTypes} from '../static/app/params.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

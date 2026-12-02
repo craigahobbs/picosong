@@ -1,8 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {docsElements, docsExample, docsMarkdown, docsURL} from '../lib/docs.js';
-import {elementsText, findElements} from '../lib/elements.js';
+import {docsElements, docsExample, docsMarkdown, docsURL} from '../static/app/docs.js';
+import {elementsText, findElements} from '../static/app/elements.js';
 import {songTypes, typeJSON, validateSong} from '../lib/model.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';

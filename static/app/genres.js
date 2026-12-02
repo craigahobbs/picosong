@@ -1,10 +1,10 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/genres */
+/** @module app/genres */
 
-import {drums, instrumentsByName} from './music.js';
-import {formatTime, typeError} from './model.js';
+import {drums, instrumentsByName} from 'plunk/lib/music.js';
+import {formatTime, typeError} from 'plunk/lib/model.js';
 import {schemaParse} from 'bare-script/lib/include.js';
 
 
@@ -87,14 +87,14 @@ typedef string(len > 0)[] StyleDrumStep
 
 /**
  * Plunk's knowledge of music's genres - the styles (the genres and sub-genres) in which the song-writing skill writes a
- * song (see lib/skill.js). A song's concept names its style, and the style's guide - its family's guide, its harmony,
+ * song (see app/skill.js). A song's concept names its style, and the style's guide - its family's guide, its harmony,
  * its form, its instruments and their parts, its groove, and its ways to stand out - is the knowledge of the steps that
  * follow. The styles are also the skill's "SongStyle" type.
  *
  * @property {Object[]} families - The genre families, in order - each family's "id", its "title", and its "guide" (what
  *     its styles share)
  * @property {Object[]} styles - The styles, by family - see the "Style" type of
- *     [genreTypes]{@link module:lib/genres.genreTypes}
+ *     [genreTypes]{@link module:app/genres.genreTypes}
  */
 export class Genres {
     /**

@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {elementsText, findElements} from '../lib/elements.js';
+import {elementsText, findElements} from '../static/app/elements.js';
 import {testAlbum, testStorage} from './util.js';
-import {Library} from '../lib/library.js';
+import {Library} from '../static/app/library.js';
 import {strict as assert} from 'node:assert';
-import {createElements} from '../lib/viewCreate.js';
+import {createElements} from '../static/app/viewCreate.js';
 import test from 'node:test';
 
 

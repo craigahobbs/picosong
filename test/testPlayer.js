@@ -2,66 +2,101 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {testAlbum, testStorage} from './util.js';
-import {Library} from '../lib/library.js';
-import {Player} from '../lib/player.js';
+import {Library} from '../static/app/library.js';
+import {MockAudioContext} from './audioMock.js';
+import {Output} from '../static/app/output.js';
+import {Player} from '../static/app/player.js';
+import {SongAudio} from '../lib/play.js';
 import {strict as assert} from 'node:assert';
 import {mockWindow} from './windowMock.js';
-import {setImmediate} from 'node:timers';
+import {renderSeconds} from '../lib/render.js';
 import test from 'node:test';
 
 
 // Wait for the promises that are settled to be handled
 function settled() {
     return new Promise((resolve) => {
-        setImmediate(resolve);
+        setTimeout(resolve, 0);
     });
 }
 
 
-// Create a player of a library of two albums - its songs are rendered when a test resolves (or rejects) their renders
+// The sample rate of the test songs' audio
+const sampleRate = 10;
+
+
+// Create a player of a library of two albums - its songs' audio is rendered when a test adds it (see "feed")
 function testPlayer(options = {}) {
     const window = mockWindow(options);
+    window.AudioContext = MockAudioContext;
     const library = new Library(testStorage(), testAlbum('Originals', 'One', 'Two', 'Three'));
     library.addAlbum(testAlbum('Album', 'Four', 'Five', 'Six'));
     const songs = library.songs.map((entry) => entry.song);
     const renders = [];
     const changes = [];
     const times = [];
+    const output = new Output(window);
     const player = new Player({
         window,
         library,
-        'render': (song, onProgress) => new Promise((resolve, reject) => {
-            renders.push({song, onProgress, 'resolve': () => resolve(new window.Blob([song.title], {'type': 'audio/wav'})), reject});
-        }),
+        output,
+        'render': (song, onProgress) => {
+            const audio = new SongAudio(Math.ceil(renderSeconds(song) * sampleRate), sampleRate);
+            renders.push({song, onProgress, audio});
+            return audio;
+        },
         'artworkImage': 'artworkImage' in options ? options.artworkImage : () => Promise.resolve('data:image/png;base64,AAAA'),
         'onChange': 'onChange' in options ? options.onChange : () => changes.push([player.status, player.song?.title ?? null]),
         'onTime': 'onTime' in options ? options.onTime : () => times.push(player.time)
     });
-    return {window, library, songs, renders, changes, times, player, 'audio': player.audio, 'session': window.navigator.mediaSession};
+    return {window, library, songs, renders, changes, times, output, player, 'session': window.navigator.mediaSession};
 }
 
 
-// Play a song - it's rendered, and its audio plays
+// Render a song's audio - all of it, as one block
+function feed(render) {
+    render.audio.add(new Float32Array(render.audio.length));
+    render.audio.end();
+}
+
+
+// Render the audio of the songs that aren't rendered
+function feedAll(test_) {
+    for (const render of test_.renders) {
+        if (!render.audio.done && render.audio.error === null) {
+            feed(render);
+        }
+    }
+}
+
+
+// Play a song - its audio is rendered, if it isn't, and it plays
 async function playSong(test_, song) {
-    const {player, renders, audio} = test_;
+    const {player, renders} = test_;
     const renderCount = renders.length;
     player.play(song);
     if (renders.length > renderCount) {
-        renders.at(-1).resolve();
+        feed(renders.at(-1));
     }
     await settled();
-    audio.listeners.play();
+}
+
+
+// End the playing song - its blocks have played
+function endSong(test_) {
+    for (const source of [...test_.player.playback.sources]) {
+        source.onended();
+    }
 }
 
 
 test('Player', async () => {
     const test_ = testPlayer();
-    const {window, songs, renders, changes, times, player, audio, session} = test_;
+    const {window, songs, renders, changes, times, output, player, session} = test_;
     assert.equal(player.song, null);
     assert.equal(player.status, 'idle');
     assert.equal(player.time, 0);
     assert.equal(player.duration, 0);
-    assert.equal(audio.preload, 'auto');
 
     // The operating system's media controls - a control that the browser doesn't have is left out
     const actions = ['play', 'pause', 'stop', 'previoustrack', 'nexttrack', 'seekto', 'seekbackward', 'seekforward'];
@@ -70,15 +105,17 @@ test('Player', async () => {
         'play', 'pause', 'previoustrack', 'nexttrack', 'seekto', 'seekbackward'
     ]);
 
-    // Play a song - silence is played at the click, and the song is rendered
+    // Play a song - the output starts at the click, and the song is rendered
     player.play(songs[0]);
-    assert.equal(audio.src.startsWith('data:audio/wav;base64,UklGR'), true);
-    assert.deepEqual(audio.calls, ['play', 'pause']);
+    const {context, element} = output;
+    assert.deepEqual(context.calls, ['resume']);
+    assert.deepEqual(element.calls, ['play']);
+    assert.deepEqual([...output.holds], ['music']);
     assert.equal(player.song, songs[0]);
     assert.equal(player.status, 'loading');
     assert.equal(player.progress, 0);
     assert.equal(player.time, 0);
-    assert.equal(player.duration, 4);
+    assert.equal(player.duration, renderSeconds(songs[0]));
     assert.deepEqual(changes, [['loading', 'One']]);
     assert.equal(renders.length, 1);
     assert.equal(renders[0].song, songs[0]);
@@ -86,128 +123,122 @@ test('Player', async () => {
     assert.equal(session.metadata.artist, 'Test');
     assert.equal(session.metadata.album, 'Originals');
     assert.equal(session.playbackState, 'paused');
-    assert.deepEqual(session.positions, []);
-
-    // The audio element's events before the song plays aren't the song's
-    audio.listeners.play();
-    audio.listeners.ended();
-    audio.listeners.timeupdate();
-    assert.equal(player.status, 'loading');
-    assert.deepEqual(times, []);
+    assert.deepEqual(session.positions, [{'duration': player.duration, 'playbackRate': 1, 'position': 0}]);
 
     // The rendering's progress
     renders[0].onProgress(0.5);
     assert.equal(player.progress, 0.5);
     assert.deepEqual(changes.at(-1), ['loading', 'One']);
 
-    // The song is rendered - its audio plays, and its artwork is the media controls'
-    renders[0].resolve();
-    await settled();
-    assert.equal(audio.src, 'blob:1');
-    assert.equal(player.url, 'blob:1');
-    assert.deepEqual(audio.calls, ['play', 'pause', 'play']);
-    audio.listeners.play();
+    // The song's first audio is rendered - it plays into the output's music, its time is updated as it plays, and its
+    // artwork is the media controls'
+    feed(renders[0]);
     assert.equal(player.status, 'playing');
+    assert.deepEqual(context.sources[0].connections, [output.music]);
+    assert.equal(context.sources[0].startTime, 0.05);
+    assert.deepEqual(window.intervals.map(([, ms]) => ms), [250]);
     assert.equal(session.playbackState, 'playing');
+    await settled();
     assert.deepEqual(session.metadata.artwork, ['96x96', '256x256', '512x512'].map(
         (sizes) => ({'src': 'data:image/png;base64,AAAA', sizes, 'type': 'image/png'})
     ));
-    assert.deepEqual(session.positions.at(-1), {'duration': 4, 'playbackRate': 1, 'position': 0});
-
-    // The song's time, and its length - the audio's, when it's known
-    audio.currentTime = 1.5;
-    audio.duration = 4.9;
-    audio.listeners.loadedmetadata();
-    audio.listeners.timeupdate();
+    context.currentTime = 1.55;
     assert.equal(player.time, 1.5);
-    assert.equal(player.duration, 4.9);
+    window.intervals[0][0]();
     assert.deepEqual(times, [1.5]);
-    assert.deepEqual(session.positions.at(-1), {'duration': 4.9, 'playbackRate': 1, 'position': 1.5});
-    audio.playbackRate = 0;
-    audio.listeners.ratechange();
-    assert.deepEqual(session.positions.at(-1), {'duration': 4.9, 'playbackRate': 1, 'position': 1.5});
-    audio.playbackRate = 1;
+    renders[0].onProgress(1);
+    assert.equal(player.progress, 0.5);
 
-    // Pause and resume - by the player, and by the operating system's media controls
+    // Pause and resume - by the player, and by the operating system's media controls. The song's audio is kept, and it
+    // plays from where it was paused.
     player.resume();
     player.pause();
-    assert.deepEqual(audio.calls.at(-1), 'pause');
-    audio.listeners.pause();
     assert.equal(player.status, 'paused');
+    assert.equal(player.time, 1.5);
+    assert.equal(context.sources[0].onended, null);
+    assert.deepEqual(window.intervals, [null]);
+    assert.deepEqual(output.holds.size, 0);
+    assert.deepEqual(element.calls.at(-1), 'pause');
+    assert.deepEqual(context.calls.at(-1), 'suspend');
     assert.equal(session.playbackState, 'paused');
     player.pause();
     session.handlers.play();
+    assert.equal(player.status, 'loading');
     await settled();
-    audio.listeners.play();
     assert.equal(player.status, 'playing');
+    assert.equal(context.sources[1].buffer.length, renders[0].audio.length - 15);
     session.handlers.pause();
-    audio.listeners.pause();
     assert.equal(player.status, 'paused');
     player.resume();
     await settled();
-    audio.listeners.play();
-    assert.equal(audio.calls.filter((call) => call === 'play').length, 4);
+    assert.equal(player.status, 'playing');
+    assert.equal(renders.length, 1);
 
     // Seek - by the player and by the media controls, within the song
     player.seek(3);
-    assert.equal(audio.currentTime, 3);
     assert.deepEqual(times.at(-1), 3);
-    session.handlers.seekto({'seekTime': 9});
-    assert.equal(audio.currentTime, 4.9);
+    await settled();
+    assert.equal(player.time, 3);
     session.handlers.seekbackward({});
-    assert.equal(audio.currentTime, 0);
-    session.handlers.seekbackward({'seekOffset': 5});
-    assert.equal(audio.currentTime, 0);
+    await settled();
+    assert.equal(player.time, 0);
     session.handlers.seekforward({'seekOffset': 2});
-    assert.equal(audio.currentTime, 2);
-    session.handlers.seekforward({});
-    assert.equal(audio.currentTime, 4.9);
-    session.handlers.seekto({'seekTime': 0});
-    audio.listeners.seeked();
-    assert.deepEqual(session.positions.at(-1), {'duration': 4.9, 'playbackRate': 1, 'position': 0});
+    await settled();
+    assert.equal(player.time, 2);
+    session.handlers.seekbackward({'seekOffset': 5});
+    await settled();
+    assert.equal(player.time, 0);
+    session.handlers.seekto({'seekTime': 1});
+    await settled();
+    assert.equal(player.time, 1);
 
-    // The music plays under a voice
-    player.duck(true);
-    assert.equal(audio.volume, 0.3);
-    player.duck(false);
-    assert.equal(audio.volume, 1);
-
-    // Stop - by the media controls
-    session.handlers.stop();
-    assert.equal(player.song, null);
-    assert.equal(player.status, 'idle');
-    assert.equal(player.url, null);
-    assert.equal(session.metadata, null);
-    assert.equal(session.playbackState, 'none');
-    assert.deepEqual(audio.calls.slice(-2), ['pause', 'removeAttribute src']);
-    player.seek(1);
+    // Seek a paused song - it plays from there when it's resumed
     player.pause();
+    player.seek(2);
+    assert.equal(player.time, 2);
+    assert.equal(player.status, 'paused');
+    assert.deepEqual(session.positions.at(-1), {'duration': player.duration, 'playbackRate': 1, 'position': 2});
     player.resume();
-    assert.deepEqual(audio.calls.slice(-2), ['pause', 'removeAttribute src']);
+    await settled();
+    assert.equal(player.time, 2);
 
-    // A song that was rendered isn't rendered again - and silence isn't played again
-    const playCount = audio.calls.filter((call) => call === 'play').length;
+    // Seek to the end - the song is over
+    session.handlers.seekforward({});
+    await settled();
+    assert.equal(player.song, null);
+
+    // A song that was rendered isn't rendered again - stop it, by the media controls
     await playSong(test_, songs[0]);
     assert.equal(renders.length, 1);
     assert.equal(player.status, 'playing');
-    assert.equal(audio.calls.filter((call) => call === 'play').length, playCount + 1);
-    assert.equal(window.revoked.length, 0);
+    session.handlers.stop();
+    assert.equal(player.song, null);
+    assert.equal(player.status, 'idle');
+    assert.equal(player.time, 0);
+    assert.equal(session.metadata, null);
+    assert.equal(session.playbackState, 'none');
+    assert.equal(output.holds.size, 0);
+    const sourceCount = context.sources.length;
+    player.seek(1);
+    player.pause();
+    player.resume();
+    await settled();
+    assert.equal(context.sources.length, sourceCount);
+    assert.equal(player.status, 'idle');
 });
 
 
 test('Player, queue', async () => {
     const test_ = testPlayer();
-    const {songs, renders, changes, player, audio, session} = test_;
+    const {songs, renders, changes, output, player, session} = test_;
 
-    // Queue songs when no song is playing - the first plays, and the next is rendered so that it plays as soon as
-    // the first ends
+    // Queue songs when no song is playing - the first plays, and the next starts at its end, when it's known
     player.queueSongs([songs[0], songs[1]]);
     assert.equal(player.song, songs[0]);
     assert.deepEqual(player.queue, [songs[1]]);
-    renders[0].resolve();
-    await settled();
-    audio.listeners.play();
+    feed(renders[0]);
     assert.deepEqual(renders.map((render) => render.song.title), ['One', 'Two']);
+    assert.equal(player.following.song, songs[1]);
 
     // Queue songs when a song is playing - they follow the queued songs
     player.queueSongs([songs[2], songs[3]]);
@@ -215,54 +246,54 @@ test('Player, queue', async () => {
     assert.deepEqual(changes.at(-1), ['playing', 'One']);
     assert.equal(renders.length, 2);
 
-    // The song ends - the next queued song plays
-    renders[1].resolve();
-    audio.ended = true;
-    audio.listeners.pause();
-    assert.equal(player.status, 'playing');
-    audio.listeners.ended();
-    audio.ended = false;
+    // The song ends - the next song, which started at its end, is the playing song
+    const {context} = output;
+    feed(renders[1]);
+    const [first, second] = context.sources;
+    assert.equal(second.startTime, first.startTime + renders[0].audio.seconds);
+    endSong(test_);
     assert.equal(player.song, songs[1]);
-    assert.equal(player.status, 'loading');
+    assert.equal(player.status, 'playing');
     assert.deepEqual(player.history, [songs[0]]);
-    await settled();
-    audio.listeners.play();
-    assert.equal(audio.src, 'blob:2');
+    assert.deepEqual(player.queue, [songs[2], songs[3]]);
+    assert.equal(player.time, 0);
+    assert.deepEqual(changes.at(-1), ['playing', 'Two']);
     assert.deepEqual(renders.map((render) => render.song.title), ['One', 'Two', 'Three']);
 
     // The media controls' next and previous songs - the previous song is the song before, unless the playing song has
     // played for more than a few seconds (it starts over)
     session.handlers.nexttrack();
-    renders[2].resolve();
+    feed(renders[2]);
     await settled();
-    audio.listeners.play();
     assert.equal(player.song, songs[2]);
     assert.deepEqual(player.history, [songs[0], songs[1]]);
-    audio.currentTime = 10;
-    session.handlers.previoustrack();
-    assert.equal(player.song, songs[2]);
-    assert.equal(audio.currentTime, 0);
+    context.currentTime += 4;
+    assert.equal(player.time > 3, true);
     session.handlers.previoustrack();
     await settled();
-    audio.listeners.play();
+    assert.equal(player.song, songs[2]);
+    assert.equal(player.time, 0);
+    session.handlers.previoustrack();
+    await settled();
     assert.equal(player.song, songs[1]);
     assert.deepEqual(player.history, [songs[0]]);
     assert.deepEqual(player.queue, [songs[2], songs[3]]);
     player.previous();
+    feedAll(test_);
     await settled();
-    audio.listeners.play();
     assert.equal(player.song, songs[0]);
     assert.deepEqual(player.history, []);
-    audio.currentTime = 2;
     player.previous();
+    await settled();
     assert.equal(player.song, songs[0]);
-    assert.equal(audio.currentTime, 0);
 
-    // Clear the queue - the playing song is the last
+    // Clear the queue - the playing song is the last, and it doesn't start the next song at its end
+    assert.notEqual(player.following, null);
     player.clearQueue();
     assert.deepEqual(player.queue, []);
+    assert.equal(player.following, null);
     assert.deepEqual(changes.at(-1), ['playing', 'One']);
-    player.next();
+    endSong(test_);
     assert.equal(player.song, null);
     assert.equal(player.status, 'idle');
 
@@ -271,6 +302,8 @@ test('Player, queue', async () => {
     player.playSongs([songs[1], songs[2]]);
     assert.equal(player.song, songs[1]);
     assert.deepEqual(player.queue, [songs[2]]);
+    player.next();
+    assert.equal(player.song, songs[2]);
     player.playSongs([]);
     assert.equal(player.song, null);
     assert.deepEqual(player.queue, []);
@@ -279,126 +312,99 @@ test('Player, queue', async () => {
 
 test('Player, audio', async () => {
     const test_ = testPlayer();
-    const {window, songs, renders, player, audio} = test_;
+    const {songs, renders, player} = test_;
 
     // The audio of the songs that were played longest ago is discarded - not the playing song's, or the next's
     for (const song of songs.slice(0, 4)) {
         await playSong(test_, song);
     }
-    assert.equal(player.audios.size, 4);
-    assert.deepEqual(window.revoked, []);
+    assert.deepEqual([...player.audios.keys()], [songs[1], songs[2], songs[3]]);
     player.queueSongs([songs[0]]);
-    await playSong(test_, songs[4]);
-    assert.deepEqual([...player.audios.keys()], [songs[2], songs[3], songs[4], songs[0]]);
-    await settled();
-    assert.deepEqual(window.revoked, ['blob:2']);
+    assert.deepEqual([...player.audios.keys()], [songs[2], songs[3], songs[0]]);
+    assert.equal(renders.length, 5);
 
-    // A song that can't be rendered isn't played - the next queued song is
-    player.play(songs[5]);
-    renders.at(-1).reject(new Error('No audio'));
-    await settled();
-    assert.equal(player.error, '"Six" can\'t be played: No audio');
+    // A song that's discarded while it's rendered - its rendering is stopped
+    player.play(songs[4]);
+    const [rendering] = renders.slice(-1);
+    for (const song of songs.slice(1, 4)) {
+        player.play(song);
+    }
+    assert.equal(rendering.audio.error.message, 'The song is not rendered');
+
+    // A song that can't be rendered isn't played - the next queued song is. Its audio isn't kept.
+    player.playSongs([songs[5], songs[0]]);
+    renders.at(-1).audio.end(new Error('No audio'));
     assert.equal(player.song, songs[0]);
+    assert.equal(player.error, '"Six" can\'t be played: No audio');
     assert.equal(player.audios.has(songs[5]), false);
+    feedAll(test_);
     await settled();
-    audio.listeners.play();
     assert.equal(player.status, 'playing');
     assert.equal(player.error, '"Six" can\'t be played: No audio');
 
-    // Another song is started while a song is rendered - the first song's audio isn't played, and its failure isn't
-    // the player's
-    player.stop();
-    player.audios.clear();
-    player.play(songs[1]);
-    const [first] = renders.slice(-1);
-    player.play(songs[2]);
-    const [second] = renders.slice(-1);
-    assert.equal(player.error, null);
-    first.onProgress(0.5);
-    assert.equal(player.progress, 0);
-    first.resolve();
-    await settled();
-    assert.equal(player.status, 'loading');
-    assert.equal(player.url, null);
-    second.resolve();
-    await settled();
-    assert.equal(audio.src, player.audios.get(songs[2]).url);
-    player.play(songs[5]);
-    const [third] = renders.slice(-1);
-    player.play(songs[2]);
-    third.reject(new Error('No audio'));
-    await settled();
-    assert.equal(player.error, null);
-    assert.equal(player.song, songs[2]);
-
-    // A queued song that can't be rendered ahead
+    // The next song can't be rendered - it's played as any other song is, at the song's end
     player.queueSongs([songs[5]]);
-    renders.at(-1).reject(new Error('No audio'));
-    await settled();
-    assert.equal(player.song, songs[2]);
+    const [failing] = renders.slice(-1);
+    assert.equal(player.following.song, songs[5]);
+    failing.audio.end(new Error('No audio'));
+    assert.equal(player.following, null);
+    endSong(test_);
+    assert.equal(player.song, songs[5]);
+    assert.notEqual(renders.at(-1), failing);
+    renders.at(-1).audio.end(new Error('No audio'));
+    assert.equal(player.song, null);
+    assert.equal(player.error, '"Six" can\'t be played: No audio');
 
-    // The browser doesn't let the audio start - the song is paused
-    player.stop();
-    audio.playError = new Error('Not allowed');
-    player.play(songs[2]);
-    await settled();
-    assert.equal(player.status, 'paused');
-    assert.equal(player.song, songs[2]);
-    audio.playError = null;
-    player.resume();
-    await settled();
-    audio.listeners.play();
+    // The next song isn't rendered when the song ends - it's loading until it is
+    await playSong(test_, songs[0]);
+    player.queueSongs([songs[4]]);
+    endSong(test_);
+    assert.equal(player.song, songs[4]);
+    assert.equal(player.status, 'loading');
+    feed(renders.at(-1));
     assert.equal(player.status, 'playing');
 
-    // The audio can't be resumed after the player is stopped
-    audio.listeners.pause();
-    audio.playError = new Error('Not allowed');
+    // A song that's paused while it's loading
+    player.play(songs[2]);
+    player.play(songs[3]);
+    player.pause();
+    assert.equal(player.status, 'paused');
     player.resume();
-    player.stop();
-    await settled();
-    assert.equal(player.status, 'idle');
+    assert.equal(player.status, 'loading');
 });
 
 
 test('Player, library', async () => {
     const test_ = testPlayer();
-    const {window, library, songs, player, audio, session} = test_;
+    const {library, songs, renders, player, session} = test_;
     await playSong(test_, songs[3]);
     await playSong(test_, songs[4]);
     player.queueSongs([songs[5], songs[0]]);
-    await settled();
+    assert.equal(player.following.song, songs[5]);
 
-    // A song's title changes - the media controls have it
+    // A song's title changes - the media controls have it, and the next song starts at the song's end again
     songs[4].title = 'Renamed';
     library.changed();
     assert.equal(session.metadata.title, 'Renamed');
     assert.equal(player.song, songs[4]);
+    assert.equal(player.following.song, songs[5]);
 
     // A queued song and a song that was played are deleted - their audio is discarded
+    const queuedAudio = player.audios.get(songs[5]);
     library.deleteSong(songs[5]);
     library.deleteSong(songs[3]);
     assert.deepEqual(player.queue, [songs[0]]);
     assert.deepEqual(player.history, []);
-    assert.deepEqual([...player.audios.keys()], [songs[4]]);
-    await settled();
-    assert.equal(window.revoked.length, 1);
+    assert.deepEqual([...player.audios.keys()], [songs[4], songs[0]]);
+    assert.equal(queuedAudio.error.message, 'The song is not rendered');
+    assert.equal(player.following.song, songs[0]);
 
     // The playing song is deleted - the next queued song plays
     library.deleteSong(songs[4]);
     assert.equal(player.song, songs[0]);
     assert.deepEqual(player.history, []);
-    test_.renders.at(-1).resolve();
-    await settled();
-    audio.listeners.play();
+    feed(renders.at(-1));
     assert.equal(player.status, 'playing');
-
-    // A song whose render failed, and is deleted
-    player.queueSongs([songs[1]]);
-    library.albums[0].album.songs.splice(1, 1);
-    test_.renders.at(-1).reject(new Error('No audio'));
-    library.changed();
-    await settled();
-    assert.deepEqual(player.queue, []);
 });
 
 
@@ -407,7 +413,6 @@ test('Player, media controls', async () => {
     const none = testPlayer({'mediaSession': false});
     assert.equal(none.player.mediaSession, null);
     await playSong(none, none.songs[0]);
-    none.audio.listeners.loadedmetadata();
     assert.equal(none.player.status, 'playing');
 
     // A browser whose media controls have no position, and a player that has no artwork images and no change and
@@ -415,7 +420,7 @@ test('Player, media controls', async () => {
     const plain = testPlayer({'artworkImage': null, 'onChange': null, 'onTime': null});
     delete plain.session.setPositionState;
     await playSong(plain, plain.songs[0]);
-    plain.audio.listeners.timeupdate();
+    plain.player.seek(1);
     assert.equal(plain.session.metadata.title, 'One');
     assert.equal('artwork' in plain.session.metadata, false);
 

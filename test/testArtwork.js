@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {albumArtwork, artworkElements, artworkImage, artworkSVG, songArtwork} from '../lib/artwork.js';
+import {albumArtwork, artworkElements, artworkImage, artworkSVG, songArtwork} from '../static/app/artwork.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';

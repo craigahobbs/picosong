@@ -1,28 +1,150 @@
 # Plunk
 
-**Plunk** is a jukebox that writes its own songs. It plays songs - step sequences of notes and drum sounds - that are
-collected in albums: a built-in album, and your own, which are kept in the browser's local storage and can be saved to
-and loaded from files.
+**Plunk - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer.**
 
-- **A player.** A song is rendered to audio and played like any other audio in the browser, so it plays on while the
-  page is in the background or the screen is locked, and the operating system's media controls (the lock screen, the
-  keyboard's media keys, a headset's buttons) play, pause, skip, and seek it.
-- **A definition of a song.** A song is a model: chords bar by bar, parts that repeat, a melody, and an arrangement.
-  It's defined with [Schema Markdown](https://craigahobbs.github.io/schema-markdown-js/language/), and a song or an
-  album is a JSON file.
-- **A songwriter.** A model that you chat with - Claude, say - writes the songs and the albums. Describe a song,
-  "Copy Prompt", and paste the prompt into a chat with the model - then copy the model's reply, and "Paste and Load" it.
-  The song-writing skill that the prompt points the model to is published as `SKILL.md`, and "Copy Full Prompt" has all
-  of it, for a model that can't read the web.
+A Plunk song is a JSON object - chords bar by bar, parts that repeat, a melody, drums, and an arrangement - and Plunk
+plays it: it renders the song to audio with Web Audio, sixty-some instruments and two dozen drum sounds, and streams it
+as it renders, so a song starts playing in a few tens of milliseconds. Plunk is to songs what
+[PicoVox](https://github.com/craigahobbs/picovox#readme) is to speech.
+
+[The Plunk application](https://craigahobbs.github.io/plunk/), a jukebox that writes its own songs, is built on it.
+
+
+## Installation
+
+Plunk isn't published to npm yet - install it from GitHub:
+
+```sh
+npm install github:craigahobbs/plunk
+```
+
+Plunk is ESM-only, and it plays songs in current browsers (Chrome, Edge, Firefox, and Safari). Under Node, it validates
+songs - there's no Web Audio to render them.
+
+
+## Quick start
+
+Play a song (call it from a click, so the browser lets the audio start):
+
+```html
+<button id="play">Play</button>
+<script type="module">
+    import {play} from './node_modules/plunk/lib/index.js';
+
+    const song = await (await fetch('song.json')).json();
+    document.getElementById('play').onclick = () => {
+        const playback = play(song);
+        playback.finished.then(() => console.log('The song is over'));
+    };
+</script>
+```
+
+(With a bundler or an import map, import from `'plunk'`.)
+
+Render a song and save it as a WAV file:
+
+```js
+import {render, toWav} from 'plunk';
+
+const {samples, sampleRate} = await render(song, {'onProgress': (fraction) => console.log(fraction)});
+const url = URL.createObjectURL(new Blob([toWav(samples, sampleRate)], {'type': 'audio/wav'}));
+```
+
+Stream a song - a quarter of a second at a time, as it's rendered:
+
+```js
+import {stream} from 'plunk';
+
+for await (const block of stream(song)) {
+    // block is a Float32Array of 44.1 kHz mono samples
+}
+```
+
+
+## The song format
+
+A song is a song model, defined with [Schema Markdown](https://craigahobbs.github.io/schema-markdown-js/language/) -
+see [the song format](https://craigahobbs.github.io/plunk/#view=docs), its guide and its reference. An album is a title,
+notes, and songs. A song is written as a songwriter thinks of it, not as a piano roll: its sections have chords and
+parts, a part's bars repeat to fill its section, a note is a pitch or a note of the chord that's playing (so a bass line
+or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.
+
+
+## API
+
+### `play(song, options)`
+
+Play a song with Web Audio. Returns a playback, `{stop(), finished}` - `stop()` stops it, and `finished` is a Promise
+that resolves when the song ends or is stopped (and rejects if it can't be rendered). The song starts with its first
+rendered block, while the rest is rendered ahead of it. `options.context` is an `AudioContext` to play in (by default,
+a new one at the songs' sample rate, closed when the song ends) - play in a context at 44,100 Hz, or the blocks are
+resampled each apart.
+
+### `stream(song, options)`
+
+Render a song as a stream - an async iterable of `Float32Array` blocks of 44.1 kHz mono samples, as they're rendered.
+The rendering stops if the blocks stop being taken. A browser that can't run an audio worklet in an
+`OfflineAudioContext` renders the song first, and yields it as one block.
+
+### `render(song, options)`
+
+Render a song. Returns a Promise of `{samples, sampleRate}`. `options.onProgress` is called with the rendering's
+progress, from 0 to 1.
+
+### `toWav(samples, sampleRate)`
+
+Encode samples (a `Float32Array`, or an array of numbers, -1 to 1 - values beyond are clipped) as a 16-bit PCM mono WAV
+file - a `Uint8Array` of the file's bytes. The sample rate defaults to 44,100.
+
+### `validateSong(song)`, `validateAlbum(album)`
+
+Validate a song or an album model - an array of error messages, empty if it's valid. `play`, `stream`, and `render`
+throw a `TypeError` for a song that isn't valid (`render` rejects).
+
+### `instruments()`, `drums()`
+
+The instruments - `[{name, group, low, high, held, about}]` (`low` and `high` are the instrument's range, and `held`
+says whether its notes sound for as long as they're held) - and the drum sounds, `[{name, about}]`.
+
+### Building a player
+
+`play` is built from two classes, for a player that needs more - a queue, seeking, the next song started at the
+playing song's end, and its audio kept to play again:
+
+- `renderAudio(song, {onProgress})` starts rendering a song, and returns its `SongAudio` - the blocks that are rendered
+  so far (`blocks`, `frames`), the audio's `length` (known before it's rendered), `done` and `error`, `listen(fn)` for
+  each change, and `stop()`.
+- `new SongPlayback(audio, {context, destination, offset, when, onStart, onScheduled, onEnded})` plays a song's audio,
+  from `offset` seconds, into a node, at an audio context time - scheduling blocks ten seconds ahead as they're
+  rendered. Its `time` is the song's time, its `endTime` (known when its last block is scheduled) is when the next song
+  starts, and `stop()` stops it.
+
+`sampleRate` (44,100), `songSeconds(song)`, `renderSeconds(song)` (a song's audio's length, with its last notes'
+tails), `renderLength(song)`, and `songTypes` (the models' Schema Markdown types) are exported too.
+
+Renders aren't identical sample for sample - the synthesizer's noise is random.
+
+
+## The application
+
+[The Plunk application](https://craigahobbs.github.io/plunk/) - in `static/app/` - is a jukebox that writes its own
+songs:
+
+- **A player.** Albums of songs - a built-in album, and your own, kept in the browser's local storage and saved to and
+  loaded from files - played with the operating system's media controls (the lock screen, the keyboard's media keys, a
+  headset's buttons).
+- **A songwriter.** A model that you chat with - Claude, say - writes the songs and the albums. Describe a song, "Copy
+  Prompt", and paste the prompt into a chat with the model - then copy the model's reply, and "Paste and Load" it. The
+  song-writing skill that the prompt points the model to is published as `SKILL.md`, and "Copy Full Prompt" has all of
+  it, for a model that can't read the web.
 - **A way to try out genres.** Plunk has a guide for each of over a hundred styles - its harmony, its form, its
   instruments, and its groove.
 - **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere. It
   links back to Plunk, and its "Download album" saves the album's file, to load in Plunk.
 
-Plunk is a JavaScript application with no build step and two runtime dependencies,
-[BareScript](https://github.com/craigahobbs/bare-script#readme) (its library's Schema Markdown and Markdown functions -
-the song model, its validation, and its documentation) and [PicoVox](https://github.com/craigahobbs/picovox#readme)
-(which reads an album's notes and a song's description aloud).
+The application has no build step and two runtime dependencies besides the library,
+[BareScript](https://github.com/craigahobbs/bare-script#readme) (its Schema Markdown, Markdown, and URL functions) and
+[PicoVox](https://github.com/craigahobbs/picovox#readme) (which reads an album's notes and a song's description aloud).
 
 
 ## Development

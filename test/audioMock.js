@@ -56,6 +56,8 @@ function mockNode(kind, members) {
  * - "waves" are the periodic waves that were created - each's "real" and "imag" arrays
  * - "buffers" are the buffers that were created - each's "numberOfChannels", "length", "sampleRate", and
  *   "getChannelData" (a Float32Array of the channel's samples)
+ * - a buffer source's "onended" is called by a test, as the source ends
+ * - "calls" are the context's calls of "resume", "suspend", and "close" - they change its "state"
  *
  * The arrays can be emptied by a test (e.g. "context.tones.length = 0").
  */
@@ -63,11 +65,15 @@ export class MockAudioContext {
     /**
      * Create a mock audio context
      *
-     * @param {number} [sampleRate = 8000] - The sample rate
+     * @param {number|Object} [options = 8000] - The sample rate - or the context's options, which have its "sampleRate"
      */
-    constructor(sampleRate = 8000) {
-        this.sampleRate = sampleRate;
+    constructor(options = 8000) {
+        this.options = options;
+        this.sampleRate = typeof options === 'number' ? options : options.sampleRate;
         this.currentTime = 0;
+        this.state = 'running';
+        this.onstatechange = null;
+        this.calls = [];
         this.destination = mockNode('destination', {});
         this.nodes = [];
         this.gains = [];
@@ -121,7 +127,7 @@ export class MockAudioContext {
     }
 
     createBufferSource() {
-        const source = mockNode('bufferSource', {'buffer': null, 'loop': false});
+        const source = mockNode('bufferSource', {'buffer': null, 'loop': false, 'onended': null});
         return this.created(this.sources, this.scheduled(source, () => ({'type': 'buffer'})));
     }
 
@@ -150,16 +156,52 @@ export class MockAudioContext {
 
     createBuffer(numberOfChannels, length, sampleRate) {
         const channels = Array.from({'length': numberOfChannels}, () => new Float32Array(length));
-        const buffer = {numberOfChannels, length, sampleRate, 'getChannelData': (channel) => channels[channel]};
+        const buffer = {
+            numberOfChannels, length, sampleRate,
+            'getChannelData': (channel) => channels[channel],
+            'copyToChannel': (source, channel) => channels[channel].set(source)
+        };
         this.buffers.push(buffer);
         return buffer;
+    }
+
+    createMediaStreamDestination() {
+        const track = {'readyState': 'live'};
+        return this.created([], mockNode('mediaStreamDestination', {'stream': {'track': track, 'getAudioTracks': () => [track]}}));
+    }
+
+    // Change the context's state - its "statechange" handler is called
+    changeState(state) {
+        this.state = state;
+        if (this.onstatechange !== null) {
+            this.onstatechange();
+        }
+    }
+
+    resume() {
+        this.calls.push('resume');
+        this.changeState('running');
+        return Promise.resolve();
+    }
+
+    suspend() {
+        this.calls.push('suspend');
+        this.changeState('suspended');
+        return Promise.resolve();
+    }
+
+    close() {
+        this.calls.push('close');
+        this.changeState('closed');
+        return Promise.resolve();
     }
 }
 
 
 /**
- * A mock offline audio context - its rendering is suspended at each time that it's asked to be, in order. The contexts
- * that are created are "MockOfflineAudioContext.contexts".
+ * A mock offline audio context - its rendering is suspended at each time that it's asked to be, in order, until it's
+ * resumed (a rendering that isn't resumed never ends). The contexts that are created are
+ * "MockOfflineAudioContext.contexts".
  */
 export class MockOfflineAudioContext extends MockAudioContext {
     constructor(numberOfChannels, length, sampleRate) {
@@ -168,6 +210,7 @@ export class MockOfflineAudioContext extends MockAudioContext {
         this.length = length;
         this.suspends = [];
         this.resumes = [];
+        this.onResume = null;
         MockOfflineAudioContext.contexts.push(this);
     }
 
@@ -179,16 +222,69 @@ export class MockOfflineAudioContext extends MockAudioContext {
 
     resume() {
         this.resumes.push(this.currentTime);
+        this.onResume();
     }
 
     async startRendering() {
         for (const [suspendTime, resolve] of this.suspends) {
             this.currentTime = suspendTime;
+            const resumed = new Promise((resolveResume) => {
+                this.onResume = resolveResume;
+            });
             resolve();
-            await Promise.resolve();
+            await resumed;
         }
         this.currentTime = this.length / this.sampleRate;
         return {'getChannelData': (channel) => new Float32Array(this.length).fill(channel + 0.5)};
     }
 }
 MockOfflineAudioContext.contexts = [];
+
+
+/**
+ * Create a mock window that renders a song as a stream - its offline audio context has audio worklets, and its render
+ * tap posts blocks as the song is rendered, after the rendering's parts are scheduled. It records the worklet "modules"
+ * that are added, and the "taps" (the audio worklet nodes) that are created.
+ *
+ * @param {number[]} blocks - The lengths of the blocks that the render tap posts - each block's samples are its number
+ *     (1, 2, ...)
+ * @param {Object} [options = {}] - The options
+ * @param {function} [options.addModule] - The audio worklet's "addModule" function - by default, a module is added
+ * @returns {Object}
+ */
+export function mockStreamWindow(blocks, {addModule = () => Promise.resolve()} = {}) {
+    const window = {'modules': [], 'taps': []};
+    window.AudioWorkletNode = class {
+        constructor(context, name, options) {
+            this.context = context;
+            this.name = name;
+            this.options = options;
+            this.port = {'onmessage': null};
+            this.connections = [];
+            window.taps.push(this);
+        }
+
+        connect(target) {
+            this.connections.push(target);
+        }
+    };
+    window.OfflineAudioContext = class extends MockOfflineAudioContext {
+        constructor(...args) {
+            super(...args);
+            this.audioWorklet = {'addModule': (url) => {
+                window.modules.push(url);
+                return addModule(url);
+            }};
+        }
+
+        async startRendering() {
+            const buffer = await super.startRendering();
+            const [tap = null] = window.taps.filter((node) => node.context === this);
+            if (tap !== null) {
+                blocks.forEach((length, ixBlock) => tap.port.onmessage({'data': new Float32Array(length).fill(ixBlock + 1)}));
+            }
+            return buffer;
+        }
+    };
+    return window;
+}

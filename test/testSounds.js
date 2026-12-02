@@ -1,11 +1,14 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Sounds, soundsElements, soundsInstrument, soundsNotes, soundsTests, storageInstrument} from '../lib/sounds.js';
-import {elementsText, findElements} from '../lib/elements.js';
+import {Sounds, soundsElements, soundsInstrument, soundsNotes, soundsTests, storageInstrument} from '../static/app/sounds.js';
+import {elementsText, findElements} from '../static/app/elements.js';
 import {instruments, instrumentsByName} from '../lib/music.js';
 import {MockAudioContext} from './audioMock.js';
+import {Output} from '../static/app/output.js';
 import {strict as assert} from 'node:assert';
+import {mockWindow} from './windowMock.js';
+import {synthTail} from '../lib/synth.js';
 import test from 'node:test';
 
 
@@ -72,44 +75,41 @@ test('soundsNotes', () => {
 
 
 test('Sounds', () => {
-    // A mock window - its audio context is suspended until it's resumed
-    const contexts = [];
-    const window = {'AudioContext': class extends MockAudioContext {
-        constructor() {
-            super();
-            this.state = 'suspended';
-            this.resumed = 0;
-            contexts.push(this);
-        }
-
-        resume() {
-            this.resumed += 1;
-            this.state = 'running';
-        }
-    }};
-    const sounds = new Sounds(window);
+    // The sounds play in the application's audio output
+    const window = mockWindow();
+    window.AudioContext = MockAudioContext;
+    const output = new Output(window);
+    const sounds = new Sounds(window, output);
     sounds.stop();
-    assert.equal(contexts.length, 0);
+    assert.equal(output.context, null);
 
-    // Play a test - its notes play a little after now
+    // Play a test - the output starts, and is held while its notes play a little after now
     sounds.playTest('piano', 'scale');
-    assert.equal(contexts.length, 1);
-    const [context] = contexts;
-    assert.equal(context.resumed, 1);
+    const {context} = output;
+    assert.deepEqual(context.calls, ['resume']);
+    assert.deepEqual([...output.holds], ['sounds']);
     const starts = [...new Set(context.tones.map((tone) => Math.round(tone.start * 1000)))].sort((time1, time2) => time1 - time2);
     assert.deepEqual(starts, [50, 330, 610, 890, 1170, 1450, 1730, 2010]);
+    assert.equal(context.gains.some((gain) => gain.connections.includes(output.main)), true);
+    const scaleMs = Math.max(...soundsNotes(instrumentsByName.piano, 'scale').map(([startMs, , heldMs]) => startMs + heldMs));
+    assert.equal(scaleMs, 2220);
+    assert.deepEqual(window.timeouts.map(([, ms]) => ms), [1000 * (scaleMs / 1000 + synthTail)]);
 
-    // Play a drum sound - the sounds that are playing stop, so that it's heard alone
-    const {output} = sounds.synth;
+    // Play a drum sound - the sounds that are playing stop, so that it's heard alone. The output is let go when the
+    // last sound ends.
+    const synthOutput = sounds.synth.output;
     context.currentTime = 3;
     context.tones.length = 0;
     sounds.playDrum('kick');
-    assert.deepEqual(output.gain.events.at(-1), ['target', 0, 3, 0.01]);
-    assert.notEqual(sounds.synth.output, output);
-    assert.equal(contexts.length, 1);
-    assert.equal(context.resumed, 1);
+    assert.deepEqual(synthOutput.gain.events.at(-1), ['target', 0, 3, 0.01]);
+    assert.notEqual(sounds.synth.output, synthOutput);
     assert.equal(context.tones.length > 0, true);
     assert.equal(context.tones.every((tone) => tone.start >= 3.05), true);
+    assert.equal(window.timeouts[1][1], 1000 * synthTail);
+    window.timeouts[0][0]();
+    assert.deepEqual([...output.holds], ['sounds']);
+    window.timeouts[1][0]();
+    assert.deepEqual([...output.holds], []);
     sounds.stop();
     assert.equal(sounds.synth, null);
 });

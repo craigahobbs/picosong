@@ -1,8 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {promptLinkText, promptText, skillText} from '../lib/prompt.js';
-import {Genres} from '../lib/genres.js';
+import {promptLinkText, promptText, skillText} from '../static/app/prompt.js';
+import {Genres} from '../static/app/genres.js';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 

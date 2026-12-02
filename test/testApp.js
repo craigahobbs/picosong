@@ -2,9 +2,9 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
-import {promptLinkText, promptText} from '../lib/prompt.js';
+import {promptLinkText, promptText} from '../static/app/prompt.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
-import {Plunk} from '../lib/app.js';
+import {Plunk} from '../static/app/app.js';
 import {strict as assert} from 'node:assert';
 import {gunzipSync} from 'node:zlib';
 import test from 'node:test';
@@ -23,7 +23,7 @@ test('Plunk, the library', async () => {
     assert.equal(window.fetched.length, 2);
     assert.equal(window.fetched[0].endsWith('/data/originals.json'), true);
     assert.equal(window.fetched[1].endsWith('/data/styles.json'), true);
-    assert.equal(app.appURL, new URL('../', import.meta.url).href);
+    assert.equal(app.appURL, new URL('../static/', import.meta.url).href);
     assert.equal(document.title, 'Plunk');
     assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
     assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Create', 'Sound check', 'Song format']);
@@ -138,30 +138,29 @@ test('Plunk, an album\'s website', async () => {
 test('Plunk, the player', async () => {
     const {app, window, document} = await mockApp({'hash': '#view=album&album=0'});
     const {player} = app;
-    const {audio} = player;
 
-    // Play an album - its first song is rendered, and its audio plays
+    // Play an album - its first song is rendered, and its audio plays in the application's audio output
     clickText(document, '.button', 'Play');
     assert.equal(document.title, 'One - Plunk');
     assert.equal(selectText(document, '.player-song'), 'One');
     assert.equal(selectText(document, '.player-album'), 'Getting ready - 0%');
     assert.equal(document.getElementById('plunk-seek').disabled, true);
+    const {context} = app.output;
+    assert.deepEqual([...app.output.holds], ['music']);
     await settled();
-    assert.equal(window.blobs[0].type, 'audio/wav');
-    assert.equal(audio.src, 'blob:1');
-    audio.listeners.play();
+    assert.deepEqual(context.sources.map((source) => source.connections), [[app.output.music], [app.output.music]]);
+    assert.equal(player.following.song.title, 'Two');
     assert.equal(selectText(document, '.player-album'), 'Originals - Test');
     assert.equal(selectText(document, '.song-title.playing'), 'One');
     assert.deepEqual(selectTexts(document, '.queue'), ['Up next: Two Clear']);
     assert.equal(window.navigator.mediaSession.metadata.title, 'One');
 
     // The playing song's time - its seek bar and its time are updated as it plays
-    audio.currentTime = 2.5;
-    audio.duration = 4.9;
-    audio.listeners.timeupdate();
+    context.currentTime = 2.55;
+    app.renderTime();
     const seek = document.getElementById('plunk-seek');
     assert.equal(seek.value, '2');
-    assert.equal(seek.max, '5');
+    assert.equal(seek.max, String(Math.round(player.duration)));
     assert.equal(selectText(document, '#plunk-time'), '0:02 / 0:04');
 
     // The seek bar is moved - the time is shown as it moves (the song's time doesn't move it), and the song is sought
@@ -169,21 +168,22 @@ test('Plunk, the player', async () => {
     seek.value = '4';
     seek.dispatchEvent(new window.Event('input'));
     assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:04');
-    audio.listeners.timeupdate();
+    app.renderTime();
     assert.equal(seek.value, '4');
-    assert.equal(audio.currentTime, 2.5);
+    assert.equal(Math.floor(player.time), 2);
     seek.dispatchEvent(new window.Event('change'));
-    assert.equal(audio.currentTime, 4);
-    audio.listeners.timeupdate();
+    await settled();
+    assert.equal(player.time, 4);
+    app.renderTime();
     assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:04');
 
     // The player's controls
     document.querySelector('[aria-label="Pause"]').click();
-    audio.listeners.pause();
     assert.notEqual(document.querySelector('[aria-label="Play"]'), null);
+    assert.equal(app.output.holds.size, 0);
     document.querySelector('[aria-label="Stop"]').click();
     assert.equal(selectText(document, '.player'), 'Nothing is playing');
-    audio.listeners.timeupdate();
+    app.renderTime();
     assert.equal(document.title, 'Originals - Plunk');
 
     // A song's artwork's image is made once - a song that has no artwork has its album's
@@ -217,12 +217,15 @@ test('Plunk, read aloud and the sound check', async () => {
     // Read an album's notes aloud - the music plays under the voice
     document.querySelector('.speak').click();
     assert.equal(document.querySelector('.speak').getAttribute('aria-label'), 'Stop reading');
-    assert.deepEqual(window.workers[0].posted, [{'id': 1, 'text': 'Originals.\n\nThe notes of Originals', 'voice': null}]);
-    assert.equal(app.player.audio.volume, 1);
-    window.workers[0].listeners.message({'data': {'id': 1, 'wav': new Uint8Array(4)}});
-    assert.equal(app.player.audio.volume, 0.3);
+    assert.deepEqual(window.workers[0].posted, [
+        {'id': 1, 'text': 'Originals.\n\nThe notes of Originals', 'voice': null, 'sampleRate': 44100}
+    ]);
+    const {music} = app.output;
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1]);
+    window.workers[0].listeners.message({'data': {'id': 1, 'samples': new Float32Array(4)}});
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.3]);
     document.querySelector('.speak').click();
-    assert.equal(app.player.audio.volume, 1);
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.3, 1]);
     assert.equal(document.querySelector('.speak').getAttribute('aria-label'), 'Read aloud');
 
     // The sound check - its instrument is stored, and a test and a drum sound pause the playing song
@@ -234,15 +237,21 @@ test('Plunk, read aloud and the sound check', async () => {
     assert.equal(window.sessionStorage.getItem('plunk.instrument'), 'flute');
     assert.equal(document.getElementById('plunk-instrument').value, 'flute');
     assert.deepEqual(selectTexts(document, '.sounds-button'), ['One note', 'Scale', 'Chord, together', 'Melody']);
-    const pauses = () => app.player.audio.calls.filter((call) => call === 'pause').length;
-    Object.assign(app.player, {'status': 'playing'});
+    const {context} = app.output;
+    await setHash(window, '#view=album&album=0');
+    clickText(document, '.button', 'Play');
+    await settled();
+    assert.equal(app.player.status, 'playing');
+    await setHash(window, '#view=sounds');
     clickText(document, '.sounds-button', 'Melody');
-    assert.equal(app.sounds.audioContext.tones.length > 0, true);
-    assert.equal(pauses(), 1);
-    app.sounds.audioContext.tones.length = 0;
+    assert.equal(context.tones.length > 0, true);
+    assert.equal(app.player.status, 'paused');
+    assert.deepEqual([...app.output.holds], ['sounds']);
+    context.tones.length = 0;
+    app.player.resume();
     clickText(document, '.button', 'snare');
-    assert.equal(app.sounds.audioContext.tones.length > 0, true);
-    assert.equal(pauses(), 2);
+    assert.equal(context.tones.length > 0, true);
+    assert.equal(app.player.status, 'paused');
 
     // The stored instrument is the sound check's when the application is loaded again - if it's an instrument
     for (const [stored, instrument] of [['flute', 'flute'], ['kazoo', 'acousticGuitar']]) {

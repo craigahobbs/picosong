@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Genres, genreTypes, validateGenres} from '../lib/genres.js';
+import {Genres, genreTypes, validateGenres} from '../static/app/genres.js';
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';

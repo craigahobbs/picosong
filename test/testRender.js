@@ -1,9 +1,10 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {renderSampleRate, renderSong, renderWav} from '../lib/render.js';
-import {MockOfflineAudioContext} from './audioMock.js';
+import {MockOfflineAudioContext, mockStreamWindow} from './audioMock.js';
+import {renderLength, renderSampleRate, renderSeconds, renderSong, renderStream} from '../lib/render.js';
 import {strict as assert} from 'node:assert';
+import {renderTapName} from '../lib/renderTap.js';
 import {synthTail} from '../lib/synth.js';
 import test from 'node:test';
 import {testSong} from './util.js';
@@ -15,19 +16,28 @@ function toneStarts(context) {
 }
 
 
+test('renderSeconds', () => {
+    // A song of four one-second steps - with a little silence before it, and until its last sounds end
+    const song = testSong('Song');
+    assert.equal(renderSampleRate, 44100);
+    assert.equal(renderSeconds(song), 0.05 + 4 + (synthTail + 0.05));
+    assert.equal(renderLength(song), Math.ceil(renderSeconds(song) * 44100));
+});
+
+
 test('renderSong', async () => {
     // A song of four one-second steps - it's rendered with a little silence before it, and until its last sounds end
-    assert.equal(renderSampleRate, 44100);
     const song = testSong('Song');
-    const samples = await renderSong(song, MockOfflineAudioContext);
+    const samples = await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
     const context = MockOfflineAudioContext.contexts.at(-1);
     assert.equal(context.numberOfChannels, 1);
     assert.equal(context.sampleRate, 44100);
-    assert.equal(Math.abs(context.length - 4.9 * 44100) <= 1, true);
+    assert.equal(context.length, renderLength(song));
     assert.equal(samples.length, context.length);
     assert.equal(samples[0], 0.5);
     assert.deepEqual(context.suspends, []);
     assert.deepEqual(toneStarts(context), [0.05, 1.05, 2.05, 3.05]);
+    assert.equal(context.nodes.find((node) => node.kind === 'gain' && node.connections.includes(context.destination)) !== undefined, true);
 
     // The notes are held for their steps - the held note is two seconds long, from the song's first step
     const noteStops = context.oscillators.filter((oscillator) => oscillator.startTime === 0.05).map((oscillator) => oscillator.stopTime);
@@ -43,12 +53,12 @@ test('renderSong, parts', async () => {
     const seconds = 0.05 + 20 + (synthTail + 0.05);
     const progress = [];
     const scheduled = [];
-    const samples = await renderSong(song, class extends MockOfflineAudioContext {
+    const samples = await renderSong(song, {'OfflineAudioContext': class extends MockOfflineAudioContext {
         resume() {
             super.resume();
             scheduled.push(toneStarts(this).at(-1));
         }
-    }, (fraction) => progress.push(fraction));
+    }}, (fraction) => progress.push(fraction));
     const context = MockOfflineAudioContext.contexts.at(-1);
     assert.equal(Math.abs(samples.length - seconds * 44100) <= 1, true);
     assert.deepEqual(context.suspends.map(([suspendTime]) => suspendTime), [8, 16]);
@@ -58,7 +68,7 @@ test('renderSong, parts', async () => {
     assert.deepEqual(toneStarts(context), Array.from({'length': 20}, (unused, ixStep) => Math.round((0.05 + ixStep) * 1000) / 1000));
 
     // The rendering's progress isn't reported
-    await renderSong(song, MockOfflineAudioContext);
+    await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
     assert.deepEqual(MockOfflineAudioContext.contexts.at(-1).resumes, [8, 16]);
 });
 
@@ -74,18 +84,97 @@ test('renderSong, strummed chords', async () => {
         'drums': {}
     };
     song.form = [{'section': 'verse'}];
-    await renderSong(song, MockOfflineAudioContext);
+    await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
     assert.deepEqual(toneStarts(MockOfflineAudioContext.contexts.at(-1)), [0.05, 0.062, 0.074]);
 });
 
 
-test('renderWav', () => {
-    const wav = renderWav(new Float32Array([0, 0.5, -1, 2]));
-    const view = new DataView(wav.buffer);
-    assert.equal(wav.length, 44 + 8);
-    assert.equal(new TextDecoder().decode(wav.subarray(0, 4)), 'RIFF');
-    assert.equal(view.getUint16(22, true), 1);
-    assert.equal(view.getUint32(24, true), 44100);
-    assert.deepEqual([0, 1, 2, 3].map((ixSample) => view.getInt16(44 + 2 * ixSample, true)), [0, 16384, -32767, 32767]);
-    assert.equal(new DataView(renderWav(new Float32Array(1), 8000).buffer).getUint32(24, true), 8000);
+test('renderStream', async () => {
+    // The song's samples are taken from its rendering by the render tap, which is the synthesizer's destination - and
+    // the rendering's samples that the tap didn't post are the last block
+    const song = testSong('Song');
+    const length = renderLength(song);
+    const window = mockStreamWindow([1000, 2000]);
+    const blocks = [];
+    const progress = [];
+    const render = renderStream(song, window, (samples) => blocks.push(samples), (fraction) => progress.push(fraction));
+    assert.equal(typeof render.stop, 'function');
+    await render.promise;
+    assert.deepEqual(window.modules, [new URL('../lib/renderTap.js', import.meta.url).href]);
+    const [tap] = window.taps;
+    assert.equal(tap.name, renderTapName);
+    assert.deepEqual(tap.options, {
+        'numberOfInputs': 1, 'numberOfOutputs': 1, 'outputChannelCount': [1], 'channelCount': 1, 'channelCountMode': 'explicit'
+    });
+    assert.deepEqual(tap.connections, [tap.context.destination]);
+    assert.equal(tap.context.nodes.some((node) => node.connections.includes(tap)), true);
+    assert.deepEqual(blocks.map((block) => block.length), [1000, 2000, length - 3000]);
+    assert.deepEqual(blocks.map((block) => block[0]), [1, 2, 0.5]);
+    assert.deepEqual(progress, []);
+
+    // The last block that the tap posts runs past the song's end - and the blocks that it posts after the song is
+    // rendered are the last block's
+    const pastBlocks = [];
+    const pastWindow = mockStreamWindow([length - 10, 20, 30]);
+    await renderStream(song, pastWindow, (samples) => pastBlocks.push(samples)).promise;
+    assert.deepEqual(pastBlocks.map((block) => block.length), [length - 10, 10]);
+    pastWindow.taps[0].port.onmessage({'data': new Float32Array(5)});
+    assert.equal(pastBlocks.length, 2);
+
+    // The tap posts all of the song
+    const wholeBlocks = [];
+    await renderStream(song, mockStreamWindow([length]), (samples) => wholeBlocks.push(samples)).promise;
+    assert.deepEqual(wholeBlocks.map((block) => block.length), [length]);
+});
+
+
+test('renderStream, stopped', async () => {
+    // A song that's stopped is rendered no more - at its part's end, no more parts are scheduled. The blocks that come
+    // after it's stopped aren't the song's.
+    const song = testSong('Song');
+    song.form = Array.from({'length': 10}, () => ({'section': 'verse'}));
+    const blocks = [];
+    const window = mockStreamWindow([1000]);
+    const render = renderStream(song, window, (samples) => blocks.push(samples));
+    render.stop();
+    render.promise.then(() => assert.fail('rendered'));
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    const [context] = window.taps.map((tap) => tap.context);
+    assert.deepEqual(context.resumes, []);
+    window.taps[0].port.onmessage({'data': new Float32Array(10)});
+    assert.deepEqual(blocks, []);
+
+    // A short song that's stopped is rendered - its blocks aren't
+    const shortBlocks = [];
+    const short = renderStream(testSong('Short'), mockStreamWindow([10]), (samples) => shortBlocks.push(samples));
+    short.stop();
+    await short.promise;
+    assert.deepEqual(shortBlocks, []);
+});
+
+
+test('renderStream, no audio worklets', async () => {
+    // A browser that has no audio worklets, or whose worklet can't be added, renders a song all at once - one block
+    const song = testSong('Song');
+    const length = renderLength(song);
+    for (const window of [
+        {'OfflineAudioContext': MockOfflineAudioContext, 'AudioWorkletNode': class {}},
+        {...mockStreamWindow([1000]), 'AudioWorkletNode': undefined},
+        mockStreamWindow([1000], {'addModule': () => Promise.reject(new Error('Not allowed'))})
+    ]) {
+        const blocks = [];
+        await renderStream(song, window, (samples) => blocks.push(samples)).promise;
+        assert.deepEqual(blocks.map((block) => block.length), [length]);
+        assert.equal(blocks[0][0], 0.5);
+    }
+
+    // A song that can't be rendered
+    const failed = renderStream(song, {'OfflineAudioContext': class {
+        constructor() {
+            throw new Error('No audio');
+        }
+    }}, () => null);
+    await assert.rejects(failed.promise, {'message': 'No audio'});
 });

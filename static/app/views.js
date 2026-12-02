@@ -1,13 +1,13 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/views */
+/** @module app/views */
 
 import {albumArtwork, artworkElements, songArtwork} from './artwork.js';
 import {buttonElements, linkElements} from './elements.js';
-import {formatTime} from './model.js';
+import {formatTime} from 'plunk/lib/model.js';
 import {paramsHref} from './params.js';
-import {songSeconds} from './steps.js';
+import {songSeconds} from 'plunk/lib/steps.js';
 
 
 // The most queued songs whose titles are shown
@@ -117,7 +117,7 @@ function loadedElements(app) {
  * "Copy Errors" - its errors are copied, for the model that wrote it to correct. The notice of what was loaded says
  * where it is - a song is added to an album - and has its "Play" and "Open album".
  *
- * @param {module:lib/app~Plunk} app - The application
+ * @param {module:app/app~Plunk} app - The application
  * @returns {Object[]}
  */
 export function noticeElements(app) {
@@ -139,7 +139,7 @@ export function noticeElements(app) {
 /**
  * Create the element models of the "Load" button - a file input, and its label
  *
- * @param {module:lib/app~Plunk} app - The application
+ * @param {module:app/app~Plunk} app - The application
  * @param {string} text - The button's text
  * @returns {Object[]}
  */
@@ -176,7 +176,7 @@ function queueElements(app) {
  * Create the library view's element model - the library's buttons, the queue, and the albums. An album is its
  * artwork, its title, and what it has - it's a link to the album's view.
  *
- * @param {module:lib/app~Plunk} app - The application
+ * @param {module:app/app~Plunk} app - The application
  * @returns {Object[]}
  */
 export function libraryElements(app) {
@@ -313,7 +313,7 @@ function songsElements(app, albumEntry, ixAlbum) {
  * Create the album view's element model - the album (its artwork, its title, its notes, and what can be done with it),
  * and its songs. An album's website says what it's made with - and its album can be downloaded, to load in Plunk.
  *
- * @param {module:lib/app~Plunk} app - The application
+ * @param {module:app/app~Plunk} app - The application
  * @param {number} ixAlbum - The album's index
  * @returns {Object[]}
  */
@@ -409,7 +409,7 @@ export function albumElements(app, ixAlbum) {
  * Create the player's element model - the playing song's controls, its artwork and its title, and its time. Its time
  * and its seek bar are updated as the song plays (see the application's "renderTime").
  *
- * @param {module:lib/app~Plunk} app - The application
+ * @param {module:app/app~Plunk} app - The application
  * @returns {?Object} The player's element model - null if nothing is playing
  */
 export function playerElements(app) {

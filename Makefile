@@ -25,8 +25,9 @@ USE_JSDOM := 1
 include Makefile.base
 
 
-# The tools are linted, too
-ESLINT_ARGS := $(ESLINT_ARGS) tools/
+# The application (static/) and the tools are linted, and the application is covered, too
+ESLINT_ARGS := $(ESLINT_ARGS) static/ tools/
+C8_ARGS := $(C8_ARGS) --src static/
 
 
 clean:
@@ -45,16 +46,16 @@ run: app
 commit: app
 app: doc
 	rm -rf build/app/
-	mkdir -p build/app/
+	mkdir -p build/app/plunk/
 
-    # Copy the application, its static files, and its dependencies
+    # Copy the application, its static files, and its dependencies - the Plunk library (lib/) is one, as a package
 	cp -R \
 		static/* \
-		lib \
 		node_modules/bare-script \
 		node_modules/picovox \
 		build/doc \
 		build/app/
+	cp -R lib package.json README.md LICENSE build/app/plunk/
 
     # The song-writing skill - it's generated, and it's published with the application
 	$(NODE_SHELL) node tools/skill.js build/app/SKILL.md
@@ -65,7 +66,7 @@ app: doc
 			-e "s/import\('([^\.])/import('..\/..\/\1/" $$FILE > $$FILE.tmp && \
 		mv $$FILE.tmp $$FILE; \
 	done
-	for FILE in `find build/app/lib -name '*.js'`; do \
+	for FILE in `find build/app/app build/app/lib -name '*.js'`; do \
 		sed -E -e "s/^import '([^\.])/import '..\/\1/" -e "s/ from '([^\.])/ from '..\/\1/" \
 			-e "s/import\('([^\.])/import('..\/\1/" $$FILE > $$FILE.tmp && \
 		mv $$FILE.tmp $$FILE; \

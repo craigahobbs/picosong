@@ -4,7 +4,7 @@
 import {JSDOM, VirtualConsole} from 'jsdom/lib/api.js';
 import {MockAudioContext, MockOfflineAudioContext} from './audioMock.js';
 import {stylesData, testAlbum} from './util.js';
-import {Plunk} from '../lib/app.js';
+import {Plunk} from '../static/app/app.js';
 import {mockWindow} from './windowMock.js';
 
 
@@ -56,12 +56,7 @@ export function mockAppWindow({
     window.CompressionStream = CompressionStream;
     window.Response = Response;
     window.OfflineAudioContext = MockOfflineAudioContext;
-    window.AudioContext = class extends MockAudioContext {
-        constructor() {
-            super();
-            this.state = 'running';
-        }
-    };
+    window.AudioContext = MockAudioContext;
     window.Image = class {
         // eslint-disable-next-line accessor-pairs
         set src(value) {

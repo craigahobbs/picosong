@@ -1,9 +1,9 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/artwork */
+/** @module app/artwork */
 
-import {colorCSS} from './model.js';
+import {colorCSS} from 'plunk/lib/model.js';
 
 
 // The colors of the artwork of an album that has none - a record, on a sleeve - each the sleeve's color and the

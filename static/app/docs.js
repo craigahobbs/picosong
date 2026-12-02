@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/docs */
+/** @module app/docs */
 
-import {drums, instruments} from './music.js';
+import {drums, instruments} from 'plunk/lib/music.js';
 import {markdownElements, markdownEscape, markdownParse, schemaDocMarkdown} from 'bare-script/lib/include.js';
-import {songTypes} from './model.js';
+import {songTypes} from 'plunk/lib/model.js';
 
 
 /** An example song - a valid song, in the song model's order, as JSON text */
@@ -140,7 +140,7 @@ const docsIntro = [
 
 /**
  * Get the Markdown text lines of the song file's guide - how a song plays, an example song, the instruments, and the
- * drums. It's a part of the documentation, and of the song-writing skill (see lib/prompt.js).
+ * drums. It's a part of the documentation, and of the song-writing skill (see app/prompt.js).
  *
  * @returns {string[]}
  */

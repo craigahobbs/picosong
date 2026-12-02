@@ -3,30 +3,18 @@
 
 
 /**
- * A mock audio element - it records its "calls" ("play" and "pause"), and its event "listeners" are called by a test.
- * Its "play" method's promise rejects with its "playError", if it has one.
+ * A mock audio element - it records its "calls" ("play" and "pause"). Its "play" method's promise rejects with its
+ * "playError", if it has one.
  */
 export class MockAudio {
     constructor() {
-        this.listeners = {};
         this.calls = [];
         this.src = '';
-        this.currentTime = 0;
-        this.duration = Number.NaN;
+        this.srcObject = null;
+        this.loop = false;
         this.paused = true;
         this.ended = false;
-        this.volume = 1;
-        this.playbackRate = 1;
         this.playError = null;
-    }
-
-    addEventListener(eventType, listener) {
-        this.listeners[eventType] = listener;
-    }
-
-    removeAttribute(name) {
-        this.calls.push(`removeAttribute ${name}`);
-        this.src = '';
     }
 
     play() {
@@ -47,8 +35,9 @@ export class MockAudio {
 
 /**
  * Create a mock window - its Audio, Blob, URL, Worker, and MediaMetadata classes, its navigator's media session, and
- * its timeouts. It records the "blobs" and the "workers" that are created, the object URLs that are "revoked", and the
- * media session's "handlers", its "metadata", its "playbackState", and its "positions".
+ * its timeouts and intervals. It records the "blobs" and the "workers" that are created, the object URLs that are
+ * "revoked", the "timeouts" and the "intervals" (each's callback and its milliseconds - a cleared interval is null), and
+ * the media session's "handlers", its "metadata", its "playbackState", and its "positions".
  *
  * @param {Object} [options = {}] - The mock window's options
  * @param {boolean} [options.mediaSession = true] - If true, the window's navigator has a media session
@@ -76,6 +65,7 @@ export function mockWindow({mediaSession = true, unsupported = [], 'window': bas
         'workers': [],
         'revoked': [],
         'timeouts': [],
+        'intervals': [],
         'Audio': MockAudio,
         'Blob': class {
             constructor(parts, options) {
@@ -109,6 +99,13 @@ export function mockWindow({mediaSession = true, unsupported = [], 'window': bas
         'setTimeout': (callback, ms) => {
             window.timeouts.push([callback, ms]);
             return window.timeouts.length;
+        },
+        'setInterval': (callback, ms) => {
+            window.intervals.push([callback, ms]);
+            return window.intervals.length;
+        },
+        'clearInterval': (id) => {
+            window.intervals[id - 1] = null;
         }
     });
 

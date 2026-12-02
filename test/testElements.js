@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {buttonElements, elementsText, findElements, linkElements, renderElements} from '../lib/elements.js';
+import {buttonElements, elementsText, findElements, linkElements, renderElements} from '../static/app/elements.js';
 import {JSDOM} from 'jsdom/lib/api.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';

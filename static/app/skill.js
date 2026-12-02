@@ -1,17 +1,17 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/skill */
+/** @module app/skill */
 
 
 //
 // The song-writing and album-writing skills - the defined processes by which an AI model writes a song or an album.
 // A skill is its steps, in order. Each step has a "name", a "title", and its "instructions" - a step decides one
 // thing, and what it decides is settled for the steps that follow. The steps are the song-writing skill's text (see
-// lib/prompt.js), which a model follows to write a song file or an album file in one reply - and the reply is parsed
+// app/prompt.js), which a model follows to write a song file or an album file in one reply - and the reply is parsed
 // here (see replyParse).
 //
-// A song is written in a style - its concept names the one of Plunk's styles (see lib/genres.js) that is closest to
+// A song is written in a style - its concept names the one of Plunk's styles (see app/genres.js) that is closest to
 // it, and the steps that follow are written from the style's guide.
 //
 
@@ -29,7 +29,7 @@
 /**
  * The song-writing skill - its steps, in order
  *
- * @type {module:lib/skill~SkillStep[]}
+ * @type {module:app/skill~SkillStep[]}
  */
 export const songSkill = [
     {
@@ -159,7 +159,7 @@ export const songSkill = [
 /**
  * The artwork step - a song's artwork, and an album's, is drawn after it's written
  *
- * @type {module:lib/skill~SkillStep}
+ * @type {module:app/skill~SkillStep}
  */
 export const artworkStep = {
     'name': 'artwork',
@@ -184,7 +184,7 @@ export const artworkStep = {
 /**
  * The album-writing skill - its steps, in order. Each of the album's songs is written with the song-writing skill.
  *
- * @type {module:lib/skill~SkillStep[]}
+ * @type {module:app/skill~SkillStep[]}
  */
 export const albumSkill = [
     {
@@ -262,7 +262,7 @@ const replyNear = 60;
  * correct it: the bracket that doesn't match, the objects and the arrays that are never closed, or what the JSON
  * parser says. A model that's told only that its reply isn't JSON writes the same reply again.
  *
- * @param {string} text - The reply's text (see [replyParse]{@link module:lib/skill.replyParse})
+ * @param {string} text - The reply's text (see [replyParse]{@link module:app/skill.replyParse})
  * @returns {string} The error message
  */
 export function replyError(text) {
@@ -395,7 +395,7 @@ export function replyBalance(text) {
  * @property {?Object} reply - The reply's JSON object - null if it has none
  * @property {string} text - The reply's text - the text of its JSON object, if it has one
  * @property {string[]} repairs - The names of the repairs that were made (see
- *     [repairs]{@link module:lib/skill.repairs})
+ *     [repairs]{@link module:app/skill.repairs})
  */
 
 
@@ -405,12 +405,12 @@ export function replyBalance(text) {
  * - "text" - the reply has text around its JSON object (e.g. a code fence) - the JSON object is the text from the first
  *   "{" through the last "}"
  * - "brackets" - the JSON object's brackets don't match - they're balanced (see
- *   [replyBalance]{@link module:lib/skill.replyBalance})
+ *   [replyBalance]{@link module:app/skill.replyBalance})
  * - "braces" - the last closing braces of the reply's JSON object are missing - they're added (the braces of the JSON
  *   object's strings aren't counted)
  *
  * @param {string} text - The reply's text
- * @returns {module:lib/skill~ParsedReply}
+ * @returns {module:app/skill~ParsedReply}
  */
 export function replyParse(text) {
     const replyRepairs = [];

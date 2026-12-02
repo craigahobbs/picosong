@@ -1,25 +1,25 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/app */
+/** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
 import {albumElements, libraryElements, playerElements} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
-import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from './model.js';
+import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from 'plunk/lib/model.js';
 import {linkElements, renderElements} from './elements.js';
 import {paramsHref, paramsParse} from './params.js';
 import {promptLinkText, promptText} from './prompt.js';
-import {renderSong, renderWav} from './render.js';
 import {repairs, replyError, replyParse} from './skill.js';
 import {Genres} from './genres.js';
 import {Library} from './library.js';
+import {Output} from './output.js';
 import {Player} from './player.js';
 import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
-import {instrumentsByName} from './music.js';
+import {instrumentsByName} from 'plunk/lib/music.js';
 
 
 // The application's title
@@ -46,10 +46,11 @@ function stateNew() {
  * @property {Window} window - The window
  * @property {string} appURL - The URL of the application - where it's published
  * @property {boolean} isSite - If true, the application is an album's website - it plays just the album
- * @property {module:lib/library~Library} library - The library
- * @property {module:lib/player~Player} player - The player
- * @property {module:lib/voice~Voice} voice - The voice
- * @property {?module:lib/genres.Genres} genres - The styles' guides - null if they can't be fetched
+ * @property {module:app/library~Library} library - The library
+ * @property {module:app/output~Output} output - The audio output - the music, the voice, and the sound check play in it
+ * @property {module:app/player~Player} player - The player
+ * @property {module:app/voice~Voice} voice - The voice
+ * @property {?module:app/genres.Genres} genres - The styles' guides - null if they can't be fetched
  * @property {Object} params - The URL's parameters
  * @property {Object} state - The view's state - what isn't the URL's (e.g. a delete to confirm)
  */
@@ -75,7 +76,8 @@ export class Plunk {
         this.inputs = {};
         this.seeking = false;
         this.images = new WeakMap();
-        this.sounds = new Sounds(window);
+        this.output = new Output(window);
+        this.sounds = new Sounds(window, this.output);
         this.soundsInstrument = soundsInstrument;
     }
 
@@ -112,16 +114,17 @@ export class Plunk {
         this.player = new Player({
             window,
             'library': this.library,
-            'render': (song, onProgress) => this.renderAudio(song, onProgress),
+            'output': this.output,
             'artworkImage': (song) => this.songImage(song),
             'onChange': () => this.render(),
             'onTime': () => this.renderTime()
         });
         this.voice = new Voice({
             window,
+            'output': this.output,
             'workerURL': new URL('voiceWorker.js', import.meta.url).href,
             'onChange': () => {
-                this.player.duck(this.voice.status === 'playing');
+                this.output.duck(this.voice.status === 'playing');
                 this.render();
             }
         });
@@ -151,12 +154,6 @@ export class Plunk {
         } catch {
             return null;
         }
-    }
-
-    // Render a song to audio - a WAV file
-    async renderAudio(song, onProgress) {
-        const samples = await renderSong(song, this.window.OfflineAudioContext, onProgress);
-        return new this.window.Blob([renderWav(samples)], {'type': 'audio/wav'});
     }
 
     // Get the promise of the URL of a song's artwork's image - an artwork's image is made once. A song that has no

@@ -64,6 +64,12 @@ test('Synth, output', () => {
     assert.equal(context.buffers.length, 1);
     assert.equal(context.gains.filter((gain) => gain.connections.includes(output)).length, 4);
     assert.equal(context.nodes.filter((node) => node.connections.includes(context.destination)).length, 1);
+
+    // A synthesizer that plays into a node, not the context's destination
+    const node = context.createGain();
+    const nodeSynth = new Synth(context, node);
+    assert.deepEqual(context.gains.at(-2).connections, [node]);
+    assert.notEqual(nodeSynth.output, output);
 });
 
 

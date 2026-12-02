@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/params */
+/** @module app/params */
 
 import {schemaParse, schemaValidate, urlDecodeQueryString, urlEncodeQueryString} from 'bare-script/lib/include.js';
 

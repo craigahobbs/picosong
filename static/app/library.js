@@ -1,9 +1,9 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/library */
+/** @module app/library */
 
-import {songTypes, typeJSON, validateAlbum} from './model.js';
+import {songTypes, typeJSON, validateAlbum} from 'plunk/lib/model.js';
 
 
 /** The local storage key of the user's albums - the JSON of an array of album models */
@@ -58,7 +58,7 @@ const albumSongsMax = 16;
  * storage. Songs and albums are known by their models (the objects) - their indexes change as others are added and
  * deleted.
  *
- * @property {module:lib/library~AlbumEntry[]} albums - The albums
+ * @property {module:app/library~AlbumEntry[]} albums - The albums
  */
 export class Library {
     /**
@@ -101,7 +101,7 @@ export class Library {
     /**
      * The library's songs - its albums' songs, in order
      *
-     * @type {module:lib/library~SongEntry[]}
+     * @type {module:app/library~SongEntry[]}
      */
     get songs() {
         if (this.entries === null) {
@@ -116,7 +116,7 @@ export class Library {
      * Get a song's entry
      *
      * @param {Object} song - The song model
-     * @returns {?module:lib/library~SongEntry} The song's entry - null if it isn't one of the library's songs
+     * @returns {?module:app/library~SongEntry} The song's entry - null if it isn't one of the library's songs
      */
     songEntry(song) {
         return this.songs.find((entry) => entry.song === song) ?? null;
