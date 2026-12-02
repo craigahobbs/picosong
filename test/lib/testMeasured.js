@@ -1,0 +1,141 @@
+// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+import {measuredDynamic, measuredInstruments, measuredSamples} from '../../lib/measured.js';
+import {strict as assert} from 'node:assert';
+import {guitarData} from '../../lib/guitarData.js';
+import {pianoData} from '../../lib/pianoData.js';
+import test from 'node:test';
+
+
+// The RMS of samples, in dB
+function levelDB(samples, start = 0, length = samples.length - start) {
+    let power = 0;
+    for (let ix = start; ix < start + length; ix++) {
+        power += samples[ix] * samples[ix];
+    }
+    return 10 * Math.log10(power / length);
+}
+
+
+// The level of samples' changes from one sample to the next, relative to their level (dB) - how bright they are
+function brightnessDB(samples, length) {
+    const changes = samples.slice(1, length).map((value, ix) => value - samples[ix]);
+    return levelDB(changes) - levelDB(samples, 0, length);
+}
+
+
+test('measuredDynamic', () => {
+    // A song's typical volume is mf, and each doubling of the volume is a dynamic louder - in quarter steps
+    assert.equal(measuredDynamic(0.4), 1);
+    assert.equal(measuredDynamic(0.8), 2);
+    assert.equal(measuredDynamic(1), 2);
+    assert.equal(measuredDynamic(0.2), 0.25);
+    assert.equal(measuredDynamic(0.5), 1.25);
+    assert.equal(measuredDynamic(0.3), 0.5);
+
+    // The softest dynamic is above pp - a song's quietest notes are its mix, not pianissimo
+    assert.equal(measuredDynamic(0.05), 0.25);
+    assert.equal(measuredDynamic(0), 0.25);
+});
+
+
+test('measuredInstruments', () => {
+    // The piano's data has a note for each key, A0 to C8, and the guitar's a note for each from D2 to C6
+    assert.deepEqual(Object.keys(measuredInstruments), ['piano', 'guitar']);
+    assert.equal(measuredInstruments.piano.data, pianoData);
+    assert.equal(measuredInstruments.guitar.data, guitarData);
+    assert.equal(pianoData.notes.length, 88);
+    assert.equal(guitarData.notes.length, 47);
+
+    // Each note has its tuning, its inharmonicity, and its partials
+    for (const {data} of Object.values(measuredInstruments)) {
+        for (const [cents, inharmonicity, mf, ff, pp] of data.notes) {
+            assert.equal(Math.abs(cents) < 50, true);
+            assert.equal(inharmonicity > 0 && inharmonicity < 0.1, true);
+            assert.equal(mf.length % 5, 0);
+            assert.equal(ff.length % 5, 0);
+            assert.equal(pp.length % 2, 0);
+            assert.equal(mf.length > 0 && ff.length > 0, true);
+        }
+        assert.equal(data.knocks.length, 3);
+        assert.equal(data.knockOffsets.length, 25);
+    }
+});
+
+
+test('measuredSamples', () => {
+    // A note's samples - finite, and as loud at any dynamic
+    const mf = measuredSamples('piano', 60, 1, 44100);
+    const pp = measuredSamples('piano', 60, 0, 44100);
+    const ff = measuredSamples('piano', 60, 2, 44100);
+    for (const samples of [mf, pp, ff]) {
+        assert.equal(samples.every((value) => Number.isFinite(value)), true);
+        assert.equal(Math.abs(levelDB(samples, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
+    }
+
+    // It fades - its last samples are silent, and it's quieter after a second than at its start
+    assert.equal(mf.at(-1), 0);
+    assert.equal(levelDB(mf, 44100, 4410) < levelDB(mf, 0, 4410) - 6, true);
+
+    // A note is the same each time - its knock's noise is its own
+    assert.deepEqual(measuredSamples('piano', 60, 1, 44100), mf);
+
+    // A low note rings longer than a high one
+    const low = measuredSamples('piano', 28, 1, 44100);
+    const high = measuredSamples('piano', 100, 1, 44100);
+    assert.equal(low.length > high.length, true);
+    assert.equal(low.length <= 8 * 44100, true);
+
+    // Only the start of a note may be synthesized - it's the same as the whole note's, until its end fades
+    const start = measuredSamples('piano', 60, 1, 44100, {'seconds': 1});
+    assert.equal(start.length, 44100);
+    assert.deepEqual(start.slice(0, 22050), mf.slice(0, 22050));
+    assert.equal(start.at(-1) === 0, true);
+    assert.equal(measuredSamples('piano', 100, 1, 44100, {'seconds': 30}).length, high.length);
+
+    // Its strings may be detuned (a honky-tonk piano's)
+    const detuned = measuredSamples('piano', 60, 1, 44100, {'detune': 14});
+    assert.notDeepEqual(detuned.slice(0, 4410), mf.slice(0, 4410));
+});
+
+
+test('measuredSamples, guitar', () => {
+    // A guitar's note - finite, as loud at any dynamic, and fading
+    const mf = measuredSamples('guitar', 60, 1, 44100);
+    const ff = measuredSamples('guitar', 60, 2, 44100);
+    for (const samples of [mf, ff]) {
+        assert.equal(samples.every((value) => Number.isFinite(value)), true);
+        assert.equal(Math.abs(levelDB(samples, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
+    }
+    assert.equal(mf.at(-1), 0);
+    assert.equal(levelDB(mf, 44100, 4410) < levelDB(mf, 0, 4410) - 6, true);
+
+    // A guitar's high note fades sooner than a piano's
+    assert.equal(measuredSamples('guitar', 84, 1, 44100).length < measuredSamples('piano', 84, 1, 44100).length, true);
+
+    // A tilted note is brighter (a steel-string guitar's), and as loud
+    const tilted = measuredSamples('guitar', 60, 1, 44100, {'tilt': 4});
+    assert.equal(brightnessDB(tilted, 4410) > brightnessDB(mf, 4410) + 1, true);
+    assert.equal(Math.abs(levelDB(tilted, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
+});
+
+
+test('measuredSamples, every note and dynamic', () => {
+    // Every note, at every dynamic step, at a low sample rate (the partials and knock bands above it are left out)
+    for (const [instrumentName, low, high] of [['piano', 21, 108], ['guitar', 38, 84]]) {
+        for (let noteNumber = low; noteNumber <= high; noteNumber += 1) {
+            for (const dynamic of [0.25, 0.5, 1.25, 1.75]) {
+                const samples = measuredSamples(instrumentName, noteNumber, dynamic, 8000);
+                assert.equal(samples.length > 0, true);
+                assert.equal(samples.every((value) => Number.isFinite(value)), true);
+            }
+        }
+
+        // A note outside the instrument's is the nearest's, transposed
+        const below = measuredSamples(instrumentName, low - 9, 1, 8000);
+        const above = measuredSamples(instrumentName, high + 10, 1, 8000);
+        assert.equal(below.length, measuredSamples(instrumentName, low, 1, 8000).length);
+        assert.equal(above.length > 0, true);
+    }
+});
