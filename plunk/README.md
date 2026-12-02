@@ -94,7 +94,9 @@ of its stereo channels. `options.onProgress` is called with the rendering's prog
 
 A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle,
 the drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's
-played in a room - a reverb.
+played in a room - a reverb. The pianos and the guitars are synthesized from measurements of real instruments' notes
+(the University of Iowa's recordings of a Steinway and of a guitar) - each partial's level, its fades, and its
+inharmonicity, and the hammer's or the pluck's noise, at three dynamics.
 
 ### `toWav(channels, sampleRate)`
 

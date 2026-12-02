@@ -9,7 +9,7 @@
 /**
  * The piano's data - measurements of a real piano's notes (the University of Iowa Electronic Music Studios' Musical
  * Instrument Samples - a Steinway & Sons model B, recorded close, at three dynamics: pp, mf, and ff), from which
- * lib/piano.js synthesizes its notes. Only the measurements are here - not the recordings.
+ * lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings.
  *
  * - "notes" - each note's, from A0 (21) to C8 (108): its tuning ("cents" from equal temperament - a piano's octaves are
  *   stretched), its strings' inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and
