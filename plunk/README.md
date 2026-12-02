@@ -96,8 +96,8 @@ A song is mixed as a band is: its voices are placed across the stereo field (the
 the drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's
 played in a room - a reverb. The pianos, the guitars, and the upright bass are synthesized from measurements of real
 instruments' notes (the University of Iowa's recordings of a Steinway, a guitar, and a plucked double bass) - each
-partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So is the
-cello (its bowed notes: each harmonic's level, attack, and waver, and the bow's noise), and the drum kit (Karoryfer
+partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So are the
+cello and the violin (their bowed notes: each harmonic's level, attack, and waver, and the bow's noise), and the drum kit (Karoryfer
 Samples' Big Rusty Drums): each hit's resonances, and its noise in third-octave bands.
 
 ### `toWav(channels, sampleRate)`
