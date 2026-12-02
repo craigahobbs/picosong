@@ -47,11 +47,6 @@ export const skillFile = 'SKILL.md';
 const stylesMax = 8;
 
 
-// The steps of the song-writing skill that are the skill's - a model that writes a song in one reply reviews and
-// revises it by itself
-const songSteps = ['concept', 'instruments', 'construction', 'writing'];
-
-
 /** The artwork that's the skill's example - a sun over the sea */
 export const artworkExample = '{"background": {"red": 250, "green": 190, "blue": 110}, "shapes": [' +
     '{"circle": {"color": {"red": 255, "green": 240, "blue": 200}, "x": 50, "y": 46, "radius": 20}}, ' +
@@ -160,8 +155,8 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
         "its length, each voice's use, and each section's purpose. Where a step is stricter than the song file's guide (a",
         'step gives every bar a chord - a song file may have a bar of none), follow the step.',
         '',
-        ...songSkill.filter((step) => songSteps.includes(step.name)).flatMap((step, ixStep) => stepLines(step, ixStep + 1)),
-        `### ${songSteps.length + 1}. Review, and revise`,
+        ...songSkill.flatMap((step, ixStep) => stepLines(step, ixStep + 1)),
+        `### ${songSkill.length + 1}. Review, and revise`,
         '',
         'Review the song as a listener and as an arranger would, against its concept and its style - and write again',
         'what the review finds, before you reply:',
@@ -213,8 +208,8 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
             "An album is written as its songs are, one at a time, from a plan. The album file's songs are in the order that",
             'flows best, and its notes are its final notes.',
             '',
-            ...albumSkill.filter((step) => step.name !== 'review').flatMap((step, ixStep) => stepLines(step, ixStep + 1)),
-            '### 3. The songs',
+            ...albumSkill.flatMap((step, ixStep) => stepLines(step, ixStep + 1)),
+            `### ${albumSkill.length + 1}. The songs`,
             '',
             'Write each song as a song is written (see "How to write a song"), from its description in the plan.',
             ''
@@ -332,7 +327,7 @@ export function promptLinkText(kind, description, appURL = siteURL) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_create.html">lib/create</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_ollama.html">lib/ollama</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_create.Creator.html">Creator</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_ollama.Ollama.html">Ollama</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_skill.Skill.html">Skill</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
 </nav>
 
 <br class="clear">

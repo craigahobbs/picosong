@@ -208,16 +208,13 @@ body {
     border-radius: 0.3rem;
     border-left: 0.25rem solid var(--color-accent);
     background: var(--color-surface);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .queue {
     margin: 0.8rem 0 0;
     font-size: 0.9rem;
-}
-
-.writing {
-    font-size: 0.85rem;
-    color: var(--color-accent);
 }
 
 .written {
@@ -661,172 +658,15 @@ code {
     border-top: 1px solid var(--color-border);
 }
 
-/* The create and models views - a writing's steps, the reply that's being written, and the writing's status */
+/* An album's website - what it's made with */
 
-.create-artwork {
-    width: 7rem;
-    height: 7rem;
-    margin: 0.5rem 0;
-}
-
-.notice-line {
-    margin: 0.2rem 0;
-}
-
-.table-scroll {
-    overflow-x: auto;
-}
-
-.steps {
-    width: 100%;
-    margin: 0.5rem 0;
-    border-collapse: collapse;
-    font-size: 0.95rem;
-}
-
-.steps th,
-.steps td {
-    padding: 0.4rem 0.8rem 0.4rem 0;
-    border-bottom: 1px solid var(--color-border);
-    text-align: left;
-    vertical-align: middle;
-}
-
-.steps-song {
-    padding-top: 0.9rem !important;
-    font-weight: 600;
-}
-
-.steps-prompt {
-    padding: 0 0 0.5rem !important;
-    border-bottom: none !important;
+.made {
+    margin: 1.5rem 0 1rem;
     font-size: 0.85rem;
     color: var(--color-muted);
-    white-space: pre-wrap;
 }
 
-.steps-indent {
-    padding-left: 1.2rem !important;
-}
-
-.steps-status {
-    color: var(--color-muted);
-}
-
-.steps-time {
-    width: 6rem;
-    padding-right: 0 !important;
-    text-align: right !important;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.steps-replies {
-    padding-right: 0 !important;
-}
-
-.reply-title {
-    margin: 0.4rem 0 0.2rem;
-    font-size: 0.9rem;
+.made-link {
+    color: var(--color-accent);
     font-weight: 600;
-}
-
-.reply-error {
-    margin: 0.2rem 0;
-    font-size: 0.9rem;
-    color: var(--color-muted);
-}
-
-.reply-text {
-    margin: 0.3rem 0;
-    padding: 0.6rem 0.8rem;
-    max-height: 20rem;
-    overflow: auto;
-    border-radius: 0.4rem;
-    background: var(--color-surface);
-    font-size: 0.8rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.panel {
-    margin-top: 0.8rem;
-}
-
-.panel-header {
-    margin: 0 0 0.3rem;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-}
-
-.panel-box {
-    min-height: 2.5rem;
-    border-radius: 0.4rem;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
-}
-
-.panel-text {
-    margin: 0;
-    padding: 0.6rem 0.8rem;
-    font-size: 0.8rem;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.panel-more {
-    padding: 0 0.8rem;
-    font-size: 0.8rem;
-    color: var(--color-muted);
-}
-
-.status {
-    flex: 1 1 100%;
-}
-
-.status:empty {
-    display: none;
-}
-
-.status-line {
-    display: flex;
-    gap: 1rem;
-    justify-content: space-between;
-    font-size: 0.85rem;
-}
-
-.status-text {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    color: inherit;
-    text-decoration: none;
-}
-
-.status-left {
-    flex: none;
-    color: var(--color-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.status-progress {
-    height: 0.2rem;
-    margin-top: 0.25rem;
-    border-radius: 0.1rem;
-    overflow: hidden;
-    background: var(--color-border);
-}
-
-.status-bar {
-    height: 100%;
-    background: var(--color-accent);
-}
-
-/* An album's songs that are yet to be written */
-
-.unwritten {
-    margin: 0.4rem 0;
-    font-size: 0.9rem;
-    color: var(--color-muted);
 }

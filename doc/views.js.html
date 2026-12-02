@@ -85,8 +85,7 @@ export function iconElements(icon, label, className, onClick) {
 export function albumText(album) {
     const count = album.songs.length;
     const seconds = album.songs.reduce((sum, song) => sum + songSeconds(song), 0);
-    const unwritten = 'unwritten' in album ? ` - ${album.unwritten.songs.length} not written` : '';
-    return `${count} ${count === 1 ? 'song' : 'songs'}${count ? ` - ${formatTime(seconds)}` : ''}${unwritten}`;
+    return `${count} ${count === 1 ? 'song' : 'songs'}${count ? ` - ${formatTime(seconds)}` : ''}`;
 }
 
 
@@ -114,25 +113,61 @@ function speakElements(app, key, title, text) {
 }
 
 
-// Create the element models of the views' notice (if there is one) and of the queue (if songs are queued)
-function noticeElements(app) {
-    const {queue, error} = app.player;
-    const notice = app.state.notice ?? error;
-    const elements = [];
-    if (notice !== null) {
-        elements.push({'html': 'p', 'attr': {'class': 'notice'}, 'elem': {'text': notice}});
+/**
+ * Create the element models of a view's notice, if there is one. The notice of a file (or a reply) that isn't valid has
+ * "Copy Errors" - its errors are copied, for the model that wrote it to correct.
+ *
+ * @param {module:lib/app~Plunk} app - The application
+ * @returns {Object[]}
+ */
+export function noticeElements(app) {
+    const notice = app.state.notice ?? app.player.error;
+    if (notice === null) {
+        return [];
     }
-    if (queue.length) {
-        const titles = queue.slice(0, queueTitles).map((song) => song.title);
-        if (queue.length > queueTitles) {
-            titles.push(`and ${queue.length - queueTitles} more`);
+    return [{'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
+        {'text': notice},
+        app.state.errors !== null ? [
+            {'text': ' '},
+            buttonElements('Copy Errors', 'button button-small', () => app.onErrors())
+        ] : null
+    ]}];
+}
+
+
+/**
+ * Create the element models of the "Load" button - a file input, and its label
+ *
+ * @param {module:lib/app~Plunk} app - The application
+ * @param {string} text - The button's text
+ * @returns {Object[]}
+ */
+export function loadElements(app, text) {
+    return [
+        {'html': 'label', 'attr': {'class': 'button', 'for': 'plunk-load'}, 'elem': {'text': text}},
+        {
+            'html': 'input',
+            'attr': {'id': 'plunk-load', 'type': 'file', 'accept': '.json,.md,.txt,application/json,text/plain', 'hidden': ''},
+            'on': {'change': (event) => app.onLoad(event.target)}
         }
-        elements.push({'html': 'p', 'attr': {'class': 'queue'}, 'elem': [
-            {'text': `Up next: ${titles.join(', ')} `},
-            buttonElements('Clear', 'button button-small', () => app.player.clearQueue())
-        ]});
+    ];
+}
+
+
+// Create the element models of the queue, if songs are queued
+function queueElements(app) {
+    const {queue} = app.player;
+    if (!queue.length) {
+        return [];
     }
-    return elements;
+    const titles = queue.slice(0, queueTitles).map((song) => song.title);
+    if (queue.length > queueTitles) {
+        titles.push(`and ${queue.length - queueTitles} more`);
+    }
+    return [{'html': 'p', 'attr': {'class': 'queue'}, 'elem': [
+        {'text': `Up next: ${titles.join(', ')} `},
+        buttonElements('Clear', 'button button-small', () => app.player.clearQueue())
+    ]}];
 }
 
 
@@ -145,35 +180,27 @@ function noticeElements(app) {
  */
 export function libraryElements(app) {
     const playing = app.player.song !== null ? app.library.songEntry(app.player.song) : null;
-    const cards = app.library.albums.map(({album}, ixAlbum) => {
-        const status = app.targetStatus('album', album);
-        return {
-            'html': 'a',
-            'attr': {'class': 'card', 'href': paramsHref({'view': 'album', 'album': ixAlbum})},
-            'elem': [
-                artworkElements(albumArtwork(album), 'artwork card-artwork'),
-                {
-                    'html': 'div',
-                    'attr': {'class': playing !== null &amp;&amp; playing.album === album ? 'card-title playing' : 'card-title'},
-                    'elem': {'text': album.title}
-                },
-                {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {'text': albumText(album)}},
-                status !== null ? {'html': 'div', 'attr': {'class': 'writing'}, 'elem': {'text': status}} : null
-            ]
-        };
-    });
+    const cards = app.library.albums.map(({album}, ixAlbum) => ({
+        'html': 'a',
+        'attr': {'class': 'card', 'href': paramsHref({'view': 'album', 'album': ixAlbum})},
+        'elem': [
+            artworkElements(albumArtwork(album), 'artwork card-artwork'),
+            {
+                'html': 'div',
+                'attr': {'class': playing !== null &amp;&amp; playing.album === album ? 'card-title playing' : 'card-title'},
+                'elem': {'text': album.title}
+            },
+            {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {'text': albumText(album)}}
+        ]
+    }));
     return [
         {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
             buttonElements('Play All', 'button', () => app.onPlayAll(false)),
             buttonElements('Shuffle', 'button', () => app.onPlayAll(true)),
-            {'html': 'label', 'attr': {'class': 'button', 'for': 'plunk-load'}, 'elem': {'text': 'Load'}},
-            {
-                'html': 'input',
-                'attr': {'id': 'plunk-load', 'type': 'file', 'accept': '.json,application/json', 'hidden': ''},
-                'on': {'change': (event) => app.onLoad(event.target)}
-            }
+            ...loadElements(app, 'Load')
         ]},
         ...noticeElements(app),
+        ...queueElements(app),
         {'html': 'div', 'attr': {'class': 'cards'}, 'elem': cards}
     ];
 }
@@ -202,8 +229,7 @@ function songDetailElements(app, entry) {
         return elements;
     }
 
-    // One of the user's songs can be changed and written again (by a model), renamed, and deleted
-    const ixSong = app.library.songs.indexOf(entry);
+    // One of the user's songs can be renamed, saved to a file, and deleted
     let buttons;
     if (state.songRename) {
         buttons = [
@@ -226,14 +252,6 @@ function songDetailElements(app, entry) {
         ];
     } else {
         buttons = [
-            ...(app.hasOllama ? [linkElements('Change', 'button button-small', paramsHref({'view': 'create', 'song': ixSong}))] : []),
-            ...(app.hasOllama &amp;&amp; 'prompt' in song ? [
-                linkElements('Regenerate', 'button button-small', paramsHref({'view': 'create', 'song': ixSong, 'mode': 'regenerate'})),
-                linkElements('Duplicate', 'button button-small', paramsHref({'view': 'create', 'song': ixSong, 'mode': 'duplicate'}))
-            ] : []),
-            ...(app.hasOllama ? [
-                linkElements('Artwork', 'button button-small', paramsHref({'view': 'create', 'song': ixSong, 'mode': 'artwork'}))
-            ] : []),
             buttonElements('Rename', 'button button-small', () => app.setState({'songRename': true})),
             buttonElements('Save', 'button button-small', () => app.onSave(song)),
             buttonElements('Delete', 'button button-small', () => app.setState({'confirm': song}))
@@ -258,7 +276,6 @@ function songsElements(app, albumEntry, ixAlbum) {
         const ixSong = app.library.songs.indexOf(entry);
         const isOpen = app.params.song === ixSong;
         const hasDetails = (!builtin &amp;&amp; !app.isSite) || 'description' in song || 'artwork' in song;
-        const status = app.targetStatus('song', song);
         rows.push({'html': 'div', 'attr': {'class': 'song'}, 'elem': [
             {'html': 'div', 'attr': {'class': 'song-info'}, 'elem': [
                 {'html': 'div', 'attr': {'class': 'song-number'}, 'elem': {'text': String(entry.number)}},
@@ -275,7 +292,6 @@ function songsElements(app, albumEntry, ixAlbum) {
                 {'html': 'div', 'attr': {'class': 'song-actions'}, 'elem': [
                     buttonElements('Play', 'button button-small', () => app.player.play(song)),
                     buttonElements('Queue', 'button button-small', () => app.player.queueSongs([song])),
-                    status !== null ? {'html': 'span', 'attr': {'class': 'writing'}, 'elem': {'text': status}} : null,
                     hasDetails ? linkElements(
                         'More',
                         isOpen ? 'button button-small button-selected' : 'button button-small',
@@ -294,7 +310,7 @@ function songsElements(app, albumEntry, ixAlbum) {
 
 /**
  * Create the album view's element model - the album (its artwork, its title, its notes, and what can be done with it),
- * and its songs
+ * and its songs. An album's website says what it's made with - and its album can be downloaded, to load in Plunk.
  *
  * @param {module:lib/app~Plunk} app - The application
  * @param {number} ixAlbum - The album's index
@@ -332,27 +348,17 @@ export function albumElements(app, ixAlbum) {
             ]}
         ];
     } else {
-        // Playing the album comes first. The user's albums can be changed (by a model), edited, saved to a file, and
-        // deleted - an album that a model is writing says so - and any album can be downloaded as a website.
-        const status = app.targetStatus('album', album);
+        // Playing the album comes first. The user's albums can be edited, saved to a file, and deleted, and any album
+        // can be downloaded as a website - whose album can be downloaded as a file.
         const written = writtenText(album);
         const isUser = !builtin &amp;&amp; !app.isSite;
-        const hasOllama = isUser &amp;&amp; app.hasOllama;
         const actions = [
-            status !== null ? {'html': 'span', 'attr': {'class': 'writing'}, 'elem': {'text': status}} : null,
-            ...(hasOllama ? [linkElements('Change', 'button button-small', paramsHref({'view': 'create', 'album': ixAlbum}))] : []),
-            ...(hasOllama &amp;&amp; 'prompt' in album ? [
-                linkElements('Regenerate', 'button button-small', paramsHref({'view': 'create', 'album': ixAlbum, 'mode': 'regenerate'})),
-                linkElements('Duplicate', 'button button-small', paramsHref({'view': 'create', 'album': ixAlbum, 'mode': 'duplicate'}))
-            ] : []),
-            ...(hasOllama ? [
-                linkElements('Artwork', 'button button-small', paramsHref({'view': 'create', 'album': ixAlbum, 'mode': 'artwork'}))
-            ] : []),
             ...(isUser ? [
                 buttonElements('Edit', 'button button-small', () => app.setState({'albumEdit': true})),
                 buttonElements('Save', 'button button-small', () => app.onSave(album))
             ] : []),
-            ...(app.isSite ? [] : [buttonElements('Download website', 'button button-small', () => app.onSite(album))]),
+            app.isSite ? buttonElements('Download album', 'button button-small', () => app.onSave(album))
+                : buttonElements('Download website', 'button button-small', () => app.onSite(album)),
             ...(isUser &amp;&amp; state.confirm === album ? [
                 {'html': 'span', 'elem': {'text': 'Delete the album and its songs?'}},
                 buttonElements('Yes', 'button button-small', () => app.onDelete(true)),
@@ -374,28 +380,26 @@ export function albumElements(app, ixAlbum) {
                 speakElements(app, `album-${ixAlbum}`, album.title, album.notes)
             ]} : null,
             written !== null ? {'html': 'p', 'attr': {'class': 'written'}, 'elem': {'text': written}} : null,
-
-            // The songs that are yet to be written, of an album whose writing was interrupted - a model continues it
-            'unwritten' in album &amp;&amp; !app.isSite ? {'html': 'div', 'attr': {'class': 'row unwritten'}, 'elem': [
-                {'html': 'span', 'elem': {'text': `Not written yet: ${album.unwritten.songs.map((song) => song.title).join(', ')}`}},
-                ...(hasOllama &amp;&amp; status === null ? [
-                    linkElements('Continue', 'button button-small button-primary', paramsHref({
-                        'view': 'create', 'album': ixAlbum, 'mode': 'continue'
-                    }))
-                ] : []),
-                ...(isUser &amp;&amp; status === null ? [buttonElements('Forget', 'button button-small', () => app.onForget(album))] : [])
-            ]} : null,
             {'html': 'div', 'attr': {'class': 'album-actions'}, 'elem': actions}
         ];
     }
     return [
         app.isSite ? null : {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('All albums', 'button', paramsHref({}))},
         ...noticeElements(app),
+        ...queueElements(app),
         {'html': 'div', 'attr': {'class': 'album'}, 'elem': [
             artworkElements(albumArtwork(album), 'artwork album-artwork'),
             {'html': 'div', 'attr': {'class': 'album-info'}, 'elem': info}
         ]},
-        songsElements(app, albumEntry, ixAlbum)
+        songsElements(app, albumEntry, ixAlbum),
+
+        // An album's website is made with Plunk - its album is a file that Plunk loads
+        app.isSite ? {'html': 'p', 'attr': {'class': 'made'}, 'elem': [
+            {'text': 'Made with '},
+            {'html': 'a', 'attr': {'class': 'made-link', 'href': app.appURL}, 'elem': {'text': 'Plunk'}},
+            {'text': ', a jukebox that writes its own songs. To play this album there, download it ("Download album") and ' +
+                'load the file in Plunk\'s library.'}
+        ]} : null
     ];
 }
 
@@ -458,7 +462,7 @@ export function playerElements(app) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_create.html">lib/create</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_ollama.html">lib/ollama</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_create.Creator.html">Creator</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_ollama.Ollama.html">Ollama</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_skill.Skill.html">Skill</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
 </nav>
 
 <br class="clear">

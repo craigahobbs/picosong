@@ -34,49 +34,50 @@
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
 import {albumElements, libraryElements, playerElements} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
-import {createElements, createPanelElements, createStatusElements, modelsElements, promptElements} from './viewCreate.js';
 import {fileName, siteTarball} from './site.js';
 import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from './model.js';
 import {linkElements, renderElements} from './elements.js';
 import {paramsHref, paramsParse} from './params.js';
 import {promptLinkText, promptText} from './prompt.js';
 import {renderSong, renderWav} from './render.js';
-import {Creator} from './create.js';
+import {repairs, replyError, replyParse} from './skill.js';
 import {Genres} from './genres.js';
 import {Library} from './library.js';
-import {Ollama} from './ollama.js';
 import {Player} from './player.js';
 import {Voice} from './voice.js';
+import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
 import {instrumentsByName} from './music.js';
-import {replyParse} from './skill.js';
 
 
 // The application's title
 const appTitle = 'Plunk';
 
 
-// Create a view's new state - nothing is being confirmed or edited, there's no notice, and no step's replies are shown
+// Create a view's new state - nothing is being confirmed or edited, there's no notice, and the create view creates a
+// song. Its "errors" are the text of the errors of what wasn't loaded (to copy), "loaded" is the song or the album that
+// the create view loaded, and "paste" is true if a model's reply is pasted by hand.
 function stateNew() {
-    return {'notice': null, 'confirm': null, 'albumEdit': false, 'songRename': false, 'taskOpen': null, 'promptKind': 'song'};
+    return {
+        'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, 'kind': 'song', 'loaded': null,
+        'paste': false
+    };
 }
 
 
 /**
  * The Plunk application - a jukebox that writes its own songs. It plays songs - step sequences of notes and drum
  * sounds - that are collected in albums: its built-in album, and the user's albums, which are stored in the browser's
- * local storage and can be saved to and loaded from files.
+ * local storage and can be saved to and loaded from files. A song or an album is written by a model that the user
+ * chats with - its prompt is copied, and the model's reply is pasted and loaded.
  *
  * @property {Window} window - The window
+ * @property {string} appURL - The URL of the application - where it's published
  * @property {boolean} isSite - If true, the application is an album's website - it plays just the album
  * @property {module:lib/library~Library} library - The library
  * @property {module:lib/player~Player} player - The player
  * @property {module:lib/voice~Voice} voice - The voice
- * @property {?module:lib/ollama~Ollama} ollama - Ollama - null if it isn't running on this computer
- * @property {?module:lib/create~Creator} creator - The writing engine - null if Ollama isn't running
- * @property {Object} models - The models view's state - the models to download ("available" - null until they're
- *     listed, and "listing" while they are), the ID of the model whose delete is to be confirmed ("confirm"), the
- *     "notice", and the download that's in progress ("pull" - its model's "id", its "status", and its "controller")
+ * @property {?module:lib/genres.Genres} genres - The styles' guides - null if they can't be fetched
  * @property {Object} params - The URL's parameters
  * @property {Object} state - The view's state - what isn't the URL's (e.g. a delete to confirm)
  */
@@ -90,16 +91,12 @@ export class Plunk {
      */
     constructor(window, {albumURL = null} = {}) {
         this.window = window;
+        this.appURL = new URL('../', import.meta.url).href;
         this.albumURL = albumURL;
         this.isSite = albumURL !== null;
         this.library = null;
         this.player = null;
         this.voice = null;
-        this.ollama = null;
-        this.creator = null;
-        this.creatorKey = null;
-        this.models = {'available': null, 'confirm': null, 'notice': null, 'pull': null};
-        this.styles = null;
         this.genres = null;
         this.params = {};
         this.state = stateNew();
@@ -111,16 +108,7 @@ export class Plunk {
     }
 
     /**
-     * If true, Ollama is running on this computer - its models write songs
-     *
-     * @type {boolean}
-     */
-    get hasOllama() {
-        return this.creator !== null;
-    }
-
-    /**
-     * Run the application - load its albums, render it, and find out if Ollama is running
+     * Run the application - load its albums, and render it
      *
      * @async
      */
@@ -143,9 +131,9 @@ export class Plunk {
             const originals = await this.fetchJSON(new URL('../data/originals.json', import.meta.url).href);
             this.library = new Library(window.localStorage, originals);
 
-            // The styles' guides - what a song is written from, by a model on this computer or by another
-            this.styles = await this.fetchJSON(new URL('../data/styles.json', import.meta.url).href);
-            this.genres = this.styles !== null ? new Genres(this.styles) : null;
+            // The styles' guides - what a song is written from
+            const styles = await this.fetchJSON(new URL('../data/styles.json', import.meta.url).href);
+            this.genres = styles !== null ? new Genres(styles) : null;
         }
 
         // The player, and the voice - the music plays under the voice
@@ -181,66 +169,6 @@ export class Plunk {
         ]});
         window.addEventListener('hashchange', () => this.navigate());
         this.navigate();
-        if (!this.isSite) {
-            await this.detect();
-        }
-    }
-
-    // Find out if Ollama is running on this computer - if it is, its models write songs: the application has its
-    // create and models views, and the writing that was in progress when the application last ran is resumed. The
-    // songs of the built-in album are the skill's examples, so there's no writing without it.
-    async detect() {
-        const {window} = this;
-        const ollama = new Ollama((...args) => window.fetch(...args));
-        const {styles} = this;
-        if (this.library.originals === null || styles === null || await ollama.getVersion() === null) {
-            return;
-        }
-        this.ollama = ollama;
-        this.creator = new Creator({
-            'library': this.library,
-            ollama,
-            styles,
-            'storage': window.localStorage,
-            'onChange': () => this.onCreator()
-        });
-        this.select();
-        this.render();
-        await ollama.getModels();
-        this.render();
-        this.creator.resume();
-    }
-
-    // The URL's song or album is what the create view changes, writes again, or draws the artwork of
-    select() {
-        const {'view': viewName = null, album = null, song = null, mode = 'write'} = this.params;
-        if (this.creator === null || viewName !== 'create') {
-            return;
-        }
-        const {albums, songs} = this.library;
-        if (song !== null &amp;&amp; song &lt; songs.length) {
-            this.creator.select({'target': {'kind': 'song', 'value': songs[song].song}, mode});
-        } else if (album !== null &amp;&amp; album &lt; albums.length) {
-            this.creator.select({'target': {'kind': 'album', 'value': albums[album].album}, mode});
-        }
-    }
-
-    // The writing engine's change handler - the application is rendered if what it shows has changed. As a model's
-    // reply grows, only the reply and the writing's status are rendered.
-    onCreator() {
-        const {creator} = this;
-        const {run, target} = creator;
-        const creatorKey = JSON.stringify([
-            run !== null ? [run.task, run.attempt, run.label] : null,
-            creator.tasks.map((task) => [task.status, task.replies.length]),
-            creator.notice, creator.kind, creator.mode, creator.model, creator.songs, target !== null ? target.value.title : null
-        ]);
-        if (creatorKey !== this.creatorKey) {
-            this.creatorKey = creatorKey;
-            this.render();
-        } else {
-            this.renderWriting();
-        }
     }
 
     // Fetch a JSON resource - null if it can't be fetched
@@ -276,9 +204,6 @@ export class Plunk {
         this.params = paramsParse(this.window.location.hash);
         this.state = {...stateNew(), 'notice': this.isSite ? this.state.notice : null};
         this.inputs = {};
-        this.models.confirm = null;
-        this.models.notice = null;
-        this.select();
         this.render();
 
         // The view's header to show, if the URL has one
@@ -323,17 +248,6 @@ export class Plunk {
         this.inputs[target.id] = target.value;
     }
 
-    /**
-     * Get the status text of a song or an album that a model is writing (or changing) - null if it isn't being written
-     *
-     * @param {string} kind - "song" or "album"
-     * @param {Object} value - The song model or the album model
-     * @returns {?string}
-     */
-    targetStatus(kind, value) {
-        return this.creator !== null ? this.creator.targetStatus(kind, value) : null;
-    }
-
     // Get the view that's shown - its name, and the index of its album (the album view's). An album's website shows its
     // album, and a view that isn't the application's (or an album that isn't the library's) is the library.
     view() {
@@ -345,8 +259,7 @@ export class Plunk {
         if (view === 'album' &amp;&amp; album !== null &amp;&amp; album &lt; albums.length) {
             return {'name': 'album', 'ixAlbum': album};
         }
-        const isView = view === 'sounds' || view === 'docs' || (view === 'create' &amp;&amp; this.genres !== null) ||
-            (view === 'models' &amp;&amp; this.hasOllama);
+        const isView = view === 'sounds' || view === 'docs' || (view === 'create' &amp;&amp; this.genres !== null);
         return {'name': isView ? view : 'library', 'ixAlbum': null};
     }
 
@@ -388,8 +301,7 @@ export class Plunk {
         const views = {
             'album': () => albumElements(this, ixAlbum),
             'library': () => libraryElements(this),
-            'create': () => (this.hasOllama ? createElements(this) : promptElements(this)),
-            'models': () => modelsElements(this),
+            'create': () => createElements(this),
             'sounds': () => soundsElements(this),
             'docs': () => docsElements((header) => paramsHref({'view': 'docs', header}))
         };
@@ -406,35 +318,21 @@ export class Plunk {
         }
     }
 
-    // Get the views' tabs - each tab's view's name, its text, and its URL parameters. The create and models views are
-    // Ollama's.
+    // Get the views' tabs - each tab's view's name, its text, and its URL parameters. The create view's prompts are
+    // written from the styles' guides.
     tabs() {
         return [
             ['library', 'Library', {}],
             ...(this.genres !== null ? [['create', 'Create', {'view': 'create'}]] : []),
-            ...(this.hasOllama ? [['models', 'Models', {'view': 'models'}]] : []),
             ['sounds', 'Sound check', {'view': 'sounds'}],
             ['docs', 'Song format', {'view': 'docs'}]
         ];
     }
 
-    // Render the player - and, above it, the status of a model's writing
+    // Render the player
     renderPlayer() {
         this.seeking = false;
-        renderElements(this.window.document.getElementById('plunk-player'), [
-            {'html': 'div', 'attr': {'id': 'plunk-status', 'class': 'status'}, 'elem': createStatusElements(this)},
-            playerElements(this)
-        ]);
-    }
-
-    // Render a model's writing as its reply grows - the reply, and the writing's status
-    renderWriting() {
-        const {document} = this.window;
-        renderElements(document.getElementById('plunk-status'), createStatusElements(this));
-        const panel = document.getElementById('plunk-panel');
-        if (panel !== null) {
-            renderElements(panel, createPanelElements(this));
-        }
+        renderElements(this.window.document.getElementById('plunk-player'), playerElements(this));
     }
 
     // Render the playing song's time - its seek bar (unless it's being moved), and its time
@@ -484,148 +382,156 @@ export class Plunk {
     }
 
     /**
-     * The "Copy prompt" buttons' click handler - the prompt of the song or the album that's described is copied, to be
-     * pasted into a chat with a model. If it can't be copied, it's saved to a file.
-     *
-     * @async
-     * @param {boolean} isLink - If true, the prompt is the short prompt - it has where the song-writing skill is published
-     */
-    async onPrompt(isLink) {
-        const kind = this.creator !== null ? this.creator.kind : this.state.promptKind;
-        const description = this.input('plunk-prompt', '').trim();
-        if (description === '') {
-            this.setState({'notice': `Describe the ${kind} first.`});
-            return;
-        }
-        const text = isLink ? promptLinkText(kind, description) : promptText(this.genres, kind, description);
-        const then = 'paste it into a chat with a model, save the model\'s reply as a ".json" file, and load the file in the library.';
-        let notice = `The prompt is copied (${text.length} characters) - ${then}`;
-        try {
-            await this.window.navigator.clipboard.writeText(text);
-        } catch {
-            this.download('plunk-prompt.md', new this.window.Blob([text], {'type': 'text/markdown'}));
-            notice = `The prompt could not be copied, so it is saved to a file ("plunk-prompt.md") - ${then}`;
-        }
-        this.setState({notice});
-    }
-
-    /**
-     * An album's "Forget" button's click handler - the album's songs that are yet to be written aren't to be written
-     *
-     * @param {Object} album - The album model
-     */
-    onForget(album) {
-        delete album.unwritten;
-        this.library.changed();
-    }
-
-    /**
-     * The "New song" and "New album" buttons' click handler - a new song or a new album is what the create view writes
+     * The "New song" and "New album" buttons' click handler - a song or an album is what the create view creates
      *
      * @param {string} kind - "song" or "album"
      */
-    onCreateKind(kind) {
-        this.creator.select({kind});
-        this.inputs = {};
-        if (this.window.location.hash !== paramsHref({'view': 'create'})) {
-            this.window.location.hash = paramsHref({'view': 'create'});
-        } else {
-            this.render();
+    onKind(kind) {
+        this.setState({kind, 'notice': null, 'errors': null, 'loaded': null});
+    }
+
+    // Copy text - false if it can't be copied
+    async copy(text) {
+        try {
+            await this.window.navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            return false;
         }
     }
 
     /**
-     * The create view's "Write" button's click handler - a model starts to write what's selected, from what's typed
-     *
-     * @param {string} model - The model's ID
-     */
-    onCreate(model) {
-        const {kind, target, mode} = this.creator;
-        if (this.creator.start({kind, target, mode, model, 'prompt': this.input('plunk-prompt', '')})) {
-            this.inputs = {};
-            this.state.taskOpen = null;
-        }
-        this.render();
-    }
-
-    /**
-     * Change the models view's state, and render the application
-     *
-     * @param {Object} changes - The state's changes
-     */
-    setModels(changes) {
-        Object.assign(this.models, changes);
-        this.render();
-    }
-
-    /**
-     * The "List the models to download" button's click handler
+     * The "Copy Prompt" and "Copy Full Prompt" buttons' click handler - the prompt of the song or the album that's
+     * described is copied, to be pasted into a chat with a model. If it can't be copied, it's saved to a file.
      *
      * @async
+     * @param {boolean} isFull - If true, the prompt has all of the song-writing skill - otherwise, it has where the skill
+     *     is published
      */
-    async onModelsList() {
-        this.setModels({'available': 'listing', 'notice': null});
-        const available = await this.ollama.getAvailable();
-        this.setModels({available, 'notice': available === null ? 'The models to download could not be listed.' : null});
-    }
-
-    /**
-     * A model's "Download" button's click handler - Ollama downloads the model, and reports the download's progress
-     *
-     * @async
-     * @param {string} modelID - The model's ID
-     */
-    async onModelsDownload(modelID) {
-        if (this.models.pull !== null) {
-            this.setModels({'notice': `${this.models.pull.id} is being downloaded - one model is downloaded at a time.`});
+    async onPrompt(isFull) {
+        const {kind} = this.state;
+        const description = this.input('plunk-prompt', '').trim();
+        if (description === '') {
+            this.setState({'notice': `Describe the ${kind} first.`, 'errors': null, 'loaded': null});
             return;
         }
-        const controller = new this.window.AbortController();
-        const pull = {'id': modelID, 'status': 'starting', controller};
-        this.setModels({pull, 'notice': null});
-        const result = await this.ollama.pull(modelID, {
-            'onProgress': (status) => {
-                // The download's status is rendered by itself - the page's buttons are left as they are
-                pull.status = status;
-                const element = this.window.document.getElementById('plunk-pull');
-                if (element !== null) {
-                    element.textContent = `Downloading ${modelID} - ${status} `;
-                }
-            },
-            'signal': controller.signal
+        const text = isFull ? promptText(this.genres, kind, description) : promptLinkText(kind, description);
+        const then = 'paste it into a chat with a model. Then copy the model\'s reply, and "Paste and Load" it.';
+        let notice = `The prompt is copied (${text.length} characters) - ${then}`;
+        if (!await this.copy(text)) {
+            this.download('plunk-prompt.md', new this.window.Blob([text], {'type': 'text/markdown'}));
+            notice = `The prompt could not be copied, so it is saved to a file ("plunk-prompt.md") - ${then}`;
+        }
+        this.setState({notice, 'errors': null, 'loaded': null});
+    }
+
+    /**
+     * The "Copy Errors" button's click handler - the errors of what wasn't loaded are copied, to be pasted into the
+     * chat with the model that wrote it
+     *
+     * @async
+     */
+    async onErrors() {
+        const {errors} = this.state;
+        const copied = await this.copy(errors);
+        this.setState({
+            'notice': copied ? 'The errors are copied - paste them into the chat with the model, and load its corrected reply.'
+                : `The errors could not be copied: ${errors}`,
+            'errors': null
         });
-        let notice = `Downloaded ${modelID}.`;
-        if (result.aborted) {
-            notice = `Stopped downloading ${modelID}.`;
-        } else if (result.error !== null) {
-            notice = `${modelID} was not downloaded: ${result.error}`;
-        }
-        await this.ollama.getModels();
-        this.setModels({'pull': null, notice});
     }
 
     /**
-     * The download's "Stop" button's click handler
-     */
-    onModelsStop() {
-        this.models.pull.controller.abort();
-    }
-
-    /**
-     * A model's delete's "Yes" and "No" buttons' click handler
+     * The "Paste and Load" button's click handler - the model's reply that's copied is loaded. If the clipboard can't
+     * be read, the reply is pasted by hand.
      *
      * @async
-     * @param {string} modelID - The model's ID
-     * @param {boolean} confirmed - If true, the delete is confirmed
      */
-    async onModelsDelete(modelID, confirmed) {
-        if (!confirmed) {
-            this.setModels({'confirm': null});
+    async onPaste() {
+        let text;
+        try {
+            text = await this.window.navigator.clipboard.readText();
+        } catch {
+            this.setState({
+                'notice': 'The clipboard can\'t be read here - paste the model\'s reply below, and load it.', 'errors': null,
+                'loaded': null, 'paste': true
+            });
             return;
         }
-        const error = await this.ollama.deleteModel(modelID);
-        await this.ollama.getModels();
-        this.setModels({'confirm': null, 'notice': error !== null ? `${modelID} was not deleted: ${error}` : `Deleted ${modelID}.`});
+        this.loadText('The reply', text);
+    }
+
+    /**
+     * The pasted reply's "Load" button's click handler - the model's reply that's pasted by hand is loaded
+     */
+    onPasted() {
+        this.loadText('The reply', this.input('plunk-reply', ''));
+    }
+
+    /**
+     * The load file input's "change" event handler - load an album file or a song file
+     *
+     * @async
+     * @param {Element} target - The file input element
+     */
+    async onLoad(target) {
+        const [file = null] = target.files;
+        if (file === null) {
+            return;
+        }
+        target.value = '';
+        this.loadText(file.name, await file.text());
+    }
+
+    // Load the text of an album file (it's added to the user's albums) or a song file (it's added to one of the user's
+    // albums) - a file, or a model's reply, which may have text around its JSON. "name" is what the text is (e.g. the
+    // file's name).
+    loadText(name, text) {
+        const {reply, 'text': replyText, 'repairs': replyRepairs} = replyParse(text);
+        const isAlbum = reply !== null &amp;&amp; 'songs' in reply;
+
+        // Its errors are all said - they're what the model that wrote it is to correct
+        let kind = isAlbum ? 'album' : 'song';
+        let errors;
+        if (reply !== null) {
+            errors = isAlbum ? validateAlbum(reply) : validateSong(reply);
+        } else if (replyText.includes('{')) {
+            // It has a JSON object that isn't JSON (it was cut off, say) - the error says where
+            kind = null;
+            errors = [replyError(replyText.slice(replyText.indexOf('{')))];
+        } else {
+            this.setState({'notice': `${name} is not an album or a song.`, 'errors': null, 'loaded': null});
+            return;
+        }
+        if (errors.length) {
+            this.setState({
+                'notice': `${name} is not ${kind !== null ? `a valid ${kind}` : 'an album or a song'}: ${errors.join('; ')}`,
+                'errors': [
+                    `Plunk can't load the ${kind ?? 'reply'} - correct ${errors.length === 1 ? 'this error' : 'these errors'}, and ` +
+                        'reply with the complete, corrected JSON object:',
+                    '',
+                    ...errors.map((error) => `- ${error}`),
+                    ''
+                ].join('\n'),
+                'loaded': null
+            });
+            return;
+        }
+
+        // What was repaired is said, too - the brackets that the model miscounted may not be where it meant them
+        const repaired = replyRepairs.filter((repair) => repair !== 'text').map((repair) => repairs[repair]);
+        Object.assign(this.state, {
+            'notice': `Loaded the ${kind} ${reply.title}.${repaired.length ? ` Its JSON was repaired - ${repaired.join(', ')}.` : ''}`,
+            'errors': null,
+            'loaded': reply,
+            'paste': false
+        });
+        delete this.inputs['plunk-reply'];
+        if (isAlbum) {
+            this.library.addAlbum(reply);
+        } else {
+            this.library.addSong(reply);
+        }
     }
 
     /**
@@ -669,41 +575,6 @@ export class Plunk {
      */
     onSpeak(key, title, text) {
         this.voice.speak(key, `${title}.\n\n${text}`);
-    }
-
-    /**
-     * The load file input's "change" event handler - load an album file (it's added to the user's albums) or a song
-     * file (it's added to the first of the user's albums)
-     *
-     * @async
-     * @param {Element} target - The file input element
-     */
-    async onLoad(target) {
-        const [file = null] = target.files;
-        if (file === null) {
-            return;
-        }
-        target.value = '';
-        // The file's JSON object - a model's reply that's saved as a file may have text around its JSON
-        const value = replyParse(await file.text()).reply;
-        if (value === null) {
-            this.setState({'notice': `${file.name} is not an album or a song.`});
-            return;
-        }
-
-        // An album or a song? Its errors are all said - they're what a model that wrote it is to correct.
-        const isAlbum = 'songs' in value;
-        const errors = isAlbum ? validateAlbum(value) : validateSong(value);
-        if (errors.length) {
-            this.setState({'notice': `${file.name} is not a valid ${isAlbum ? 'album' : 'song'}: ${errors.join('; ')}`});
-            return;
-        }
-        this.state.notice = `Loaded the ${isAlbum ? 'album' : 'song'} ${value.title}.`;
-        if (isAlbum) {
-            this.library.addAlbum(value);
-        } else {
-            this.library.addSong(value);
-        }
     }
 
     // Download a file
@@ -806,7 +677,7 @@ export class Plunk {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_create.html">lib/create</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_ollama.html">lib/ollama</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_create.Creator.html">Creator</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_ollama.Ollama.html">Ollama</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_skill.Skill.html">Skill</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
 </nav>
 
 <br class="clear">
