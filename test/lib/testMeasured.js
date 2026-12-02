@@ -10,6 +10,7 @@ import {bassData} from '../../lib/bassData.js';
 import {celloData} from '../../lib/celloData.js';
 import {drumData} from '../../lib/drumData.js';
 import {guitarData} from '../../lib/guitarData.js';
+import {harmonicaData} from '../../lib/harmonicaData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import test from 'node:test';
 import {violinData} from '../../lib/violinData.js';
@@ -152,14 +153,16 @@ test('measuredSamples, every note and dynamic', () => {
 
 
 test('measuredHeldInstruments', () => {
-    // The cello's data has every note from C2 to A5, and the violin's from G3 to E7, at pp, mf, and ff - a note's three
-    // dynamics have the same harmonics
-    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello', 'violin']);
+    // The cello's data has every note from C2 to A5, the harmonica's from C3 to C7, and the violin's from G3 to E7, at pp,
+    // mf, and ff - a note's three dynamics have the same harmonics
+    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello', 'harmonica', 'violin']);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
+    assert.equal(measuredHeldInstruments.harmonica.data, harmonicaData);
     assert.equal(measuredHeldInstruments.violin.data, violinData);
     assert.deepEqual([celloData.low, celloData.notes.length], [36, 81 - 36 + 1]);
+    assert.deepEqual([harmonicaData.low, harmonicaData.notes.length], [48, 96 - 48 + 1]);
     assert.deepEqual([violinData.low, violinData.notes.length], [55, 100 - 55 + 1]);
-    for (const noteData of [...celloData.notes, ...violinData.notes]) {
+    for (const noteData of [...celloData.notes, ...harmonicaData.notes, ...violinData.notes]) {
         assert.equal(noteData.length, 3);
         const [count] = noteData.map(([levels]) => levels.length);
         for (const [levels, attacks, fluctuations, bandFirst, noise, attackNoise] of noteData) {
@@ -211,6 +214,17 @@ test('measuredSamples, held', () => {
         assert.equal(outside.every((value) => Number.isFinite(value)), true);
     }
     assert.equal(measuredSamples('cello', 60, 1, 44100, {'seconds': 0.001}).length, 45);
+
+    // A harmonica's vibrato pulses its level - a held note wavers more once its vibrato starts
+    const harmonica = measuredSamples('harmonica', 72, 1, 44100, {'seconds': 3});
+    const blockLevels = (from, to) => {
+        const levels = [];
+        for (let start = Math.round(from * 44100); start < to * 44100; start += 2205) {
+            levels.push(levelDB(harmonica, start, 2205));
+        }
+        return Math.max(...levels) - Math.min(...levels);
+    };
+    assert.equal(blockLevels(1.5, 2.9) > blockLevels(0.1, 0.3) + 0.5, true);
 
     // Every note of every held instrument, at every dynamic
     for (const [instrumentName, {data}] of Object.entries(measuredHeldInstruments)) {

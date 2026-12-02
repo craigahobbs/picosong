@@ -79,15 +79,19 @@ The library, `lib/`:
   loudness is its gain's). A hit is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed
   hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
   drum mixes are as they were.
-- `lib/measured.js`'s held instruments - the cello and the violin (`measuredHeldInstruments`) - are held for as long
-  as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
-  third-octave bands (louder at the attack), at pp, mf, and ff. Their recordings have no vibrato and swell slowly, so a
-  held instrument's vibrato is its own (the harmonics' levels move with it, as a body's resonances move them), and its attack is shorter
-  than theirs. A held note's buffer is a quarter longer than the note (`measuredHeldAhead`) - not twice, as a struck
+- `lib/measured.js`'s held instruments - the cello, the violin, and the harmonica (`measuredHeldInstruments`) - are
+  held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
+  third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
+  slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
+  body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
+  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). A held note's buffer is a quarter longer than the note (`measuredHeldAhead`) - not twice, as a struck
   note's is.
 - `lib/celloData.js`, `lib/violinData.js` - the cello's and the violin's measurements (generated - the University of
   Iowa's recordings of a cello and a violin, bowed without vibrato, measured on the string of the first position; only
   the measurements are here)
+- `lib/harmonicaData.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
+  of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
+  pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
 - `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
   hit's close and overhead microphones mixed, and measured; only the measurements are here)
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
