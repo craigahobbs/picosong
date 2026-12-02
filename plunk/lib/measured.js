@@ -7,6 +7,7 @@ import {bassData} from './bassData.js';
 import {celloData} from './celloData.js';
 import {drumData} from './drumData.js';
 import {guitarData} from './guitarData.js';
+import {harmonicaData} from './harmonicaData.js';
 import {pianoData} from './pianoData.js';
 import {violinData} from './violinData.js';
 
@@ -289,17 +290,31 @@ function addKnock(samples, instrument, noteNumber, dynamic, sampleRate, scale) {
 
 
 /**
- * The measured held instruments - each is synthesized from measurements of a real instrument's held (bowed) notes (its
- * "data" - see lib/celloData.js and lib/violinData.js): its notes' attacks at pp, mf, and ff (seconds - each harmonic's attack is measured
- * relative to its note's, and a note's is shorter than its recording's, whose player swelled into it), and its vibrato
- * (which its recordings haven't) - its "rate" (Hz), its "depth" (cents), the "delay" (seconds) before it starts, and the
- * time that it fades in over ("fade", seconds)
+ * The measured held instruments - each is synthesized from measurements of a real instrument's held (bowed or blown)
+ * notes (its "data" - see lib/celloData.js, lib/violinData.js, and lib/harmonicaData.js): its notes' attacks at pp, mf,
+ * and ff (seconds - each harmonic's attack is measured relative to its note's, and a note's is shorter than its
+ * recording's, whose player swelled into it), and its vibrato - its "rate" (Hz), its pitch's "depth" (cents), the
+ * "delay" (seconds) before it starts, the time that it fades in over ("fade", seconds), its "pulse" (how much louder and
+ * brighter it makes the note, together - the fundamental's and the other harmonics' levels, dB, as a harmonica player's
+ * throat does), and its "resonance" (how much it moves the harmonics' levels each its own way, at 2 kHz and above - dB
+ * RMS, as a string instrument's body's resonances do). A bowed instrument's recordings have no vibrato, so its vibrato is
+ * its own; a harmonica's is measured.
  *
  * @type {Object}
  */
 export const measuredHeldInstruments = {
-    'cello': {'data': celloData, 'attacks': [0.12, 0.08, 0.05], 'vibrato': {'rate': 5.3, 'depth': 14, 'delay': 0.2, 'fade': 0.4}},
-    'violin': {'data': violinData, 'attacks': [0.1, 0.07, 0.04], 'vibrato': {'rate': 5.8, 'depth': 16, 'delay': 0.15, 'fade': 0.35}}
+    'cello': {
+        'data': celloData, 'attacks': [0.12, 0.08, 0.05],
+        'vibrato': {'rate': 5.3, 'depth': 14, 'delay': 0.2, 'fade': 0.4, 'pulse': [0, 0], 'resonance': 5}
+    },
+    'harmonica': {
+        'data': harmonicaData, 'attacks': [0.08, 0.05, 0.03],
+        'vibrato': {'rate': 5, 'depth': 2, 'delay': 0.3, 'fade': 0.4, 'pulse': [1.2, 2.5], 'resonance': 0}
+    },
+    'violin': {
+        'data': violinData, 'attacks': [0.1, 0.07, 0.04],
+        'vibrato': {'rate': 5.8, 'depth': 16, 'delay': 0.15, 'fade': 0.35, 'pulse': [0, 0], 'resonance': 5}
+    }
 };
 
 
@@ -314,9 +329,7 @@ const heldFluctuationScale = 0.4;
 const heldWander = 1.5;
 const heldWanderTime = 0.25;
 
-// How much a held note's harmonics move with its vibrato, at and above the frequency (Hz) - their resonances' slopes in
-// the instrument's body (dB RMS, at the vibrato's depth)
-const heldVibratoLevel = 5;
+// The frequency (Hz) at and above which a held note's vibrato moves its harmonics' levels by its resonance (less, below)
 const heldVibratoFrequency = 2000;
 
 // The lowest noise band's center (Hz), and the time constant of a held note's attack noise (of its attack)
@@ -401,7 +414,8 @@ function heldSamples(instrument, noteNumber, dynamic, sampleRate, seconds) {
     const rises = measurements.attacks.slice(0, count).map((tenths) => Math.max(0.01, 0.2 * tenths * attack));
     const sigmas = measurements.fluctuations.slice(0, count).map((fluctuation) => heldFluctuationScale * fluctuation);
     const slopes = amplitudes.map((unused, ix) => (
-        random.normal() * heldVibratoLevel * Math.min(1, (ix + 1) * frequency / heldVibratoFrequency)
+        random.normal() * vibrato.resonance * Math.min(1, (ix + 1) * frequency / heldVibratoFrequency) +
+            vibrato.pulse[Math.min(ix, 1)]
     ));
 
     // The harmonics, a block at a time
