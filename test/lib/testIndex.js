@@ -105,8 +105,8 @@ test('render', async () => {
     const song = testSong('Song');
     await assert.rejects(render(song), {'message': 'render requires Web Audio (OfflineAudioContext), as in a browser'});
     webAudio({'OfflineAudioContext': MockOfflineAudioContext});
-    const {samples, 'sampleRate': rate} = await render(song);
-    assert.equal(samples.length, renderLength(song));
+    const {channels, 'sampleRate': rate} = await render(song);
+    assert.deepEqual(channels.map((samples) => samples.length), [renderLength(song), renderLength(song)]);
     assert.equal(rate, 44100);
 
     // A longer song's rendering reports its progress
@@ -114,7 +114,7 @@ test('render', async () => {
     longSong.form = Array.from({'length': 10}, () => ({'section': 'verse'}));
     const progress = [];
     await render(longSong, {'onProgress': (fraction) => progress.push(fraction)});
-    assert.equal(progress.length, 2);
+    assert.equal(progress.length, 3);
     noWebAudio();
 });
 
@@ -126,9 +126,9 @@ test('stream', async () => {
     webAudio(mockStreamWindow([1000, 2000]));
     const blocks = [];
     for await (const block of stream(song, {})) {
-        blocks.push([block.length, block[0]]);
+        blocks.push([block.length, block[0].length, block[0][0], block[1][0]]);
     }
-    assert.deepEqual(blocks, [[1000, 1], [2000, 2], [length - 3000, 0.5]]);
+    assert.deepEqual(blocks, [[2, 1000, 1, 1], [2, 2000, 2, 2], [2, length - 3000, 0.5, 1.5]]);
 
     // The blocks stop being taken - the rendering is stopped
     const longSong = testSong('Long');
@@ -136,10 +136,10 @@ test('stream', async () => {
     const window = mockStreamWindow([1000]);
     webAudio(window);
     const blockIterator = stream(longSong);
-    assert.equal((await blockIterator.next()).value.length, 1000);
+    assert.equal((await blockIterator.next()).value[0].length, 1000);
     await blockIterator.return();
     await settled();
-    assert.deepEqual(window.taps[0].context.resumes, [8, 16]);
+    assert.deepEqual(window.taps[0].context.resumes, [2, 8, 16]);
 
     // A song that can't be rendered
     webAudio({'OfflineAudioContext': class {
@@ -197,15 +197,32 @@ test('play', async () => {
 
 
 test('toWav', () => {
-    const wav = toWav(new Float32Array([0, 0.5]));
-    assert.equal(wav.length, 48);
-    assert.equal(new DataView(wav.buffer).getUint32(24, true), 44100);
+    // A song's stereo channels, as render's are
+    const wav = toWav([new Float32Array([0, 0.5]), new Float32Array([0.5, 0])]);
+    const view = new DataView(wav.buffer);
+    assert.equal(wav.length, 52);
+    assert.deepEqual([view.getUint16(22, true), view.getUint32(24, true)], [2, 44100]);
+    assert.deepEqual([0, 1, 2, 3].map((ixSample) => view.getInt16(44 + 2 * ixSample, true)), [0, 16384, 16384, 0]);
+
+    // Mono samples - or a mono channel
+    const mono = toWav(new Float32Array([0, 0.5]));
+    assert.deepEqual([mono.length, new DataView(mono.buffer).getUint16(22, true)], [48, 1]);
     assert.equal(new DataView(toWav([0], 8000).buffer).getUint32(24, true), 8000);
     assert.equal(toWav(new Float64Array([0])).length, 46);
-    assert.throws(
-        () => toWav('samples'),
-        {'name': 'TypeError', 'message': 'The samples must be a Float32Array (or an array of numbers), not a string'}
-    );
+    assert.equal(toWav([[0, 0.5]]).length, 48);
+    assert.equal(toWav([]).length, 44);
+
+    // Channels that aren't valid
+    const channelsError = (description) => ({
+        'name': 'TypeError',
+        'message': `The channels must be an array of one or two Float32Arrays (or arrays of numbers), not ${description}`
+    });
+    assert.throws(() => toWav('samples'), channelsError('a string'));
+    assert.throws(() => toWav(null), channelsError('null'));
+    assert.throws(() => toWav([[0], [0], [0]]), channelsError('an array'));
+    assert.throws(() => toWav([[0], 'samples']), channelsError('an array'));
+    assert.throws(() => toWav([0, [0]]), channelsError('an array'));
+    assert.throws(() => toWav([[0], [0, 0]]), {'name': 'TypeError', 'message': 'The channels must be as long as each other'});
     assert.throws(() => toWav([0], 0), {'name': 'RangeError', 'message': 'The sample rate must be a positive integer, not 0'});
     assert.throws(() => toWav([0], 1.5), {'name': 'RangeError', 'message': 'The sample rate must be a positive integer, not 1.5'});
     const tooHigh = 2 ** 31;

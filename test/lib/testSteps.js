@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {beatChord, partBars, patternNotes, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
+import {beatChord, partBars, patternNotes, songPans, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -43,11 +43,11 @@ test('songSteps', () => {
     assert.equal(stepMs(song), 1000);
     assert.equal(songSeconds(song), 8);
     assert.deepEqual(stepArrays(steps), [
-        [['C4', 0.5, 'piano', 2, 0], ['drumKick', 0.75, null, 1, 0]],
+        [['C4', 0.5, 'electricPiano', 2, 0], ['drumKick', 0.75, null, 1, 0]],
         [['drumHihat', 0.5, null, 1, 0]],
-        [['C4', 0.3, 'piano', 2, 0], ['drumKick', 0.45, null, 1, 0]],
+        [['C4', 0.3, 'electricPiano', 2, 0], ['drumKick', 0.45, null, 1, 0]],
         [['drumHihat', 0.3, null, 1, 0]],
-        [['C4', 0.5, 'piano', 2, 0], ['drumKick', 0.75, null, 1, 0]],
+        [['C4', 0.5, 'electricPiano', 2, 0], ['drumKick', 0.75, null, 1, 0]],
         [['drumHihat', 0.5, null, 1, 0]],
         [['drumKick', 0.75, null, 1, 0]],
         [['drumHihat', 0.5, null, 1, 0]]
@@ -104,6 +104,39 @@ test('songSteps, strummed chords and accents', () => {
         [],
         []
     ].map((events) => events.map((event) => [event[0], event[1], event[2], event[3], Math.round(event[4] * 1000000) / 1000000])));
+});
+
+
+test('songPans', () => {
+    // A song of one voice and drums - every voice is in the middle
+    const song = testSong('Song');
+    assert.deepEqual(songPans(song), {'lead': 0, 'drums': 0});
+
+    // The basses are in the middle, and the other voices are spread evenly, in their order - wider the more there are
+    const round = (pans) => Object.fromEntries(Object.entries(pans).map(([name, pan]) => [name, Math.round(pan * 1000) / 1000]));
+    song.voices = {
+        'bass': {'instrument': 'uprightBass', 'volume': 1},
+        'piano': {'instrument': 'piano', 'volume': 1},
+        'sax': {'instrument': 'saxophone', 'volume': 1}
+    };
+    assert.deepEqual(round(songPans(song)), {'bass': 0, 'piano': -0.35, 'sax': 0.35, 'drums': 0});
+    song.voices.vibes = {'instrument': 'vibraphone', 'volume': 1};
+    assert.deepEqual(round(songPans(song)), {'bass': 0, 'piano': -0.45, 'sax': 0, 'vibes': 0.45, 'drums': 0});
+    for (const name of ['a', 'b', 'c', 'd']) {
+        song.voices[name] = {'instrument': 'flute', 'volume': 1};
+    }
+    const pans = songPans(song);
+    assert.deepEqual([pans.piano, pans.d], [-0.6, 0.6]);
+
+    // A song's events are its voices' places - and a drum's place in the drum kit
+    const kit = testSong('Kit');
+    kit.voices = {'guitar': {'instrument': 'guitar', 'volume': 1}, 'keys': {'instrument': 'organ', 'volume': 1}};
+    kit.sections.verse.parts = {'guitar': {'bars': [[[['C4']], [['E4']]]]}, 'keys': {'bars': [[[['G4']], [[]]]]}};
+    kit.form = [{'section': 'verse'}];
+    assert.deepEqual(
+        songSteps(kit).map((events) => events.map((event) => [event.sound, event.pan])),
+        [[['C4', -0.35], ['G4', 0.35], ['drumKick', 0]], [['E4', -0.35], ['drumHihat', -0.3]]]
+    );
 });
 
 

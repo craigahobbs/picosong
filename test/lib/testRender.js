@@ -26,18 +26,20 @@ test('renderSeconds', () => {
 
 
 test('renderSong', async () => {
-    // A song of four one-second steps - it's rendered with a little silence before it, and until its last sounds end
+    // A song of four one-second steps - it's rendered with a little silence before it, and until its last sounds end. Its
+    // first part is two seconds, so that its first block is rendered soon.
     const song = testSong('Song');
-    const samples = await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
+    const channels = await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
     const context = MockOfflineAudioContext.contexts.at(-1);
-    assert.equal(context.numberOfChannels, 1);
+    assert.equal(context.numberOfChannels, 2);
     assert.equal(context.sampleRate, 44100);
     assert.equal(context.length, renderLength(song));
-    assert.equal(samples.length, context.length);
-    assert.equal(samples[0], 0.5);
-    assert.deepEqual(context.suspends, []);
+    assert.deepEqual(channels.map((samples) => samples.length), [context.length, context.length]);
+    assert.deepEqual(channels.map((samples) => samples[0]), [0.5, 1.5]);
+    assert.deepEqual(context.suspends.map(([suspendTime]) => suspendTime), [2]);
+    assert.deepEqual(context.resumes, [2]);
     assert.deepEqual(toneStarts(context), [0.05, 1.05, 2.05, 3.05]);
-    assert.equal(context.nodes.find((node) => node.kind === 'gain' && node.connections.includes(context.destination)) !== undefined, true);
+    assert.equal(context.shapers.some((node) => node.connections.includes(context.destination)), true);
 
     // The notes are held for their steps - the held note is two seconds long, from the song's first step
     const noteStops = context.oscillators.filter((oscillator) => oscillator.startTime === 0.05).map((oscillator) => oscillator.stopTime);
@@ -47,13 +49,14 @@ test('renderSong', async () => {
 
 
 test('renderSong, parts', async () => {
-    // A longer song is scheduled a part at a time, each a second before it starts - the rendering reports its progress
+    // A longer song is scheduled a part at a time, each a second before it starts - the first part is short, and the others
+    // end at the parts' times. The rendering reports its progress.
     const song = testSong('Song');
     song.form = Array.from({'length': 10}, () => ({'section': 'verse'}));
     const seconds = 0.05 + 20 + (synthTail + 0.05);
     const progress = [];
     const scheduled = [];
-    const samples = await renderSong(song, {'OfflineAudioContext': class extends MockOfflineAudioContext {
+    const [samples] = await renderSong(song, {'OfflineAudioContext': class extends MockOfflineAudioContext {
         resume() {
             super.resume();
             scheduled.push(toneStarts(this).at(-1));
@@ -61,15 +64,15 @@ test('renderSong, parts', async () => {
     }}, (fraction) => progress.push(fraction));
     const context = MockOfflineAudioContext.contexts.at(-1);
     assert.equal(Math.abs(samples.length - seconds * 44100) <= 1, true);
-    assert.deepEqual(context.suspends.map(([suspendTime]) => suspendTime), [8, 16]);
-    assert.deepEqual(context.resumes, [8, 16]);
-    assert.deepEqual(progress, [8 / seconds, 16 / seconds]);
-    assert.deepEqual(scheduled, [16.05, 19.05]);
+    assert.deepEqual(context.suspends.map(([suspendTime]) => suspendTime), [2, 8, 16]);
+    assert.deepEqual(context.resumes, [2, 8, 16]);
+    assert.deepEqual(progress, [2 / seconds, 8 / seconds, 16 / seconds]);
+    assert.deepEqual(scheduled, [8.05, 16.05, 19.05]);
     assert.deepEqual(toneStarts(context), Array.from({'length': 20}, (unused, ixStep) => Math.round((0.05 + ixStep) * 1000) / 1000));
 
     // The rendering's progress isn't reported
     await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
-    assert.deepEqual(MockOfflineAudioContext.contexts.at(-1).resumes, [8, 16]);
+    assert.deepEqual(MockOfflineAudioContext.contexts.at(-1).resumes, [2, 8, 16]);
 });
 
 
@@ -104,27 +107,29 @@ test('renderStream', async () => {
     const [tap] = window.taps;
     assert.equal(tap.name, renderTapName);
     assert.deepEqual(tap.options, {
-        'numberOfInputs': 1, 'numberOfOutputs': 1, 'outputChannelCount': [1], 'channelCount': 1, 'channelCountMode': 'explicit'
+        'numberOfInputs': 1, 'numberOfOutputs': 1, 'outputChannelCount': [2], 'channelCount': 2, 'channelCountMode': 'explicit'
     });
     assert.deepEqual(tap.connections, [tap.context.destination]);
     assert.equal(tap.context.nodes.some((node) => node.connections.includes(tap)), true);
-    assert.deepEqual(blocks.map((block) => block.length), [1000, 2000, length - 3000]);
-    assert.deepEqual(blocks.map((block) => block[0]), [1, 2, 0.5]);
-    assert.deepEqual(progress, []);
+    assert.deepEqual(
+        blocks.map((block) => block.map((samples) => samples.length)), [[1000, 1000], [2000, 2000], [length - 3000, length - 3000]]
+    );
+    assert.deepEqual(blocks.map((block) => block.map((samples) => samples[0])), [[1, 1], [2, 2], [0.5, 1.5]]);
+    assert.deepEqual(progress, [2 / renderSeconds(song)]);
 
     // The last block that the tap posts runs past the song's end - and the blocks that it posts after the song is
     // rendered are the last block's
     const pastBlocks = [];
     const pastWindow = mockStreamWindow([length - 10, 20, 30]);
     await renderStream(song, pastWindow, (samples) => pastBlocks.push(samples)).promise;
-    assert.deepEqual(pastBlocks.map((block) => block.length), [length - 10, 10]);
+    assert.deepEqual(pastBlocks.map((block) => block.map((samples) => samples.length)), [[length - 10, length - 10], [10, 10]]);
     pastWindow.taps[0].port.onmessage({'data': new Float32Array(5)});
     assert.equal(pastBlocks.length, 2);
 
     // The tap posts all of the song
     const wholeBlocks = [];
     await renderStream(song, mockStreamWindow([length]), (samples) => wholeBlocks.push(samples)).promise;
-    assert.deepEqual(wholeBlocks.map((block) => block.length), [length]);
+    assert.deepEqual(wholeBlocks.map((block) => block[0].length), [length]);
 });
 
 
@@ -146,9 +151,12 @@ test('renderStream, stopped', async () => {
     window.taps[0].port.onmessage({'data': new Float32Array(10)});
     assert.deepEqual(blocks, []);
 
-    // A short song that's stopped is rendered - its blocks aren't
+    // A song shorter than its first part that's stopped is rendered - its blocks aren't
+    const shortSong = testSong('Short');
+    shortSong.bpm = 120;
+    shortSong.form = [{'section': 'verse'}];
     const shortBlocks = [];
-    const short = renderStream(testSong('Short'), mockStreamWindow([10]), (samples) => shortBlocks.push(samples));
+    const short = renderStream(shortSong, mockStreamWindow([10]), (samples) => shortBlocks.push(samples));
     short.stop();
     await short.promise;
     assert.deepEqual(shortBlocks, []);
@@ -166,8 +174,8 @@ test('renderStream, no audio worklets', async () => {
     ]) {
         const blocks = [];
         await renderStream(song, window, (samples) => blocks.push(samples)).promise;
-        assert.deepEqual(blocks.map((block) => block.length), [length]);
-        assert.equal(blocks[0][0], 0.5);
+        assert.deepEqual(blocks.map((block) => block[0].length), [length]);
+        assert.deepEqual(blocks[0].map((samples) => samples[0]), [0.5, 1.5]);
     }
 
     // A song that can't be rendered

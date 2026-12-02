@@ -156,7 +156,7 @@ test('typeJSON', () => {
     assert.equal(
         typeJSON(songTypes, 'Song', shuffled),
         '{"title": "Song", "genre": "Test", "bpm": 60, "beatsPerBar": 2, "stepsPerBeat": 1, ' +
-            '"voices": {"lead": {"instrument": "piano", "volume": 0.5}}, "drums": {"drums": {"volume": 1}}, ' +
+            '"voices": {"lead": {"instrument": "electricPiano", "volume": 0.5}}, "drums": {"drums": {"volume": 1}}, ' +
             '"sections": {"verse": {"chords": [[{"root": "C", "quality": "major"}]], "parts": {"lead": {"bars": [[[["C4"]], [["-"]]]]}}, ' +
             '"drums": {"drums": {"bars": [[[["kick"]], [["hihat"]]]]}}}}, "form": [{"section": "verse"}, {"section": "verse"}], ' +
             '"model": "m", "artwork": {"background": {"red": 16, "green": 32, "blue": 64}, "shapes": [' +

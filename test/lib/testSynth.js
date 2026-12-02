@@ -1,20 +1,25 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Synth, synthInstruments, synthSounds, synthTail} from '../../lib/synth.js';
+import {Synth, reverbChannels, synthInstruments, synthSounds, synthTail} from '../../lib/synth.js';
 import {drums, instruments} from '../../lib/music.js';
+import {pianoDynamic, pianoSamples} from '../../lib/piano.js';
 import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 
 
-// Create a synthesizer of a mock audio context. The nodes of the synthesizer's output chain are forgotten - the mock
-// audio context's nodes are those of the notes and the drum sounds that are played.
+// Create a synthesizer of a mock audio context. The nodes of the synthesizer's output chain (and of its panner of the
+// middle of the stereo mix, the "output" that its notes and drum sounds are connected to) are forgotten - the mock audio
+// context's nodes are those of the notes and the drum sounds that are played.
 function testSynth() {
     const context = new MockAudioContext();
     const synth = new Synth(context);
-    const {output} = synth;
-    for (const nodes of [context.nodes, context.gains, context.compressors]) {
+    const output = synth.panner(0);
+    for (const nodes of [
+        context.nodes, context.gains, context.compressors, context.shapers, context.filters, context.convolvers, context.panners,
+        context.buffers
+    ]) {
         nodes.length = 0;
     }
     return {synth, context, output};
@@ -33,42 +38,83 @@ test('Synth, output', () => {
     const context = new MockAudioContext();
     const synth = new Synth(context);
 
-    // The output is connected to a limiter, whose make-up gain is undone, that's connected to the destination
-    assert.deepEqual(context.nodes.map((node) => node.kind), ['dynamicsCompressor', 'gain', 'gain']);
+    // The output is connected to a limiter, whose make-up gain is undone, and a soft clipper, that's connected to the
+    // destination - and to the reverb, which is mixed into the limiter
+    assert.deepEqual(
+        context.nodes.map((node) => node.kind),
+        ['dynamicsCompressor', 'gain', 'waveShaper', 'gain', 'gain', 'biquadFilter', 'convolver']
+    );
     const [limiter] = context.compressors;
-    const [trim, output] = context.gains;
+    const [trim, output, send] = context.gains;
+    const [clipper] = context.shapers;
+    const [lowCut] = context.filters;
+    const [reverb] = context.convolvers;
     assert.equal(synth.output, output);
     assert.equal(output.gain.value, 1);
     assert.deepEqual(output.gain.events, []);
-    assert.deepEqual(output.connections, [limiter]);
+    assert.deepEqual(output.connections, [limiter, send]);
     assert.deepEqual(
         [limiter.threshold.value, limiter.knee.value, limiter.ratio.value, limiter.attack.value, limiter.release.value],
         [-3, 0, 20, 0.003, 0.25]
     );
     assert.deepEqual(limiter.connections, [trim]);
-    assert.equal(trim.gain.value.toFixed(4), '0.8213');
-    assert.deepEqual(trim.connections, [context.destination]);
+    assert.equal((2 * trim.gain.value).toFixed(4), '0.8213');
+    assert.deepEqual(trim.connections, [clipper]);
+    assert.deepEqual(clipper.connections, [context.destination]);
     assert.deepEqual(context.destination.connections, []);
 
-    // Nothing is generated until it's played
-    assert.deepEqual(context.buffers, []);
+    // The soft clipper's curve is of twice its input - a sound is as it is, below its knee, and its peaks are rounded
+    // off toward one
+    const {curve} = clipper;
+    const curveValue = (input) => curve[Math.round((input / 2 + 1) / 2 * (curve.length - 1))];
+    assert.equal(curve.length, 4097);
+    assert.equal(curveValue(0), 0);
+    assert.equal(Math.abs(curveValue(0.5) - 0.5) < 1e-6, true);
+    assert.equal(Math.abs(curveValue(-0.75) + 0.75) < 1e-6, true);
+    assert.equal(curveValue(1) > 0.9 && curveValue(1) < 1, true);
+    assert.equal(curveValue(2) > curveValue(1.5) && curveValue(2) < 1, true);
+    assert.equal(curveValue(-2), -curveValue(2));
+    assert.equal(new Synth(new MockAudioContext()).audioContext.shapers[0].curve, curve);
+
+    // The reverb - its send, its low cut, and its mono input and stereo impulse response
+    assert.equal(send.gain.value, 0.22);
+    assert.deepEqual(send.connections, [lowCut]);
+    assert.deepEqual([lowCut.type, lowCut.frequency.value], ['highpass', 250]);
+    assert.deepEqual(lowCut.connections, [reverb]);
+    assert.deepEqual([reverb.channelCount, reverb.channelCountMode, reverb.normalize], [1, 'explicit', false]);
+    assert.deepEqual(reverb.connections, [limiter]);
+    assert.deepEqual(
+        [reverb.buffer.numberOfChannels, reverb.buffer.length, reverb.buffer.sampleRate], [2, Math.ceil(1.6 * 8000), 8000]
+    );
+    assert.deepEqual(Array.from(reverb.buffer.getChannelData(0)), Array.from(reverbChannels(8000)[0]));
+    assert.deepEqual(Array.from(reverb.buffer.getChannelData(1)), Array.from(reverbChannels(8000)[1]));
+    assert.deepEqual(context.buffers, [reverb.buffer]);
+
+    // Nothing else is generated until it's played
     assert.deepEqual(context.waves, []);
     assert.deepEqual(context.tones, []);
 
-    // Every note and drum sound is connected to the output
+    // Every note and drum sound is connected to the output, through the panner of its place in the stereo mix
     synth.playSound('drumKick', 0, 1);
-    synth.playSound('drumHihat', 0, 1);
-    synth.playSound('drumHihat', 0.5, 1);
-    synth.playNote(60, 'piano', 0, 0.5, 1);
+    synth.playSound('drumHihat', 0, 1, -0.3);
+    synth.playSound('drumHihat', 0.5, 1, -0.3);
+    synth.playNote(60, 'accordion', 0, 0.5, 1, 0.31);
     assert.equal(context.compressors.length, 1);
-    assert.equal(context.buffers.length, 1);
-    assert.equal(context.gains.filter((gain) => gain.connections.includes(output)).length, 4);
+    assert.equal(context.buffers.length, 2);
+    const {panners} = context;
+    assert.deepEqual(panners.map((panner) => panner.pan.value), [0, -0.3, 0.3]);
+    assert.deepEqual(panners.map((panner) => panner.connections), [[output], [output], [output]]);
+    assert.deepEqual(panners.map((panner) => context.gains.filter((gain) => gain.connections.includes(panner)).length), [1, 2, 1]);
     assert.equal(context.nodes.filter((node) => node.connections.includes(context.destination)).length, 1);
+
+    // A place is from the left to the right
+    assert.equal(synth.panner(-2).pan.value, -1);
+    assert.equal(synth.panner(1.5).pan.value, 1);
 
     // A synthesizer that plays into a node, not the context's destination
     const node = context.createGain();
     const nodeSynth = new Synth(context, node);
-    assert.deepEqual(context.gains.at(-2).connections, [node]);
+    assert.deepEqual(context.shapers.at(-1).connections, [node]);
     assert.notEqual(nodeSynth.output, output);
 });
 
@@ -77,10 +123,10 @@ test('Synth.playNote', () => {
     const {synth, context, output} = testSynth();
     const {oscillators, filters, gains, waves} = context;
 
-    assert.equal(synth.playNote(60, 'piano', 10, 0.5, 1), undefined);
+    assert.equal(synth.playNote(60, 'accordion', 10, 0.5, 1), undefined);
 
-    // The "piano" is two detuned oscillators that share a periodic wave of the piano's harmonics
-    const harmonics = [1, 0.55, 0.3, 0.2, 0.12, 0.08, 0.05, 0.03];
+    // The "accordion" is two detuned oscillators that share a periodic wave of the reeds' harmonics
+    const harmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
     assert.deepEqual(waves, [
         {'real': [0, 0, 0, 0, 0, 0, 0, 0, 0], 'imag': Array.from(new Float32Array([0, ...harmonics]))}
     ]);
@@ -98,12 +144,12 @@ test('Synth.playNote', () => {
         })),
         [
             {
-                'type': 'custom', 'wave': true, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', -2, 10]],
-                'start': 10, 'stop': 10.75
+                'type': 'custom', 'wave': true, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', -9, 10]],
+                'start': 10, 'stop': 10.6
             },
             {
-                'type': 'custom', 'wave': true, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', 2, 10]],
-                'start': 10, 'stop': 10.75
+                'type': 'custom', 'wave': true, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', 9, 10]],
+                'start': 10, 'stop': 10.6
             }
         ]
     );
@@ -113,13 +159,13 @@ test('Synth.playNote', () => {
     assert.deepEqual(oscillatorGain1.connections, [filter]);
     assert.deepEqual(oscillatorGain2.connections, [filter]);
 
-    // The low-pass filter's cutoff follows the note's frequency and falls as the note sounds
+    // The low-pass filter's cutoff follows the note's frequency
     assert.equal(filters.length, 1);
     assert.equal(filter.type, 'lowpass');
     assert.equal(filter.Q.value, 0.7);
     assert.deepEqual(filter.frequency.events, [
-        ['set', 10 * noteFrequency(60), 10],
-        ['target', 3 * noteFrequency(60), 10, 0.25]
+        ['set', 8 * noteFrequency(60), 10],
+        ['target', 8 * noteFrequency(60), 10, 0.1]
     ]);
     assert.deepEqual(filter.connections, [envelope]);
 
@@ -127,14 +173,14 @@ test('Synth.playNote', () => {
     assert.equal(gains.length, 3);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.37, 10.004],
-        ['target', 0, 10.004, 0.9],
-        ['target', 0, 10.5, 0.25 / 6]
+        ['linear', 0.44, 10.05],
+        ['target', 0.44 * 0.95, 10.05, 0.2],
+        ['target', 0, 10.5, 0.1 / 6]
     ]);
     assert.deepEqual(envelope.connections, [output]);
 
     // The periodic wave is created once for the synthesizer...
-    synth.playNote(64, 'piano', 10, 0.5, 1);
+    synth.playNote(64, 'accordion', 10, 0.5, 1);
     assert.equal(oscillators.length, 4);
     assert.equal(oscillators[2].wave, waves[0]);
     assert.equal(waves.length, 1);
@@ -143,9 +189,84 @@ test('Synth.playNote', () => {
     synth.playNote(64, 'electricPiano', 10, 0.5, 1);
     assert.equal(waves.length, 2);
     const other = testSynth();
-    other.synth.playNote(64, 'piano', 10, 0.5, 1);
+    other.synth.playNote(64, 'accordion', 10, 0.5, 1);
     assert.equal(other.context.waves.length, 1);
     assert.equal(waves.length, 2);
+});
+
+
+test('Synth.playNote, piano', () => {
+    const {synth, context} = testSynth();
+    const {sources, gains, buffers, oscillators} = context;
+
+    // A piano's note is its samples - synthesized for its volume's dynamic - through its envelope. Its volume is its
+    // envelope's.
+    synth.playNote(60, 'piano', 10, 0.5, 0.4);
+    assert.equal(oscillators.length, 0);
+    assert.equal(sources.length, 1);
+    const [source] = sources;
+    const [envelope] = gains;
+    const [buffer] = buffers;
+    assert.equal(source.buffer, buffer);
+    assert.equal(buffer.sampleRate, context.sampleRate);
+    const seconds = 2 * (source.stopTime - source.startTime);
+    assert.equal(buffer.length, pianoSamples(60, pianoDynamic(0.4), context.sampleRate, {seconds}).length);
+    assert.deepEqual([source.startTime, source.stopTime], [10, 10.65]);
+    assert.deepEqual(source.connections, [envelope]);
+    assert.deepEqual(envelope.gain.events, [
+        ['set', 0, 10],
+        ['linear', 0.68 * 0.4, 10.001],
+        ['target', 0.68 * 0.4, 10.001, 1],
+        ['target', 0, 10.5, 0.15 / 6]
+    ]);
+
+    // A piano's note is its key's place in the stereo mix, around the piano's - its low notes on the left, and its high
+    // notes on the right
+    assert.deepEqual(envelope.connections, [synth.panner(-0.05)]);
+    const placed = testSynth();
+    const places = [[21, 0, -0.25], [108, 0, 0.25], [12, 0, -0.25], [84, 0, 0.1], [84, 0.3, 0.4], [108, 0.9, 1]];
+    for (const [noteNumber, pan, pianoPan] of places) {
+        placed.synth.playNote(noteNumber, 'piano', 10, 0.5, 0.4, pan);
+        assert.deepEqual(placed.context.gains.at(-1).connections, [placed.synth.panner(pianoPan)], `${noteNumber}`);
+    }
+
+    // A note's buffer is synthesized once for each dynamic - a louder note is another dynamic
+    synth.playNote(60, 'piano', 11, 0.5, 0.4);
+    assert.equal(buffers.length, 1);
+    assert.equal(sources[1].buffer, buffer);
+    synth.playNote(60, 'piano', 12, 0.5, 0.8);
+    assert.equal(buffers.length, 2);
+
+    // A note that's held longer than its buffer is synthesized again - twice as long as it's played
+    synth.playNote(60, 'piano', 12, 2, 0.4);
+    assert.equal(buffers.length, 3);
+    assert.equal(buffers[2].length, Math.ceil(2 * (sources.at(-1).stopTime - sources.at(-1).startTime) * context.sampleRate));
+    synth.playNote(60, 'piano', 12, 1, 0.4);
+    assert.equal(buffers.length, 3);
+
+    // A note that's synthesized whole is never synthesized again
+    synth.playNote(100, 'piano', 12, 30, 0.4);
+    synth.playNote(100, 'piano', 12, 60, 0.4);
+    assert.equal(buffers.length, 4);
+
+    // A honky-tonk piano's note is its own - its strings are out of tune
+    synth.playNote(60, 'honkyTonkPiano', 13, 0.5, 0.4);
+    assert.equal(buffers.length, 5);
+    assert.notDeepEqual(Array.from(buffers[4].getChannelData(0).slice(0, 2000)), Array.from(buffer.getChannelData(0).slice(0, 2000)));
+
+    // The highest notes have no dampers - they ring on after they're released
+    synth.playNote(96, 'piano', 14, 0.5, 0.4);
+    assert.deepEqual([sources.at(-1).startTime, sources.at(-1).stopTime], [14, 15.3]);
+    assert.deepEqual(gains.at(-1).gain.events.at(-1), ['target', 0, 14.5, 0.8 / 6]);
+
+    // The buffers are forgotten when there are many
+    let {size} = synth.pianos;
+    for (let noteNumber = 21; synth.pianos.size >= size; noteNumber++) {
+        ({size} = synth.pianos);
+        synth.playNote(noteNumber, 'piano', 15, 0.1, 0.4);
+    }
+    assert.equal(size, 64);
+    assert.equal(synth.pianos.size, 1);
 });
 
 
@@ -336,12 +457,15 @@ test('Synth.playNote, instruments', () => {
     assert.deepEqual(synthInstruments.toSorted(), instruments.map((instrument) => instrument.name).sort());
     assert.equal(synthInstruments.length, 63);
 
-    // Every instrument's note sounds, and is connected to the output
+    // Every instrument's note sounds, and is connected to the output, through a panner
     for (const instrument of synthInstruments) {
         const {synth, context, output} = testSynth();
         synth.playNote(60, instrument, 10, 0.5, 1);
         assert.notEqual(context.tones.length, 0, instrument);
-        assert.equal([...context.gains, ...context.filters].some((node) => node.connections.includes(output)), true, instrument);
+        const panners = [output, ...context.panners];
+        assert.equal(panners.every((panner) => panner.connections.includes(synth.output)), true, instrument);
+        const nodes = [...context.gains, ...context.filters];
+        assert.equal(nodes.some((node) => panners.some((panner) => node.connections.includes(panner))), true, instrument);
     }
 });
 
@@ -557,8 +681,9 @@ test('Synth.playSound, unknown sound', () => {
 
 
 test('synthTail', () => {
-    // The longest of the instruments' releases and of the drum sounds
-    assert.equal(synthTail, 0.8);
+    // The longest of the instruments' releases and of the drum sounds, and then the reverb's
+    assert.equal(Math.abs(synthTail - (0.8 + 1.6)) < 1e-9, true);
+    const dryTail = synthTail - 1.6;
 
     // Nothing sounds for longer after a note's release, or after a drum sound's start
     const tails = {};
@@ -573,9 +698,9 @@ test('synthTail', () => {
         tails[sound] = Math.max(...context.tones.map((tone) => tone.stop)) - 2;
     }
     const tailMax = Math.max(...Object.values(tails));
-    assert.equal(Math.abs(tailMax - synthTail) < 1e-9, true);
-    assert.equal(Math.abs(tails.synthPad - synthTail) < 1e-9, true);
-    assert.equal(Math.abs(tails.drumCrash - synthTail) < 1e-9, true);
+    assert.equal(Math.abs(tailMax - dryTail) < 1e-9, true);
+    assert.equal(Math.abs(tails.synthPad - dryTail) < 1e-9, true);
+    assert.equal(Math.abs(tails.drumCrash - dryTail) < 1e-9, true);
     assert.equal(Math.abs(tails.drumGuiro - 0.2) < 1e-9, true);
     assert.equal(Math.abs(tails.drumRideBell - 0.35) < 1e-9, true);
 });

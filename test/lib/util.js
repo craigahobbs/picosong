@@ -15,7 +15,7 @@ export function testSong(title) {
         'bpm': 60,
         'beatsPerBar': 2,
         'stepsPerBeat': 1,
-        'voices': {'lead': {'instrument': 'piano', 'volume': 0.5}},
+        'voices': {'lead': {'instrument': 'electricPiano', 'volume': 0.5}},
         'drums': {'drums': {'volume': 1}},
         'sections': {
             'verse': {

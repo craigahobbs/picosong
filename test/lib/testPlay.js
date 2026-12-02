@@ -17,16 +17,22 @@ function settled() {
 }
 
 
-// Create a block of samples - each sample is the block's number
+// Create a block of stereo samples - each left sample is the block's number, and each right sample is its negative
 function block(length, number) {
-    return new Float32Array(length).fill(number);
+    return [new Float32Array(length).fill(number), new Float32Array(length).fill(-number)];
 }
 
 
 // Get the buffer sources that a mock audio context's playback scheduled - each's start time, rounded to milliseconds,
-// and its samples
+// and its left samples (its buffer is stereo, and its right samples are the left's negatives)
 function scheduled(context) {
-    return context.sources.map((source) => [Math.round(source.startTime * 1000) / 1000, Array.from(source.buffer.getChannelData(0))]);
+    return context.sources.map((source) => {
+        const {buffer} = source;
+        const left = Array.from(buffer.getChannelData(0));
+        assert.equal(buffer.numberOfChannels, 2);
+        assert.deepEqual(Array.from(buffer.getChannelData(1)), left.map((value) => -value));
+        return [Math.round(source.startTime * 1000) / 1000, left];
+    });
 }
 
 
@@ -89,8 +95,10 @@ test('renderAudio', async () => {
     assert.equal(audio.sampleRate, renderSampleRate);
     await settled();
     assert.equal(audio.done, true);
-    assert.deepEqual(audio.blocks.map((audioBlock) => audioBlock.samples.length), [audio.length]);
-    assert.equal(progress.length, 2);
+    assert.deepEqual(
+        audio.blocks.map((audioBlock) => audioBlock.channels.map((samples) => samples.length)), [[audio.length, audio.length]]
+    );
+    assert.equal(progress.length, 3);
 
     // A song's audio that's stopped isn't rendered
     const longSong = testSong('Long');

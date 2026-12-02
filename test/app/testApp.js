@@ -168,13 +168,13 @@ test('Plunk, the player', async () => {
     const seek = document.getElementById('plunk-seek');
     assert.equal(seek.value, '2');
     assert.equal(seek.max, String(Math.round(player.duration)));
-    assert.equal(selectText(document, '#plunk-time'), '0:02 / 0:04');
+    assert.equal(selectText(document, '#plunk-time'), '0:02 / 0:06');
 
     // The seek bar is moved - the time is shown as it moves (the song's time doesn't move it), and the song is sought
     // when it's let go
     seek.value = '4';
     seek.dispatchEvent(new window.Event('input'));
-    assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:04');
+    assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:06');
     app.renderTime();
     assert.equal(seek.value, '4');
     assert.equal(Math.floor(player.time), 2);
@@ -188,7 +188,7 @@ test('Plunk, the player', async () => {
     app.render();
     assert.equal(document.activeElement.id, 'plunk-seek');
     app.renderTime();
-    assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:04');
+    assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:06');
 
     // The player's controls
     document.querySelector('[aria-label="Pause"]').click();

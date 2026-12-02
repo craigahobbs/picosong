@@ -55,7 +55,7 @@ function testPlayer(options = {}) {
 
 // Render a song's audio - all of it, as one block
 function feed(render) {
-    render.audio.add(new Float32Array(render.audio.length));
+    render.audio.add([new Float32Array(render.audio.length), new Float32Array(render.audio.length)]);
     render.audio.end();
 }
 

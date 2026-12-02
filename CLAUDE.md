@@ -60,9 +60,19 @@ The library, `lib/`:
   enumerations
 - `lib/model.js` - the song and album models (`songTypes`, Schema Markdown) and their validation (`validateSong`,
   `validateAlbum`, `validateArtwork`), and a model's JSON text in the model's order (`typeJSON`)
-- `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`)
+- `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`),
+  and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
-  and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same.
+  and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
+  what's Plunk's own: the pianos (`lib/piano.js`), the stereo mix (a note's or a drum sound's pan - its panner), the
+  room's reverb (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the
+  limiter.
+- `lib/piano.js` - the pianos' notes, synthesized from measurements of a real piano (`pianoSamples`): each partial's
+  level, its two fades, and its inharmonicity, and the hammer's knock, at pp, mf, and ff (`pianoDynamic` - a note's
+  volume chooses its dynamic, its tone; its loudness is its envelope's). The synthesizer keeps a note's buffer for
+  each dynamic (`Synth.pianoBuffer`), as much of it as is played.
+- `lib/pianoData.js` - the piano's measurements (generated - the University of Iowa's Steinway model B recordings,
+  measured; only the measurements are here)
 - `lib/render.js` - a song rendered to audio with an `OfflineAudioContext`: all at once (`renderSong`), or as a stream
   of blocks (`renderStream`)
 - `lib/renderTap.js` - the render tap: an audio worklet, the synthesizer's destination in a rendering, that posts the
@@ -131,9 +141,12 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
 
 ### Playback
 
+- A song is stereo: its rendering, its blocks (each `[left, right]`), and its WAV. Its voices are placed across the
+  stereo field as a band is mixed (`songPans`), and it's played in a room (the synthesizer's reverb, whose tail is
+  `synthTail`'s - so a song's audio rings out about two and a half seconds past its last step).
 - A song is rendered to audio and streamed as it's rendered - never synthesized live, a note at a time. Its rendering
   (an `OfflineAudioContext`, at 44,100 Hz) schedules its sounds a part at a time (`renderParts` suspends the context -
-  a song has thousands of notes), and the render tap posts its samples a block at a time; the samples that the tap
+  a song has thousands of notes - and its first part is short, so that its first block comes soon), and the render tap posts its samples a block at a time; the samples that the tap
   hasn't posted when the rendering ends are the last block. A browser that has no audio worklets (or an insecure page)
   renders the song first, as one block. A song starts as soon as its first block is rendered - tens of milliseconds.
 - Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`. Compare renders with a seeded

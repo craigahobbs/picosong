@@ -41,9 +41,11 @@ function mockNode(kind, members) {
  * A mock Web Audio context (an AudioContext or an OfflineAudioContext) that records what's done with it:
  *
  * - "nodes" are the nodes that were created, in order - each has its "kind" ("gain", "oscillator", "bufferSource",
- *   "biquadFilter", "dynamicsCompressor", or "waveShaper"), and its "connections" - the nodes (and the audio parameters)
- *   that it was connected to, in order. The "destination" is a node of the "destination" kind (it isn't one of "nodes").
- * - "gains", "oscillators", "sources", "filters", "compressors", and "shapers" are the nodes of each kind, in order
+ *   "biquadFilter", "dynamicsCompressor", "waveShaper", "stereoPanner", or "convolver"), and its "connections" - the
+ *   nodes (and the audio parameters) that it was connected to, in order. The "destination" is a node of the
+ *   "destination" kind (it isn't one of "nodes").
+ * - "gains", "oscillators", "sources", "filters", "compressors", "shapers", "panners", and "convolvers" are the nodes of
+ *   each kind, in order
  * - a node's audio parameters (e.g. a gain's "gain") each have a "value" and "events" - the values that were scheduled,
  *   in order: ["set", value, time], ["linear", value, time], ["exponential", value, time], and
  *   ["target", value, time, timeConstant]
@@ -82,6 +84,8 @@ export class MockAudioContext {
         this.filters = [];
         this.compressors = [];
         this.shapers = [];
+        this.panners = [];
+        this.convolvers = [];
         this.tones = [];
         this.waves = [];
         this.buffers = [];
@@ -146,6 +150,16 @@ export class MockAudioContext {
 
     createWaveShaper() {
         return this.created(this.shapers, mockNode('waveShaper', {'curve': null, 'oversample': 'none'}));
+    }
+
+    createStereoPanner() {
+        return this.created(this.panners, mockNode('stereoPanner', {'pan': mockParam(0)}));
+    }
+
+    createConvolver() {
+        return this.created(this.convolvers, mockNode('convolver', {
+            'buffer': null, 'normalize': true, 'channelCount': 2, 'channelCountMode': 'clamped-max'
+        }));
     }
 
     createPeriodicWave(real, imag) {
@@ -246,8 +260,8 @@ MockOfflineAudioContext.contexts = [];
  * tap posts blocks as the song is rendered, after the rendering's parts are scheduled. It records the worklet "modules"
  * that are added, and the "taps" (the audio worklet nodes) that are created.
  *
- * @param {number[]} blocks - The lengths of the blocks that the render tap posts - each block's samples are its number
- *     (1, 2, ...)
+ * @param {number[]} blocks - The lengths of the blocks that the render tap posts (of each channel) - each block's samples
+ *     are its number (1, 2, ...)
  * @param {Object} [options = {}] - The options
  * @param {function} [options.addModule] - The audio worklet's "addModule" function - by default, a module is added
  * @returns {Object}
@@ -281,7 +295,9 @@ export function mockStreamWindow(blocks, {addModule = () => Promise.resolve()} =
             const buffer = await super.startRendering();
             const [tap = null] = window.taps.filter((node) => node.context === this);
             if (tap !== null) {
-                blocks.forEach((length, ixBlock) => tap.port.onmessage({'data': new Float32Array(length).fill(ixBlock + 1)}));
+                blocks.forEach((length, ixBlock) => tap.port.onmessage({
+                    'data': new Float32Array(length * this.numberOfChannels).fill(ixBlock + 1)
+                }));
             }
             return buffer;
         }
