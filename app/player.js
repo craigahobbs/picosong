@@ -42,10 +42,10 @@ export class Player {
      *
      * @param {Object} options - The player's options
      * @param {Window} options.window - The window - its timers, and its navigator and MediaMetadata class
-     * @param {module:app/library~Library} options.library - The library
-     * @param {module:app/output~Output} options.output - The audio output
+     * @param {module:app/library.Library} options.library - The library
+     * @param {module:app/output.Output} options.output - The audio output
      * @param {?function} [options.render = null] - The function that renders a song's audio - it's called with the song
-     *     model and a progress function, and returns the song's audio (a [SongAudio]{@link module:lib/play~SongAudio}).
+     *     model and a progress function, and returns the song's audio (a [SongAudio]{@link module:lib/play.SongAudio}).
      *     Null to render it in the window.
      * @param {?function} [options.artworkImage = null] - The function that makes a song's artwork an image - it's
      *     called with the song model, and returns a promise of the image's URL (null if it has none)
@@ -129,7 +129,13 @@ export class Player {
      * @param {Object} song - The song model
      */
     play(song) {
-        this.start(song);
+        if (this.song !== null) {
+            this.history.push(this.song);
+        }
+        this.song = song;
+        this.error = null;
+        this.progress = 0;
+        this.playFrom(0);
     }
 
     /**
@@ -140,7 +146,7 @@ export class Player {
     playSongs(songs) {
         this.queue = songs.slice(1);
         if (songs.length) {
-            this.start(songs[0]);
+            this.play(songs[0]);
         } else {
             this.stop();
         }
@@ -178,7 +184,7 @@ export class Player {
             this.offset = this.time;
             this.stopPlayback();
             this.status = 'paused';
-            this.output.hold('music', false);
+            this.output.release('music');
             this.updateSession();
             this.changed();
         }
@@ -198,7 +204,7 @@ export class Player {
      */
     next() {
         if (this.queue.length) {
-            this.start(this.queue.shift());
+            this.play(this.queue.shift());
         } else {
             this.stop();
         }
@@ -213,7 +219,7 @@ export class Player {
             const song = this.history.pop();
             this.queue.unshift(this.song);
             this.song = null;
-            this.start(song);
+            this.play(song);
         } else {
             this.seek(0);
         }
@@ -229,7 +235,7 @@ export class Player {
         this.offset = 0;
         this.queue = [];
         this.history = [];
-        this.output.hold('music', false);
+        this.output.release('music');
         this.updateSession();
         this.changed();
     }
@@ -250,22 +256,10 @@ export class Player {
         this.timeChanged();
     }
 
-    // Start a song - it plays when its first audio is rendered
-    start(song) {
-        if (this.song !== null) {
-            this.history.push(this.song);
-        }
-        this.song = song;
-        this.error = null;
-        this.progress = 0;
-        this.playFrom(0);
-    }
-
     // Play the song from a time
     playFrom(offset) {
         this.stopPlayback();
-        this.output.start();
-        this.output.hold('music', true);
+        this.output.hold('music');
         this.offset = offset;
         this.status = 'loading';
         this.playback = this.newPlayback(this.song, offset, null);

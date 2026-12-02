@@ -128,7 +128,8 @@ export async function renderSong(song, window, onProgress = null) {
 /**
  * Render a valid song to audio as a stream - its samples a block at a time (about a quarter second), as they're
  * rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
- * concatenated, are [renderSong]{@link module:lib/render.renderSong}'s samples.
+ * concatenated, are a rendering of the song, as [renderSong]{@link module:lib/render.renderSong}'s samples are (no two
+ * renderings are the same sample for sample - the synthesizer's noise is random).
  *
  * The blocks are taken from the rendering by an audio worklet (see lib/renderTap.js). A browser that can't add the
  * worklet (it has no audio worklets in a page that isn't https, say) renders the song all at once, and its samples are

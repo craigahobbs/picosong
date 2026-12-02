@@ -103,9 +103,9 @@ export async function render(song, options = {}) {
 /**
  * Render a song to audio as a stream - an async iterable of blocks of samples (Float32Arrays of mono samples, from -1
  * to 1), about a quarter second each, as they're rendered. The first block comes in a few milliseconds - a song renders
- * many times faster than it plays (and the blocks are kept until they're taken). The blocks, concatenated, are
- * [render]{@link module:lib/index.render}'s samples. A browser that has no audio worklets (in a page that isn't https,
- * say) renders the song all at once, as one block.
+ * many times faster than it plays (and the blocks are kept until they're taken). The blocks, concatenated, are a
+ * rendering of the song, as [render]{@link module:lib/index.render}'s samples are. A browser that has no audio worklets
+ * (in a page that isn't https, say) renders the song all at once, as one block.
  *
  * @param {Object} song - The song model
  * @param {Object} [options = {}] - The options - there are none

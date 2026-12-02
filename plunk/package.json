@@ -29,7 +29,7 @@
         "lib/**/*"
     ],
     "scripts": {
-        "test": "node --test test/"
+        "test": "node --test \"test/**/*.js\""
     },
     "dependencies": {
         "bare-script": "~5.3",

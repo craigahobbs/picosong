@@ -117,7 +117,7 @@ function loadedElements(app) {
  * "Copy Errors" - its errors are copied, for the model that wrote it to correct. The notice of what was loaded says
  * where it is - a song is added to an album - and has its "Play" and "Open album".
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
  */
 export function noticeElements(app) {
@@ -139,7 +139,7 @@ export function noticeElements(app) {
 /**
  * Create the element models of the "Load" button - a file input, and its label
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @param {string} text - The button's text
  * @returns {Object[]}
  */
@@ -176,10 +176,14 @@ function queueElements(app) {
  * Create the library view's element model - the library's buttons, the queue, and the albums. An album is its
  * artwork, its title, and what it has - it's a link to the album's view.
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
  */
 export function libraryElements(app) {
+    // An album's website whose album can't be loaded has only its notice
+    if (app.isSite) {
+        return noticeElements(app);
+    }
     const playing = app.player.song !== null ? app.library.songEntry(app.player.song) : null;
     const cards = app.library.albums.map(({album}, ixAlbum) => ({
         'html': 'a',
@@ -219,7 +223,7 @@ function songDetailElements(app, entry) {
     if ('description' in song) {
         elements.push({'html': 'p', 'attr': {'class': 'song-notes'}, 'elem': [
             {'text': song.description},
-            speakElements(app, `song-${app.library.songs.indexOf(entry)}`, song.title, song.description)
+            speakElements(app, song, song.title, song.description)
         ]});
     }
     const written = writtenText(song);
@@ -276,7 +280,7 @@ function songsElements(app, albumEntry, ixAlbum) {
         const {song} = entry;
         const ixSong = app.library.songs.indexOf(entry);
         const isOpen = app.params.song === ixSong;
-        const hasDetails = (!builtin && !app.isSite) || 'description' in song || 'artwork' in song;
+        const hasDetails = (!builtin && !app.isSite) || 'description' in song || 'artwork' in song || writtenText(song) !== null;
         rows.push({'html': 'div', 'attr': {'class': 'song'}, 'elem': [
             {'html': 'div', 'attr': {'class': 'song-info'}, 'elem': [
                 {'html': 'div', 'attr': {'class': 'song-number'}, 'elem': {'text': String(entry.number)}},
@@ -313,7 +317,7 @@ function songsElements(app, albumEntry, ixAlbum) {
  * Create the album view's element model - the album (its artwork, its title, its notes, and what can be done with it),
  * and its songs. An album's website says what it's made with - and its album can be downloaded, to load in Plunk.
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @param {number} ixAlbum - The album's index
  * @returns {Object[]}
  */
@@ -378,7 +382,7 @@ export function albumElements(app, ixAlbum) {
             ]} : null,
             album.notes !== '' ? {'html': 'p', 'attr': {'class': 'album-notes'}, 'elem': [
                 {'text': album.notes},
-                speakElements(app, `album-${ixAlbum}`, album.title, album.notes)
+                speakElements(app, album, album.title, album.notes)
             ]} : null,
             written !== null ? {'html': 'p', 'attr': {'class': 'written'}, 'elem': {'text': written}} : null,
             {'html': 'div', 'attr': {'class': 'album-actions'}, 'elem': actions}
@@ -409,7 +413,7 @@ export function albumElements(app, ixAlbum) {
  * Create the player's element model - the playing song's controls, its artwork and its title, and its time. Its time
  * and its seek bar are updated as the song plays (see the application's "renderTime").
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @returns {?Object} The player's element model - null if nothing is playing
  */
 export function playerElements(app) {

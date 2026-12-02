@@ -60,11 +60,11 @@ song's length. The song's form is written to be that long.
 
 ### 2. Instruments
 
-Choose the song's band - its voices - from the style's typical voices, with one of its alternatives where the concept
-asks for it. Most songs have 3 to 6 voices - a bass voice, a drum voice (its instrument is "drums"), a voice for the
-chords, and a voice for the melody - but follow the style: a solo piano style has two piano voices (the left
-hand and the right hand), and a style with no drums has no drum voice. Two voices may play the same instrument.
-Name each voice ("bass", "drums", "leadGuitar" ...).
+Choose the song's band - its voices - from the style's typical voices, with one of its alternatives where the
+concept asks for it. Most songs have 3 to 6 voices - a bass voice, a drum voice (one of the song's "drums", not its
+"voices" - a drum voice has no instrument), a voice for the chords, and a voice for the melody - but follow the
+style: a solo piano style has two piano voices (the left hand and the right hand), and a style with no drums has no
+drum voice. Two voices may play the same instrument. Name each voice ("bass", "drums", "leadGuitar" ...).
 
 The song has no singer, so an instrument plays the tune - what a singer would sing. Choose a voice that leads with
 the melody, and, for contrast, a second voice that can take the tune over in a bridge or a solo.
@@ -178,7 +178,7 @@ what the review finds, before you reply:
   note at a time (the woodwinds and reeds, brass, basses) has one note at a step
 - A section's "parts" are instrument voices of the song's "voices", and its "drums" are drum voices of the song's
   "drums". The form names sections of "sections", and its entries' "rest" names voices.
-- The song is as long as its style's songs are: 60 * beatsPerBar * (the bars of the form) / bpm seconds
+- The song is as long as its concept says ("seconds"): 60 * beatsPerBar * (the bars of the form) / bpm seconds
 
 ## The styles
 
@@ -977,6 +977,8 @@ An instrument voice
 |---|---|---|---|
 | instrument | [Instrument](#enum-instrument) | | The voice's instrument |
 | volume | float | value >= 0<br>value <= 1 | The voice's volume |
+
+---
 
 ### struct Album
 

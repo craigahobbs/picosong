@@ -40,8 +40,9 @@ export function isAppleMobile(window) {
  * ringer switch off (Web Audio alone follows the switch, and an iPhone mutes Web Audio that plays beside a media
  * element).
  *
- * The output plays while something "holds" it (the music that's playing, say). When nothing does, its media element is
- * paused and its audio context is suspended - so that the lock screen's controls show it paused, and it uses no power.
+ * The output plays while something holds it (the music that's playing, say) - it's held at a click (or a media control),
+ * so that the browser lets the audio start. When nothing holds it, its media element is paused and its audio context is
+ * suspended - so that the lock screen's controls show it paused, and it uses no power.
  *
  * @property {number} sampleRate - The audio context's sample rate - a song's
  * @property {?AudioContext} context - The audio context - null until the output is started
@@ -66,9 +67,29 @@ export class Output {
     }
 
     /**
-     * Start the output - its audio context is created (or created again, if the browser closed it), and it and its media
-     * element play. It's started at a click (or a media control), so that the browser lets the audio start.
+     * Hold the output - it plays (its audio context is created, or created again if the browser broke it)
+     *
+     * @param {string} name - The holder's name (e.g. "music")
      */
+    hold(name) {
+        this.holds.add(name);
+        this.start();
+    }
+
+    /**
+     * Let the output go - when nothing holds it, it's paused
+     *
+     * @param {string} name - The holder's name
+     */
+    release(name) {
+        this.holds.delete(name);
+        if (!this.holds.size && this.context !== null) {
+            this.element.pause();
+            this.context.suspend().catch(() => null);
+        }
+    }
+
+    // Start the output - its audio context, and its media element, play
     start() {
         const {window} = this;
 
@@ -79,7 +100,7 @@ export class Output {
             const track = this.element.srcObject?.getAudioTracks()[0] ?? null;
             if (state === 'closed' || state === 'interrupted' || this.element.ended || track?.readyState === 'ended') {
                 this.context.onstatechange = null;
-                Promise.resolve(this.context.close()).catch(() => null);
+                this.context.close().catch(() => null);
                 this.element.pause();
                 if (this.element.srcObject === null) {
                     window.URL.revokeObjectURL(this.element.src);
@@ -124,26 +145,8 @@ export class Output {
         }
 
         // Play - a browser that doesn't let the media element play (the page wasn't clicked) still plays the audio context
-        Promise.resolve(this.context.resume()).catch(() => null);
-        Promise.resolve(this.element.play()).catch(() => null);
-    }
-
-    /**
-     * Hold the output, or let it go - the output plays while something holds it
-     *
-     * @param {string} name - The holder's name (e.g. "music")
-     * @param {boolean} isHeld - If true, the output is held
-     */
-    hold(name, isHeld) {
-        if (isHeld) {
-            this.holds.add(name);
-        } else {
-            this.holds.delete(name);
-            if (!this.holds.size && this.context !== null) {
-                this.element.pause();
-                Promise.resolve(this.context.suspend()).catch(() => null);
-            }
-        }
+        this.context.resume().catch(() => null);
+        this.element.play().catch(() => null);
     }
 
     /**

@@ -87,8 +87,9 @@ const docsIntro = [
     'A song file is a JSON object - a song model (see [Song](#struct-song) below). An album file is a JSON object',
     'with the album\'s title, its notes, and its songs - an album model (see [Album](#struct-album) below). A',
     'song\'s or an album\'s **Save** button saves its file, and the library\'s **Load** button loads a song file (the',
-    'song is added to your first album) or an album file. A file is checked before it\'s loaded - if it isn\'t valid, its',
-    'errors are shown. A song\'s description, and an album\'s notes, are shown with it, and can be read aloud.',
+    'song is added to the album of your songs, "My Songs") or an album file. A file is checked before it\'s loaded - if',
+    'it isn\'t valid, its errors are shown. A song\'s description, and an album\'s notes, are shown with it, and can be',
+    'read aloud.',
     '',
     '## How a song plays',
     '',
@@ -183,15 +184,33 @@ export function docsMarkdown() {
         ...docsIntro.slice(0, docsIntro.indexOf('## How a song plays')),
         ...docsFormat(),
 
-        // The models' reference - the song model (and the types it references), and the album model
+        // The models' reference
         '',
         '## Reference',
         '',
+        ...docsReference()
+    ];
+}
+
+
+/**
+ * Get the Markdown text lines of the models' reference - the song model (and the types it references), and the album
+ * model. The album's "unwritten" is left out - it's the old writing engine's, and nothing reads it (see the album
+ * model).
+ *
+ * @param {boolean} [isAlbum = true] - If false, the album model is left out
+ * @returns {string[]}
+ */
+export function docsReference(isAlbum = true) {
+    return [
         ...schemaDocMarkdown(songTypes, 'Song', {'headerPrefix': '###'}),
-        '',
-        '---',
-        '',
-        ...schemaDocMarkdown(songTypes, 'Album', {'headerPrefix': '###', 'hideReferenced': true})
+        ...(isAlbum ? [
+            '',
+            '---',
+            '',
+            ...schemaDocMarkdown(songTypes, 'Album', {'headerPrefix': '###', 'hideReferenced': true}).
+                filter((line) => !line.startsWith('| unwritten '))
+        ] : [])
     ];
 }
 

@@ -13,7 +13,7 @@ import {skillFile} from './prompt.js';
  * Create the create view's element model - a song or an album is described, its prompt is copied and pasted into a
  * chat with a model (Claude, say), and the model's reply is pasted and loaded
  *
- * @param {module:app/app~Plunk} app - The application
+ * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
  */
 export function createElements(app) {

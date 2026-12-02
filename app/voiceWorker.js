@@ -20,8 +20,8 @@ function nextTask() {
  * each block as it's synthesized. Speech synthesis is a neural network's work, so it's done in a web worker, where it
  * doesn't hold up the page.
  *
- * A message is a speech's "id", its "text", its "voice" (null for the default voice), and its "sampleRate" - or just an
- * "id", which stops the speech that's being synthesized. The replies are the speech's "id" and a block of its
+ * A message is a speech's "id", its "text", and its "sampleRate" - or just an "id", which stops the speech that's
+ * being synthesized. The speech is PicoVox's default voice's. The replies are the speech's "id" and a block of its
  * "samples" (a Float32Array), its "id" and "done", or its "id" and its "error" message.
  *
  * @param {Object} scope - The worker's global scope
@@ -30,13 +30,13 @@ function nextTask() {
 export function voiceWorker(scope, streamFn = stream) {
     let speechId = null;
     scope.addEventListener('message', async (event) => {
-        const {id, text = null, voice = null, sampleRate} = event.data;
+        const {id, text = null, sampleRate} = event.data;
         speechId = id;
         if (text === null) {
             return;
         }
         try {
-            for await (const samples of streamFn(text, {...(voice !== null ? {voice} : {}), sampleRate})) {
+            for await (const samples of streamFn(text, {sampleRate})) {
                 if (speechId !== id) {
                     return;
                 }

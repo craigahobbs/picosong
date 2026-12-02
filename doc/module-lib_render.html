@@ -702,7 +702,8 @@ its last sounds ring out</p>
 <div class="description">
     <p>Render a valid song to audio as a stream - its samples a block at a time (about a quarter second), as they're
 rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
-concatenated, are <a href="module-lib_render.html#.renderSong">renderSong</a>'s samples.</p>
+concatenated, are a rendering of the song, as <a href="module-lib_render.html#.renderSong">renderSong</a>'s samples are (no two
+renderings are the same sample for sample - the synthesizer's noise is random).</p>
 <p>The blocks are taken from the rendering by an audio worklet (see lib/renderTap.js). A browser that can't add the
 worklet (it has no audio worklets in a page that isn't https, say) renders the song all at once, and its samples are
 one block.</p>
@@ -925,7 +926,7 @@ one block.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line143">line 143</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line144">line 144</a>
     </li></ul></dd>
     
 

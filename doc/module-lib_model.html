@@ -234,7 +234,7 @@ its drum sounds (see lib/music.js).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line673">line 673</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line672">line 672</a>
     </li></ul></dd>
     
 
@@ -389,7 +389,7 @@ its drum sounds (see lib/music.js).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line618">line 618</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line617">line 617</a>
     </li></ul></dd>
     
 
@@ -544,7 +544,7 @@ its drum sounds (see lib/music.js).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line601">line 601</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line600">line 600</a>
     </li></ul></dd>
     
 
@@ -598,7 +598,7 @@ its drum sounds (see lib/music.js).</p>
     
 
     
-    <h4 class="name" id=".chordsErrors"><span class="type-signature">(static) </span>chordsErrors<span class="signature">(beatsPerBar, sectionName, chords, isEmpty)</span><span class="type-signature"> &rarr; {Array.&lt;string>}</span></h4>
+    <h4 class="name" id=".chordsErrors"><span class="type-signature">(static) </span>chordsErrors<span class="signature">(beatsPerBar, sectionName, chords)</span><span class="type-signature"> &rarr; {Array.&lt;string>}</span></h4>
     
 
     
@@ -607,7 +607,7 @@ its drum sounds (see lib/music.js).</p>
 
 <div class="description">
     <p>Get the error messages of a section's bars' chords - a bar's chords split the bar evenly, so a bar has as many
-chords as divide its beats (and none, if &quot;isEmpty&quot; - a bar may have no chords)</p>
+chords as divide its beats (or none - a bar of drums alone)</p>
 </div>
 
 
@@ -709,29 +709,6 @@ chords as divide its beats (and none, if &quot;isEmpty&quot; - a bar may have no
         </tr>
 
     
-
-        <tr>
-            
-                <td class="name"><code>isEmpty</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">boolean</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>If true, a bar may have no chords</p></td>
-        </tr>
-
-    
     </tbody>
 </table>
 
@@ -769,7 +746,7 @@ chords as divide its beats (and none, if &quot;isEmpty&quot; - a bar may have no
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line580">line 580</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line579">line 579</a>
     </li></ul></dd>
     
 
@@ -806,161 +783,6 @@ chords as divide its beats (and none, if &quot;isEmpty&quot; - a bar may have no
     <dd>
         
 <span class="param-type">Array.&lt;string></span>
-
-
-    </dd>
-</dl>
-
-    
-
-
-
-
-
-        
-            
-
-    
-
-    
-    <h4 class="name" id=".colorCSS"><span class="type-signature">(static) </span>colorCSS<span class="signature">(color)</span><span class="type-signature"> &rarr; {string}</span></h4>
-    
-
-    
-
-
-
-<div class="description">
-    <p>Get a color's CSS text (e.g. &quot;#1e90ff&quot;)</p>
-</div>
-
-
-
-
-
-
-
-
-
-    <h5>Parameters:</h5>
-    
-
-<table class="params">
-    <thead>
-    <tr>
-        
-        <th>Name</th>
-        
-
-        <th>Type</th>
-
-        
-
-        
-
-        <th class="last">Description</th>
-    </tr>
-    </thead>
-
-    <tbody>
-    
-
-        <tr>
-            
-                <td class="name"><code>color</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">Object</span>
-
-
-            
-            </td>
-
-            
-
-            
-
-            <td class="description last"><p>The color</p></td>
-        </tr>
-
-    
-    </tbody>
-</table>
-
-
-
-
-
-
-<dl class="details">
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-
-    
-    <dt class="tag-source">Source:</dt>
-    <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line690">line 690</a>
-    </li></ul></dd>
-    
-
-    
-
-    
-
-    
-</dl>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<h5>Returns:</h5>
-
-        
-
-
-<dl>
-    <dt>
-        Type
-    </dt>
-    <dd>
-        
-<span class="param-type">string</span>
 
 
     </dd>
@@ -1079,7 +901,7 @@ chords as divide its beats (and none, if &quot;isEmpty&quot; - a bar may have no
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line759">line 759</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line747">line 747</a>
     </li></ul></dd>
     
 
@@ -1482,7 +1304,7 @@ which a song is written (its voices, then its sections, and its form)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line723">line 723</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line711">line 711</a>
     </li></ul></dd>
     
 
@@ -1637,7 +1459,7 @@ which a song is written (its voices, then its sections, and its form)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line701">line 701</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line689">line 689</a>
     </li></ul></dd>
     
 
@@ -1797,7 +1619,7 @@ from its background.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line650">line 650</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line649">line 649</a>
     </li></ul></dd>
     
 

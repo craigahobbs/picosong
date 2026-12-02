@@ -54,6 +54,7 @@ const playAhead = 10;
  * @property {boolean} done - If true, all of the audio is rendered
  * @property {?Error} error - The error of audio that can't be rendered (or whose rendering was stopped) - null if there's
  *     none
+ * @property {?function} stopRender - The function that stops the audio's rendering - null if it has none
  */
 export class SongAudio {
     /**
@@ -61,16 +62,15 @@ export class SongAudio {
      *
      * @param {number} length - The audio's length, in samples
      * @param {number} [sampleRate = 44100] - The audio's sample rate
-     * @param {?function} [stopRender = null] - The function that stops the audio's rendering
      */
-    constructor(length, sampleRate = renderSampleRate, stopRender = null) {
+    constructor(length, sampleRate = renderSampleRate) {
         this.length = length;
         this.sampleRate = sampleRate;
         this.blocks = [];
         this.frames = 0;
         this.done = false;
         this.error = null;
-        this.stopRender = stopRender;
+        this.stopRender = null;
         this.listeners = new Set();
     }
 
@@ -168,10 +168,10 @@ export class SongAudio {
  * @param {Object} [options.window = globalThis] - The window - its OfflineAudioContext and AudioWorkletNode classes
  * @param {?function} [options.onProgress = null] - The function that's called with the rendering's progress, from 0
  *     to 1
- * @returns {module:lib/play~SongAudio} The song's audio
+ * @returns {module:lib/play.SongAudio} The song's audio
  */
 export function renderAudio(song, {window = globalThis, onProgress = null} = {}) {
-    const audio = new SongAudio(renderLength(song), renderSampleRate);
+    const audio = new SongAudio(renderLength(song));
     const render = renderStream(song, window, (samples) => audio.add(samples), onProgress);
     audio.stopRender = render.stop;
     render.promise.then(() => audio.end(), (error) => audio.end(error));
@@ -184,7 +184,7 @@ export function renderAudio(song, {window = globalThis, onProgress = null} = {})
  * time that's playing, as they're rendered. A block that's rendered after its time is played as soon as it can be - the
  * playback waits for it. A playback plays once: to pause it, stop it, and play its audio again from its time.
  *
- * @property {module:lib/play~SongAudio} audio - The audio
+ * @property {module:lib/play.SongAudio} audio - The audio
  * @property {?number} endTime - The audio context's time at which the playback ends - null until its last block is
  *     scheduled
  * @property {boolean} started - If true, the playback's first block is scheduled
@@ -195,7 +195,7 @@ export class SongPlayback {
     /**
      * Create a playback - it starts at once, or when its first block is rendered
      *
-     * @param {module:lib/play~SongAudio} audio - The audio
+     * @param {module:lib/play.SongAudio} audio - The audio
      * @param {Object} options - The playback's options
      * @param {BaseAudioContext} options.context - The audio context - at the audio's sample rate, so that the blocks
      *     join exactly (a context at another rate resamples each block apart, and the blocks' joins click)

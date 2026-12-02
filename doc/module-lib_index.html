@@ -1019,9 +1019,9 @@ joins click.</p></td>
 <div class="description">
     <p>Render a song to audio as a stream - an async iterable of blocks of samples (Float32Arrays of mono samples, from -1
 to 1), about a quarter second each, as they're rendered. The first block comes in a few milliseconds - a song renders
-many times faster than it plays (and the blocks are kept until they're taken). The blocks, concatenated, are
-<a href="module-lib_index.html#.render">render</a>'s samples. A browser that has no audio worklets (in a page that isn't https,
-say) renders the song all at once, as one block.</p>
+many times faster than it plays (and the blocks are kept until they're taken). The blocks, concatenated, are a
+rendering of the song, as <a href="module-lib_index.html#.render">render</a>'s samples are. A browser that has no audio worklets
+(in a page that isn't https, say) renders the song all at once, as one block.</p>
 </div>
 
 

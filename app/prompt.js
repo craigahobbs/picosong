@@ -3,12 +3,10 @@
 
 /** @module app/prompt */
 
-import {albumSkill, artworkStep, songSkill} from './skill.js';
-import {docsFormat} from './docs.js';
+import {albumSkill, artworkLines, songSkill} from './skill.js';
+import {docsFormat, docsReference} from './docs.js';
 import {instrumentsSingle} from '../plunk/lib/music.js';
-import {schemaDocMarkdown} from '../bare-script/lib/include.js';
 import {siteURL} from './site.js';
-import {songTypes} from '../plunk/lib/model.js';
 
 
 /** The name of the song-writing skill's file - it's published with the application */
@@ -26,6 +24,34 @@ export const artworkExample = '{"background": {"red": 250, "green": 190, "blue":
     '{"line": {"color": {"red": 255, "green": 240, "blue": 200}, "x1": 38, "y1": 68, "x2": 62, "y2": 68, "width": 2}}, ' +
     '{"polygon": {"color": {"red": 20, "green": 30, "blue": 60}, "points": [{"x": 0, "y": 100}, {"x": 22, "y": 74}, ' +
     '{"x": 44, "y": 100}]}}]}';
+
+
+/**
+ * Unwrap Markdown text - each paragraph, and each list item, is one line. A copied prompt is unwrapped: it's wrapped
+ * where it's pasted, and lines that were wrapped before look ragged there. Code blocks, headings, and tables are as
+ * they are.
+ *
+ * @param {string} text - The Markdown text
+ * @returns {string}
+ */
+export function unwrapMarkdown(text) {
+    const lines = [];
+    let isCode = false;
+    let isJoinable = false;
+    for (const line of text.split('\n')) {
+        const isFence = /^\s*(```|~~~)/.test(line);
+        isCode = isCode !== isFence;
+        if (isJoinable && !isCode && !isFence && line.trim() !== '' && !/^\s*([-*+] |\d+\. |#|\||>)/.test(line)) {
+            // A wrapped line - it's joined to its paragraph's line, or its list item's
+            lines[lines.length - 1] += ` ${line.trim()}`;
+        } else {
+            // A paragraph or a list item starts a line that the lines after it join - other lines are as they are
+            lines.push(line);
+            isJoinable = !isCode && !isFence && line.trim() !== '' && !/^\s*(#|\|)/.test(line);
+        }
+    }
+    return lines.join('\n');
+}
 
 
 // Normalize text for matching - its lower-case words
@@ -51,13 +77,9 @@ export function promptStyles(genres, description) {
 // Get the models' reference - the song model's documentation, and the album model's (unless only a song is written) -
 // with the pitches said, not listed
 function referenceLines(isAlbum) {
-    const lines = [
-        ...schemaDocMarkdown(songTypes, 'Song', {'headerPrefix': '###'}),
-        ...(isAlbum ? ['', ...schemaDocMarkdown(songTypes, 'Album', {'headerPrefix': '###', 'hideReferenced': true})] : [])
-    ];
     const reference = [];
     let heading = '';
-    for (const line of lines) {
+    for (const line of docsReference(isAlbum)) {
         const isRow = line.startsWith('|');
         if (line.startsWith('#')) {
             heading = line.replace(/^#+ /, '');
@@ -68,7 +90,7 @@ function referenceLines(isAlbum) {
             if (line.startsWith('| Value')) {
                 reference.push('Every pitch class (see "PitchClass") in every octave from 0 to 8 - "C0", "C#0", "Db0" ... "B8".');
             }
-        } else if ((heading !== 'enum Note' || !isRow || !(/^\| \S+ +\| +\|$/).test(line)) && !line.startsWith('| unwritten ')) {
+        } else if (heading !== 'enum Note' || !isRow || !(/^\| \S+ +\| +\|$/).test(line)) {
             // A table's cells aren't padded
             reference.push(isRow ? line.replace(/ {2,}/g, ' ').replace(/-{4,}/g, '---') : line);
         }
@@ -89,18 +111,17 @@ function stepLines(step, number) {
  * album and to draw artwork, and the song file. It's the published skill ("SKILL.md"), and most of a request's prompt.
  *
  * @param {module:app/genres.Genres} genres - The genres
- * @param {string} [appURL = siteURL] - The URL of the Plunk application - the styles' guides are published with it
- * @param {?string} [kind = null] - What's written - "song" or "album". The skill of a song has nothing of albums, and
- *     the skill of neither has all.
+ * @param {?string} [kind = null] - What's written - "song" or "album". The skill of a song leaves out how an album
+ *     is written and the album's reference - the skill of neither has all.
  * @returns {string[]}
  */
-export function skillMarkdown(genres, appURL = siteURL, kind = null) {
+export function skillMarkdown(genres, kind = null) {
     const isAlbum = kind !== 'song';
     const single = [...instrumentsSingle].map((group) => group.toLowerCase()).join(', ');
     return [
         '# Writing songs and albums for Plunk',
         '',
-        `Plunk (${appURL}) is a jukebox that plays instrumental songs that are written as JSON - a song is its chords, the`,
+        `Plunk (${siteURL}) is a jukebox that plays instrumental songs that are written as JSON - a song is its chords, the`,
         'parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own synthesizer.',
         'You are the composer. You write a song as one JSON object - a song file - or an album as one JSON object that has',
         "its songs - an album file. Plunk's library loads the file.",
@@ -164,7 +185,7 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
         `  note at a time (the ${single}) has one note at a step`,
         '- A section\'s "parts" are instrument voices of the song\'s "voices", and its "drums" are drum voices of the song\'s',
         '  "drums". The form names sections of "sections", and its entries\' "rest" names voices.',
-        "- The song is as long as its style's songs are: 60 * beatsPerBar * (the bars of the form) / bpm seconds",
+        '- The song is as long as its concept says ("seconds"): 60 * beatsPerBar * (the bars of the form) / bpm seconds',
         '',
         '## The styles',
         '',
@@ -174,7 +195,7 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
         ...genres.index(),
         '',
         "A style has a guide - its harmony, its form, its instruments' parts, its groove (with a bar of its drums), and its",
-        `ways to stand out. The guides are published at ${appURL}data/styles.json - its "styles", by "id" - so read the`,
+        `ways to stand out. The guides are published at ${siteURL}data/styles.json - its "styles", by "id" - so read the`,
         "song's style's guide there, if you can. Otherwise, write from its family's guide, and from what you know of the",
         'style:',
         '',
@@ -196,7 +217,7 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
         'A song\'s artwork, and an album\'s, is a square picture made of a few simple, flat-colored shapes, like a classic',
         'record sleeve or a minimalist poster - an "Artwork" model:',
         '',
-        ...artworkStep.instructions.slice(artworkStep.instructions.indexOf('') + 1),
+        ...artworkLines,
         '',
         'For example - a sun over the sea:',
         '',
@@ -206,7 +227,7 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
         '',
         '# The song file',
         '',
-        ...docsFormat().map((line) => line.replace(/^~~~/, '```').replace(/^## /, '## ')),
+        ...docsFormat().map((line) => line.replace(/^~~~/, '```')),
         '',
         '## Reference',
         '',
@@ -219,10 +240,9 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
  * Get the song-writing skill's file text - the skill, with its front matter
  *
  * @param {module:app/genres.Genres} genres - The genres
- * @param {string} [appURL = siteURL] - The URL of the Plunk application
  * @returns {string}
  */
-export function skillText(genres, appURL = siteURL) {
+export function skillText(genres) {
     return [
         '---',
         'name: plunk-songwriting',
@@ -230,7 +250,7 @@ export function skillText(genres, appURL = siteURL) {
         '  file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.',
         '---',
         '',
-        ...skillMarkdown(genres, appURL),
+        ...skillMarkdown(genres),
         ''
     ].join('\n');
 }
@@ -247,42 +267,42 @@ function requestLines(kind, description) {
 }
 
 
-// Get the lines of how a request is replied to - with a file, if the model can create one. They're a request's last
-// word, so they say what the skill says - a model does what it's told last.
-function replyLines(kind) {
-    return [
-        `Write the ${kind} file as a file or an artifact that I can download or copy, if you can create one. Otherwise,`,
-        'reply with only its JSON object, in one code block.'
-    ];
+// Get the line of how a request is replied to - with a file, if the model can create one. It's a request's last word,
+// so it says what the skill says - a model does what it's told last.
+function replyLine(kind) {
+    return `Write the ${kind} file as a file or an artifact that I can download or copy, if you can create one. ` +
+        'Otherwise, reply with only its JSON object, in one code block.';
 }
 
 
 /**
  * Get a request's prompt - all that a model needs to write the song or the album: the request, the guides of the
- * styles that it names, and the song-writing skill. It's to be pasted into a chat with a model.
+ * styles that it names, and the song-writing skill. It's to be pasted into a chat with a model, so it's unwrapped
+ * (the request's description is as it was typed).
  *
  * @param {module:app/genres.Genres} genres - The genres
  * @param {string} kind - "song" or "album"
  * @param {string} description - The request's description
- * @param {string} [appURL = siteURL] - The URL of the Plunk application
  * @returns {string}
  */
-export function promptText(genres, kind, description, appURL = siteURL) {
+export function promptText(genres, kind, description) {
     const styles = promptStyles(genres, description);
     return [
         ...requestLines(kind, description),
-        ...replyLines(kind),
-        'Everything that you need to know follows.',
-        '',
-        ...(styles.length ? [
-            "# The guides of the request's styles",
+        unwrapMarkdown([
+            replyLine(kind),
+            'Everything that you need to know follows.',
             '',
-            'The guides of the styles that the request names - you need not read them from where they are published:',
+            ...(styles.length ? [
+                "# The guides of the request's styles",
+                '',
+                'The guides of the styles that the request names - you need not read them from where they are published:',
+                ''
+            ] : []),
+            ...styles.flatMap((style) => [...genres.guide(style.id).map((line) => line.replace(/^# The style: /, '## ')), '']),
+            ...skillMarkdown(genres, kind),
             ''
-        ] : []),
-        ...styles.flatMap((style) => [...genres.guide(style.id).map((line) => line.replace(/^# The style: /, '## ')), '']),
-        ...skillMarkdown(genres, appURL, kind),
-        ''
+        ].join('\n'))
     ].join('\n');
 }
 
@@ -293,15 +313,14 @@ export function promptText(genres, kind, description, appURL = siteURL) {
  *
  * @param {string} kind - "song" or "album"
  * @param {string} description - The request's description
- * @param {string} [appURL = siteURL] - The URL of the Plunk application
  * @returns {string}
  */
-export function promptLinkText(kind, description, appURL = siteURL) {
+export function promptLinkText(kind, description) {
     return [
-        `Read Plunk's song-writing skill at ${appURL}${skillFile} - all of it - and follow it.`,
+        `Read Plunk's song-writing skill at ${siteURL}${skillFile} - all of it - and follow it.`,
         '',
         ...requestLines(kind, description),
-        ...replyLines(kind),
+        replyLine(kind),
         ''
     ].join('\n');
 }

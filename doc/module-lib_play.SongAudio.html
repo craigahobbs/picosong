@@ -29,7 +29,7 @@
 <header>
     
         <h2><span class="attribs"><span class="type-signature"></span></span>
-            <span class="ancestors"><a href="module-lib_play.html">lib/play</a>.</span>SongAudio<span class="signature">(length, sampleRate<span class="signature-attributes">opt</span>, stopRender<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"></span></h2>
+            <span class="ancestors"><a href="module-lib_play.html">lib/play</a>.</span>SongAudio<span class="signature">(length, sampleRate<span class="signature-attributes">opt</span>)</span><span class="type-signature"></span></h2>
         
             <div class="class-description"><p>A song's audio - its samples, a block at a time, as they're rendered. The blocks are kept, so the audio can be
 played from any time, and played again.</p></div>
@@ -47,7 +47,7 @@ played from any time, and played again.</p></div>
     
 
     
-    <h4 class="name" id="SongAudio"><span class="type-signature"></span>new SongAudio<span class="signature">(length, sampleRate<span class="signature-attributes">opt</span>, stopRender<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"></span></h4>
+    <h4 class="name" id="SongAudio"><span class="type-signature"></span>new SongAudio<span class="signature">(length, sampleRate<span class="signature-attributes">opt</span>)</span><span class="type-signature"></span></h4>
     
 
     
@@ -163,47 +163,6 @@ played from any time, and played again.</p></div>
             
 
             <td class="description last"><p>The audio's sample rate</p></td>
-        </tr>
-
-    
-
-        <tr>
-            
-                <td class="name"><code>stopRender</code></td>
-            
-
-            <td class="type">
-            
-                
-<span class="param-type">function</span>
-
-
-            
-            </td>
-
-            
-                <td class="attributes">
-                
-                    &lt;optional><br>
-                
-
-                
-                    &lt;nullable><br>
-                
-
-                
-                </td>
-            
-
-            
-                <td class="default">
-                
-                    null
-                
-                </td>
-            
-
-            <td class="description last"><p>The function that stops the audio's rendering</p></td>
         </tr>
 
     
@@ -418,6 +377,37 @@ none</p></td>
         </tr>
 
     
+
+        <tr>
+            
+                <td class="name"><code>stopRender</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+                    &lt;nullable><br>
+                
+                </td>
+            
+
+            
+
+            <td class="description last"><p>The function that stops the audio's rendering - null if it has none</p></td>
+        </tr>
+
+    
     </tbody>
 </table>
 
@@ -453,7 +443,7 @@ none</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="play.js.html">play.js</a>, <a href="play.js.html#line30">line 30</a>
+        <a href="play.js.html">play.js</a>, <a href="play.js.html#line31">line 31</a>
     </li></ul></dd>
     
 
