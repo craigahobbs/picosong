@@ -416,7 +416,8 @@ export class Plunk {
             return;
         }
         const text = isFull ? promptText(this.genres, kind, description) : promptLinkText(kind, description);
-        const then = 'paste it into a chat with a model. Then copy the model\'s reply, and "Paste and Load" it.';
+        const then = 'paste it into a chat with a model. Then copy what the model writes and "Paste and Load" it - or, if it ' +
+            'wrote a file, download the file and "Load File".';
         let notice = `The prompt is copied (${text.length} characters) - ${then}`;
         if (!await this.copy(text)) {
             this.download('plunk-prompt.md', new this.window.Blob([text], {'type': 'text/markdown'}));
@@ -508,7 +509,7 @@ export class Plunk {
                 'notice': `${name} is not ${kind !== null ? `a valid ${kind}` : 'an album or a song'}: ${errors.join('; ')}`,
                 'errors': [
                     `Plunk can't load the ${kind ?? 'reply'} - correct ${errors.length === 1 ? 'this error' : 'these errors'}, and ` +
-                        'reply with the complete, corrected JSON object:',
+                        `write the complete, corrected ${kind !== null ? `${kind} file` : 'file'} again:`,
                     '',
                     ...errors.map((error) => `- ${error}`),
                     ''

@@ -13,8 +13,12 @@ its songs - an album file. Plunk's library loads the file.
 
 ## Your reply
 
-- Reply with only the JSON object - a "Song" model, or an "Album" model, as they are described below - in one code
-  block, with nothing before it and nothing after it. If you can write a file, write it as a ".json" file instead.
+- What you write is one JSON object - a "Song" model, or an "Album" model, as they are described below. If you can
+  create a file or an artifact that can be downloaded or copied, write the JSON object to one - a ".json" file,
+  named for the title (e.g. "sea-songs.json") - and say nothing else but that it is done. If you cannot create a
+  file, reply with only the JSON object, in one code block, with nothing before it and nothing after it.
+- If you can run code, check that the file parses as JSON before you say that it is done. Write the notes
+  yourself, as a composer does - never with a program that generates them.
 - The JSON is complete and valid - every bracket is closed. Write it compactly, as the example song is written: a
   bar on one line.
 - A song has its "description" - its concept, in a few sentences - and its "artwork". An album has its "notes" and
@@ -23,7 +27,8 @@ its songs - an album file. Plunk's library loads the file.
   your name, as a model (e.g. "claude-opus"). The songs of an album have neither.
 - The file has the members of its model, and no others - what a step decides that the model has no member for
   ("seconds", "style", "key", "use", "purpose") is not in the file
-- Plunk checks a file as it loads it. If you are told its errors, reply with the complete, corrected JSON object.
+- Plunk checks a file as it loads it. If you are told its errors, correct them, and write the complete, corrected
+  JSON object again - to a file, or as your reply, as before.
 
 ## How to write a song
 
