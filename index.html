@@ -6,11 +6,11 @@
         <meta name="description" content="Plunk is a jukebox that writes its own songs">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" href="app.css">
-        <link rel="modulepreload" href="lib/app.js" as="script">
+        <link rel="modulepreload" href="app/app.js" as="script">
     </head>
     <body>
         <script type="module">
-            import {Plunk} from './lib/app.js';
+            import {Plunk} from './app/app.js';
             const app = new Plunk(window);
             window.plunk = app;
             app.run();

@@ -44,29 +44,108 @@
 
     <section>
         <article><h1>Plunk</h1>
-<p><strong>Plunk</strong> is a jukebox that writes its own songs. It plays songs - step sequences of notes and drum sounds - that are
-collected in albums: a built-in album, and your own, which are kept in the browser's local storage and can be saved to
-and loaded from files.</p>
+<p><strong>Plunk - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer.</strong></p>
+<p>A Plunk song is a JSON object - chords bar by bar, parts that repeat, a melody, drums, and an arrangement - and Plunk
+plays it: it renders the song to audio with Web Audio, sixty-some instruments and two dozen drum sounds, and streams it
+as it renders, so a song starts playing in a few tens of milliseconds. Plunk is to songs what
+<a href="https://github.com/craigahobbs/picovox#readme">PicoVox</a> is to speech.</p>
+<p><a href="https://craigahobbs.github.io/plunk/">The Plunk application</a>, a jukebox that writes its own songs, is built on it.</p>
+<h2>Installation</h2>
+<p>Plunk isn't published to npm yet - install it from GitHub:</p>
+<pre class="prettyprint source lang-sh"><code>npm install github:craigahobbs/plunk
+</code></pre>
+<p>Plunk is ESM-only, and it plays songs in current browsers (Chrome, Edge, Firefox, and Safari). Under Node, it validates
+songs - there's no Web Audio to render them.</p>
+<h2>Quick start</h2>
+<p>Play a song (call it from a click, so the browser lets the audio start):</p>
+<pre class="prettyprint source lang-html"><code>&lt;button id=&quot;play&quot;>Play&lt;/button>
+&lt;script type=&quot;module&quot;>
+    import {play} from './node_modules/plunk/lib/index.js';
+
+    const song = await (await fetch('song.json')).json();
+    document.getElementById('play').onclick = () => {
+        const playback = play(song);
+        playback.finished.then(() => console.log('The song is over'));
+    };
+&lt;/script>
+</code></pre>
+<p>(With a bundler or an import map, import from <code>'plunk'</code>.)</p>
+<p>Render a song and save it as a WAV file:</p>
+<pre class="prettyprint source lang-js"><code>import {render, toWav} from 'plunk';
+
+const {samples, sampleRate} = await render(song, {'onProgress': (fraction) => console.log(fraction)});
+const url = URL.createObjectURL(new Blob([toWav(samples, sampleRate)], {'type': 'audio/wav'}));
+</code></pre>
+<p>Stream a song - a quarter of a second at a time, as it's rendered:</p>
+<pre class="prettyprint source lang-js"><code>import {stream} from 'plunk';
+
+for await (const block of stream(song)) {
+    // block is a Float32Array of 44.1 kHz mono samples
+}
+</code></pre>
+<h2>The song format</h2>
+<p>A song is a song model, defined with <a href="https://craigahobbs.github.io/schema-markdown-js/language/">Schema Markdown</a> -
+see <a href="https://craigahobbs.github.io/plunk/#view=docs">the song format</a>, its guide and its reference. An album is a title,
+notes, and songs. A song is written as a songwriter thinks of it, not as a piano roll: its sections have chords and
+parts, a part's bars repeat to fill its section, a note is a pitch or a note of the chord that's playing (so a bass line
+or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.</p>
+<h2>API</h2>
+<h3><code>play(song, options)</code></h3>
+<p>Play a song with Web Audio. Returns a playback, <code>{stop(), finished}</code> - <code>stop()</code> stops it, and <code>finished</code> is a Promise
+that resolves when the song ends or is stopped (and rejects if it can't be rendered). The song starts with its first
+rendered block, while the rest is rendered ahead of it. <code>options.context</code> is an <code>AudioContext</code> to play in (by default,
+a new one at the songs' sample rate, closed when the song ends) - play in a context at 44,100 Hz, or the blocks are
+resampled each apart.</p>
+<h3><code>stream(song, options)</code></h3>
+<p>Render a song as a stream - an async iterable of <code>Float32Array</code> blocks of 44.1 kHz mono samples, as they're rendered.
+The rendering stops if the blocks stop being taken. A browser that can't run an audio worklet in an
+<code>OfflineAudioContext</code> renders the song first, and yields it as one block.</p>
+<h3><code>render(song, options)</code></h3>
+<p>Render a song. Returns a Promise of <code>{samples, sampleRate}</code>. <code>options.onProgress</code> is called with the rendering's
+progress, from 0 to 1.</p>
+<h3><code>toWav(samples, sampleRate)</code></h3>
+<p>Encode samples (a <code>Float32Array</code>, or an array of numbers, -1 to 1 - values beyond are clipped) as a 16-bit PCM mono WAV
+file - a <code>Uint8Array</code> of the file's bytes. The sample rate defaults to 44,100.</p>
+<h3><code>validateSong(song)</code>, <code>validateAlbum(album)</code></h3>
+<p>Validate a song or an album model - an array of error messages, empty if it's valid. <code>play</code>, <code>stream</code>, and <code>render</code>
+throw a <code>TypeError</code> for a song that isn't valid (<code>render</code> rejects).</p>
+<h3><code>instruments()</code>, <code>drums()</code></h3>
+<p>The instruments - <code>[{name, group, low, high, held, about}]</code> (<code>low</code> and <code>high</code> are the instrument's range, and <code>held</code>
+says whether its notes sound for as long as they're held) - and the drum sounds, <code>[{name, about}]</code>.</p>
+<h3>Building a player</h3>
+<p><code>play</code> is built from two classes, for a player that needs more - a queue, seeking, the next song started at the
+playing song's end, and its audio kept to play again:</p>
 <ul>
-<li><strong>A player.</strong> A song is rendered to audio and played like any other audio in the browser, so it plays on while the
-page is in the background or the screen is locked, and the operating system's media controls (the lock screen, the
-keyboard's media keys, a headset's buttons) play, pause, skip, and seek it.</li>
-<li><strong>A definition of a song.</strong> A song is a model: chords bar by bar, parts that repeat, a melody, and an arrangement.
-It's defined with <a href="https://craigahobbs.github.io/schema-markdown-js/language/">Schema Markdown</a>, and a song or an
-album is a JSON file.</li>
-<li><strong>A songwriter.</strong> A model that you chat with - Claude, say - writes the songs and the albums. Describe a song,
-&quot;Copy Prompt&quot;, and paste the prompt into a chat with the model - then copy the model's reply, and &quot;Paste and Load&quot; it.
-The song-writing skill that the prompt points the model to is published as <code>SKILL.md</code>, and &quot;Copy Full Prompt&quot; has all
-of it, for a model that can't read the web.</li>
+<li><code>renderAudio(song, {onProgress})</code> starts rendering a song, and returns its <code>SongAudio</code> - the blocks that are rendered
+so far (<code>blocks</code>, <code>frames</code>), the audio's <code>length</code> (known before it's rendered), <code>done</code> and <code>error</code>, <code>listen(fn)</code> for
+each change, and <code>stop()</code>.</li>
+<li><code>new SongPlayback(audio, {context, destination, offset, when, onStart, onScheduled, onEnded})</code> plays a song's audio,
+from <code>offset</code> seconds, into a node, at an audio context time - scheduling blocks ten seconds ahead as they're
+rendered. Its <code>time</code> is the song's time, its <code>endTime</code> (known when its last block is scheduled) is when the next song
+starts, and <code>stop()</code> stops it.</li>
+</ul>
+<p><code>sampleRate</code> (44,100), <code>songSeconds(song)</code>, <code>renderSeconds(song)</code> (a song's audio's length, with its last notes'
+tails), <code>renderLength(song)</code>, and <code>songTypes</code> (the models' Schema Markdown types) are exported too.</p>
+<p>Renders aren't identical sample for sample - the synthesizer's noise is random.</p>
+<h2>The application</h2>
+<p><a href="https://craigahobbs.github.io/plunk/">The Plunk application</a> - in <code>static/app/</code> - is a jukebox that writes its own
+songs:</p>
+<ul>
+<li><strong>A player.</strong> Albums of songs - a built-in album, and your own, kept in the browser's local storage and saved to and
+loaded from files - played with the operating system's media controls (the lock screen, the keyboard's media keys, a
+headset's buttons).</li>
+<li><strong>A songwriter.</strong> A model that you chat with - Claude, say - writes the songs and the albums. Describe a song, &quot;Copy
+Prompt&quot;, and paste the prompt into a chat with the model - then copy the model's reply, and &quot;Paste and Load&quot; it. The
+song-writing skill that the prompt points the model to is published as <code>SKILL.md</code>, and &quot;Copy Full Prompt&quot; has all of
+it, for a model that can't read the web.</li>
 <li><strong>A way to try out genres.</strong> Plunk has a guide for each of over a hundred styles - its harmony, its form, its
 instruments, and its groove.</li>
 <li><strong>An album's website.</strong> &quot;Download website&quot; makes a small website that plays just one album, to host anywhere. It
 links back to Plunk, and its &quot;Download album&quot; saves the album's file, to load in Plunk.</li>
 </ul>
-<p>Plunk is a JavaScript application with no build step and two runtime dependencies,
-<a href="https://github.com/craigahobbs/bare-script#readme">BareScript</a> (its library's Schema Markdown and Markdown functions -
-the song model, its validation, and its documentation) and <a href="https://github.com/craigahobbs/picovox#readme">PicoVox</a>
-(which reads an album's notes and a song's description aloud).</p>
+<p>The application has no build step and two runtime dependencies besides the library,
+<a href="https://github.com/craigahobbs/bare-script#readme">BareScript</a> (its Schema Markdown, Markdown, and URL functions) and
+<a href="https://github.com/craigahobbs/picovox#readme">PicoVox</a> (which reads an album's notes and a song's description aloud).</p>
 <h2>Development</h2>
 <p>Plunk is developed using <a href="https://github.com/craigahobbs/javascript-build#readme">javascript-build</a>.</p>
 <pre class="prettyprint source"><code>make commit
@@ -85,7 +164,7 @@ the song model, its validation, and its documentation) and <a href="https://gith
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

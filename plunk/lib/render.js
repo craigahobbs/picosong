@@ -1,0 +1,193 @@
+// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/render */
+
+import {Synth, synthTail} from './synth.js';
+import {songSeconds, songSteps, stepMs} from './steps.js';
+import {pitchNumbers} from './music.js';
+import {renderTapName} from './renderTap.js';
+
+
+/** The sample rate of a rendered song */
+export const renderSampleRate = 44100;
+
+
+// The silence before a rendered song's first step, in seconds - a sound that starts at the very start of the audio clicks
+const renderLead = 0.05;
+
+
+// How long a song is rendered past its last step, in seconds - its last sounds ring out (the synthesizer's limiter
+// delays them a little)
+const renderTail = synthTail + 0.05;
+
+
+// The length of the parts in which a song's sounds are scheduled as it's rendered, in seconds. A song has thousands of
+// notes - scheduled a part at a time, they don't hold up the page, and the rendering reports its progress (and can be
+// stopped).
+const renderPart = 8;
+
+
+/**
+ * Get the length of a valid song's rendered audio, in seconds - its steps, a little silence before them, and the time
+ * its last sounds ring out
+ *
+ * @param {Object} song - The song model
+ * @returns {number}
+ */
+export function renderSeconds(song) {
+    return renderLead + songSeconds(song) + renderTail;
+}
+
+
+/**
+ * Get the length of a valid song's rendered audio, in samples
+ *
+ * @param {Object} song - The song model
+ * @returns {number}
+ */
+export function renderLength(song) {
+    return Math.ceil(renderSeconds(song) * renderSampleRate);
+}
+
+
+// Render a song in an offline audio context - "destination" is the node that its synthesizer plays into (null for the
+// context's destination), and "isStopped" is called at each part's end: the rendering stops there if it returns true
+// (its promise is never settled). Returns the promise of the rendered audio buffer.
+function renderParts(song, context, destination, onProgress, isStopped) {
+    const steps = songSteps(song);
+    const stepSeconds = stepMs(song) / 1000;
+    const seconds = renderSeconds(song);
+    const synth = new Synth(context, destination);
+
+    // Schedule the steps of a part of the song - returns the first step of the next part
+    const schedule = (ixStepStart, endSeconds) => {
+        let ixStep = ixStepStart;
+        while (ixStep < steps.length && renderLead + ixStep * stepSeconds < endSeconds) {
+            const stepTime = renderLead + ixStep * stepSeconds;
+            for (const event of steps[ixStep]) {
+                const startTime = stepTime + event.offset / 1000;
+                if (event.instrument !== null) {
+                    synth.playNote(pitchNumbers[event.sound], event.instrument, startTime, event.steps * stepSeconds, event.volume);
+                } else {
+                    synth.playSound(event.sound, startTime, event.volume);
+                }
+            }
+            ixStep += 1;
+        }
+        return ixStep;
+    };
+
+    // Schedule the song's first part - the rendering is suspended at each part's end, where the next part is scheduled.
+    // A part is scheduled a second before it starts: the rendering is suspended a little after the time that's asked for
+    // (at a block of samples' start), and a sound can't be scheduled in the past.
+    let ixStepNext = schedule(0, renderPart + 1);
+    const partCount = Math.ceil((seconds - renderTail) / renderPart);
+    Array.from({'length': partCount - 1}, (unused, ixPart) => (ixPart + 1) * renderPart).forEach((partSeconds) => {
+        context.suspend(partSeconds).then(() => {
+            if (isStopped()) {
+                return;
+            }
+            ixStepNext = schedule(ixStepNext, partSeconds + renderPart + 1);
+            if (onProgress !== null) {
+                onProgress(partSeconds / seconds);
+            }
+            context.resume();
+        });
+    });
+    return context.startRendering();
+}
+
+
+/**
+ * Render a valid song to audio - all of it, at once
+ *
+ * @async
+ * @param {Object} song - The song model
+ * @param {Object} window - The window - its OfflineAudioContext class
+ * @param {?function} [onProgress = null] - The function that's called with the rendering's progress, from 0 to 1
+ * @returns {Float32Array} The song's audio - mono samples at the render sample rate
+ */
+export async function renderSong(song, window, onProgress = null) {
+    const context = new window.OfflineAudioContext(1, renderLength(song), renderSampleRate);
+    const buffer = await renderParts(song, context, null, onProgress, () => false);
+    return buffer.getChannelData(0);
+}
+
+
+/**
+ * A song's rendering as a stream
+ *
+ * @typedef {Object} RenderStream
+ * @property {Promise} promise - The promise that's resolved when the song is rendered - and rejected if it can't be
+ * @property {function} stop - Stop the rendering - no more blocks come, and the rendering stops at its part's end (its
+ *     promise may never be settled)
+ */
+
+
+/**
+ * Render a valid song to audio as a stream - its samples a block at a time (about a quarter second), as they're
+ * rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
+ * concatenated, are [renderSong]{@link module:lib/render.renderSong}'s samples.
+ *
+ * The blocks are taken from the rendering by an audio worklet (see lib/renderTap.js). A browser that can't add the
+ * worklet (it has no audio worklets in a page that isn't https, say) renders the song all at once, and its samples are
+ * one block.
+ *
+ * @param {Object} song - The song model
+ * @param {Object} window - The window - its OfflineAudioContext and AudioWorkletNode classes
+ * @param {function} onBlock - The function that's called with each block of samples (a Float32Array), in order
+ * @param {?function} [onProgress = null] - The function that's called with the rendering's progress, from 0 to 1
+ * @returns {module:lib/render~RenderStream}
+ */
+export function renderStream(song, window, onBlock, onProgress = null) {
+    let isStopped = false;
+    const promise = (async () => {
+        const length = renderLength(song);
+        const context = new window.OfflineAudioContext(1, length, renderSampleRate);
+        const tap = await renderTap(window, context);
+
+        // The tap's blocks - the last may run past the song's end (a block is whole render quanta)
+        let frames = 0;
+        let isRendered = false;
+        if (tap !== null) {
+            tap.port.onmessage = (event) => {
+                const samples = event.data.subarray(0, length - frames);
+                if (!isRendered && !isStopped && samples.length) {
+                    frames += samples.length;
+                    onBlock(samples);
+                }
+            };
+        }
+
+        // The song is rendered - the samples that weren't posted (or whose blocks haven't come) are the last block
+        const buffer = await renderParts(song, context, tap, onProgress, () => isStopped);
+        isRendered = true;
+        const samples = buffer.getChannelData(0);
+        if (!isStopped && frames < samples.length) {
+            onBlock(samples.slice(frames));
+        }
+    })();
+    return {promise, 'stop': () => {
+        isStopped = true;
+    }};
+}
+
+
+// Add the render tap to an offline audio context, and connect it to the context's destination - null if it can't be
+// added
+async function renderTap(window, context) {
+    if ((context.audioWorklet ?? null) === null || typeof window.AudioWorkletNode !== 'function') {
+        return null;
+    }
+    try {
+        await context.audioWorklet.addModule(new URL('renderTap.js', import.meta.url).href);
+    } catch {
+        return null;
+    }
+    const tap = new window.AudioWorkletNode(context, renderTapName, {
+        'numberOfInputs': 1, 'numberOfOutputs': 1, 'outputChannelCount': [1], 'channelCount': 1, 'channelCountMode': 'explicit'
+    });
+    tap.connect(context.destination);
+    return tap;
+}

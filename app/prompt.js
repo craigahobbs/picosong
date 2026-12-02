@@ -1,14 +1,14 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/prompt */
+/** @module app/prompt */
 
 import {albumSkill, artworkStep, songSkill} from './skill.js';
 import {docsFormat} from './docs.js';
-import {instrumentsSingle} from './music.js';
+import {instrumentsSingle} from '../plunk/lib/music.js';
 import {schemaDocMarkdown} from '../bare-script/lib/include.js';
 import {siteURL} from './site.js';
-import {songTypes} from './model.js';
+import {songTypes} from '../plunk/lib/model.js';
 
 
 /** The name of the song-writing skill's file - it's published with the application */
@@ -37,7 +37,7 @@ function words(text) {
 /**
  * Get the styles that a request names - the styles whose title (or ID) is in its description, the longest title first
  *
- * @param {module:lib/genres.Genres} genres - The genres
+ * @param {module:app/genres.Genres} genres - The genres
  * @param {string} description - The request's description (e.g. "A mid-60's surf-rock album")
  * @returns {Object[]} The styles - 8 at most
  */
@@ -88,7 +88,7 @@ function stepLines(step, number) {
  * Plunk in one reply: what to reply, how to write a song (the song-writing skill's steps), the styles, how to write an
  * album and to draw artwork, and the song file. It's the published skill ("SKILL.md"), and most of a request's prompt.
  *
- * @param {module:lib/genres.Genres} genres - The genres
+ * @param {module:app/genres.Genres} genres - The genres
  * @param {string} [appURL = siteURL] - The URL of the Plunk application - the styles' guides are published with it
  * @param {?string} [kind = null] - What's written - "song" or "album". The skill of a song has nothing of albums, and
  *     the skill of neither has all.
@@ -218,7 +218,7 @@ export function skillMarkdown(genres, appURL = siteURL, kind = null) {
 /**
  * Get the song-writing skill's file text - the skill, with its front matter
  *
- * @param {module:lib/genres.Genres} genres - The genres
+ * @param {module:app/genres.Genres} genres - The genres
  * @param {string} [appURL = siteURL] - The URL of the Plunk application
  * @returns {string}
  */
@@ -261,7 +261,7 @@ function replyLines(kind) {
  * Get a request's prompt - all that a model needs to write the song or the album: the request, the guides of the
  * styles that it names, and the song-writing skill. It's to be pasted into a chat with a model.
  *
- * @param {module:lib/genres.Genres} genres - The genres
+ * @param {module:app/genres.Genres} genres - The genres
  * @param {string} kind - "song" or "album"
  * @param {string} description - The request's description
  * @param {string} [appURL = siteURL] - The URL of the Plunk application

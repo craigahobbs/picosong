@@ -3,7 +3,7 @@
 
 /** @module lib/model */
 
-import {SchemaValidationError, schemaParse, schemaValidate} from '../bare-script/lib/include.js';
+import {SchemaValidationError, schemaParse, schemaValidate} from '../../bare-script/lib/include.js';
 import {drums, instruments, pitchClasses, pitchNumbers, pitches} from './music.js';
 
 

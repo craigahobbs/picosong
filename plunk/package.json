@@ -1,0 +1,46 @@
+{
+    "type": "module",
+    "name": "plunk",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Plunk - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
+    "keywords": [
+        "music",
+        "song",
+        "synthesizer",
+        "web-audio",
+        "jukebox",
+        "songwriting"
+    ],
+    "homepage": "https://github.com/craigahobbs/plunk#readme",
+    "bugs": "https://github.com/craigahobbs/plunk/issues",
+    "license": "MIT",
+    "author": {
+        "name": "Craig A. Hobbs",
+        "email": "craigahobbs@gmail.com",
+        "url": "https://github.com/craigahobbs"
+    },
+    "main": "./lib/index.js",
+    "exports": {
+        ".": "./lib/index.js",
+        "./lib/*": "./lib/*"
+    },
+    "files": [
+        "lib/**/*"
+    ],
+    "scripts": {
+        "test": "node --test test/"
+    },
+    "dependencies": {
+        "bare-script": "~5.3",
+        "picovox": "~2.0"
+    },
+    "devDependencies": {
+        "@eslint/js": "~10.0",
+        "c8": "~12.0",
+        "eslint": "~10.14",
+        "globals": "~17.14",
+        "jsdoc": "~4.0",
+        "jsdom": "~30.1"
+    }
+}

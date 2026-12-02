@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/elements */
+/** @module app/elements */
 
 
 // The SVG namespace
@@ -22,7 +22,7 @@ const svgNamespace = 'http://www.w3.org/2000/svg';
  * Render element models - they replace an element's children
  *
  * @param {Element} parent - The parent element
- * @param {module:lib/elements~ElementModel} elements - The element models
+ * @param {module:app/elements~ElementModel} elements - The element models
  */
 export function renderElements(parent, elements) {
     parent.replaceChildren(...createElements(parent.ownerDocument, elements));
@@ -88,7 +88,7 @@ export function linkElements(text, className, href, attr = null) {
 /**
  * Find the element models that have an attribute value, in render order - for unit tests
  *
- * @param {module:lib/elements~ElementModel} elements - The element models
+ * @param {module:app/elements~ElementModel} elements - The element models
  * @param {string} name - The attribute's name
  * @param {string} value - The attribute's value
  * @returns {Object[]}
@@ -108,7 +108,7 @@ export function findElements(elements, name, value) {
 /**
  * Get the text of element models - their text nodes' text, in render order
  *
- * @param {module:lib/elements~ElementModel} elements - The element models
+ * @param {module:app/elements~ElementModel} elements - The element models
  * @returns {string}
  */
 export function elementsText(elements) {

@@ -130,7 +130,7 @@
     
 
     
-    <h4 class="name" id=".renderSong"><span class="type-signature">(async, static) </span>renderSong<span class="signature">(song, OfflineAudioContext, onProgress<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"> &rarr; {Float32Array}</span></h4>
+    <h4 class="name" id=".renderLength"><span class="type-signature">(static) </span>renderLength<span class="signature">(song)</span><span class="type-signature"> &rarr; {number}</span></h4>
     
 
     
@@ -138,9 +138,318 @@
 
 
 <div class="description">
-    <p>Render a valid song to audio. Plunk plays a song as audio (see lib/player.js), not as it's synthesized - so that the
-browser plays it like any other audio: with the lock screen's and the keyboard's media controls, with seeking, and
-while the page is in the background.</p>
+    <p>Get the length of a valid song's rendered audio, in samples</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>song</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The song model</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line49">line 49</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">number</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".renderSeconds"><span class="type-signature">(static) </span>renderSeconds<span class="signature">(song)</span><span class="type-signature"> &rarr; {number}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Get the length of a valid song's rendered audio, in seconds - its steps, a little silence before them, and the time
+its last sounds ring out</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>song</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The song model</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line38">line 38</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">number</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".renderSong"><span class="type-signature">(async, static) </span>renderSong<span class="signature">(song, window, onProgress<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"> &rarr; {Float32Array}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Render a valid song to audio - all of it, at once</p>
 </div>
 
 
@@ -215,13 +524,13 @@ while the page is in the background.</p>
 
         <tr>
             
-                <td class="name"><code>OfflineAudioContext</code></td>
+                <td class="name"><code>window</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">function</span>
+<span class="param-type">Object</span>
 
 
             
@@ -243,7 +552,7 @@ while the page is in the background.</p>
                 </td>
             
 
-            <td class="description last"><p>The window's OfflineAudioContext class</p></td>
+            <td class="description last"><p>The window - its OfflineAudioContext class</p></td>
         </tr>
 
     
@@ -325,7 +634,7 @@ while the page is in the background.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line41">line 41</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line111">line 111</a>
     </li></ul></dd>
     
 
@@ -383,7 +692,7 @@ while the page is in the background.</p>
     
 
     
-    <h4 class="name" id=".renderWav"><span class="type-signature">(static) </span>renderWav<span class="signature">(samples, sampleRate<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {Uint8Array}</span></h4>
+    <h4 class="name" id=".renderStream"><span class="type-signature">(static) </span>renderStream<span class="signature">(song, window, onBlock, onProgress<span class="signature-attributes">opt, nullable</span>)</span><span class="type-signature"> &rarr; {<a href="module-lib_render.html#~RenderStream">module:lib/render~RenderStream</a>}</span></h4>
     
 
     
@@ -391,7 +700,12 @@ while the page is in the background.</p>
 
 
 <div class="description">
-    <p>Encode audio as a WAV file</p>
+    <p>Render a valid song to audio as a stream - its samples a block at a time (about a quarter second), as they're
+rendered. The first block comes in a few milliseconds - a song renders many times faster than it plays. The blocks,
+concatenated, are <a href="module-lib_render.html#.renderSong">renderSong</a>'s samples.</p>
+<p>The blocks are taken from the rendering by an audio worklet (see lib/renderTap.js). A browser that can't add the
+worklet (it has no audio worklets in a page that isn't https, say) renders the song all at once, and its samples are
+one block.</p>
 </div>
 
 
@@ -431,13 +745,13 @@ while the page is in the background.</p>
 
         <tr>
             
-                <td class="name"><code>samples</code></td>
+                <td class="name"><code>song</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">Float32Array</span>
+<span class="param-type">Object</span>
 
 
             
@@ -459,20 +773,90 @@ while the page is in the background.</p>
                 </td>
             
 
-            <td class="description last"><p>The audio's mono samples</p></td>
+            <td class="description last"><p>The song model</p></td>
         </tr>
 
     
 
         <tr>
             
-                <td class="name"><code>sampleRate</code></td>
+                <td class="name"><code>window</code></td>
             
 
             <td class="type">
             
                 
-<span class="param-type">number</span>
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>The window - its OfflineAudioContext and AudioWorkletNode classes</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onBlock</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
+            
+
+            <td class="description last"><p>The function that's called with each block of samples (a Float32Array), in order</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>onProgress</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
 
 
             
@@ -485,6 +869,8 @@ while the page is in the background.</p>
                 
 
                 
+                    &lt;nullable><br>
+                
 
                 
                 </td>
@@ -493,12 +879,12 @@ while the page is in the background.</p>
             
                 <td class="default">
                 
-                    renderSampleRate
+                    null
                 
                 </td>
             
 
-            <td class="description last"><p>The audio's sample rate</p></td>
+            <td class="description last"><p>The function that's called with the rendering's progress, from 0 to 1</p></td>
         </tr>
 
     
@@ -539,7 +925,7 @@ while the page is in the background.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="render.js.html">render.js</a>, <a href="render.js.html#line92">line 92</a>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line143">line 143</a>
     </li></ul></dd>
     
 
@@ -567,10 +953,6 @@ while the page is in the background.</p>
 <h5>Returns:</h5>
 
         
-<div class="param-desc">
-    <p>The WAV file's bytes</p>
-</div>
-
 
 
 <dl>
@@ -579,7 +961,7 @@ while the page is in the background.</p>
     </dt>
     <dd>
         
-<span class="param-type">Uint8Array</span>
+<span class="param-type"><a href="module-lib_render.html#~RenderStream">module:lib/render~RenderStream</a></span>
 
 
     </dd>
@@ -595,6 +977,158 @@ while the page is in the background.</p>
     
 
     
+        <h3 class="subsection-title">Type Definitions</h3>
+
+        
+                
+<h4 class="name" id="~RenderStream">RenderStream</h4>
+
+
+
+
+<div class="description">
+    <p>A song's rendering as a stream</p>
+</div>
+
+
+
+    <h5>Type:</h5>
+    <ul>
+        <li>
+            
+<span class="param-type">Object</span>
+
+
+        </li>
+    </ul>
+
+
+
+
+
+    <h5 class="subsection-title">Properties:</h5>
+
+    
+
+<table class="props">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>promise</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Promise</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The promise that's resolved when the song is rendered - and rejected if it can't be</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>stop</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>Stop the rendering - no more blocks come, and the rendering stops at its part's end (its
+promise may never be settled)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="render.js.html">render.js</a>, <a href="render.js.html#line118">line 118</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+            
+    
 
     
 </article>
@@ -607,7 +1141,7 @@ while the page is in the background.</p>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_app.html">lib/app</a></li><li><a href="module-lib_artwork.html">lib/artwork</a></li><li><a href="module-lib_docs.html">lib/docs</a></li><li><a href="module-lib_elements.html">lib/elements</a></li><li><a href="module-lib_genres.html">lib/genres</a></li><li><a href="module-lib_library.html">lib/library</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_params.html">lib/params</a></li><li><a href="module-lib_player.html">lib/player</a></li><li><a href="module-lib_prompt.html">lib/prompt</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_site.html">lib/site</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_sounds.html">lib/sounds</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_viewCreate.html">lib/viewCreate</a></li><li><a href="module-lib_views.html">lib/views</a></li><li><a href="module-lib_voice.html">lib/voice</a></li><li><a href="module-lib_voiceWorker.html">lib/voiceWorker</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_app.Plunk.html">Plunk</a></li><li><a href="module-lib_genres.Genres.html">Genres</a></li><li><a href="module-lib_library.Library.html">Library</a></li><li><a href="module-lib_player.Player.html">Player</a></li><li><a href="module-lib_sounds.Sounds.html">Sounds</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li><li><a href="module-lib_voice.Voice.html">Voice</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

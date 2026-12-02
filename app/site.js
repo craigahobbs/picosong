@@ -1,9 +1,9 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-/** @module lib/site */
+/** @module app/site */
 
-import {songTypes, typeJSON} from './model.js';
+import {songTypes, typeJSON} from '../plunk/lib/model.js';
 
 
 /** The URL of the Plunk application - an album's website plays the album with the application's files */
@@ -55,13 +55,13 @@ export function siteFiles(album, appURL = siteURL) {
         ...(description !== '' ? [`        <meta name="description" content="${description}">`] : []),
         '        <meta name="viewport" content="width=device-width, initial-scale=1">',
         `        <link rel="stylesheet" href="${appURL}app.css">`,
-        `        <link rel="modulepreload" href="${appURL}lib/app.js">`,
+        `        <link rel="modulepreload" href="${appURL}app/app.js">`,
         '    </head>',
         '    <body>',
         '        <script type="module">',
         // The import's quotes are double quotes - the application's build rewrites its files' package imports, which
         // have single quotes, and this isn't one
-        `            import {Plunk} from "${appURL}lib/app.js";`,
+        `            import {Plunk} from "${appURL}app/app.js";`,
         "            const app = new Plunk(window, {'albumURL': 'album.json'});",
         '            window.plunk = app;',
         '            app.run();',

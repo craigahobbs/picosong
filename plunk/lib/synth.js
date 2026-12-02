@@ -40,8 +40,10 @@ export class Synth {
      * Create a synthesizer
      *
      * @param {BaseAudioContext} audioContext - The audio context - an AudioContext or an OfflineAudioContext
+     * @param {?AudioNode} [destination = null] - The node that the synthesizer plays into - null for the audio context's
+     *     destination
      */
-    constructor(audioContext) {
+    constructor(audioContext, destination = null) {
         this.audioContext = audioContext;
 
         // The output is followed by a limiter, so that many sounds playing at once (e.g. a chord over a drum beat) are
@@ -57,7 +59,7 @@ export class Synth {
         const trim = audioContext.createGain();
         trim.gain.value = limiterTrim;
         limiter.connect(trim);
-        trim.connect(audioContext.destination);
+        trim.connect(destination ?? audioContext.destination);
 
         // The output - the node that the notes and the drum sounds are connected to
         this.output = audioContext.createGain();
