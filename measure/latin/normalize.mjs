@@ -16,7 +16,7 @@ export function loudness(samples) {
 }
 const old = existsSync('shifts.json') ? JSON.parse(readFileSync('shifts.json', 'utf-8')) : {};
 const shifts = {};
-for (const name of ['clap', 'cowbell', 'claves', 'woodblock', 'highConga', 'lowConga', 'highBongo', 'lowBongo']) {
+for (const name of ['clap', 'cowbell', 'claves', 'woodblock', 'highConga', 'lowConga', 'highBongo', 'lowBongo', 'guiro', 'timbale']) {
     const levels = [0, 1, 2].map((dynamic) => loudness(measuredHitSamples(name, dynamic, SR)));
     const base = old[name] ?? [0, 0, 0];
     const target = levels[1] + (-20 - (levels[1] - 0)) ;

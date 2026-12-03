@@ -108,14 +108,14 @@ bassoon, the trumpet, the trombone, the French horn, and the tuba (the Universit
 trombones and trumpets, three players to a note, the harmonica (the Versilian Community Sample Library's Hohner Special
 20s), the accordion (the harmonica's reeds, three to a note, musette-tuned), the pipe organ (the Versilian Community
 Sample Library's, a stopped flute softly and a principal chorus loudly), and the drum kit (Karoryfer Samples' Big Rusty
-Drums - and the shaker, the tambourine, the triangle, the clap, the cowbell, the claves, the woodblock, the congas, and
-the bongos, the Versilian Community Sample Library's): each hit's resonances, and its noise in third-octave bands. So
-are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, and the
-timpani (the Versilian Community Sample Library's), recorded every few notes, each note the nearest recording's,
-transposed. The choir is synthesized from a voice's acoustics - its harmonics through the formants of voices singing
-"ah" - four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them, with its key
-click, played through a rotating speaker. The electric piano is a Rhodes's tine, swinging past its pickup - a harder
-strike is brighter, and barks.
+Drums - and the shaker, the tambourine, the triangle, the clap, the cowbell, the claves, the woodblock, the congas, the
+bongos, and the guiro, the Versilian Community Sample Library's, and the timbales, Sassaby's): each hit's resonances,
+and its noise in third-octave bands. So are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel,
+the tubular bells, the kalimba, and the timpani (the Versilian Community Sample Library's), recorded every few notes,
+each note the nearest recording's, transposed. The choir is synthesized from a voice's acoustics - its harmonics through
+the formants of voices singing "ah" - four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its
+gears tune them, with its key click, played through a rotating speaker. The electric piano is a Rhodes's tine, swinging
+past its pickup - a harder strike is brighter, and barks.
 
 ### `toWav(channels, sampleRate)`
 

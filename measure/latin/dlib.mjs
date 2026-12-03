@@ -37,8 +37,9 @@ const text = `// Licensed under the MIT License
  * The drums' data - measurements of a real drum kit's hits (Karoryfer Samples' Big Rusty Drums, which is in the public
  * domain - CC0: a 24" kick, a 14" snare, 18", 15", and 14" toms, a 14" hi-hat, a 17" crash, and a 22" ride, each hit's
  * close and overhead microphones mixed), and of a shaker's, a tambourine's, a triangle's, claps', a cowbell's, claves',
- * a woodblock's, congas', and bongos' (the Versilian Community Sample Library's, which is CC0, too), from which
- * lib/measured.js synthesizes the drum sounds. Only the measurements are here - not the recordings.
+ * a woodblock's, congas', bongos', and a guiro's (the Versilian Community Sample Library's, which is CC0, too), and of
+ * timbales' (Sassaby's LP Matador timbales, on Freesound, which are CC0, too - the high drum, and its rimshot as the hard
+ * hit), from which lib/measured.js synthesizes the drum sounds. Only the measurements are here - not the recordings.
  *
  * Each sound has three hits - soft, medium, and hard, as loud as each other (a hard hit is brighter) - and each hit is
  * its tones and its noise:

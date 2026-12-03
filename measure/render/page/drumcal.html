@@ -3,7 +3,7 @@ const which = new URL(location.href).searchParams.get('build');
 try {
     const {Synth} = await import(`/${which}/plunk/lib/synth.js`);
     const {encodeWav} = await import(`/${which}/plunk/lib/wav.js`);
-    const sounds = ['drumShaker', 'drumTambourine', 'drumTriangle'];
+    const sounds = ['drumKick', 'drumSnare', 'drumBrush', 'drumRim', 'drumHihat', 'drumOpenhat', 'drumTomLow', 'drumTomMid', 'drumTomHigh', 'drumCrash', 'drumRide', 'drumRideBell', 'drumShaker', 'drumTambourine', 'drumTriangle', 'drumClap', 'drumCowbell', 'drumClave', 'drumWoodblock', 'drumCongaHigh', 'drumCongaLow', 'drumBongoHigh', 'drumBongoLow', 'drumGuiro', 'drumTimbale'];
     for (const sound of sounds) {
         const context = new OfflineAudioContext(2, 4 * 44100, 44100);
         const synth = new Synth(context);

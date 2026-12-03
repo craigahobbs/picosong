@@ -144,8 +144,12 @@ The library, `lib/`:
   by pitch), and its breath's noise through the same formants. Keep it free of any recording.
 - `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
   hit's close and overhead microphones mixed, and measured), and the shaker's, the tambourine's, the triangle's, the
-  clap's, the cowbell's, the claves', the woodblock's, the congas', and the bongos' (the Versilian Community Sample
-  Library's, which is CC0, too); only the measurements are here
+  clap's, the cowbell's, the claves', the woodblock's, the congas', the bongos', and the guiro's (the Versilian Community
+  Sample Library's, which is CC0, too), and the timbale's (Sassaby's LP Matador timbales, on Freesound, CC0 - its MP3
+  previews, so nothing above 15 kHz is measured; the high drum, and its rimshot as the hard hit); only the measurements
+  are here. A guiro's scrape needs nothing of its own: its ridges' clicks are a tone of its hit (about 300 Hz), and its
+  synthesized grain measures as its recording's. Only the 808 kick is synthesized - an oscillator's sweep (the drum
+  sounds' tones are oscillators only).
 - `lib/malletData.js` - the mallets' measurements (generated - the Versilian Community Sample Library's marimba,
   xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0). Most of the
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its

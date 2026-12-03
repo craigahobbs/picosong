@@ -616,12 +616,11 @@ test('Synth.playSound, volume and start time', () => {
     const {tones, gains} = context;
 
     // Half volume, that starts at ten and a quarter seconds
-    synth.playSound('drumGuiro', 10.25, 0.5);
+    synth.playSound('drumKick808', 10.25, 0.5);
     assert.deepEqual(tones, [
-        {'type': 'buffer', 'start': 10.25, 'stop': 10.25 + 0.06},
-        {'type': 'buffer', 'start': 10.25 + 0.06, 'stop': 10.25 + 0.06 + 0.14}
+        {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'start': 10.25, 'stop': 10.25 + 0.6}
     ]);
-    assert.deepEqual(gains.map((gain) => paramRamps(gain.gain)), [[0.125, 0.0001], [0.15, 0.0001]]);
+    assert.deepEqual(gains.map((gain) => paramRamps(gain.gain)), [[0.45, 0.0001]]);
 
     // Zero volume
     gains.length = 0;
@@ -630,47 +629,7 @@ test('Synth.playSound, volume and start time', () => {
 });
 
 
-test('Synth.playSound, sequence', () => {
-    const {synth, context} = testSynth();
-    const {tones, sources, filters, gains, buffers} = context;
 
-    synth.playSound('drumGuiro', 10, 1);
-
-    // The "drumGuiro" is two filtered noise bursts - the second starts when the first stops
-    assert.deepEqual(tones, [
-        {'type': 'buffer', 'start': 10, 'stop': 10.06},
-        {'type': 'buffer', 'start': 10.06, 'stop': 10.06 + 0.14}
-    ]);
-    assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'bandpass', 'frequency': 4500},
-        {'type': 'bandpass', 'frequency': 5200}
-    ]);
-    assert.deepEqual(sources.map((source) => source.connections), [[filters[0]], [filters[1]]]);
-    assert.deepEqual(filters.map((filter) => filter.connections), [[gains[0]], [gains[1]]]);
-    assert.deepEqual(gains.map((gain) => gain.gain.events), [
-        [['set', 0.0001, 10], ['exponential', 0.25, 10.005], ['exponential', 0.0001, 10.06]],
-        [['set', 0.0001, 10.06], ['exponential', 0.3, 10.06 + 0.005], ['exponential', 0.0001, 10.06 + 0.14]]
-    ]);
-    assert.equal(buffers.length, 1);
-});
-
-
-test('Synth.playSound, layers', () => {
-    const {synth, context} = testSynth();
-    const {tones, oscillators, filters, gains} = context;
-
-    // The "drumTimbale" is a tone layered with a filtered noise burst - both start together
-    synth.playSound('drumTimbale', 10.5, 1);
-    assert.deepEqual(tones, [
-        {'type': 'triangle', 'frequency': 700, 'frequencyEnd': 480, 'start': 10.5, 'stop': 10.66},
-        {'type': 'buffer', 'start': 10.5, 'stop': 10.54}
-    ]);
-    assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'bandpass', 'frequency': 4000}
-    ]);
-    assert.deepEqual(oscillators.map((oscillator) => oscillator.connections), [[gains[0]]]);
-    assert.deepEqual(filters.map((filter) => filter.connections), [[gains[1]]]);
-});
 
 
 test('Synth.playSound, sounds', () => {
@@ -703,43 +662,6 @@ test('Synth.playSound, pitch sweep', () => {
 });
 
 
-test('Synth.playSound, noise', () => {
-    const {synth, context} = testSynth();
-    const {tones, sources, filters, buffers} = context;
-
-    synth.playSound('drumGuiro', 10, 1);
-
-    // The "drumGuiro" is two filtered noise bursts, one after the other
-    assert.deepEqual(tones.map((tone) => ({...tone, 'stop': Math.round(tone.stop * 1000) / 1000})), [
-        {'type': 'buffer', 'start': 10, 'stop': 10.06},
-        {'type': 'buffer', 'start': 10.06, 'stop': 10.2}
-    ]);
-    assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'bandpass', 'frequency': 4500},
-        {'type': 'bandpass', 'frequency': 5200}
-    ]);
-
-    // The noise is a looped, one-second buffer of white noise
-    assert.equal(buffers.length, 1);
-    assert.deepEqual([buffers[0].numberOfChannels, buffers[0].length, buffers[0].sampleRate], [1, 8000, 8000]);
-    assert.equal(sources[0].buffer, buffers[0]);
-    assert.equal(sources[0].loop, true);
-    const samples = buffers[0].getChannelData(0);
-    assert.equal(samples.every((sample) => sample >= -1 && sample <= 1), true);
-    assert.equal(samples.some((sample) => sample < -0.5), true);
-    assert.equal(samples.some((sample) => sample > 0.5), true);
-
-    // The noise buffer is created once for the synthesizer
-    assert.equal(sources[1].buffer, buffers[0]);
-    synth.playSound('drumGuiro', 11, 1);
-    assert.equal(buffers.length, 1);
-    assert.equal(sources[2].buffer, buffers[0]);
-    const other = testSynth();
-    other.synth.playSound('drumGuiro', 10, 1);
-    assert.equal(other.context.buffers.length, 1);
-    assert.notEqual(other.context.buffers[0], buffers[0]);
-    assert.equal(buffers.length, 1);
-});
 
 
 test('Synth.playSound, measured', () => {
@@ -820,7 +742,6 @@ test('synthTail', () => {
     assert.equal(Math.abs(tailMax - dryTail) < 1e-9, true);
     assert.equal(Math.abs(tails.synthPad - 0.8) < 1e-9, true);
     assert.equal(Math.abs(tails.drumCrash - dryTail) < 1e-9, true);
-    assert.equal(Math.abs(tails.drumGuiro - 0.2) < 1e-9, true);
     assert.equal(Math.abs(tails.drumKick808 - 0.6) < 1e-9, true);
     assert.equal(Math.abs(tails.drumTriangle - dryTail) < 1e-9, true);
 });

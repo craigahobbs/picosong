@@ -9,7 +9,11 @@ export const PERCUSSION = {
     'highConga': ['Conga_HitN_v1_rr1_Sum', 'Conga_HitN_v2_rr1_Sum', 'Conga_HitN_v3_rr1_Sum'],
     'lowConga': ['Tumba_HitN_v2_rr1_Sum', 'Tumba_HitN_v3_rr1_Sum', 'Tumba_HitN_v4_rr1_Sum'],
     'highBongo': ['BongoH_Hit1_v1_rr1_Mid', 'BongoH_Hit1_v2_rr1_Mid', 'BongoH_Hit1_v3_rr1_Mid'],
-    'lowBongo': ['BongoL_Hit1_v1_rr1_Mid', 'BongoL_Hit1_v2_rr1_Mid', 'BongoL_Hit1_v3_rr1_Mid']
+    'lowBongo': ['BongoL_Hit1_v1_rr1_Mid', 'BongoL_Hit1_v2_rr1_Mid', 'BongoL_Hit1_v3_rr1_Mid'],
+    'guiro': ['Guiro_Hit_rr1_Mid', 'Guiro_Hit_rr2_Mid', 'Guiro_Hit_rr2_Mid'],
+    // Sassaby's LP Matador timbales (Freesound, CC0 - its previews, MP3s, so nothing above 16 kHz is measured): the high
+    // drum's hit, soft and medium, and its rimshot, hard
+    'timbale': ['Timbale_High', 'Timbale_High', 'Timbale_High_Rimshot']
 };
 const result = {};
 for (const [name, files] of Object.entries(PERCUSSION)) {
@@ -25,7 +29,7 @@ for (const [name, files] of Object.entries(PERCUSSION)) {
             samples[ix] = 1.7e-5 * (seed / 1073741824 - 1);
         }
         samples.set(recorded);
-        return {file, ...analyzeHit(samples, {'maxTones': 12, 'weighted': ['clap', 'claves', 'highBongo', 'lowBongo'].includes(name), 'subtract': process.env.SUBTRACT === '1'})};
+        return {file, ...analyzeHit(samples, {'maxTones': 12, 'weighted': ['clap', 'claves', 'highBongo', 'lowBongo'].includes(name), 'subtract': process.env.SUBTRACT === '1', ...({'guiro': {'maxFrequency': 18000}, 'timbale': {'maxFrequency': 15000}}[name] ?? {})})};
     });
     const r = result[name][1];
     console.log(name.padEnd(11), 'tones', r.tones.slice(0, 6).map(([f, l, s1, k, s2]) => `${f.toFixed(0)}Hz ${l.toFixed(0)}dB ${s1.toFixed(0)}/${k.toFixed(2)}/${s2.toFixed(0)}`).join(', '));
