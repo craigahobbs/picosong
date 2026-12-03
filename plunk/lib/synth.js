@@ -409,8 +409,7 @@ export class Synth {
         if (entry === null || entry.seconds < seconds) {
             const {sampleRate} = this.audioContext;
             const synthSeconds = Math.max((instrument.held ? bufferHeldAhead : bufferAhead) * seconds, bufferSecondsMin);
-            const options = {'decay': source.decay, 'detune': source.detune, 'seconds': synthSeconds, 'tilt': source.tilt};
-            const samples = instrument.samples(noteNumber, dynamic, sampleRate, options);
+            const samples = instrument.samples(noteNumber, dynamic, sampleRate, {'seconds': synthSeconds});
             this.syntheses += 1;
             const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
             buffer.copyToChannel(samples, 0);
@@ -527,37 +526,36 @@ export class Synth {
 }
 
 
-// The instruments. An instrument's note is the sum of its "oscillators" - each a "wave" (an oscillator type or an array
-// of harmonic amplitudes), a frequency "ratio" to the note's, a "detune" (cents), and a "gain" - and of its "source"'s
-// note, if it is not null (see Synth.noteBuffer), through an optional low-pass "filter" and a gain envelope. A source's
-// note is the note of the instrument of its "name" (see lib/instruments/ - a measured piano's, say), its "detune" is its
-// strings' (cents - null for a tuned instrument's), its "tilt" brightens it (dB per octave above 1 kHz), its "decay" is
-// how much faster it fades than the instrument's (a shorter string's note fades faster), "width" is how far its lowest and highest
-// notes are from its pan (a piano is heard from the player's seat: its low notes on the left, its high notes on the
-// right), and its notes from "undamped" up (null for none) have no dampers, so they fade over "undampedRelease"
-// (seconds) when they're released. The filter's cutoff moves from "ratio" to "ratioEnd" times the note's frequency
-// (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its resonance. The envelope rises
-// to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with the time constant "decay"
-// (seconds, at middle C) while the note is held, and then to silence over "release" (seconds). The optional "vibrato"
-// has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in, and its note starts "slide" cents
-// flat and slides up to its pitch (a steel guitar's bar).
+// The instruments - how each of a song's instruments is played. An instrument's note is the sum of its "oscillators" -
+// each a "wave" (an oscillator type or an array of harmonic amplitudes), a frequency "ratio" to the note's, a "detune"
+// (cents), and a "gain" - and of its "source"'s note, if it is not null (see Synth.noteBuffer), through an optional
+// low-pass "filter" and a gain envelope. A source's note is the note of the instrument of its "name" (see
+// lib/instruments/ - what an instrument sounds like is its module's: a mandolin's source is the mandolin), "width" is how
+// far its lowest and highest notes are from its pan (a piano is heard from the player's seat: its low notes on the left,
+// its high notes on the right), and its notes from "undamped" up (null for none) have no dampers, so they fade over
+// "undampedRelease" (seconds) when they're released. The filter's cutoff moves from "ratio" to "ratioEnd" times the
+// note's frequency (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its resonance.
+// The envelope rises to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with the time
+// constant "decay" (seconds, at middle C) while the note is held, and then to silence over "release" (seconds). The
+// optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in, and its note
+// starts "slide" cents flat and slides up to its pitch (a steel guitar's bar).
 const synthInstrumentSettings = {
     // Keyboards
     'piano': {
         'oscillators': [],
-        'source': {'name': 'piano', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8, 'decay': 1},
+        'source': {'name': 'piano', 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8},
         'filter': null,
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.68
     },
     'honkyTonkPiano': {
         'oscillators': [],
-        'source': {'name': 'piano', 'detune': 14, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8, 'decay': 1},
+        'source': {'name': 'honkyTonkPiano', 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8},
         'filter': null,
         'attack': 0.003, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.8
     },
     'electricPiano': {
         'oscillators': [],
-        'source': {'name': 'electricPiano', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'electricPiano', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.73
     },
@@ -572,25 +570,25 @@ const synthInstrumentSettings = {
     },
     'organ': {
         'oscillators': [],
-        'source': {'name': 'organ', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'organ', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.01, 'vibrato': null, 'gain': 0.5
     },
     'pipeOrgan': {
         'oscillators': [],
-        'source': {'name': 'pipeOrgan', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'pipeOrgan', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.77
     },
     'harpsichord': {
         'oscillators': [],
-        'source': {'name': 'harpsichord', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'harpsichord', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.1
     },
     'accordion': {
         'oscillators': [],
-        'source': {'name': 'accordion', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'accordion', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.68
     },
@@ -606,7 +604,7 @@ const synthInstrumentSettings = {
     },
     'musicBox': {
         'oscillators': [],
-        'source': {'name': 'musicBox', 'detune': null, 'tilt': 0, 'width': 0.2, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'musicBox', 'width': 0.2, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 8.67
     },
@@ -614,94 +612,92 @@ const synthInstrumentSettings = {
     // Guitars, plucked strings, and basses
     'guitar': {
         'oscillators': [],
-        'source': {'name': 'guitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'guitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.33
     },
     'acousticGuitar': {
         'oscillators': [],
-        'source': {'name': 'guitar', 'detune': null, 'tilt': 4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'acousticGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.29
     },
     'electricGuitar': {
         'oscillators': [],
-        'source': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'electricGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.17
     },
     'mutedGuitar': {
         'oscillators': [],
-        'source': {'name': 'electricGuitar', 'detune': null, 'tilt': -4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 15},
+        'source': {'name': 'mutedGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.26
     },
     'overdriveGuitar': {
         'oscillators': [],
-        'source': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'electricGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.37
     },
     'distortionGuitar': {
         'oscillators': [],
-        'source': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'electricGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.37
     },
     'steelGuitar': {
         'oscillators': [],
-        'source': {
-            'name': 'electricGuitar', 'detune': null, 'tilt': -3, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 0.5
-        },
+        'source': {'name': 'steelGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.3,
         'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.35, 'slide': 15}, 'gain': 0.13
     },
     'banjo': {
         'oscillators': [],
-        'source': {'name': 'banjo', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'banjo', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.18
     },
     'mandolin': {
         'oscillators': [],
-        'source': {'name': 'guitar', 'detune': 4, 'tilt': 7, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 2.5},
+        'source': {'name': 'mandolin', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.17
     },
     'ukulele': {
         'oscillators': [],
-        'source': {'name': 'guitar', 'detune': null, 'tilt': 3, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 2},
+        'source': {'name': 'ukulele', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.5
     },
     'harp': {
         'oscillators': [],
-        'source': {'name': 'harp', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'harp', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 0.63
     },
     'sitar': {
         'oscillators': [],
-        'source': {'name': 'sitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'sitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.09
     },
     'bass': {
         'oscillators': [],
-        'source': {'name': 'electricBass', 'detune': null, 'tilt': -8, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'bass', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.43
     },
     'uprightBass': {
         'oscillators': [],
-        'source': {'name': 'bass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'uprightBass', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.17
     },
     'slapBass': {
         'oscillators': [],
-        'source': {'name': 'electricBass', 'detune': null, 'tilt': 4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1.5},
+        'source': {'name': 'slapBass', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.74
     },
@@ -734,73 +730,73 @@ const synthInstrumentSettings = {
     // Strings, brass, woodwinds, and reeds
     'strings': {
         'oscillators': [],
-        'source': {'name': 'strings', 'detune': null, 'tilt': 0, 'width': -0.3, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'strings', 'width': -0.3, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.35, 'vibrato': null, 'gain': 0.5
     },
     'violin': {
         'oscillators': [],
-        'source': {'name': 'violin', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'violin', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.25, 'vibrato': null, 'gain': 0.72
     },
     'cello': {
         'oscillators': [],
-        'source': {'name': 'cello', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'cello', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.75
     },
     'pizzicato': {
         'oscillators': [],
-        'source': {'name': 'pizzicato', 'detune': null, 'tilt': 0, 'width': -0.3, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'pizzicato', 'width': -0.3, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.4
     },
     'brass': {
         'oscillators': [],
-        'source': {'name': 'brass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'brass', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.68
     },
     'trumpet': {
         'oscillators': [],
-        'source': {'name': 'trumpet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'trumpet', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.63
     },
     'mutedTrumpet': {
         'oscillators': [],
-        'source': {'name': 'mutedTrumpet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'mutedTrumpet', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.87
     },
     'trombone': {
         'oscillators': [],
-        'source': {'name': 'trombone', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'trombone', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.49
     },
     'frenchHorn': {
         'oscillators': [],
-        'source': {'name': 'frenchHorn', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'frenchHorn', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.56
     },
     'tuba': {
         'oscillators': [],
-        'source': {'name': 'tuba', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'tuba', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.55
     },
     'saxophone': {
         'oscillators': [],
-        'source': {'name': 'saxophone', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'saxophone', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.97
     },
     'flute': {
         'oscillators': [],
-        'source': {'name': 'flute', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'flute', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.77
     },
@@ -815,31 +811,31 @@ const synthInstrumentSettings = {
     },
     'whistle': {
         'oscillators': [],
-        'source': {'name': 'whistle', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'whistle', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.78
     },
     'clarinet': {
         'oscillators': [],
-        'source': {'name': 'clarinet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'clarinet', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.74
     },
     'oboe': {
         'oscillators': [],
-        'source': {'name': 'oboe', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'oboe', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.67
     },
     'bassoon': {
         'oscillators': [],
-        'source': {'name': 'bassoon', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'bassoon', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.73
     },
     'harmonica': {
         'oscillators': [],
-        'source': {'name': 'harmonica', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'harmonica', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.76
     },
@@ -847,7 +843,7 @@ const synthInstrumentSettings = {
     // Voices
     'choir': {
         'oscillators': [],
-        'source': {'name': 'choir', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'choir', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.4, 'vibrato': null, 'gain': 0.65
     },
@@ -855,49 +851,49 @@ const synthInstrumentSettings = {
     // Mallets and bells
     'marimba': {
         'oscillators': [],
-        'source': {'name': 'marimba', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'marimba', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 6.38
     },
     'xylophone': {
         'oscillators': [],
-        'source': {'name': 'xylophone', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'xylophone', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.4, 'vibrato': null, 'gain': 7.5
     },
     'vibraphone': {
         'oscillators': [],
-        'source': {'name': 'vibraphone', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'vibraphone', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 7.5
     },
     'glockenspiel': {
         'oscillators': [],
-        'source': {'name': 'glockenspiel', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'glockenspiel', 'width': 0.25, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 1, 'vibrato': null, 'gain': 7.59
     },
     'bell': {
         'oscillators': [],
-        'source': {'name': 'bell', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'bell', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 1.5, 'vibrato': null, 'gain': 7.16
     },
     'steelDrum': {
         'oscillators': [],
-        'source': {'name': 'steelDrum', 'detune': null, 'tilt': 0, 'width': 0.2, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'steelDrum', 'width': 0.2, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 2.33
     },
     'kalimba': {
         'oscillators': [],
-        'source': {'name': 'kalimba', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'kalimba', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 6.16
     },
     'timpani': {
         'oscillators': [],
-        'source': {'name': 'timpani', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'source': {'name': 'timpani', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.003, 'decay': 1, 'sustain': 1, 'release': 0.8, 'vibrato': null, 'gain': 2.51
     },
@@ -1001,6 +997,18 @@ const synthSoundTones = {
 export const synthInstruments = Object.keys(synthInstrumentSettings);
 
 
+/**
+ * The instruments' sources - for each instrument, the name of the instrument whose notes its notes are (see
+ * lib/instruments/), or null for an instrument whose notes are oscillators'. An instrument's source is the instrument of
+ * its name, but for the overdriven and the distortion guitars - the electric guitar, through their amplifiers.
+ *
+ * @type {Object<string, ?string>}
+ */
+export const synthSources = Object.fromEntries(
+    Object.entries(synthInstrumentSettings).map(([instrumentName, {source}]) => [instrumentName, source?.name ?? null])
+);
+
+
 // The instruments that play through an amplifier (see Synth.amp) - its distortion. The overdriven and the distortion
 // guitars' amplifiers were fitted to recordings of a real distorted guitar's notes.
 const synthAmps = {
@@ -1069,13 +1077,7 @@ export const synthSounds = [...Object.keys(synthKitSounds), ...Object.keys(synth
  * @param {string[]} [soundNames = synthSounds] - The drum sounds' names
  */
 export async function synthLoad(instrumentNames = synthInstruments, soundNames = synthSounds) {
-    const names = new Set();
-    for (const instrumentName of instrumentNames) {
-        const {source} = synthInstrumentSettings[instrumentName];
-        if (source !== null) {
-            names.add(source.name);
-        }
-    }
+    const names = new Set(instrumentNames.map((instrumentName) => synthSources[instrumentName]).filter((name) => name !== null));
     if (soundNames.some((soundName) => Object.hasOwn(synthKitSounds, soundName))) {
         names.add('drums');
     }

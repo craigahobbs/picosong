@@ -132,7 +132,7 @@ them, and it's computed here, when the instrument is loaded, and not kept in its
 partials (for each, its number, its level, its first fade, its knee, and its second fade), in order
 - &quot;floor&quot; - a note's partials are those within it of the note's strongest (dB)
 - &quot;shifts&quot; - each note's level's change, from the lowest (dB) - the notes' loudness, evened out
-- &quot;knocks&quot;, &quot;knockOffsets&quot;, &quot;reference&quot; - as the data's</p></td>
+- &quot;knocks&quot;, &quot;reference&quot; - as the data's</p></td>
         </tr>
 
     
@@ -173,7 +173,7 @@ partials (for each, its number, its level, its first fade, its knee, and its sec
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line141">line 141</a>
+        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line147">line 147</a>
     </li></ul></dd>
     
 
@@ -250,10 +250,10 @@ and then slowly), which are a little detuned, as a piano note's strings are, so 
 pluck's</li>
 </ul>
 <p>A louder dynamic is brighter, and its knock is harder - but a note's samples are as loud at any dynamic (the note's
-volume is its envelope's), so its volume is the song's mix. A note's options are how much faster its partials fade
-than the instrument's (&quot;decay&quot; - a shorter string's, a mandolin's, say), the detune of its two sounds from each other
-(&quot;detune&quot;, cents - null for the instrument's, each note's own), how much brighter its partials are above 1 kHz
-(&quot;tilt&quot;, dB per octave - a steel-string guitar's, say), and the most &quot;seconds&quot; of it that are synthesized.</p>
+volume is its envelope's), so its volume is the song's mix.</p>
+<p>An instrument that's another's strings, played or built otherwise, is the other's data with its own settings - a
+mandolin is a guitar's strings, shorter (they fade faster), brighter, and in pairs (detuned):
+&quot;pluckedInstrument({...guitar.settings, 'tilt': 7, 'decay': 2.5, 'detune': 4, 'detuneRange': 0}, guitar.data)&quot;.</p>
 </div>
 
 
@@ -305,9 +305,12 @@ than the instrument's (&quot;decay&quot; - a shorter string's, a mandolin's, say
 
             
 
-            <td class="description last"><p>The instrument's settings: its lowest note's number (&quot;low&quot; - its data has a note for each
-note from it), the note below which its knock is no quieter (&quot;knockLow&quot;), and how far a note's two sounds are
-detuned from each other - at least &quot;detune&quot; cents, and up to &quot;detuneRange&quot; more (each note's is its own)</p></td>
+            <td class="description last"><p>The instrument's settings:
+- &quot;knockLow&quot; - the note below which its knock is no quieter
+- &quot;detune&quot;, &quot;detuneRange&quot; - how far a note's two sounds are detuned from each other: at least &quot;detune&quot; cents, and
+up to &quot;detuneRange&quot; more (each note's is its own)
+- &quot;tilt&quot; - how much brighter its partials are above 1 kHz than its data's (dB per octave - a steel string's)
+- &quot;decay&quot; - how much faster its partials fade than its data's (a shorter string's, or a muted one's)</p></td>
         </tr>
 
     
@@ -330,9 +333,9 @@ detuned from each other - at least &quot;detune&quot; cents, and up to &quot;det
 
             
 
-            <td class="description last"><p>The instrument's data - its notes' measurements (&quot;notes&quot;: each note's tuning, its
-inharmonicity, and its partials at mf, at ff, and at pp), its knocks at pp, mf, and ff (&quot;knocks&quot;) and their bands'
-offsets (&quot;knockOffsets&quot;), and its &quot;reference&quot; level</p></td>
+            <td class="description last"><p>The instrument's data - its lowest note's number (&quot;low&quot;), its notes' measurements from it
+(&quot;notes&quot;: each note's tuning, its inharmonicity, and its partials at mf, at ff, and at pp), its knocks at pp, mf,
+and ff (&quot;knocks&quot;), and its &quot;reference&quot; level</p></td>
         </tr>
 
     
@@ -373,7 +376,7 @@ offsets (&quot;knockOffsets&quot;), and its &quot;reference&quot; level</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line192">line 192</a>
+        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line202">line 202</a>
     </li></ul></dd>
     
 
@@ -437,7 +440,7 @@ offsets (&quot;knockOffsets&quot;), and its &quot;reference&quot; level</p></td>
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricBass.html">lib/instruments/electricBass</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
