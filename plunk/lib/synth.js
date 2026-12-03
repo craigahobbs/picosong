@@ -1273,36 +1273,8 @@ const synthSoundTones = {
     'drumKick808': [
         {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'duration': 600, 'volume': 0.9}
     ],
-    'drumClap': [
-        {'type': 'noise', 'duration': 120, 'volume': 0.5, 'filter': {'type': 'highpass', 'frequency': 1000}}
-    ],
 
     // Percussion
-    'drumCowbell': [
-        {'type': 'square', 'frequency': 545, 'duration': 280, 'volume': 0.2, 'filter': {'type': 'bandpass', 'frequency': 2600}},
-        {
-            'type': 'square', 'frequency': 815, 'duration': 280, 'volume': 0.2,
-            'filter': {'type': 'bandpass', 'frequency': 2600}, 'layer': true
-        }
-    ],
-    'drumClave': [
-        {'type': 'sine', 'frequency': 2450, 'duration': 70, 'volume': 0.5}
-    ],
-    'drumWoodblock': [
-        {'type': 'triangle', 'frequency': 1050, 'duration': 60, 'volume': 0.5}
-    ],
-    'drumCongaHigh': [
-        {'type': 'sine', 'frequency': 340, 'frequencyEnd': 250, 'duration': 180, 'volume': 0.6}
-    ],
-    'drumCongaLow': [
-        {'type': 'sine', 'frequency': 230, 'frequencyEnd': 165, 'duration': 240, 'volume': 0.6}
-    ],
-    'drumBongoHigh': [
-        {'type': 'sine', 'frequency': 520, 'frequencyEnd': 400, 'duration': 110, 'volume': 0.6}
-    ],
-    'drumBongoLow': [
-        {'type': 'sine', 'frequency': 400, 'frequencyEnd': 300, 'duration': 140, 'volume': 0.6}
-    ],
     'drumTimbale': [
         {'type': 'triangle', 'frequency': 700, 'frequencyEnd': 480, 'duration': 160, 'volume': 0.5},
         {'type': 'noise', 'duration': 40, 'volume': 0.2, 'filter': {'type': 'bandpass', 'frequency': 4000}, 'layer': true}
@@ -1358,7 +1330,15 @@ const synthMeasuredSounds = {
     'drumRideBell': {'drum': 'rideBell', 'gain': 2.48, 'choke': null},
     'drumShaker': {'drum': 'shaker', 'gain': 0.52, 'choke': null},
     'drumTambourine': {'drum': 'tambourine', 'gain': 1.32, 'choke': null},
-    'drumTriangle': {'drum': 'triangle', 'gain': 2.91, 'choke': null}
+    'drumTriangle': {'drum': 'triangle', 'gain': 2.91, 'choke': null},
+    'drumClap': {'drum': 'clap', 'gain': 1.56, 'choke': null},
+    'drumCowbell': {'drum': 'cowbell', 'gain': 1.77, 'choke': null},
+    'drumClave': {'drum': 'claves', 'gain': 1.78, 'choke': null},
+    'drumWoodblock': {'drum': 'woodblock', 'gain': 0.98, 'choke': null},
+    'drumCongaHigh': {'drum': 'highConga', 'gain': 7.56, 'choke': null},
+    'drumCongaLow': {'drum': 'lowConga', 'gain': 6.71, 'choke': null},
+    'drumBongoHigh': {'drum': 'highBongo', 'gain': 3.71, 'choke': null},
+    'drumBongoLow': {'drum': 'lowBongo', 'gain': 4.61, 'choke': null}
 };
 
 
