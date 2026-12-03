@@ -14,7 +14,6 @@ the recordings.
   `timbale/` - their recordings' URLs (`latin/run.mjs` measures them), and the guiro's grain check (`grain.mjs` - its
   scrape's fine envelope, which the measured hit matches without a grain of its own)
 - `epiano/` - the electric piano's prototypes (it's computed)
-- `clavinet/` - the clavinet's data, computed (`cdata.mjs` writes `lib/clavinetData.js`)
 - `steelDrum/` - the steel drum's data, computed (`pdata.mjs` writes `lib/steelDrumData.js`)
 - `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.mjs`), rendered in headless Chrome
   (`render.sh`, `timing2.sh`), and compared (`aweight.mjs` - the A-weighted loudness against the old sound, `pops.mjs` -
