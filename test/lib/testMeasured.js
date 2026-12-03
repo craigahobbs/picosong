@@ -25,6 +25,7 @@ import {malletData} from '../../lib/malletData.js';
 import {oboeData} from '../../lib/oboeData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import {pipeOrganData} from '../../lib/pipeOrganData.js';
+import {pizzicatoData} from '../../lib/pizzicatoData.js';
 import {saxophoneData} from '../../lib/saxophoneData.js';
 import test from 'node:test';
 import {tromboneData} from '../../lib/tromboneData.js';
@@ -81,11 +82,11 @@ test('measuredDynamic', () => {
 test('measuredInstruments', () => {
     // The piano's data has a note for each key, A0 to C8, the guitar's a note for each from D2 to C6, the double bass's a
     // note for each from C1 to C4, the electric bass's a note for each from B0 to C4, the electric guitar's a note for each
-    // from D2 to E6, the banjo's a note for each from C3 to D6, the harpsichord's a note for each from F1 to F6, and the
-    // harp's a note for each from C1 to G7
+    // from D2 to E6, the banjo's a note for each from C3 to D6, the harpsichord's a note for each from F1 to F6, the
+    // harp's a note for each from C1 to G7, and the pizzicato strings' a note for each from C2 to C6
     assert.deepEqual(
         Object.keys(measuredInstruments),
-        ['piano', 'guitar', 'bass', 'electricBass', 'electricGuitar', 'banjo', 'harpsichord', 'harp']
+        ['piano', 'guitar', 'bass', 'electricBass', 'electricGuitar', 'banjo', 'harpsichord', 'harp', 'pizzicato']
     );
     assert.equal(measuredInstruments.piano.data, pianoData);
     assert.equal(measuredInstruments.guitar.data, guitarData);
@@ -95,6 +96,7 @@ test('measuredInstruments', () => {
     assert.equal(measuredInstruments.banjo.data, banjoData);
     assert.equal(measuredInstruments.harpsichord.data, harpsichordData);
     assert.equal(measuredInstruments.harp.data, harpData);
+    assert.equal(measuredInstruments.pizzicato.data, pizzicatoData);
     assert.equal(pianoData.notes.length, 88);
     assert.equal(guitarData.notes.length, 47);
     assert.equal(bassData.notes.length, 37);
@@ -103,6 +105,7 @@ test('measuredInstruments', () => {
     assert.equal(banjoData.notes.length, 86 - 48 + 1);
     assert.equal(harpsichordData.notes.length, 89 - 29 + 1);
     assert.equal(harpData.notes.length, 103 - 24 + 1);
+    assert.equal(pizzicatoData.notes.length, 84 - 36 + 1);
 
     // Each note has its tuning, its inharmonicity, and its partials
     for (const {data} of Object.values(measuredInstruments)) {
@@ -153,6 +156,14 @@ test('measuredSamples', () => {
     // Its strings may be detuned (a honky-tonk piano's)
     const detuned = measuredSamples('piano', 60, 1, 44100, {'detune': 14});
     assert.notDeepEqual(detuned.slice(0, 4410), mf.slice(0, 4410));
+
+    // A pizzicato note is short - a cello's low note rings for seconds, and a violin's high note is gone in a moment
+    const cello = measuredSamples('pizzicato', 40, 1, 44100);
+    const violin = measuredSamples('pizzicato', 84, 1, 44100);
+    assert.equal(cello.length > 4 * 44100, true);
+    assert.equal(violin.length < 2 * 44100, true);
+    assert.equal(levelDB(violin, 22050, 4410) < levelDB(violin, 0, 4410) - 40, true);
+    assert.equal(violin.every((value) => Number.isFinite(value)), true);
 });
 
 

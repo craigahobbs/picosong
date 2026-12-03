@@ -423,7 +423,7 @@ test('Synth.playNote, string', () => {
     synth.playNote(69, 'sitar', 10, 0.5, 1);
     assert.equal(buffers.length, 1);
     assert.equal(sources[1].buffer, buffers[0]);
-    synth.playNote(69, 'pizzicato', 10, 0.5, 1);
+    synth.playNote(69, 'slapBass', 10, 0.5, 1);
     assert.equal(buffers.length, 2);
     assert.deepEqual(gains[2].connections, [output]);
     synth.playNote(45, 'sitar', 10, 0.5, 1);
