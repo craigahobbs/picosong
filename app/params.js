@@ -23,6 +23,9 @@ struct PlunkParams
     # The index of the song whose details the album view shows
     optional int(>= 0) song
 
+    # The index of the Plunk Original whose Song Markdown the originals view shows
+    optional int(>= 0) original
+
     # The ID of the view's header to show (e.g. a model type's, in the documentation)
     optional string(len > 0, len <= 100) header
 
@@ -30,6 +33,7 @@ struct PlunkParams
 enum View
     library
     album
+    originals
     create
     sounds
     docs

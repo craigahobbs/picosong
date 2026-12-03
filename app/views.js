@@ -251,9 +251,85 @@ function queueElements(app) {
 }
 
 
+// The library's tabs - the user's albums ("My Library"), and the Plunk Originals
+function libraryTabsElements(selected) {
+    return {'html': 'nav', 'attr': {'class': 'nav subnav', 'aria-label': 'Library'}, 'elem': [
+        linkElements('My Library', selected === 'library' ? 'tab tab-selected' : 'tab', paramsHref({'view': 'library'})),
+        linkElements('Plunk Originals', selected === 'originals' ? 'tab tab-selected' : 'tab', paramsHref({'view': 'originals'}))
+    ]};
+}
+
+
 /**
- * Create the library view's element model - the library's buttons, the queue, and the albums. An album is its
- * artwork, its title, and what it has - it's a link to the album's view.
+ * Create the Plunk Originals view's element model - the library's tabs, and the originals. An original is its artwork,
+ * its title, what it has, and its notes' first paragraph - its artwork and its title add it to the user's albums (see
+ * Plunk.onOriginal), and its "Song Markdown" link shows its file.
+ *
+ * @param {module:app/app.Plunk} app - The application
+ * @returns {Object[]}
+ */
+export function originalsElements(app) {
+    const originals = app.originals.map((original, ixOriginal) => {
+        const {album} = original;
+        const isAdded = app.library.albums.some((entry) => entry.album.title === album.title);
+        const onClick = () => app.onOriginal(original);
+        return {'html': 'div', 'attr': {'class': 'original'}, 'elem': [
+            {
+                'html': 'button',
+                'attr': {'type': 'button', 'class': 'original-artwork', 'aria-label': album.title},
+                'elem': artworkElements(albumArtwork(album), 'artwork card-artwork'),
+                'on': {'click': onClick}
+            },
+            {'html': 'div', 'attr': {'class': 'original-info'}, 'elem': [
+                {
+                    'html': 'button', 'attr': {'type': 'button', 'class': 'original-title'}, 'elem': {'text': album.title},
+                    'on': {'click': onClick}
+                },
+                {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {
+                    'text': `${albumText(album)}${isAdded ? ' - in your library' : ''}`
+                }},
+                {'html': 'p', 'attr': {'class': 'original-notes'}, 'elem': {'text': album.notes.split('\n\n')[0]}},
+                {'html': 'div', 'elem': linkElements(
+                    'Song Markdown', 'button button-small', paramsHref({'view': 'originals', 'original': ixOriginal})
+                )}
+            ]}
+        ]};
+    });
+    return [
+        libraryTabsElements('originals'),
+        ...noticeElements(app),
+        {'html': 'p', 'attr': {'class': 'text'}, 'elem': {
+            'text': "Albums written by models with Plunk's song-writing skill - click one to add it to your library."
+        }},
+        {'html': 'div', 'attr': {'class': 'originals'}, 'elem': originals}
+    ];
+}
+
+
+/**
+ * Create the element model of a Plunk Original's view - its Song Markdown file's text
+ *
+ * @param {module:app/app.Plunk} app - The application
+ * @param {number} ixOriginal - The original's index
+ * @returns {Object[]}
+ */
+export function originalElements(app, ixOriginal) {
+    const original = app.originals[ixOriginal];
+    const isAdded = app.library.albums.some((entry) => entry.album.title === original.album.title);
+    return [
+        libraryTabsElements('originals'),
+        {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': original.album.title}},
+        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
+            buttonElements(isAdded ? 'Open Album' : 'Add to Library', 'button button-primary', () => app.onOriginal(original))
+        ]},
+        {'html': 'pre', 'attr': {'class': 'song-markdown'}, 'elem': {'text': original.text}}
+    ];
+}
+
+
+/**
+ * Create the library view's element model - the library's tabs, its buttons, the queue, and the user's albums. An
+ * album is its artwork, its title, and what it has - it's a link to the album's view.
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
@@ -262,6 +338,18 @@ export function libraryElements(app) {
     // An album's website whose album can't be loaded has only its notice
     if (app.isSite) {
         return noticeElements(app);
+    }
+    if (!app.library.albums.length) {
+        return [
+            libraryTabsElements('library'),
+            {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': loadElements(app, 'Load')},
+            ...noticeElements(app),
+            {'html': 'p', 'attr': {'class': 'text'}, 'elem': [
+                {'text': 'Your library is empty. Add an album from the '},
+                linkElements('Plunk Originals', 'text-link', paramsHref({'view': 'originals'})),
+                {'text': ', write a song or an album with a model that you chat with (Create), or load a song file or an album file.'}
+            ]}
+        ];
     }
     const playing = app.player.song !== null ? app.library.songEntry(app.player.song) : null;
     const cards = app.library.albums.map(({album}, ixAlbum) => ({
@@ -278,6 +366,7 @@ export function libraryElements(app) {
         ]
     }));
     return [
+        libraryTabsElements('library'),
         {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
             buttonElements('Play All', 'button', () => app.onPlayAll(false)),
             buttonElements('Shuffle', 'button', () => app.onPlayAll(true)),

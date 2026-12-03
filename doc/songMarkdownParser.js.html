@@ -127,14 +127,17 @@ export const shapeMembers = {
  * validated as a song model or an album model, too.
  *
  * @param {string} text - The Song Markdown text
+ * @param {Object} [options = {}] - The options
+ * @param {boolean} [options.validate = true] - If false, the result isn't validated as a model - for a text that's
+ *     known to be valid (validating a song takes tens of milliseconds)
  * @returns {module:lib/songMarkdown~SongMarkdownResult}
  */
-export function parseSongMarkdown(text) {
+export function parseSongMarkdown(text, {validate = true} = {}) {
     const parser = new Parser(text);
     const result = parser.parse();
     const {errors} = parser;
-    if (errors.length) {
-        return {'song': null, 'album': null, 'errors': errors};
+    if (errors.length || !validate) {
+        return errors.length ? {'song': null, 'album': null, 'errors': errors} : {...result, errors};
     }
 
     // Validate the model - the errors that name a section's part get the part's line

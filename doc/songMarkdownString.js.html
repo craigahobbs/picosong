@@ -87,14 +87,36 @@ function keyLine(key, value) {
 }
 
 
-// The prose paragraphs of a text - null if the text wouldn't read back the same as prose
+// The prose paragraphs of a text, wrapped - null if the text wouldn't read back the same as prose
 function proseLines(text) {
     const paragraphs = text.split('\n\n');
     const isProse = text !== '' &amp;&amp; paragraphs.every((paragraph) => (
         paragraph !== '' &amp;&amp; paragraph === paragraph.trim() &amp;&amp; !paragraph.includes('\n') &amp;&amp;
             !rHeading.test(paragraph) &amp;&amp; !paragraph.startsWith('```')
     )) &amp;&amp; !rKey.test(paragraphs[0]);
-    return isProse ? paragraphs.flatMap((paragraph, ix) => (ix ? ['', paragraph] : [paragraph])) : null;
+    return isProse ? paragraphs.flatMap((paragraph, ix) => (ix ? ['', ...wrapLines(paragraph)] : wrapLines(paragraph))) : null;
+}
+
+
+// The most characters of a wrapped line of prose
+const proseWidth = 100;
+
+
+// A paragraph's lines, wrapped - its lines are joined by a space when it's read, so a paragraph whose words aren't
+// separated by one space, or whose wrapped line would read as something else (a heading, a code block), is one line
+function wrapLines(paragraph) {
+    const lines = [];
+    for (const word of paragraph.split(' ')) {
+        if (lines.length &amp;&amp; lines[lines.length - 1].length + 1 + word.length &lt;= proseWidth) {
+            lines[lines.length - 1] += ` ${word}`;
+        } else {
+            lines.push(word);
+        }
+    }
+    const isWrapped = lines.every((line, ix) => (
+        line !== '' &amp;&amp; line === line.trim() &amp;&amp; (ix === 0 || (!rHeading.test(line) &amp;&amp; !line.startsWith('```')))
+    ));
+    return isWrapped ? lines : [paragraph];
 }
 
 
@@ -221,6 +243,11 @@ function songLines(song) {
 }
 
 
+// The most bars of a section's chords that are written on one line, and the bars of each line of a longer chord chart
+const chordsLineMax = 8;
+const chordsLineBars = 4;
+
+
 // A section's lines - its chords, and its parts' bars, as a grid: a bar on each line, its steps in aligned columns
 function sectionLines(section) {
     const chordBars = section.chords.map((barChords) => (barChords.length ? barChords.map(chordSymbol).join(' ') : '.'));
@@ -249,9 +276,22 @@ function sectionLines(section) {
         }
     }
 
-    // The lines
+    // The lines - a long chord chart is a lead sheet's, four bars to a line, in columns
     const labelWidth = Math.max('chords:'.length, ...rows.map((row) => row.label.length)) + 1;
-    const lines = [`${'chords:'.padEnd(labelWidth)}${chordBars.join(' | ')}`];
+    const lines = [];
+    if (chordBars.length &lt;= chordsLineMax) {
+        lines.push(`${'chords:'.padEnd(labelWidth)}${chordBars.join(' | ')}`);
+    } else {
+        const chordWidths = [];
+        for (const [ixBar, chordBar] of chordBars.entries()) {
+            chordWidths[ixBar % chordsLineBars] = Math.max(chordWidths[ixBar % chordsLineBars] ?? 0, chordBar.length);
+        }
+        for (let ixBar = 0; ixBar &lt; chordBars.length; ixBar += chordsLineBars) {
+            const prefix = ixBar === 0 ? 'chords:'.padEnd(labelWidth) : `${' '.repeat(labelWidth - 2)}| `;
+            const barTexts = chordBars.slice(ixBar, ixBar + chordsLineBars).map((chordBar, ix) => chordBar.padEnd(chordWidths[ix]));
+            lines.push(`${prefix}${barTexts.join(' | ')}`.trimEnd());
+        }
+    }
     for (const row of rows) {
         for (const [ixBar, bar] of row.bars.entries()) {
             const prefix = ixBar === 0 ? row.label.padEnd(labelWidth) : `${' '.repeat(labelWidth - 2)}| `;

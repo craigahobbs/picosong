@@ -522,6 +522,13 @@ export function validateSong(song) {
     if (schemaError !== null) {
         return [schemaError];
     }
+    return songErrors(song);
+}
+
+
+// The errors of a song model - what its model's types don't say (see validateSong). A song is validated as a model once -
+// an album's songs are validated as the album's (the model's validation is most of a song's validation).
+function songErrors(song) {
     const {voices, 'drums': drumVoices, sections, beatsPerBar} = song;
     const errors = [];
     if (!Object.keys(voices).length &amp;&amp; !Object.keys(drumVoices).length) {
@@ -710,7 +717,7 @@ export function validateAlbum(album) {
     }
     const errors = 'artwork' in album ? validateArtwork(album.artwork) : [];
     for (const [ixSong, song] of album.songs.entries()) {
-        errors.push(...validateSong(song).map((songError) => `Song ${ixSong + 1} ("${song.title}"): ${songError}`));
+        errors.push(...songErrors(song).map((songError) => `Song ${ixSong + 1} ("${song.title}"): ${songError}`));
     }
     return errors.slice(0, errorsMax);
 }

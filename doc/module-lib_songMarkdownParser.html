@@ -168,7 +168,7 @@ text's lines.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="songMarkdownParser.js.html">songMarkdownParser.js</a>, <a href="songMarkdownParser.js.html#line130">line 130</a>
+        <a href="songMarkdownParser.js.html">songMarkdownParser.js</a>, <a href="songMarkdownParser.js.html#line133">line 133</a>
     </li></ul></dd>
     
 
@@ -327,7 +327,7 @@ text's lines.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="songMarkdownParser.js.html">songMarkdownParser.js</a>, <a href="songMarkdownParser.js.html#line691">line 691</a>
+        <a href="songMarkdownParser.js.html">songMarkdownParser.js</a>, <a href="songMarkdownParser.js.html#line694">line 694</a>
     </li></ul></dd>
     
 
@@ -381,7 +381,7 @@ text's lines.</p>
     
 
     
-    <h4 class="name" id=".parseSongMarkdown"><span class="type-signature">(static) </span>parseSongMarkdown<span class="signature">(text)</span><span class="type-signature"> &rarr; {module:lib/songMarkdown~SongMarkdownResult}</span></h4>
+    <h4 class="name" id=".parseSongMarkdown"><span class="type-signature">(static) </span>parseSongMarkdown<span class="signature">(text, options<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {module:lib/songMarkdown~SongMarkdownResult}</span></h4>
     
 
     
@@ -414,7 +414,11 @@ validated as a song model or an album model, too.</p>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
+        
+        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -439,10 +443,131 @@ validated as a song model or an album model, too.</p>
             </td>
 
             
+                <td class="attributes">
+                
 
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"><p>The Song Markdown text</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>options</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    {}
+                
+                </td>
+            
+
+            <td class="description last"><p>The options</p>
+                <h6>Properties</h6>
+                
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+        <th>Attributes</th>
+        
+
+        
+        <th>Default</th>
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>validate</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">boolean</span>
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    true
+                
+                </td>
+            
+
+            <td class="description last"><p>If false, the result isn't validated as a model - for a text that's
+known to be valid (validating a song takes tens of milliseconds)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+            </td>
         </tr>
 
     
@@ -483,7 +608,7 @@ validated as a song model or an album model, too.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="songMarkdownParser.js.html">songMarkdownParser.js</a>, <a href="songMarkdownParser.js.html#line104">line 104</a>
+        <a href="songMarkdownParser.js.html">songMarkdownParser.js</a>, <a href="songMarkdownParser.js.html#line107">line 107</a>
     </li></ul></dd>
     
 
