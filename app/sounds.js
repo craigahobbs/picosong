@@ -3,7 +3,7 @@
 
 /** @module app/sounds */
 
-import {Synth, synthTail} from '../plunk/lib/synth.js';
+import {Synth, synthLoad, synthTail} from '../plunk/lib/synth.js';
 import {drums, instruments, instrumentsByName, pitchNumbers} from '../plunk/lib/music.js';
 import {buttonElements} from './elements.js';
 
@@ -156,18 +156,29 @@ export class Sounds {
         this.playCount = 0;
     }
 
-    // Start a synthesizer - the sounds that are playing stop, so that a test is heard alone. The output is held while
-    // the sounds play.
-    start(seconds) {
+    // Start a synthesizer - the sounds that are playing stop, so that a test is heard alone. The output is held (at the
+    // click) while the sounds' data is loaded, and while they play. Returns the time that the sounds start at - null if
+    // they aren't to be played: another test was started as their data loaded, or it can't be loaded.
+    async start(seconds, instrumentNames, soundNames) {
         this.stop();
         this.output.hold('sounds');
         this.playCount += 1;
         const {playCount} = this;
-        this.window.setTimeout(() => {
+        const release = () => {
             if (this.playCount === playCount) {
                 this.output.release('sounds');
             }
-        }, 1000 * (seconds + synthTail));
+        };
+        try {
+            await synthLoad(instrumentNames, soundNames);
+        } catch {
+            release();
+            return null;
+        }
+        if (this.playCount !== playCount) {
+            return null;
+        }
+        this.window.setTimeout(release, 1000 * (seconds + synthTail));
         this.synth = new Synth(this.output.context, this.output.main);
         return this.output.context.currentTime + 0.05;
     }
@@ -183,27 +194,34 @@ export class Sounds {
     }
 
     /**
-     * Play an instrument's test
+     * Play an instrument's test - when its data is loaded
      *
+     * @async
      * @param {string} instrumentName - The instrument's name
      * @param {string} testName - The test's name
      */
-    playTest(instrumentName, testName) {
+    async playTest(instrumentName, testName) {
         const notes = soundsNotes(instrumentsByName[instrumentName], testName);
-        const startTime = this.start(Math.max(...notes.map(([startMs, , heldMs]) => startMs + heldMs)) / 1000);
-        for (const [startMs, noteNumber, heldMs, volume] of notes) {
-            this.synth.playNote(noteNumber, instrumentName, startTime + startMs / 1000, heldMs / 1000, testVolume * volume);
+        const seconds = Math.max(...notes.map(([startMs, , heldMs]) => startMs + heldMs)) / 1000;
+        const startTime = await this.start(seconds, [instrumentName], []);
+        if (startTime !== null) {
+            for (const [startMs, noteNumber, heldMs, volume] of notes) {
+                this.synth.playNote(noteNumber, instrumentName, startTime + startMs / 1000, heldMs / 1000, testVolume * volume);
+            }
         }
     }
 
     /**
-     * Play a drum sound
+     * Play a drum sound - when its data is loaded
      *
+     * @async
      * @param {string} drumName - The drum's name
      */
-    playDrum(drumName) {
-        const startTime = this.start(0);
-        this.synth.playSound(drums[drumName].sound, startTime, drums[drumName].volume);
+    async playDrum(drumName) {
+        const startTime = await this.start(0, [], [drums[drumName].sound]);
+        if (startTime !== null) {
+            this.synth.playSound(drums[drumName].sound, startTime, drums[drumName].volume);
+        }
     }
 }
 

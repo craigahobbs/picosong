@@ -20,6 +20,7 @@ import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
 import {instrumentsByName} from '../plunk/lib/music.js';
+import {synthLoad} from '../plunk/lib/synth.js';
 
 
 // The application's title
@@ -52,6 +53,7 @@ function stateNew() {
  * @property {module:app/player.Player} player - The player
  * @property {module:app/voice.Voice} voice - The voice
  * @property {module:app/sounds.Sounds} sounds - The sound check's sounds
+ * @property {?Promise} loading - The instruments' data's loading, in the background - null until the application runs
  * @property {string} soundsInstrument - The sound check's instrument
  * @property {?module:app/genres.Genres} genres - The styles' guides - null if they can't be fetched
  * @property {Object} params - The URL's parameters
@@ -84,6 +86,7 @@ export class Plunk {
         this.images = new Map();
         this.output = new Output(window);
         this.sounds = new Sounds(window, this.output);
+        this.loading = null;
         this.soundsInstrument = soundsInstrument;
     }
 
@@ -151,6 +154,10 @@ export class Plunk {
         window.addEventListener('hashchange', () => this.navigate());
         window.addEventListener('resize', () => this.renderNotes());
         this.navigate();
+
+        // The instruments' data is loaded in the background, now that the page is shown - a song that's played before
+        // it's all loaded waits only for its own instruments', and every song after starts at once
+        this.loading = Promise.allSettled([synthLoad()]);
     }
 
     // Fetch a JSON resource - null if it can't be fetched
@@ -535,21 +542,23 @@ export class Plunk {
     /**
      * A sound check test's button's click handler - the playing song is paused, and the test's notes play
      *
+     * @async
      * @param {string} testName - The test's name
      */
     onSoundsTest(testName) {
         this.player.pause();
-        this.sounds.playTest(this.soundsInstrument, testName);
+        return this.sounds.playTest(this.soundsInstrument, testName);
     }
 
     /**
      * A sound check drum's button's click handler - the playing song is paused, and the drum sound plays
      *
+     * @async
      * @param {string} drumName - The drum's name
      */
     onSoundsDrum(drumName) {
         this.player.pause();
-        this.sounds.playDrum(drumName);
+        return this.sounds.playDrum(drumName);
     }
 
     /**

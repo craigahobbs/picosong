@@ -5,10 +5,11 @@
 
 import {SongAudio, SongPlayback, renderAudio} from './play.js';
 import {drums as drumsByName, instruments as instrumentsList} from './music.js';
-import {renderLength, renderSampleRate, renderSeconds, renderSong} from './render.js';
+import {renderLength, renderLoad, renderSampleRate, renderSeconds, renderSong} from './render.js';
 import {songTypes, validateAlbum, validateSong} from './model.js';
 import {encodeWav} from './wav.js';
 import {songSeconds} from './steps.js';
+import {synthLoad} from './synth.js';
 
 
 export {SongAudio, SongPlayback, renderAudio, renderLength, renderSeconds, songSeconds, songTypes, validateAlbum, validateSong};
@@ -77,6 +78,26 @@ function checkArguments(song, options, allowed) {
 function checkWebAudio(functionName, className) {
     if (typeof globalThis[className] !== 'function') {
         throw new Error(`${functionName} requires Web Audio (${className}), as in a browser`);
+    }
+}
+
+
+/**
+ * Load instruments' data - a measured instrument's notes are synthesized from measurements of a real instrument's, which
+ * are fetched when a song that plays the instrument is first played or rendered (tens of kilobytes an instrument). Load
+ * a song's ahead - when it's shown, say - and it starts at once when it's played; load them all, and every song does.
+ * It works under Node, too.
+ *
+ * @async
+ * @param {?Object} [song = null] - The song model, to load its instruments' data - or null, to load all of them
+ * @throws {TypeError} The song isn't valid
+ */
+export async function load(song = null) {
+    if (song === null) {
+        await synthLoad();
+    } else {
+        checkArguments(song, {}, []);
+        await renderLoad(song);
     }
 }
 
