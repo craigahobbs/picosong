@@ -752,13 +752,10 @@ const synthInstrumentSettings = {
     },
     'harpsichord': {
         'oscillators': [],
-        'string': {
-            'ring': 2.2, 'ringSlope': 24, 'tone': 40, 'pick': 0.1, 'loss': 370,
-            'body': null
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'harpsichord', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.79
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.1
     },
     'accordion': {
         'oscillators': [

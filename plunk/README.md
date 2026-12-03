@@ -92,24 +92,25 @@ The rendering stops if the blocks stop being taken. A browser that can't run an 
 Render a song. Returns a Promise of `{channels, sampleRate}` - `channels` is `[left, right]`, the `Float32Array` samples
 of its stereo channels. `options.onProgress` is called with the rendering's progress, from 0 to 1.
 
-A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle, the
-drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's played
-in a room - a reverb. The pianos, the guitars, the mandolin, the ukulele, the banjo, the upright bass, the electric
-bass, and the electric guitars are synthesized from measurements of real instruments' notes (the University of Iowa's
-recordings of a Steinway, a guitar, and a plucked double bass, Karoryfer Samples' Growlybass, a Jazz bass, and Black And
-Green Guitars, a Gretsch, and itsclipping's guitar banjo - a mandolin is a guitar's shorter, brighter strings, in pairs,
-a ukulele a guitar's shorter strings, a muted guitar is an electric guitar's strings, palm-muted, and an overdriven
-guitar is an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity,
-and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin, and the string section's
-cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and
-the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French
-horn, and the tuba (the University of Iowa's, blown), the brass section's trombones and trumpets, three players to a
-note, the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit (Karoryfer Samples'
-Big Rusty Drums - and the shaker, the tambourine, the triangle, the clap, the cowbell, the claves, the woodblock, the
-congas, and the bongos, the Versilian Community Sample Library's): each hit's resonances, and its noise in third-octave
-bands. The choir is synthesized from a voice's acoustics - its harmonics through the formants of voices singing "ah" -
-four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them, with its key click,
-played through a rotating speaker.
+A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle,
+the drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's
+played in a room - a reverb. The pianos, the harpsichord, the guitars, the mandolin, the ukulele, the banjo, the
+upright bass, the electric bass, and the electric guitars are synthesized from measurements of real instruments' notes
+(the University of Iowa's recordings of a Steinway, a guitar, and a plucked double bass, Karoryfer Samples' Growlybass,
+a Jazz bass, and Black And Green Guitars, a Gretsch, itsclipping's guitar banjo, and the Versilian Community Sample
+Library's harpsichord - a mandolin is a guitar's shorter, brighter strings, in pairs, a ukulele a guitar's shorter
+strings, a muted guitar is an electric guitar's strings, palm-muted, and an overdriven guitar is an electric guitar
+through a distorting amplifier) - each partial's level, its fades, and its inharmonicity, and the hammer's or the
+pluck's noise, at three dynamics. So are the cello and the violin, and the string section's cellos, violas, and
+violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and the bow's noise), the
+saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, and the tuba
+(the University of Iowa's, blown), the brass section's trombones and trumpets, three players to a note, the harmonica
+(the Versilian Community Sample Library's Hohner Special 20s), and the drum kit (Karoryfer Samples' Big Rusty Drums -
+and the shaker, the tambourine, the triangle, the clap, the cowbell, the claves, the woodblock, the congas, and the
+bongos, the Versilian Community Sample Library's): each hit's resonances, and its noise in third-octave bands. The
+choir is synthesized from a voice's acoustics - its harmonics through the formants of voices singing "ah" - four
+singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them, with its key click, played
+through a rotating speaker.
 
 ### `toWav(channels, sampleRate)`
 
