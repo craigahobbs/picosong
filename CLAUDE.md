@@ -67,7 +67,7 @@ The library, `lib/`:
   what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
   muted, and driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
-  the choir, the organ, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
+  the choir, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
   (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
@@ -165,6 +165,10 @@ The library, `lib/`:
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier.
+- `lib/electricPiano.js` - the electric piano, a Rhodes's notes, computed (no recording): its tine (its fundamental,
+  which rings for seconds in the bass and a second or two in the treble, and its second mode, the attack's bell) swinging
+  past its pickup, whose magnetic field isn't even - so a harder strike is brighter, and barks (its swing's harmonics) -
+  through its amplifier's speaker. A note's samples are as loud at any dynamic, as a measured note's are.
 - `lib/organ.js` - the organ, a tonewheel organ's notes, computed (no recording): its drawbars' tonewheels (tuned by
   their gears, so a harmonic drawbar is a tempered interval), at the drawbars' registration (888800000), and the key
   click (each drawbar's contact closing, and bouncing, at its own time). Its rotary speaker (a Leslie, turning slowly)

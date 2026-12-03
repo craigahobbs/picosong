@@ -186,7 +186,7 @@ test('Synth.playNote', () => {
     assert.equal(waves.length, 1);
 
     // ...and once for each of a synthesizer's instrument waves
-    synth.playNote(64, 'electricPiano', 10, 0.5, 1);
+    synth.playNote(64, 'steelDrum', 10, 0.5, 1);
     assert.equal(waves.length, 2);
     const other = testSynth();
     other.synth.playNote(64, 'accordion', 10, 0.5, 1);

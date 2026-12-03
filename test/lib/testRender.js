@@ -42,7 +42,7 @@ test('renderSong', async () => {
     assert.equal(context.shapers.some((node) => node.connections.includes(context.destination)), true);
 
     // The notes are held for their steps - the held note is two seconds long, from the song's first step
-    const noteStops = context.oscillators.filter((oscillator) => oscillator.startTime === 0.05).map((oscillator) => oscillator.stopTime);
+    const noteStops = context.sources.filter((source) => source.startTime === 0.05).map((source) => source.stopTime);
     assert.equal(noteStops.length > 0, true);
     assert.equal(noteStops.some((stopTime) => stopTime > 2.05), true);
 });
