@@ -666,14 +666,11 @@ const synthInstrumentSettings = {
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.73
     },
     'clavinet': {
-        'oscillators': [
-            {'wave': 'square', 'ratio': 1, 'detune': 0, 'gain': 0.6},
-            {'wave': 'sawtooth', 'ratio': 1, 'detune': 4, 'gain': 0.4}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 14, 'ratioEnd': 3, 'min': 500, 'max': 16000, 'time': 0.1, 'q': 3},
-        'attack': 0.002, 'decay': 0.45, 'sustain': 0, 'release': 0.06, 'vibrato': null, 'gain': 0.35
+        'measured': {'name': 'clavinet', 'detune': null, 'tilt': 0, 'width': 0.15, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.1
     },
     'organ': {
         'oscillators': [],
