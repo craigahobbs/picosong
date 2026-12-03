@@ -36,8 +36,20 @@ function textModel(text) {
     if (markdown !== null) {
         const kind = rAlbumMarkdown.test(markdown.trimStart()) ? 'album' : 'song';
         const parsed = parseSongMarkdown(markdown);
+
+        // Song Markdown that has errors may be a heading before a JSON reply - the JSON is loaded, if it's valid
+        const jsonModel = parsed.errors.length ? jsonTextModel(text) : null;
+        if (jsonModel !== null && jsonModel.value !== null && !jsonModel.errors.length) {
+            return jsonModel;
+        }
         return {'value': parsed[kind], kind, 'errors': parsed.errors, 'repaired': []};
     }
+    return jsonTextModel(text);
+}
+
+
+// Get the song or the album of a text's JSON object (see textModel)
+function jsonTextModel(text) {
     const {reply, 'text': replyText, 'repairs': replyRepairs} = replyParse(text);
     if (reply !== null) {
         const kind = 'songs' in reply ? 'album' : 'song';

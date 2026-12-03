@@ -59,6 +59,8 @@ const albumSongsMax = 16;
  * deleted.
  *
  * @property {module:app/library~AlbumEntry[]} albums - The albums
+ * @property {?Error} storeError - The error of the user's albums that couldn't be stored (the browser's storage is full)
+ *     when they last changed - null if they're stored
  */
 export class Library {
     /**
@@ -73,6 +75,7 @@ export class Library {
         this.albums = [];
         this.listeners = [];
         this.entries = null;
+        this.storeError = null;
         this.load();
     }
 
@@ -144,14 +147,20 @@ export class Library {
 
     /**
      * The user's albums changed - they're stored, and the library's listeners are called. Call it after changing an
-     * album's or a song's model in place (e.g. its title).
+     * album's or a song's model in place (e.g. its title). Albums that can't be stored (the browser's storage is full)
+     * are the library's until the page is closed - see "storeError".
      */
     changed() {
         this.entries = null;
         const userAlbums = this.albums.filter((entry) => !entry.builtin).map((entry) => typeJSON(songTypes, 'Album', entry.album));
         const albumsJSON = `[${userAlbums.join(', ')}]`;
-        this.storage.setItem(storageAlbums, albumsJSON);
-        this.storage.setItem(storageCheck, albumsCheck(albumsJSON));
+        try {
+            this.storage.setItem(storageAlbums, albumsJSON);
+            this.storage.setItem(storageCheck, albumsCheck(albumsJSON));
+            this.storeError = null;
+        } catch (error) {
+            this.storeError = error;
+        }
         for (const listener of this.listeners) {
             listener();
         }
