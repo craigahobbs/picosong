@@ -64,12 +64,15 @@ function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade)
             let re = 1;
             let im = 0;
             let gain = amplitude;
-            for (let ixSample = 0; ixSample < length; ixSample++) {
-                samples[ixSample] += gain * im;
-                const nextRe = re * turnRe - im * turnIm;
-                im = re * turnIm + im * turnRe;
-                re = nextRe;
-                gain *= ixSample < kneeLength ? shrinkFirst : shrinkSecond;
+            let ixSample = 0;
+            for (const [end, shrink] of [[Math.min(kneeLength, length), shrinkFirst], [length, shrinkSecond]]) {
+                for (; ixSample < end; ixSample++) {
+                    samples[ixSample] += gain * im;
+                    const nextRe = re * turnRe - im * turnIm;
+                    im = re * turnIm + im * turnRe;
+                    re = nextRe;
+                    gain *= shrink;
+                }
             }
         } else {
             // The band's noise - a two-pole resonator's, normalized to an RMS of 1 (its variance, for uniform noise of
@@ -78,16 +81,24 @@ function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade)
             let gain = amplitude / Math.sqrt(variance);
             let y1 = 0;
             let y2 = 0;
-            for (let ixSample = 0; ixSample < length; ixSample++) {
-                state ^= state << 13;
-                state ^= state >>> 17;
-                state ^= state << 5;
-                const value = state / 0x80000000 + a1 * y1 + a2 * y2;
-                y2 = y1;
-                y1 = value;
-                samples[ixSample] += gain * value * Math.min(1, (ixSample + 1) / riseLength);
-                if (ixSample >= riseLength) {
-                    gain *= ixSample < kneeLength ? shrinkFirst : shrinkSecond;
+
+            // Its rise, and then its two fades - each a loop of its own, so a sample has no choices to make
+            let ixSample = 0;
+            for (const [end, shrink] of [[riseLength, 1], [kneeLength, shrinkFirst], [length, shrinkSecond]]) {
+                const isRise = shrink === 1;
+                for (const stop = Math.min(end, length); ixSample < stop; ixSample++) {
+                    state ^= state << 13;
+                    state ^= state >>> 17;
+                    state ^= state << 5;
+                    const value = state / 0x80000000 + a1 * y1 + a2 * y2;
+                    y2 = y1;
+                    y1 = value;
+                    if (isRise) {
+                        samples[ixSample] += gain * value * ((ixSample + 1) / riseLength);
+                    } else {
+                        samples[ixSample] += gain * value;
+                        gain *= shrink;
+                    }
                 }
             }
         }

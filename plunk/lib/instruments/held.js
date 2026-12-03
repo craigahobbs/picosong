@@ -66,6 +66,10 @@ function heldMeasurements(noteData, dynamic) {
 }
 
 
+// The square root of 3 - a uniform's standard deviation is 1 / (2 * sqrt3)
+const sqrt3 = Math.sqrt(3);
+
+
 // A held note's random numbers - a xorshift generator, seeded by the note, so that a note is the same each time
 function heldRandom(seed) {
     let state = (0x9e3779b9 ^ (seed * 0x85ebca6b)) >>> 0;
@@ -77,7 +81,7 @@ function heldRandom(seed) {
     };
     const uniform = () => (next() >>> 0) / 0x100000000;
     // Approximately normal - the sum of four uniforms, of variance 1
-    const normal = () => (uniform() + uniform() + uniform() + uniform() - 2) * Math.sqrt(3);
+    const normal = () => (uniform() + uniform() + uniform() + uniform() - 2) * sqrt3;
     return {next, uniform, normal};
 }
 
@@ -272,11 +276,18 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
         let y2 = 0;
 
         // The attack - the noise rises, and its excess fades - and then the noise while the bow is drawn
-        for (let ixSample = 0; ixSample < attackLength; ixSample++) {
+        for (let ixSample = 0; ixSample < riseLength; ixSample++) {
             const value = white[ixSample] + a1 * y1 + a2 * y2;
             y2 = y1;
             y1 = value;
-            samples[ixSample] += value * (amplitude + excess) * Math.min(1, ixSample / riseLength);
+            samples[ixSample] += value * (amplitude + excess) * (ixSample / riseLength);
+            excess *= attackShrink;
+        }
+        for (let ixSample = riseLength; ixSample < attackLength; ixSample++) {
+            const value = white[ixSample] + a1 * y1 + a2 * y2;
+            y2 = y1;
+            y1 = value;
+            samples[ixSample] += value * (amplitude + excess);
             excess *= attackShrink;
         }
         for (let ixSample = attackLength; ixSample < length; ixSample++) {

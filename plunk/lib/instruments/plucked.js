@@ -313,8 +313,13 @@ function addKnock(samples, settings, data, noteNumber, dynamic, sampleRate, scal
     const envelope = new Float32Array(length);
     const shrink = Math.exp(-rate / sampleRate);
     let fadeGain = 1;
-    for (let ixSample = 0; ixSample < length; ixSample++) {
+    const attackEnd = Math.min(length, Math.ceil(attack));
+    for (let ixSample = 0; ixSample < attackEnd; ixSample++) {
         envelope[ixSample] = fadeGain * Math.min(1, ixSample / attack);
+        fadeGain *= shrink;
+    }
+    for (let ixSample = attackEnd; ixSample < length; ixSample++) {
+        envelope[ixSample] = fadeGain;
         fadeGain *= shrink;
     }
     knockBands.forEach((center, ix) => {
