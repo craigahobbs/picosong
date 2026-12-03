@@ -65,7 +65,7 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
-  muted, driven, and steel, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
+  muted, driven, and steel, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass (the slap bass, too), the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
@@ -178,7 +178,8 @@ The library, `lib/`:
 - `lib/electricBassData.js` - the electric bass's measurements (generated - Karoryfer Samples' Growlybass, which is CC0:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
-  off (its `tilt`) - the recordings are of both pickups, with the tone knob open.
+  off (its `tilt`) - the recordings are of both pickups, with the tone knob open. The slap bass is the electric bass
+  with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
 - `lib/electricGuitarData.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
   its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar is the electric guitar
