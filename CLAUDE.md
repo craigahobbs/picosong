@@ -14,7 +14,8 @@ Local Makefile overrides:
 - `GHPAGES_SRC` - `build/app/`
 - `USE_JSDOM` - jsdom is a development dependency
 - `commit` also depends on `app`
-- `ESLINT_ARGS` - `tools/` is linted, too
+- `ESLINT_ARGS` - `static/` and `tools/` are linted, too
+- `C8_ARGS` - `static/` is covered, too
 
 Package-specific targets:
 
@@ -25,19 +26,36 @@ Package-specific targets:
 
 ## What Plunk is
 
-Plunk is a jukebox that writes its own songs: a player of albums and songs, a definition of a song (the song model), an
-AI song and album writer (with a local [Ollama](https://ollama.com)), and a way to try out music genres. It was first
-built as a BareScript application, MusicJukebox - Plunk is that application rebuilt in JavaScript, so that a song plays
-as the browser's audio (see "Playback").
+Plunk is first a song playback library, as PicoVox is a speech library: a song model - written as a songwriter thinks
+of it - its validation, and its synthesizer, which renders a song to audio with Web Audio and streams it as it renders
+(`lib/` - its API is `lib/index.js`: `play`, `stream`, `render`, `toWav`, and the classes that a player is built of).
 
-There is no bundler and no framework - the browser loads the ES modules in `lib/` as they are. The only runtime
-dependencies are `bare-script` (its `lib/include.js` has the Schema Markdown, Markdown, and URL functions - the models,
-their validation, their documentation, and the URL parameters) and `picovox` (speech synthesis - reading aloud). The
-build copies them from `node_modules` into `build/app/` and rewrites the package imports as relative imports (any
-`from '<package>` in a file of `lib/` - so text that isn't an import mustn't look like one: see `siteFiles`).
+The Plunk application (`static/app/`) exposes it: a jukebox that writes its own songs - a player of albums and songs, a
+way to have an AI model write songs and albums (a prompt to copy into a chat with a model, and the model's reply to
+paste back - see "Writing songs"), and a way to try out music genres. It was first built as a BareScript application,
+MusicJukebox, and rebuilt in JavaScript so that a song plays as the browser's audio (see "Playback").
+
+There is no bundler and no framework - the browser loads the ES modules as they are. The application imports the
+library by its package name (`plunk/lib/<module>.js` - `package.json`'s `exports` makes the package import itself),
+and the library and the application import their dependencies by package name: `bare-script` (its `lib/include.js` has
+the Schema Markdown, Markdown, and URL functions - the models, their validation, their documentation, and the URL
+parameters) and, for the application only, `picovox` (speech synthesis - reading aloud). The library has no runtime
+dependency but `bare-script`.
+
+`make app` lays out `build/app/` as it's published: `static/`'s files (so the application is `app/`), the dependencies
+(`bare-script/`, `picovox/`), the library as a package (`plunk/` - `lib/`, `package.json`, `README.md`, `LICENSE`), and
+the API documentation (`doc/`). It rewrites the package imports as relative imports (any `from '<package>` in a file of
+`app/`, `lib/`, or `*/lib/` - so text that isn't an import mustn't look like one: see `siteFiles`).
+`static/lib/app.js` is a shim - the application was published at `lib/app.js`, and an album's website that was
+downloaded then imports it from there. The package isn't published to npm (`plunk` is taken) - it's private, with its
+`exports` ready for a name.
 
 ## Code architecture
 
+The library, `lib/`:
+
+- `lib/index.js` - the library's API: `play`, `stream`, `render`, `load`, `toWav`, `instruments`, `drums`, and the
+  models' validation, with their arguments checked (a `TypeError` that says what's wrong)
 - `lib/music.js` - the instruments, the drums, the pitches, the chord qualities, and the levels - the song model's
   enumerations
 - `lib/model.js` - the song and album models (`songTypes`, Schema Markdown) and their validation (`validateSong`,
@@ -46,40 +64,257 @@ build copies them from `node_modules` into `build/app/` and rewrites the package
   album, validated - each error has its line - and the Song Markdown of a model's reply (`findSongMarkdown`)
 - `lib/songMarkdownString.js` - a song's or an album's Song Markdown text (`songMarkdownString`,
   `albumMarkdownString`) - it reads back as the same model
-- `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`)
-- `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context.
-  It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same.
-- `lib/render.js` - a song rendered to audio (`renderSong`, with an `OfflineAudioContext`) and encoded as a WAV file
-- `lib/player.js` - the player (`Player`): the audio element, the queue, and the Media Session
-- `lib/library.js` - the albums (`Library`): the built-in album and the user's, in local storage
-- `lib/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls
-- `lib/voice.js`, `lib/voiceWorker.js` - reading aloud: PicoVox's speech, synthesized in a web worker
-- `lib/site.js` - an album's website: its files, and the tarball of them
-- `lib/genres.js` - the style guides' functions (the guides are `static/data/styles.json`)
-- `lib/skill.js` - the song-writing, album-writing, and artwork skills - the steps by which an AI model writes, each
-  step's instructions, request, and reply schema, and the rules that its reply is validated with
-- `lib/ollama.js` - the Ollama client
-- `lib/create.js` - the writing engine (`Creator`): a model writes (or changes) a song or an album, by the skills
-- `lib/prompt.js` - the song-writing skill as one text, for a model that isn't Ollama's: the published skill
-  (`SKILL.md`), and a request's prompt to paste into a chat with a model. The model writes Song Markdown.
-- `lib/sounds.js` - the sound check: hear one instrument at a time
-- `lib/docs.js` - the documentation of the song and album models (Markdown, with the models' generated reference),
-  and the Song Markdown guide (`songMarkdownFormat` - the song-writing skill's song file)
-- `lib/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element models
-- `lib/params.js` - the URL parameters
-- `lib/views.js` - the library view, the album view, and the player's elements
-- `lib/viewCreate.js` - the create view (a model's writing: its form, its steps, its reply as it's written, and its
-  status), and the models view (Ollama's models: list, delete, and download)
-- `lib/app.js` - the application (`Plunk`): its state, its views, and its event handlers
+- `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`),
+  and its stereo mix - each voice's place (`songPans`)
+- `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
+  and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
+  what's Plunk's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
+  see `lib/instruments/`: all but the synthesizers, the clavinet, the celesta, the pan flute, and the like, whose notes
+  are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
+  (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
+  panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), and the soft clipper after
+  the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
+  (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
+- An instrument is defined once, in three parts, each by its name: what a songwriter knows of it - its group, its range,
+  what it's for (`lib/music.js`, the song model's); how it's played - its envelope, its gain, its vibrato, its place
+  (the synthesizer's table); and what it sounds like (`lib/instruments/<name>.js`, or the table's oscillators). That's
+  settled - don't add a fourth place, or a part to another's: a brighter guitar is an instrument's module, not an option
+  of a note.
+- `lib/instruments/` - the instruments: what synthesizes a note's samples. There's one interface (`Instrument`, in
+  `lib/instruments/index.js`): `samples(note, dynamic, sampleRate, {seconds})`, whether its notes are `held`, how a
+  note's volume chooses its `dynamic` (its tone - its loudness is its envelope's), and its `settings` and its `data`. A
+  song's instrument that isn't oscillators has a module of its name that exports it (`lib/instruments/mandolin.js`
+  exports `mandolin`), however its notes are made - from data, by one of the shared builders (`pluckedInstrument`,
+  `heldInstrument`, `struckInstrument`, `drumKit`); from another instrument - its data with settings of its own (the
+  mandolin, the ukulele, and the acoustic guitar are the guitar's strings; the muted and the steel guitars the electric
+  guitar's; the slap bass the bass's; the honky-tonk piano the piano's), or its notes (the accordion is the harmonica's
+  reeds; the string and the brass sections are their instruments' notes); or in code (the organ, the electric piano, and
+  the choir, which computes its data). Only the overdriven and the distortion guitars have another's module - the
+  electric guitar's, through their amplifiers. The synthesizer knows only the interface, and a note has no options but
+  its seconds.
+- The modules' names are the song's instruments' - `bass` is the electric bass and `uprightBass` the double bass, as a
+  song names them (`test/lib/testSynth.js` checks that the three parts' names agree). A data's own facts are its data's
+  (its lowest note - `low`), an instrument's are its settings (a plucked instrument's `tilt`, `decay`, and `detune`),
+  and the library's are its code (the knock's band offsets, `knockOffsets` - they're the synthesizer's noise's, measured
+  once).
+- An instrument's module is written by hand - what it is, and its settings - but for its data: a function between the
+  markers `// <generated xData>` and `// </generated xData>`, which its pipeline splices in (`measure/splice.mjs`).
+  Don't edit between the markers; change the pipeline, and run it - every instrument's pipeline writes its data again
+  byte for byte (`measure/README.md` names each one's script), so a module that changes when its pipeline is run changed
+  on purpose. A new instrument is a module, a line of `instrumentModules` (`lib/instruments/index.js`), and a `source`
+  in the synthesizer's table.
+- An instrument is loaded when it's needed (`instrumentsLoad`, `instrumentGet`) - a module is tens of kilobytes (its
+  measurements), a song plays a few instruments, and all of them are two megabytes. A module is imported (a dynamic
+  `import`) when its instrument is first loaded - nothing but another instrument imports one statically, or the page
+  would wait for it. A note of an instrument that isn't loaded can't be synthesized (it throws): a rendering loads its
+  song's instruments before it schedules them (`renderLoad`, `synthLoad`), the sound check loads its instrument at the
+  click, and the application loads all of them in the background once its page is shown (`Plunk.loading`), so that a
+  song starts at once. The tests' mock audio loads them all (`test/lib/audioMock.js`); the loading's own tests are in
+  files of their own (`testInstrumentsLoad.js`, `testLoad.js` - a test file is its own process).
+- An instrument's notes are seeded - the same samples each time - so a change that isn't meant to change the sound is
+  checked exactly: hash every instrument's notes before and after, and none may differ.
+- `lib/instruments/plucked.js` - the plucked (and struck) strings (`pluckedInstrument`): a note is synthesized from
+  measurements of a real instrument's - each partial's level, its two fades, and its inharmonicity, and the knock (a
+  piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`noteDynamic`, in `lib/instruments/util.js` - a note's
+  volume chooses its dynamic, its tone; its loudness is its envelope's). An instrument's `tilt` brightens its notes - the acoustic
+  (steel-string) guitar is the measured guitar, brighter - and its `decay` makes them fade faster: the mandolin is the
+  measured guitar, brighter, fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds,
+  `detune`); the ukulele is the measured guitar, a little brighter, fading faster. The mandolin, the ukulele, the
+  acoustic guitar, and the honky-tonk piano have a softer attack (the measured partials start together, and a bright
+  note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
+  as much of it as is played.
+- An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
+  the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
+  when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
+  `measure/pluckedModel.mjs` writes the model, and leaves out what changes no note). Their modules are half the size,
+  and their notes are the same. The held instruments that are recorded every few notes (the harmonica, the whistle, the
+  muted trumpet, and the pipe organ) aren't kept so - their recorded notes, written precisely enough to give the same
+  notes, are bigger than their notes' rounded measurements.
+- `lib/instruments/hits.js` - the hits: the drum kit (`drumKit`) and the struck instruments (`struckInstrument` - the
+  mallets), which `hitComponentsSamples` synthesizes both. A drum's hits are their tones (each a sinusoid with two
+  fades) and their noise (each third-octave band's, with its rise and its two fades), at soft, medium, and hard
+  (`hitDynamic` - the nearest to a hit's volume, as a sampled drum kit's layers are; its loudness is its gain's). A hit
+  is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed hi-hat chokes the open hi-hat's
+  ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs' drum mixes are as they were.
+- The struck instruments - the mallets - are measured as the drums' hits are, from recordings every few notes: a note is its nearest recorded note's
+  hit, its tones transposed (each is a ratio to its note's frequency) and its noise bands moved with it, at the nearest
+  of the dynamics it was recorded at. A hit's noise (a drum's, too) is what's left of its recording when its tones are
+  subtracted - measured otherwise, a ringing tone leaks into the noise bands, and the hit hisses for as long as it
+  rings - and a tone too near a louder one to be measured apart from it is the louder one's. A note rings until it fades (eight seconds at most) - its release is the
+  instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
+- `lib/instruments/held.js` - the held instruments (`heldInstrument`) - the cello, the violin, the string section, the harmonica, the accordion, the saxophone, the
+  flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass
+  section, the choir, and the pipe organ
+  - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
+  third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
+  slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
+  body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
+  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). The accordion is a section of the harmonica's reeds -
+  three to a note, musette-tuned (one in tune, one sharp, one flat), so they beat; no accordion's recording is free.
+  The choir is a section - four
+  singers of each note (`section`), each detuned, starting a little late, with its own vibrato and its own color - whose
+  harmonics are summed, with one breath's noise. The string section is a section, too - four players of each note: the
+  cellos' below G3, the violas' below G4, and the violins' from G4 - seated as an orchestra's (its measured `width` is
+  negative: its high notes on the left). A held note's buffer is a quarter longer than the note (`bufferHeldAhead`) - not twice, as a struck
+  note's is.
+- `lib/instruments/cello.js`, `lib/instruments/strings.js`, `lib/instruments/violin.js` - the cello's, the viola's, and the violin's measurements
+  (generated - the University of Iowa's recordings of a cello, a viola, and a violin, bowed without vibrato, measured on the string of the first position; only
+  the measurements are here)
+- `lib/instruments/saxophone.js` - the saxophone's measurements (generated - the University of Iowa's recordings of an alto
+  saxophone without vibrato, at pp, mf, and ff, measured as the strings' are; only the measurements are here). Its
+  vibrato is a player's jaw's - its recordings have none.
+- `lib/instruments/flute.js` - the flute's measurements (generated - the University of Iowa's recordings of a flute without
+  vibrato, measured as the saxophone's are). Its vibrato is its player's breath's.
+- `lib/instruments/trumpet.js`, `lib/instruments/trombone.js` - the trumpet's and the trombone's measurements (generated - the
+  University of Iowa's recordings of a B-flat trumpet without vibrato and of a tenor trombone, measured as the
+  saxophone's are). The brass section is three players to a note (a section, as the strings' is): its trombones' below
+  Bb3, and its trumpets' from Bb3.
+- `lib/instruments/mutedTrumpet.js` - the muted trumpet's measurements (generated - VSCO 2 Community Edition's trumpet with a
+  Harmon mute, which is CC0: its notes from Bb3 to A5, soft and loud, as pp and ff - its mf is between them - measured
+  as the harmonica's are; a note beyond them is the nearest's)
+- `lib/instruments/clarinet.js`, `lib/instruments/oboe.js`, `lib/instruments/bassoon.js`, `lib/instruments/frenchHorn.js`, `lib/instruments/tuba.js` - the
+  clarinet's, the oboe's, the bassoon's, the French horn's, and the tuba's measurements (generated - the University of
+  Iowa's recordings, measured as the saxophone's are). The winds' and the brass's measurements are generated by one
+  pipeline - an instrument's Iowa runs of notes, found in order or by pitch, and measured. A note that Iowa didn't
+  record at a dynamic (the French horn's pp and mf in its middle octave) is the note at another dynamic, its
+  harmonics' levels adjusted by the two dynamics' difference.
+- `lib/instruments/harmonica.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
+  of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
+  pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
+- `lib/instruments/whistle.js` - the whistle's measurements (generated - the Versilian Community Sample Library's baroque
+  soprano recorder, which is CC0 - a fipple flute, as a tin whistle is: its notes from C5 to C7, at one dynamic, as mf,
+  measured as the harmonica's are; a note below C5 is C5's). Its pp and ff are its mf with each harmonic's level, and
+  its noise, moved by the measured flute's difference between the dynamics.
+- `lib/instruments/pipeOrgan.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
+  organ, sampled by Simon Dalzell of Ivy Audio, which is CC0: its third manual's quiet registration, a stopped flute, as
+  pp, and its loud, a principal chorus with a 16' from middle C, as mf and ff - every minor third from C2 to C7). Its
+  takes are named an octave below their 8' pitch, so a take is measured at its name's pitch: a note's harmonics are of
+  half its frequency (the held instrument's `ratio`), its 8' pipes' tones the even ones and its 16' pipes' the odd. Its
+  harmonics' waver is at most a decibel - the loud registration's ranks beat together slowly, which the synthesizer's
+  fast waver would smear. The pedal takes aren't used.
+- `lib/instruments/choir.js` - the choir's data, which isn't measured but computed - no recording is free enough (the free
+  choirs' licenses ask for credit): a voice's source (its harmonics' slope, brighter as it's louder) through the
+  formants of a voice singing "ah" (the published values - a bass's, a tenor's, an alto's, and a soprano's, between them
+  by pitch), and its breath's noise through the same formants. Keep it free of any recording.
+- `lib/instruments/drums.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
+  hit's close and overhead microphones mixed, and measured), and the shaker's, the tambourine's, the triangle's, the
+  clap's, the cowbell's, the claves', the woodblock's, the congas', the bongos', and the guiro's (the Versilian Community
+  Sample Library's, which is CC0, too), and the timbale's (Sassaby's LP Matador timbales, on Freesound, CC0 - its MP3
+  previews, so nothing above 15 kHz is measured; the high drum, and its rimshot as the hard hit); only the measurements
+  are here. A guiro's scrape needs nothing of its own: its ridges' clicks are a tone of its hit (about 300 Hz), and its
+  synthesized grain measures as its recording's. Only the 808 kick is synthesized - an oscillator's sweep (the drum
+  sounds' tones are oscillators only).
+- `lib/instruments/marimba.js`, `lib/instruments/xylophone.js`, `lib/instruments/vibraphone.js`, `lib/instruments/glockenspiel.js`, `lib/instruments/bell.js`,
+  `lib/instruments/kalimba.js`, `lib/instruments/timpani.js`, `lib/instruments/musicBox.js` - the mallets' measurements, a module for each, so
+  that a song loads only its own (generated - `measure/mallets/mlib.mjs` writes them all: the Versilian Community Sample
+  Library's marimba, xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0,
+  and a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews). Most of the
+  recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
+  partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a
+  timpano's note is its principal tone (the five drums are tuned between notes - each is retuned).
+- `lib/instruments/steelDrum.js` - the steel drum's data, which isn't measured but computed (generated -
+  `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck
+  instrument): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
+  lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading faster, and a
+  harder strike brighter - a little of its neighbors' ringing, and the stick's rubber tip's thump.
+- `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/uprightBass.js` - the piano's, the guitar's, and the double bass's
+  measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
+  plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
+  played on in the first position, and tuned to equal temperament. A measured note starts at its loudest, so a note's
+  envelope is silent before its first event (a source may start a sample before its start time's - it would click).
+- `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
+  cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
+  and the violin's from G4, as the string section's). A pizzicato note is short, so a run's notes are found by their
+  onsets, aligned in order to the run's notes by pitch, and a misread note (cut short by a false onset, or far quieter
+  than its neighbors) is left out - a note that's missing is between the notes around it. Its knocks are the cello's.
+- `lib/instruments/sitar.js` - the sitar's measurements (generated - a Freesound recording, CC0, of a sitar's main string, Ma,
+  open - F3 - with some of its sympathetic strings ringing; its MP3 preview, measured as the banjo's notes are). A
+  sitar's melody is played on its main string, over its jawari, so its data is one note, and each of its notes is it,
+  transposed (its partials are by number). Its pp and ff are moved by the measured electric guitar's difference between
+  the dynamics, as the banjo's are, and its knocks are the banjo's.
+- `lib/instruments/banjo.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
+  banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
+  are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
+  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange.
+- `lib/instruments/harpsichord.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
+  harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
+  pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.
+- `lib/instruments/harp.js` - the harp's measurements (generated - the Versilian Community Sample Library's concert harp, which
+  is CC0: about every third note from E1 to F7, at mf and f, as mf and ff; a note between them is between them; its pp
+  is its mf with each partial moved by the measured electric guitar's difference between the dynamics, as the banjo's).
+- `lib/instruments/bass.js` - the electric bass's model (generated - Karoryfer Samples' Growlybass, which is CC0:
+  a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
+  takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
+  off (its `tilt`) - the recordings are of both pickups, with the tone knob open. The slap bass (`lib/instruments/slapBass.js`) is the electric bass
+  with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
+- `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
+  Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
+  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
+  palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
+  the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
+  of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel
+  guitar is the electric guitar under a bar (no free steel guitar is recorded): its partials fade half as fast, and its
+  note starts a little flat and slides up to its pitch (its vibrato's `slide`), and wavers with the bar's vibrato. Its
+  pick's attack is the guitar's, and it's darker (its `tilt`) - a steel guitar's tone is round, and with a slow attack, a
+  slide, and a vibrato, a bright held note sounds like a horn.
+- `lib/instruments/electricPiano.js` - the electric piano, a Rhodes's notes, computed (no recording): its tine (its fundamental,
+  which rings for seconds in the bass and a second or two in the treble, and its second mode, the attack's bell) swinging
+  past its pickup, whose magnetic field isn't even - so a harder strike is brighter, and barks (its swing's harmonics) -
+  through its amplifier's speaker. A note's samples are as loud at any dynamic, as a measured note's are.
+- `lib/instruments/organ.js` - the organ, a tonewheel organ's notes, computed (no recording): its drawbars' tonewheels (tuned by
+  their gears, so a harmonic drawbar is a tempered interval), at the drawbars' registration (888800000), and the key
+  click (each drawbar's contact closing, and bouncing, at its own time). Its rotary speaker (a Leslie, turning slowly)
+  is the synthesizer's (`Synth.rotary`) - all of the organ's notes share its rotors, as a real one's do.
+- `lib/render.js` - a song rendered to audio with an `OfflineAudioContext`: all at once (`renderSong`), or as a stream
+  of blocks (`renderStream`)
+- `lib/renderTap.js` - the render tap: an audio worklet, the synthesizer's destination in a rendering, that posts the
+  rendered samples a block (about a quarter of a second) at a time
+- `lib/play.js` - a song's audio as it's rendered (`SongAudio`, `renderAudio`), and its playback in an audio context
+  (`SongPlayback`)
+- `lib/wav.js` - samples encoded as a WAV file
 
-`static/` has the page (`index.html`), the stylesheet (`app.css`), and the data that's fetched: the built-in album
-(`data/originals.json`) and the style guides (`data/styles.json`).
+The application, `static/app/`:
 
-Tests in `test/` use `node --test`, with mocks: `audioMock.js` (a Web Audio context that records what's scheduled),
-`windowMock.js` (the audio element, workers, object URLs, and the Media Session), `appMock.js` (a jsdom window with
-them all, a running application, and Ollama's responses), `util.js` (fixtures), and `utilCreate.js` (the writing
-engine's fixtures: a mock Ollama whose replies the test writes, and a mock clock). The test files are covered too -
-a test helper that's never called fails the gate.
+- `static/app/app.js` - the application (`Plunk`): its state, its views, and its event handlers
+- `static/app/output.js` - the audio output (`Output`): the audio context that all of the application's sound plays in
+- `static/app/player.js` - the player (`Player`): the queue, the songs' audio, and the Media Session
+- `static/app/library.js` - the albums (`Library`): the built-in album and the user's, in local storage
+- `static/app/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls
+- `static/app/voice.js`, `static/app/voiceWorker.js` - reading aloud: PicoVox's speech, streamed from a web worker
+- `static/app/site.js` - an album's website: its files, and the tarball of them
+- `static/app/genres.js` - the style guides' functions (the guides are `static/data/styles.json`)
+- `static/app/skill.js` - the song-writing and album-writing skills - the steps by which an AI model writes, and each
+  step's instructions - and the artwork's instructions
+- `static/app/reply.js` - a model's reply of JSON: its JSON object (`replyParse`), and the error of one that isn't JSON
+- `static/app/prompt.js` - the song-writing skill as one text: the published skill (`SKILL.md`), and a request's
+  prompts to paste into a chat with a model. The model writes Song Markdown.
+- `static/app/sounds.js` - the sound check: hear one instrument at a time
+- `static/app/docs.js` - the documentation of the song and album models (Markdown, with the models' generated
+  reference), and the Song Markdown guide (`songMarkdownFormat` - the song-writing skill's song file)
+- `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
+  models
+- `static/app/params.js` - the URL parameters
+- `static/app/views.js` - the library view, the album view, and the player's elements
+- `static/app/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's
+  reply is pasted and loaded
+
+`static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the built-in album,
+`data/originals.json`, and the style guides, `data/styles.json`), and the shim (`lib/app.js`).
+
+Tests use `node --test`, and are the library's and the application's, as the code is:
+
+- `test/lib/` - the library's tests, with `audioMock.js` (Web Audio contexts that record what's scheduled - an offline
+  context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks) and
+  `util.js` (the song, album, and artwork fixtures). They test the library alone - nothing of `test/lib/` imports the
+  application, or the application's tests.
+- `test/app/` - the application's tests, with `windowMock.js` (the media element, workers, object URLs, intervals,
+  and the Media Session), `appMock.js` (a jsdom window with them all, a clipboard, and a running application), and
+  `util.js` (the styles' data, the skill's recorded texts, a storage, the element model finders, and the library's
+  fixtures). They use the library's mocks and fixtures, too. The styles' data is validated by its test
+  (`testGenres.js`).
+
+The test files are covered too - a test helper that's never called fails the gate. The mock offline context has no
+audio worklet, so a rendering in the application's tests is one block (the fallback).
 
 ## Conventions
 
@@ -87,115 +322,132 @@ a test helper that's never called fails the gate.
 - Every song is a song model, and every album an album model (`songTypes`). A song or an album from outside the
   application - a loaded file, a model's reply, an album's website's album - is validated before it's played. The
   user's stored albums aren't validated again when they're loaded, if the library stored them (`storageCheck`, in
-  `lib/library.js`) - validating a song takes tens of milliseconds, and a library has many. Add one to `checkVersion`
+  `static/app/library.js`) - validating a song takes tens of milliseconds, and a library has many. Add one to `checkVersion`
   when the models change what's valid.
-- `test/testSteps.js` checks that the built-in songs play, step for step, as MusicJukebox played them
-  (`test/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
+- `test/lib/testSteps.js` checks that the built-in songs play, step for step, as MusicJukebox played them
+  (`test/lib/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that the application parses.
-- Song Markdown is another text of the same models - not another model. It's what a model that isn't Ollama's writes
-  (the published skill, and a request's prompt): about half of the JSON's characters, and none of its brackets, so a
-  model writes it more reliably. The library loads it (a file, or what's pasted) as it loads JSON, and a song is still
-  stored, saved, and played as its model. A song's Song Markdown text reads back as the same song, exactly - the
-  built-in album is tested so - and there is one way to write each thing: the parser is strict, and its errors say
-  the line and what to write instead. `node tools/songmd.js <file>` converts a file either way.
-- Songs and albums are known by their model objects, not by indexes - the player's queue, the writing engine's target,
-  and the library's methods all take the objects. Only a URL (and a stored writing, to resume) has indexes.
+- Song Markdown is another text of the same models - not another model. It's what a model writes (the published skill,
+  and a request's prompt): about half of the JSON's characters, and none of its brackets, so a model writes it more
+  reliably. The application loads it (a file, or a reply that's pasted) as it loads JSON, and a song is still stored,
+  saved, and played as its model. A song's Song Markdown text reads back as the same song, exactly - the built-in
+  album is tested so - and there is one way to write each thing: the parser is strict, and its errors say the line
+  and what to write instead. `node tools/songmd.js <file>` converts a file either way.
+- Songs and albums are known by their model objects, not by indexes - the player's queue, what the create view
+  loaded, and the library's methods all take the objects. Only a URL has indexes.
 
 ### Playback
 
-- A song is rendered to audio and played with an audio element - never synthesized live. That's what makes it the
-  browser's audio: it plays on in the background and with the screen locked, the operating system's media controls
-  work (the Media Session's metadata, artwork, actions, and position), and it can be sought. The sound check is the
-  exception - its notes are played live.
-- The next queued song is rendered while the playing song plays (`Player.prepare`), so that it starts as soon as the
-  playing song ends - a page in the background may not get to render it then.
-- An audio element may play on its own only after it has played at a click, so the player plays silence at the first
-  click (`Player.unlock`), and the song when it's rendered.
-- Rendering schedules a song's sounds a part at a time (`renderSong` suspends the offline context) - a song has
-  thousands of notes.
+- A song is stereo: its rendering, its blocks (each `[left, right]`), and its WAV. Its voices are placed across the
+  stereo field as a band is mixed (`songPans`), and it's played in a room (the synthesizer's reverb, whose tail is
+  `synthTail`'s - so a song's audio rings out about two and a half seconds past its last step).
+- A song's instruments are loaded before it's rendered (see `lib/instruments/`'s loading) - each is fetched once, and
+  the application fetches all of them in the background when it starts, so only a song that's played in the page's
+  first moments waits for its own. A change to what's loaded, or when, is checked in a browser: the page's first
+  requests have no instrument's module (only `lib/instruments/index.js` and `util.js`), and a song's first block comes
+  as soon as it did.
+- A song is rendered to audio and streamed as it's rendered - never synthesized live, a note at a time. Its rendering
+  (an `OfflineAudioContext`, at 44,100 Hz) schedules its sounds a part at a time (`renderParts` suspends the context -
+  a song has thousands of notes - and its first part is short, so that its first block comes soon; the page has its turn
+  after each measured note that's synthesized, `renderYield` - a note takes tens of milliseconds, and a part's notes
+  would hold up the page), and the render tap posts its samples a block at a time; the samples that the tap
+  hasn't posted when the rendering ends are the last block. A browser that has no audio worklets (or an insecure page)
+  renders the song first, as one block. A song starts as soon as its first block is rendered - tens of milliseconds.
+- Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`. Compare renders with a seeded
+  random, or by their lengths and levels.
+- All of the application's sound plays in one audio context (`Output`, at the songs' sample rate, created at the first
+  click - a browser lets audio start only at one): the music into its `music` node, which is quieter while a voice
+  reads (`duck`), the voice into its `voice` node (louder than the speech, and limited - speech is quieter than a
+  song), and the sound check into its `main` node. A silent looping media element plays with
+  it, so that the browser treats the page as playing media (its Media Session, the media keys, playing on in the
+  background). On iOS the context's output plays through the media element (a `MediaStreamDestination`), and the audio
+  session is `playback` - so it plays with the ringer switch silent, and with the screen locked. The output is held
+  while something plays (`hold` and `release` - the music, the voice, the sound check) - holding it starts it, at a
+  click, and when nothing holds it, the element is paused and the context suspended. A context that the browser closed
+  or interrupted is created again at the next click.
+- A song's audio (`SongAudio`) is kept for the playing song, the next, and the songs played last (`Player.audios`) - a
+  song that's played again, or sought, starts at once. Seeking plays a new `SongPlayback` from the time; pausing stops
+  it. The playback schedules its blocks ten seconds ahead, on the audio clock.
+- The next queued song starts at the playing song's end on the audio clock, with no gap: when the playing song's last
+  block is scheduled, its end is known, and the next song's playback (`Player.following`) is created to start then -
+  its rendering starts about ten seconds before the end, so a page in the background still has it. The player adopts
+  it when the playing song ends.
+- The Media Session's position is set by the player (`updatePosition`) - there's no media element of the song's to
+  set it.
+- The sound check's notes are played live, in the output's context. The voice's speech is PicoVox's `stream`, taken in
+  a web worker and played a block at a time.
+- Not verifiable here: the lock screen and background play on a phone, and the media keys on a desktop - try them on a
+  device, from the published site (https), after changing the output.
 
 ### The page
 
-- A view is a function of the application's state that returns element models (`lib/elements.js`) - it's rendered
+- A view is a function of the application's state that returns element models (`static/app/elements.js`) - it's rendered
   whole when the state changes (`Plunk.render`). What's typed is the application's (`Plunk.inputs`, by the input's ID),
   and the input that has the focus has it again. The playing song's time is updated in place (`Plunk.renderTime`).
-- The view is the URL's (`lib/params.js`) - links are plain links, and the browser's back button works. A view's
+- The view is the URL's (`static/app/params.js`) - links are plain links, and the browser's back button works. A view's
   state that isn't the URL's (a delete to confirm, a title being edited, a notice) is `Plunk.state`, and a navigation
   clears it.
-- The create and models views are Ollama's: the application asks Ollama for its version when it starts
-  (`Plunk.detect`), and has the views (and the links to them) only if it answers. An album's website never asks.
-- A model's writing changes often (its reply grows) - the writing engine's change handler (`Plunk.onCreator`) renders
-  the application only when what it shows has changed (a step's status, a notice, what's selected), and otherwise just
-  the reply and the writing's status (`Plunk.renderWriting`), so that what's typed and what's scrolled stay put.
+- The create view's prompts are written from the styles' guides, which are fetched when the application starts - the
+  application has the view (and its tab) only if they're fetched. An album's website doesn't have it.
 - The layout is the stylesheet's (`static/app.css`) - the page fits a narrow window (a phone) with media queries and
   wrapping. Look at a changed view at 390 pixels wide, as well as at desktop width.
-- An album's website (`lib/site.js`) is the application with one album (`new Plunk(window, {'albumURL': ...})`): a
+- An album's website (`static/app/site.js`) is the application with one album (`new Plunk(window, {'albumURL': ...})`): a
   small HTML file that loads the application's files from where Plunk is published (`siteURL`). Its files are another
-  origin's, so the voice's worker is a module that a small module imports (`lib/voice.js`), and the application's
+  origin's, so the voice's worker is a module that a small module imports (`static/app/voice.js`), and the application's
   files are served with CORS (GitHub Pages does). An album file must stay loadable by later versions of the
-  application - don't change the models in ways that make a valid album invalid.
+  application - don't change the models in ways that make a valid album invalid. The website links back to Plunk
+  (`Plunk.appURL` - where its application's files are), and its "Download album" saves the album's file, to load in
+  Plunk's library.
 
 ### Writing songs
 
-`lib/skill.js` and `lib/create.js` are ports of MusicJukebox's skill and create modules - its design decisions hold:
+Plunk doesn't write songs itself - a model that the user chats with does (Claude, say), and the songs go between the two
+by copy and paste. Plunk once wrote them with a local Ollama, a step at a time (MusicJukebox's skill and create
+modules, ported) - that's gone, and what's left of it is the skill's steps, which are now the text of the published
+skill.
 
-- The song-writing skill is a process guide - each step decides one thing, is told only what it needs, and can't undo
-  what's settled. A review's changes are structured (each is to one voice's part in one section), and the revision
-  writes only those parts again.
-- A reply's format is defined as fully as it can be (a JSON Schema that Ollama holds the model to), and a reply is
-  still validated - the model is asked to correct a reply that isn't valid. A reply has a most number of tokens, a
-  reply that stops growing for a minute is stopped (the model is asked again), and a reply is repaired before it's
-  validated, where the repair is simple and reliable.
-- What a model writes is in the library as early as possible, and an album's artwork is drawn once the album is
-  planned, before its songs are written.
-- The skill's knowledge is data: the style guides (`static/data/styles.json`) and the instruments (`lib/music.js`).
-- A song has a length that's decided: a style has its typical lengths (the guide's "seconds"), the concept chooses the
-  song's length (its "seconds" - the style's, unless the description asks for another), the rough construction's
-  request has the bars that the length is, and its form is held to the length (`lengthErrors` - the error says how
-  many bars longer or shorter the form is to be). MusicJukebox's skill has no length - a model writes a form that is
-  one time through its style's sections, which is about a minute of a song of three. A form gets longer by playing
-  its sections again, so a longer song has no more notes to write.
-- The skill's texts are recorded - the lengths and the hashes of its instructions, requests, formats, and error
-  messages, for a set of cases (`test/data/skill.json`, `skillCases` in `test/utilCreate.js`) - so that a text doesn't
-  change by accident. They were first MusicJukebox's skill's texts, byte for byte; the texts that have the song's
-  length have changed since. After changing a text on purpose, record them again (`node tools/skillTexts.js`) and
-  look at which cases changed (`git diff --stat` won't say - compare the case names).
-- Ollama's cloud models aren't held to a reply's schema - they write the JSON by hand (in a code fence, which the
-  "text" repair removes), so whatever the schema would have held them to, they get wrong: a model wrote a section for
-  each time the form plays it ("verse1", "verse2" ...), three times the notes, and lost count of its brackets. So a
-  rule that the schema holds is also said, where a model gets it wrong (the writing step's reminder of the sections'
-  names), and a reply that isn't JSON has an error that says what's wrong, and where (`replyError` - the bracket that
-  doesn't match, or the objects that are never closed, and for a song's notes how a section's objects nest,
-  `notesHint`). A model that's told only that its reply isn't JSON writes the same reply again. Test a change to the
-  skill with a model that isn't held to the schema, as well as with one that is.
-- A model that isn't held to the schema can't count a song's brackets - nearly every reply of its notes has a bar
-  that's closed once too often, an array that's left open, or a section that's nested in the section before it, and a
-  correction rewrites the whole reply and miscounts somewhere else. So the brackets are repaired, since what they
-  should be is known: a reply's brackets that don't match are balanced (`replyBalance` - the "brackets" repair), and
-  a song's notes that aren't valid are repaired (`notesRepair`) - a part's bars are nested again from its steps (a bar
-  is the song's beats and steps), what's open at the reply's end is closed, a planned section (or a section's drums)
-  that's nested in what's before it is put where it belongs, a section's parts (or drums) that are left out are
-  empty, and a section's length that's left out (of a revision) is its plan's. The repaired notes are validated as any reply is, and their errors (a note that's out of its instrument's
-  range, say) are what the model is asked to correct - not its brackets. The repairs are the entries of `repairs`,
-  and they're counted per model, as MusicJukebox's are.
-- An album's writing can be continued. An album that's planned has the songs that it has yet to have (the album
-  model's "unwritten" - its concept, and each song's title and description), from when it's planned until they're
-  written - so an album whose writing is stopped, fails, or leaves a song unwritten is kept, and its album view has
-  "Continue" (the create view's "continue" mode - `Creator.start`). A continued writing is the album's plan again: the
-  songs that it has are the plan's first songs (slots that are listed already), the songs that it has yet to have are
-  written, and the album's review follows. "Forget" removes what's unwritten. A new album that's stopped before it's
-  planned isn't kept, and an album's website doesn't have what's unwritten.
-- Another model can write a song or an album - a frontier model, in a chat. The create view's "Copy prompt" copies
-  a request's prompt (`promptText`), which has all that the model needs: the request, the guides of the styles that
-  the request names, and the song-writing skill as one text (`skillMarkdown` - what to reply, the song-writing
-  skill's steps, the styles' index and their families' guides, the album and artwork steps, the song file's guide
-  from the documentation, and the models' reference, with the pitches said and not listed). "Copy short prompt" has
-  the request and where the skill is published (`SKILL.md`, generated by `make app`) - for a model that can read
-  the web, which reads its style's guide from the published `data/styles.json`. Both are generated from the skill's
-  steps, the styles, the documentation, and the models - never write the skill's text by hand, or it drifts. The
-  model's reply is a song file or an album file, which the library's "Load" loads - it takes a reply that has text
-  around its JSON, and it says all of the file's errors, for the model to correct. The create view is there without
-  Ollama, for the prompt alone (`promptElements`) - the styles are fetched when the application starts.
-- A stored writing has a version (`createRunVersion`) - add one to it when what a writing's state has changes shape
-  (e.g. a step's model), so that a writing that the old code stored isn't resumed.
+- The create view is the flow: describe a song or an album, "Copy Prompt", paste the prompt into a chat with a model,
+  copy the model's reply, and "Paste and Load". "Copy Prompt" copies the short prompt (`promptLinkText`) - the request,
+  and where the skill is published (`SKILL.md`, generated by `make app`) - for a model that can read the web, which
+  reads its style's guide from the published `data/styles.json`. "Copy Full Prompt" copies a prompt that has all that
+  a model needs (`promptText`): the request, the guides of the styles that the request names, and the song-writing
+  skill as one text (`skillMarkdown` - what to reply, the song-writing skill's steps, the styles' index and their
+  families' guides, the album steps and the artwork, the song file's guide - the Song Markdown guide, from the
+  documentation - and the instruments and the drums). A copied prompt is unwrapped (`unwrapMarkdown` - each paragraph and
+  list item is one line, as the request's description was typed): it's wrapped where it's pasted, and lines that were
+  wrapped before look ragged there. The published skill is wrapped, as its source is.
+- The prompts and the published skill are generated from the skill's steps (`static/app/skill.js`), the styles, the
+  documentation, and the models - never write the skill's text by hand, or it drifts. The skill's knowledge is data: the
+  style guides (`static/data/styles.json`) and the instruments (`lib/music.js`).
+- The song-writing skill is a process guide - each step decides one thing, and can't undo what's settled: the concept
+  (with the song's style and its length), the instruments, the rough construction, and the writing, and then the
+  model reviews and revises its song before it replies. A song has a length that's decided: a style has its typical
+  lengths (the guide's "seconds"), the concept chooses the song's length, and the form is written to be that long - a
+  form gets longer by playing its sections again, so a longer song has no more notes to write.
+- The skill's texts are recorded - the lengths and the hashes of the published skill, and of a song's and an album's
+  prompts (`test/app/data/skill.json`, `skillTexts` in `test/app/util.js`) - so that a text doesn't change by accident. After
+  changing a text on purpose (or the styles, the documentation, or the models, which the texts have), record them
+  again (`node tools/skillTexts.js`).
+- A model is asked for a Song Markdown file, if it can create one (a file or an artifact to download or copy), and
+  otherwise for the Song Markdown in a code block - an album is a long reply to copy out of a chat. It's said in the skill ("Your reply") and again as a request's last line (`replyLine`): a model
+  does what it's told last, so the two say the same thing. The skill also tells a model that can run code to write
+  the notes itself - not with a program that generates them.
+- A model's reply is a song file or an album file, and it's loaded as any file is (`Plunk.loadText`): "Paste and Load"
+  reads the clipboard (where it can't be read, the reply is pasted into a text box), and "Load" - in the library, and
+  in the create view - loads a file, for a model that wrote one. A reply may have text around it (a code fence). Song
+  Markdown (it starts at its "# Song:" or "# Album:" heading - `findSongMarkdown`) is parsed strictly, and each error
+  has its line. A reply of JSON (a model may still write one) is parsed leniently and validated strictly: brackets
+  that don't match are balanced (`replyBalance` - a model writes a song's thousands of brackets by hand, and miscounts
+  them), and the last closing braces that are missing are added - the notice says what was repaired. A reply that
+  still isn't JSON has an error that says what's wrong, and where (`replyError`) - a model that's told only that its
+  reply isn't JSON writes the same reply again.
+- A loaded album is one of the user's albums, and a loaded song is added to the album of the user's songs ("My
+  Songs" - `Library.addSong` - which is created when there is none that has room), never to another of the user's
+  albums. A song that's added to an album adds no card to the library, so the notice of what was loaded says where it
+  is, and has its "Play" and "Open album" (`noticeElements`).
+- A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
+  correct them, to paste back into the chat. The correction is a copy and a paste, too.
+- The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old
+  writing engine's. Nothing reads it or writes it now - it's in the model so that an album file that has it stays
+  valid, and an album's website, the documentation's reference, and Song Markdown's guide leave it out.

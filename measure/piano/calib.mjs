@@ -1,0 +1,10 @@
+import {synthesize, tableAt} from './model.mjs';
+import {measureKnock, KNOCK_BANDS} from './knock.mjs';
+import {readFileSync} from 'node:fs';
+const model = JSON.parse(readFileSync('model.json', 'utf-8'));
+const t = tableAt(model, 84, 1, false);
+const knockOnly = {...t, 'partials': []};
+const s = synthesize(knockOnly, 84, 1);
+const frames = measureKnock(s, {'partials': []}, 0, 1024, 256, 0.1);
+console.log('band   target  measured');
+KNOCK_BANDS.forEach((f, ix) => console.log(String(Math.round(f)).padStart(6), t.knock.bands[ix].toFixed(0).padStart(6), frames[1].bands[ix]?.toFixed(0).padStart(6)));

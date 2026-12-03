@@ -1,0 +1,659 @@
+// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+import {albumMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
+import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
+import {promptLinkText, promptText} from '../../static/app/prompt.js';
+import {testAlbum, testArtwork, testSong} from './util.js';
+import {Plunk} from '../../static/app/app.js';
+import {strict as assert} from 'node:assert';
+import {gunzipSync} from 'node:zlib';
+import test from 'node:test';
+
+
+// Get the texts of the elements of a document
+function selectTexts(document, selector) {
+    return [...document.querySelectorAll(selector)].map((element) => element.textContent);
+}
+
+
+test('Plunk, the library', async () => {
+    // The application's header, the library view (the built-in album and the user's albums), and the player
+    const {app, window, document} = await mockApp({'albums': [testAlbum('Album', 'Three')]});
+    assert.equal(app.isSite, false);
+    assert.equal(window.fetched.length, 2);
+    assert.equal(window.fetched[0].endsWith('/data/originals.json'), true);
+    assert.equal(window.fetched[1].endsWith('/data/styles.json'), true);
+
+    // The instruments' data is loaded in the background
+    assert.deepEqual(await app.loading, [{'status': 'fulfilled', 'value': undefined}]);
+    assert.equal(app.appURL, new URL('../../static/', import.meta.url).href);
+    assert.equal(document.title, 'Plunk');
+    assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
+    assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Create', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
+    assert.equal(selectText(document, '.player'), 'Nothing is playing');
+    assert.deepEqual([...document.querySelectorAll('.card')].map((card) => card.getAttribute('href')), [
+        '#album=0&view=album', '#album=1&view=album'
+    ]);
+
+    // One song on one album - and no built-in album, if it can't be fetched
+    const one = await mockApp({'originals': testAlbum('Originals', 'One')});
+    assert.equal(selectText(one.document, '.title'), 'Plunk1 song on 1 album');
+    const none = await mockApp({'originals': null});
+    assert.equal(selectText(none.document, '.title'), 'Plunk0 songs on 0 albums');
+    const failed = await mockApp({'resources': {'data/originals.json': () => Promise.reject(new Error('No network'))}});
+    assert.equal(selectText(failed.document, '.title'), 'Plunk0 songs on 0 albums');
+
+    // The create view's prompts are written from the styles' guides - there's no create view if they can't be fetched
+    const noStyles = await mockApp({'resources': {'data/styles.json': null}, 'hash': '#view=create'});
+    assert.deepEqual(selectTexts(noStyles.document, '.tab'), ['Library', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(noStyles.document, '.tab-selected'), ['Library']);
+});
+
+
+test('Plunk, views', async () => {
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=1', 'albums': [testAlbum('Album', 'Three')]});
+
+    // An album's view - the library's tab is the selected tab
+    assert.equal(document.title, 'Album - Plunk');
+    assert.equal(selectText(document, '.album-title'), 'Album');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library']);
+    assert.deepEqual(app.params, {'view': 'album', 'album': 1});
+
+    // The album's notes fit in their lines - they have no "More" - until the window is too narrow for them
+    const notes = document.querySelector('.album-notes-closed');
+    assert.equal(notes.classList.contains('album-notes-fits'), true);
+    Object.defineProperty(notes.querySelector('.album-notes-text'), 'scrollHeight', {'value': 100});
+    window.dispatchEvent(new window.Event('resize'));
+    assert.equal(notes.classList.contains('album-notes-fits'), false);
+
+    // A view's state isn't the next view's
+    app.setState({'notice': 'A notice', 'confirm': app.library.albums[1].album});
+    assert.equal(selectText(document, '.notice'), 'A notice');
+    await setHash(window, '#view=album&album=0');
+    assert.equal(selectText(document, '.album-title'), 'Originals');
+    assert.equal(selectText(document, '.notice'), null);
+    assert.equal(app.state.confirm, null);
+
+    // An album that isn't the library's, and a view that isn't the application's, are the library
+    for (const hash of ['#view=album&album=2', '#view=album', '#view=unknown', '#other=1', '#view=models', '']) {
+        await setHash(window, '#view=sounds');
+        await setHash(window, hash);
+        assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album'], hash);
+    }
+
+    // The create view, the sound check, and the documentation - a link to one of the documentation's headers shows the
+    // header
+    await setHash(window, '#view=create');
+    assert.equal(selectText(document, '.heading'), 'Create a song');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Create']);
+    await setHash(window, '#view=sounds');
+    assert.equal(selectText(document, '.heading'), 'Sound check');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Sound check']);
+    await setHash(window, '#view=docs');
+    assert.equal(selectText(document, '.markdown h1'), 'Song and album files');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Song format']);
+    assert.deepEqual(window.scrolled, []);
+    const link = [...document.querySelectorAll('.markdown a')].find((element) => element.textContent === 'Voice');
+    assert.equal(link.getAttribute('href'), '#header=struct-voice&view=docs');
+    await setHash(window, link.getAttribute('href'));
+    assert.deepEqual(window.scrolled, ['header=struct-voice&view=docs']);
+    await setHash(window, '#header=unknown&view=docs');
+    assert.deepEqual(window.scrolled, ['header=struct-voice&view=docs']);
+});
+
+
+test('Plunk, an album\'s website', async () => {
+    // An album's website is its album - it has no header, and its title is the album's
+    const album = {...testAlbum('Sea Songs', 'One', 'Two'), 'artwork': testArtwork()};
+    const {app, window, document} = await mockApp({
+        'appOptions': {'albumURL': 'album.json'}, 'resources': {'album.json': album}, 'hash': '#song=1'
+    });
+    assert.equal(app.isSite, true);
+    assert.deepEqual(window.fetched, ['album.json']);
+    assert.equal(document.title, 'Sea Songs');
+    assert.equal(document.getElementById('plunk-header').childNodes.length, 0);
+    assert.equal(selectText(document, '.album-title'), 'Sea Songs');
+    assert.equal(selectText(document, '.toolbar'), null);
+    assert.equal(window.localStorage.getItem('plunk.albums'), null);
+
+    // It says what it's made with - and its album can be downloaded, to load in Plunk
+    assert.deepEqual(selectTexts(document, '.album-actions .button'), ['Download album']);
+    assert.equal(selectText(document, '.made').startsWith('Made with Plunk, a jukebox that writes its own songs.'), true);
+    assert.equal(document.querySelector('.made a').getAttribute('href'), app.appURL);
+    clickText(document, '.album-actions .button', 'Download album');
+    assert.deepEqual(window.downloaded.map(([name]) => name), ['sea-songs.json']);
+    assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), album);
+
+    // Its playing song's title is its title
+    clickText(document, '.button', 'Play');
+    assert.equal(document.title, 'One');
+
+    // Its albums aren't stored
+    app.library.changed();
+    assert.equal(window.localStorage.getItem('plunk.albums'), null);
+
+    // An album that isn't valid, or that can't be loaded
+    const notValid = await mockApp({'appOptions': {'albumURL': 'album.json'}, 'resources': {'album.json': {'title': 'Album'}}});
+    assert.equal(selectText(notValid.document, '.notice'), 'The album is not valid: Required member "notes" missing');
+    assert.equal(notValid.document.title, 'Plunk');
+    const missing = await mockApp({'appOptions': {'albumURL': 'album.json'}});
+    assert.equal(selectText(missing.document, '.notice'), 'The album is not valid: The album could not be loaded');
+    await setHash(missing.window, '#song=1');
+    assert.equal(selectText(missing.document, '.notice'), 'The album is not valid: The album could not be loaded');
+});
+
+
+test('Plunk, the player', async () => {
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=0'});
+    const {player} = app;
+
+    // Play an album - its first song is rendered, and its audio plays in the application's audio output
+    clickText(document, '.button', 'Play');
+    assert.equal(document.title, 'One - Plunk');
+    assert.equal(selectText(document, '.player-song'), 'One');
+    assert.equal(selectText(document, '.player-album'), 'Getting ready - 0%');
+    assert.equal(document.getElementById('plunk-seek').disabled, true);
+    const {context} = app.output;
+    assert.deepEqual([...app.output.holds], ['music']);
+    await settled();
+    assert.deepEqual(context.sources.map((source) => source.connections), [[app.output.music], [app.output.music]]);
+    assert.equal(player.following.song.title, 'Two');
+    assert.equal(selectText(document, '.player-album'), 'Originals - Test');
+    assert.equal(selectText(document, '.song-title.playing'), 'One');
+    assert.deepEqual(selectTexts(document, '.queue'), ['Up next: Two Clear']);
+    assert.equal(window.navigator.mediaSession.metadata.title, 'One');
+
+    // The playing song's time - its seek bar and its time are updated as it plays
+    context.currentTime = 2.55;
+    app.renderTime();
+    const seek = document.getElementById('plunk-seek');
+    assert.equal(seek.value, '2');
+    assert.equal(seek.max, String(Math.round(player.duration)));
+    assert.equal(selectText(document, '#plunk-time'), '0:02 / 0:07');
+
+    // The seek bar is moved - the time is shown as it moves (the song's time doesn't move it), and the song is sought
+    // when it's let go
+    seek.value = '4';
+    seek.dispatchEvent(new window.Event('input'));
+    assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:07');
+    app.renderTime();
+    assert.equal(seek.value, '4');
+    assert.equal(Math.floor(player.time), 2);
+    seek.focus();
+    seek.dispatchEvent(new window.Event('change'));
+    await settled();
+    assert.equal(player.time, 4);
+
+    // The seek bar has the focus - it has it again when the view is rendered (it has no selection)
+    document.getElementById('plunk-seek').focus();
+    app.render();
+    assert.equal(document.activeElement.id, 'plunk-seek');
+    app.renderTime();
+    assert.equal(selectText(document, '#plunk-time'), '0:04 / 0:07');
+
+    // The player's controls
+    document.querySelector('[aria-label="Pause"]').click();
+    assert.notEqual(document.querySelector('[aria-label="Play"]'), null);
+    assert.equal(app.output.holds.size, 0);
+    document.querySelector('[aria-label="Stop"]').click();
+    assert.equal(selectText(document, '.player'), 'Nothing is playing');
+    app.renderTime();
+    assert.equal(document.title, 'Originals - Plunk');
+
+    // An artwork's image is made once - a song that has no artwork has its album's, and an album that has none has a
+    // sleeve of its title's colors
+    const [{song}, {'song': two}] = app.library.songs;
+    const [{album}] = app.library.albums;
+    assert.equal(app.songImage(song), app.songImage(song));
+    assert.equal(app.songImage(song), app.songImage(two));
+    assert.equal(await app.songImage(song), null);
+    const sleeveImage = app.songImage(song);
+    album.title = 'Renamed';
+    assert.notEqual(app.songImage(song), sleeveImage);
+    two.artwork = testArtwork();
+    assert.notEqual(app.songImage(song), app.songImage(two));
+    assert.equal(app.songImage(two), app.songImage(two));
+    album.artwork = {...testArtwork(), 'background': {'red': 0, 'green': 0, 'blue': 0}};
+    assert.notEqual(app.songImage(song), app.songImage(two));
+    delete two.artwork;
+    assert.equal(app.songImage(song), app.songImage(two));
+
+    // Play all the songs, in order and shuffled
+    await setHash(window, '');
+    clickText(document, '.button', 'Play All');
+    assert.deepEqual([player.song.title, ...player.queue.map((queued) => queued.title)], ['One', 'Two']);
+    const {random} = Math;
+    Math.random = () => 0;
+    clickText(document, '.button', 'Shuffle');
+    Math.random = random;
+    assert.deepEqual([player.song.title, ...player.queue.map((queued) => queued.title)], ['Two', 'One']);
+});
+
+
+test('Plunk, read aloud and the sound check', async () => {
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=0'});
+
+    // Read an album's notes aloud - the music plays under the voice
+    document.querySelector('.speak').click();
+    assert.equal(document.querySelector('.speak').getAttribute('aria-label'), 'Stop reading');
+    assert.deepEqual(window.workers[0].posted, [
+        {'id': 1, 'text': 'Originals.\n\nThe notes of Originals', 'sampleRate': 44100}
+    ]);
+    const {music} = app.output;
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1]);
+    window.workers[0].listeners.message({'data': {'id': 1, 'samples': new Float32Array(4)}});
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.2]);
+    document.querySelector('.speak').click();
+    assert.deepEqual(music.gain.events.map(([, value]) => value), [1, 0.2, 1]);
+    assert.equal(document.querySelector('.speak').getAttribute('aria-label'), 'Read aloud');
+
+    // The sound check - its instrument is stored, and a test and a drum sound pause the playing song
+    await setHash(window, '#view=sounds');
+    const select = document.getElementById('plunk-instrument');
+    assert.equal(select.value, 'acousticGuitar');
+    select.value = 'flute';
+    select.dispatchEvent(new window.Event('change'));
+    assert.equal(window.sessionStorage.getItem('plunk.instrument'), 'flute');
+    assert.equal(document.getElementById('plunk-instrument').value, 'flute');
+    assert.deepEqual(selectTexts(document, '.sounds-button'), ['One note', 'Scale', 'Chord, together', 'Melody']);
+    const {context} = app.output;
+    await setHash(window, '#view=album&album=0');
+    clickText(document, '.button', 'Play');
+    await settled();
+    assert.equal(app.player.status, 'playing');
+    await setHash(window, '#view=sounds');
+    clickText(document, '.sounds-button', 'Melody');
+    assert.equal(app.player.status, 'paused');
+    assert.deepEqual([...app.output.holds], ['sounds']);
+    await settled();
+    assert.equal(context.tones.length > 0, true);
+    context.tones.length = 0;
+    app.player.resume();
+    clickText(document, '.button', 'snare');
+    assert.equal(app.player.status, 'paused');
+    await settled();
+    assert.equal(context.tones.length > 0, true);
+
+    // The stored instrument is the sound check's when the application is loaded again - if it's an instrument
+    for (const [stored, instrument] of [['flute', 'flute'], ['kazoo', 'acousticGuitar']]) {
+        const other = await mockApp();
+        other.window.sessionStorage.setItem('plunk.instrument', stored);
+        const again = new Plunk(other.window);
+        await again.run();
+        assert.equal(again.soundsInstrument, instrument);
+    }
+});
+
+
+test('Plunk, load and save', async () => {
+    const {app, window, document} = await mockApp();
+    const load = (name, text) => app.onLoad({'files': [{name, 'text': () => Promise.resolve(text)}], 'value': name});
+
+    // Load an album file, and a song file - the song is added to the first of the user's albums
+    await load('album.json', JSON.stringify(testAlbum('Album', 'Three')));
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Album. Play Open album');
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
+    const songText = () => Promise.resolve(JSON.stringify(testSong('Four')));
+    const target = {'files': [{'name': 'song.json', 'text': songText}], 'value': 'song.json'};
+    await app.onLoad(target);
+    assert.equal(target.value, '');
+    assert.equal(selectText(document, '.notice'), "Loaded the song Four. It's in the album My Songs. Play Open album");
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs']);
+    assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
+        ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'Album'], ['Four', 'My Songs']
+    ]);
+    assert.deepEqual(JSON.parse(window.localStorage.getItem('plunk.albums')).map((album) => album.songs.length), [1, 1]);
+    assert.equal(document.querySelector('.notice a').getAttribute('href'), '#album=2&song=3&view=album');
+
+    // A file that isn't an album or a song, or that isn't valid - and no file
+    for (const text of ['', '[1]', '"text"', 'null', 'I cannot do that.']) {
+        await load('other.txt', text);
+        assert.equal(selectText(document, '.notice'), 'other.txt is not an album or a song.', text);
+        assert.equal(app.state.errors, null);
+    }
+    await load('album.json', '{"title": "Album", "songs": []}');
+    assert.equal(selectText(document, '.notice'), 'album.json is not a valid album: Required member "notes" missing Copy Errors');
+    await load('song.json', '{"title": "Song"}');
+    assert.equal(selectText(document, '.notice'), 'song.json is not a valid song: Required member "genre" missing Copy Errors');
+    await app.onLoad({'files': []});
+    assert.equal(app.library.albums.length, 3);
+
+    // A Song Markdown file - a song, an album in a model's reply (with text around it), and ones that have errors, each
+    // with its line
+    await load('song.md', songMarkdownString(testSong('Markdown Song')));
+    assert.equal(selectText(document, '.notice'), "Loaded the song Markdown Song. It's in the album My Songs. Play Open album");
+    await load('album.md', `Here it is:\n\n\`\`\`\n${albumMarkdownString(testAlbum('Markdown', 'Markdown Two'))}\`\`\`\n`);
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Markdown. Play Open album');
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs', 'Markdown']);
+    await load('song.md', songMarkdownString(testSong('Eight')).replace('## Form\n', '## Form\nchorus\n'));
+    assert.match(selectText(document, '.notice'), /^song\.md is not a valid song: Line \d+: .*"chorus".* Copy Errors$/);
+    assert.match(app.state.errors, /^Plunk can't load the song - correct this error, and write the complete, corrected song file again:/);
+    await load('album.md', '# Album: Broken\n\n## Notes\n');
+    assert.match(selectText(document, '.notice'), /^album\.md is not a valid album: Line 3: .* Copy Errors$/);
+    app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Markdown Song').song);
+    app.library.deleteAlbum(app.library.albums[3].album);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs']);
+
+    // A file whose JSON object isn't JSON - the error says where
+    await load('cut.json', 'The song:\n{"title": "Song", "voices": {"lead": {');
+    assert.equal(
+        selectText(document, '.notice'),
+        'cut.json is not an album or a song: The reply is not JSON - these 3 are never closed: the object, the object "voices", ' +
+            'the object "lead". Close each where it ends. Copy Errors'
+    );
+    assert.equal(
+        app.state.errors.startsWith("Plunk can't load the reply - correct this error, and write the complete, corrected file again:"), true
+    );
+
+    // A model's reply that's saved as a file - it may have text around its JSON, and all of its errors are said
+    const untitled = testSong('Five');
+    delete untitled.title;
+    untitled.form.push({'section': 'bridge'});
+    await load('reply.json', `Here is the song:\n\`\`\`json\n${JSON.stringify(untitled)}\n\`\`\``);
+    assert.equal(selectText(document, '.notice'), 'reply.json is not a valid song: Required member "title" missing Copy Errors');
+    untitled.title = 'Five';
+    await load('reply.json', JSON.stringify(untitled));
+    assert.equal(
+        selectText(document, '.notice').startsWith('reply.json is not a valid song: The form has the unknown section "bridge"'), true
+    );
+    untitled.sections.verse.parts.organ = untitled.sections.verse.parts.lead;
+    await load('reply.json', JSON.stringify(untitled));
+    assert.equal(selectText(document, '.notice').includes('; The form has the unknown section "bridge"'), true);
+
+    // Its errors are copied, for the model that wrote it to correct - one to a line
+    const errorLines = app.state.errors.split('\n');
+    assert.equal(errorLines[0], "Plunk can't load the song - correct these errors, and write the complete, corrected song file again:");
+    assert.equal(errorLines.length > 4, true);
+    assert.equal(errorLines.includes('- The form has the unknown section "bridge"'), true);
+    clickText(document, '.notice .button', 'Copy Errors');
+    await settled();
+    assert.equal(selectText(document, '.notice').startsWith(`The errors could not be copied: ${errorLines[0]}`), true);
+    assert.equal(app.state.errors, null);
+    await load('reply.json', JSON.stringify(untitled));
+    const copied = [];
+    Object.defineProperty(window.navigator, 'clipboard', {'value': {'writeText': (text) => Promise.resolve(copied.push(text))}});
+    clickText(document, '.notice .button', 'Copy Errors');
+    await settled();
+    assert.deepEqual(copied, [errorLines.join('\n')]);
+    assert.equal(
+        selectText(document, '.notice'),
+        'The errors are copied - paste them into the chat with the model, and load its corrected reply.'
+    );
+    untitled.form.pop();
+    delete untitled.sections.verse.parts.organ;
+    await load('reply.md', `Here is the song:\n\`\`\`json\n${JSON.stringify(untitled)}\n\`\`\``);
+    assert.equal(selectText(document, '.notice'), "Loaded the song Five. It's in the album My Songs. Play Open album");
+    assert.equal(app.state.loaded, app.library.songs.at(-1).song);
+    app.library.deleteSong(app.library.songs.at(-1).song);
+
+    // A model's reply whose brackets don't match is repaired - and the notice says so
+    const text = JSON.stringify(testSong('Six'));
+    assert.equal(text.includes('[["-"]]]]}'), true);
+    await load('reply.json', text.replace('[["-"]]]]}', '[["-"]]]]]}'));
+    assert.equal(
+        selectText(document, '.notice'),
+        "Loaded the song Six. Its JSON was repaired - brackets that do not match. It's in the album My Songs. Play Open album"
+    );
+    assert.deepEqual(app.library.songs.at(-1).song, testSong('Six'));
+    app.library.deleteSong(app.library.songs.at(-1).song);
+
+    // The load file input
+    const input = document.getElementById('plunk-load');
+    input.dispatchEvent(new window.Event('change'));
+    await settled();
+    assert.equal(app.library.albums.length, 3);
+
+    // Save an album, and a song - a file is downloaded
+    await setHash(window, '#view=album&album=2&song=3');
+    clickText(document, '.album-actions .button', 'Save');
+    assert.deepEqual(window.downloaded, [['my-songs.json', `blob:${window.blobs.length}`]]);
+    assert.equal(window.blobs.at(-1).type, 'application/json');
+    assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.albums[2].album);
+    assert.equal(document.querySelector('a[download]'), null);
+    assert.equal(window.timeouts.length, 1);
+    window.timeouts[0][0]();
+    assert.deepEqual(window.revoked, [`blob:${window.blobs.length}`]);
+    clickText(document, '.song-details .button', 'Save');
+    assert.equal(window.downloaded[1][0], 'four.json');
+    assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.songs[3].song);
+
+    // Download an album's website - a tarball
+    // (the tarball is compressed on another thread, so it's downloaded when it's done - not after a number of ticks)
+    clickText(document, '.album-actions .button', 'Download website');
+    for (let wait = 0; wait < 1000 && window.downloaded.length < 3; wait++) {
+        await settled();
+    }
+    assert.equal(window.downloaded[2][0], 'my-songs.tar.gz');
+    const tar = gunzipSync(new Uint8Array(await window.blobs.at(-1).arrayBuffer()));
+    assert.equal(new TextDecoder().decode(tar.subarray(0, 19)), 'my-songs/README.txt');
+});
+
+
+test('Plunk, edit and delete', async () => {
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=1&song=2', 'albums': [testAlbum('Album', 'Three', 'Four')]});
+    const [, , {'song': three}] = app.library.songs;
+    const type = (id, value) => {
+        const input = document.getElementById(id);
+        input.value = value;
+        input.dispatchEvent(new window.Event('input'));
+    };
+
+    // Rename a song - what's typed is kept when the application is rendered, and the input that has the focus has it
+    clickText(document, '.song-details .button', 'Rename');
+    assert.equal(document.getElementById('plunk-song-title').value, 'Three');
+    type('plunk-song-title', 'Renamed');
+    document.getElementById('plunk-song-title').focus();
+    document.getElementById('plunk-song-title').setSelectionRange(2, 4);
+    app.render();
+    const input = document.getElementById('plunk-song-title');
+    assert.equal(input.value, 'Renamed');
+    assert.equal(document.activeElement, input);
+    assert.deepEqual([input.selectionStart, input.selectionEnd], [2, 4]);
+
+    // A song has a title
+    type('plunk-song-title', '  ');
+    clickText(document, '.song-details .button', 'Save');
+    assert.equal(selectText(document, '.notice'), 'A song has a title.');
+    assert.equal(document.getElementById('plunk-song-title').value, '  ');
+    type('plunk-song-title', ` ${'x'.repeat(120)} `);
+    clickText(document, '.song-details .button', 'Save');
+    assert.equal(three.title, 'x'.repeat(100));
+    assert.equal(document.getElementById('plunk-song-title'), null);
+    assert.equal(selectText(document, '.notice'), null);
+    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].songs[0].title, three.title);
+
+    // A rename that's canceled - what was typed isn't kept
+    clickText(document, '.song-details .button', 'Rename');
+    type('plunk-song-title', 'Canceled');
+    clickText(document, '.song-details .button', 'Cancel');
+    clickText(document, '.song-details .button', 'Rename');
+    assert.equal(document.getElementById('plunk-song-title').value, three.title);
+    clickText(document, '.song-details .button', 'Save');
+    assert.equal(three.title, 'x'.repeat(100));
+
+    // Edit an album's title and notes - an album has a title. A button that has the focus has no selection.
+    const [, {album}] = app.library.albums;
+    clickText(document, '.album-actions .button', 'Edit');
+    type('plunk-album-title', '');
+    document.getElementById('plunk-album-title').id = '';
+    [...document.querySelectorAll('.button')].find((button) => button.textContent === 'Save').id = 'save';
+    document.getElementById('save').focus();
+    clickText(document, '.album-info .button', 'Save');
+    assert.equal(selectText(document, '.notice'), 'An album has a title.');
+    type('plunk-album-title', ' Edited ');
+    type('plunk-album-notes', ` ${'y'.repeat(4100)} `);
+    clickText(document, '.album-info .button', 'Save');
+    assert.equal(album.title, 'Edited');
+    assert.equal(album.notes, 'y'.repeat(4000));
+    assert.equal(selectText(document, '.album-title'), 'Edited');
+    clickText(document, '.album-actions .button', 'Edit');
+    clickText(document, '.album-info .button', 'Cancel');
+    assert.equal(selectText(document, '.album-title'), 'Edited');
+
+    // Delete a song - it's confirmed first
+    clickText(document, '.song-details .button', 'Delete');
+    clickText(document, '.song-details .button', 'No');
+    assert.equal(app.library.songs.length, 4);
+    assert.equal(app.state.confirm, null);
+    clickText(document, '.song-details .button', 'Delete');
+    clickText(document, '.song-details .button', 'Yes');
+    await settled();
+    assert.deepEqual(app.library.songs.map((entry) => entry.song.title), ['One', 'Two', 'Four']);
+    assert.equal(window.location.hash, '#album=1&view=album');
+    assert.equal(document.querySelector('.song-details'), null);
+
+    // Delete an album - its view is the library
+    clickText(document, '.album-actions .button', 'Delete');
+    clickText(document, '.album-actions .button', 'Yes');
+    await settled();
+    assert.equal(app.library.albums.length, 1);
+    assert.equal(window.location.hash, '');
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals']);
+});
+
+
+// Type an input's text
+function typeText(window, id, text) {
+    const input = window.document.getElementById(id);
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new window.Event('input', {'bubbles': true}));
+}
+
+
+test('Plunk, create', async () => {
+    // A song or an album is described, and its prompt is copied, for a model that the user chats with to write it
+    const clipboard = [];
+    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard});
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Create']);
+    assert.deepEqual(selectTexts(document, '.heading'), ['Create a song']);
+    assert.deepEqual(selectTexts(document, '.button-primary'), ['Copy Prompt', 'Paste and Load']);
+
+    // It has a description
+    clickText(document, '.button', 'Copy Prompt');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'Describe the song first.');
+    assert.deepEqual(clipboard, []);
+
+    // The prompt has the request, and where the song-writing skill is published
+    typeText(window, 'plunk-prompt', ' A surf rock song ');
+    clickText(document, '.button', 'Copy Prompt');
+    await settled();
+    assert.deepEqual(clipboard, [promptLinkText('song', 'A surf rock song')]);
+    assert.equal(clipboard[0].startsWith("Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md"), true);
+    const then = 'paste it into a chat with a model. Then copy what the model writes and "Paste and Load" it - or, if it wrote a ' +
+        'file, download the file and "Load File".';
+    assert.equal(selectText(document, '.notice'), `The prompt is copied (${clipboard[0].length} characters) - ${then}`);
+    assert.equal(document.getElementById('plunk-prompt').value, ' A surf rock song ');
+
+    // The full prompt has all that a model needs - the request, the guides of its styles, and the song-writing skill
+    clickText(document, '.button', 'Copy Full Prompt');
+    await settled();
+    assert.equal(clipboard[1], promptText(app.genres, 'song', 'A surf rock song'));
+    assert.equal(clipboard[1].startsWith('Write a song for Plunk, from this request:\n\nA surf rock song\n'), true);
+    assert.equal(selectText(document, '.notice').startsWith(`The prompt is copied (${clipboard[1].length} characters)`), true);
+
+    // An album - what's typed is kept
+    clickText(document, '.button', 'New album');
+    assert.deepEqual(selectTexts(document, '.heading'), ['Create an album']);
+    assert.equal(selectText(document, '.notice'), null);
+    clickText(document, '.button', 'Copy Prompt');
+    await settled();
+    assert.equal(clipboard[2], promptLinkText('album', 'A surf rock song'));
+    clickText(document, '.button', 'New song');
+    assert.deepEqual(selectTexts(document, '.heading'), ['Create a song']);
+
+    // A prompt that can't be copied is saved to a file
+    const noClipboard = await mockApp({'hash': '#view=create'});
+    typeText(noClipboard.window, 'plunk-prompt', 'A surf rock song');
+    clickText(noClipboard.document, '.button', 'Copy Full Prompt');
+    await settled();
+    assert.equal(
+        selectText(noClipboard.document, '.notice'),
+        `The prompt could not be copied, so it is saved to a file ("plunk-prompt.md") - ${then}`
+    );
+    assert.deepEqual(noClipboard.window.downloaded.map(([name]) => name), ['plunk-prompt.md']);
+    assert.equal(noClipboard.window.blobs.at(-1).parts[0], clipboard[1]);
+});
+
+
+test('Plunk, paste and load', async () => {
+    // The model's reply that's copied is loaded - a song is added to one of the user's albums
+    const clipboard = ['I cannot do that.'];
+    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard});
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'The reply is not an album or a song.');
+    clipboard.push(`Here is the song:\n\`\`\`json\n${JSON.stringify({...testSong('Three'), 'tempo': 100})}\n\`\`\``);
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'The reply is not a valid song: Unknown member "tempo" Copy Errors');
+    assert.equal(
+        app.state.errors,
+        'Plunk can\'t load the song - correct this error, and write the complete, corrected song file again:\n\n' +
+            '- Unknown member "tempo"\n'
+    );
+    clipboard.push(`Here is the song:\n\`\`\`json\n${JSON.stringify(testSong('Three'))}\n\`\`\``);
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), "Loaded the song Three. It's in the album My Songs. Play Open album");
+    assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
+        ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'My Songs']
+    ]);
+
+    // What's loaded can be played, and its album opened
+    clickText(document, '.button', 'Play');
+    assert.equal(app.player.song.title, 'Three');
+    assert.equal(document.querySelector('a.button-small').getAttribute('href'), '#album=1&song=2&view=album');
+
+    // A reply in Song Markdown, in a code block
+    clipboard.push(`Here is the song:\n\`\`\`\n${songMarkdownString(testSong('Markdown'))}\`\`\`\nEnjoy!`);
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), "Loaded the song Markdown. It's in the album My Songs. Play Open album");
+    app.library.deleteSong(app.library.songs.at(-1).song);
+
+    // An album
+    clipboard.push(JSON.stringify(testAlbum('Album', 'Four', 'Five')));
+    clickText(document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Album. Play Open album');
+    clickText(document, '.button', 'Play');
+    assert.deepEqual([app.player.song.title, ...app.player.queue.map((song) => song.title)], ['Four', 'Five']);
+    assert.equal(document.querySelector('a.button-small').getAttribute('href'), '#album=2&view=album');
+
+    // What's loaded isn't the next view's
+    await setHash(window, '#view=album&album=2');
+    await setHash(window, '#view=create');
+    assert.equal(selectText(document, '.notice'), null);
+    assert.equal(app.state.loaded, null);
+
+    // A file is loaded, too
+    assert.equal(selectText(document, 'label[for="plunk-load"]'), 'Load File');
+    await app.onLoad({'files': [{'name': 'song.json', 'text': () => Promise.resolve(JSON.stringify(testSong('Six')))}], 'value': ''});
+    assert.equal(selectText(document, '.notice'), "Loaded the song Six. It's in the album My Songs. Play Open album");
+    assert.equal(document.getElementById('plunk-reply'), null);
+
+    // The clipboard can't be read - the reply is pasted by hand
+    const noClipboard = await mockApp({'hash': '#view=create'});
+    clickText(noClipboard.document, '.button', 'Paste and Load');
+    await settled();
+    assert.equal(
+        selectText(noClipboard.document, '.notice'), "The clipboard can't be read here - paste the model's reply below, and load it."
+    );
+    clickText(noClipboard.document, '.button', 'Load');
+    assert.equal(selectText(noClipboard.document, '.notice'), 'The reply is not an album or a song.');
+    typeText(noClipboard.window, 'plunk-reply', JSON.stringify(testSong('Three')));
+    noClipboard.app.render();
+    assert.equal(noClipboard.document.getElementById('plunk-reply').value, JSON.stringify(testSong('Three')));
+    clickText(noClipboard.document, '.button', 'Load');
+    assert.equal(
+        selectText(noClipboard.document, '.notice'), "Loaded the song Three. It's in the album My Songs. Play Open album"
+    );
+    assert.equal(noClipboard.document.getElementById('plunk-reply'), null);
+    assert.deepEqual(noClipboard.app.inputs, {});
+    assert.equal(noClipboard.app.library.songs.at(-1).song.title, 'Three');
+});

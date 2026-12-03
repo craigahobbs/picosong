@@ -3,9 +3,12 @@
     "name": "plunk",
     "version": "0.1.0",
     "private": true,
-    "description": "Plunk - a jukebox that writes its own songs",
+    "description": "Plunk - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
     "keywords": [
         "music",
+        "song",
+        "synthesizer",
+        "web-audio",
         "jukebox",
         "songwriting"
     ],
@@ -17,11 +20,16 @@
         "email": "craigahobbs@gmail.com",
         "url": "https://github.com/craigahobbs"
     },
+    "main": "./lib/index.js",
+    "exports": {
+        ".": "./lib/index.js",
+        "./lib/*": "./lib/*"
+    },
     "files": [
         "lib/**/*"
     ],
     "scripts": {
-        "test": "node --test test/"
+        "test": "node --test \"test/**/*.js\""
     },
     "dependencies": {
         "bare-script": "~5.3",

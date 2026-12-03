@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><script type="module">
+const which = new URL(location.href).searchParams.get('build');
+try {
+    const {Synth} = await import(`/${which}/plunk/lib/synth.js`);
+    const {encodeWav} = await import(`/${which}/plunk/lib/wav.js`);
+    const sounds = ['drumKick', 'drumSnare', 'drumBrush', 'drumRim', 'drumHihat', 'drumOpenhat', 'drumTomLow', 'drumTomMid', 'drumTomHigh', 'drumCrash', 'drumRide', 'drumRideBell', 'drumShaker', 'drumTambourine', 'drumTriangle', 'drumClap', 'drumCowbell', 'drumClave', 'drumWoodblock', 'drumCongaHigh', 'drumCongaLow', 'drumBongoHigh', 'drumBongoLow', 'drumGuiro', 'drumTimbale'];
+    for (const sound of sounds) {
+        const context = new OfflineAudioContext(2, 4 * 44100, 44100);
+        const synth = new Synth(context);
+        synth.playSound(sound, 0.1, 0.4, 0);
+        const buffer = await context.startRendering();
+        await fetch(`/save/cal-${which}-${sound}.wav`, {'method': 'POST', 'body': encodeWav([buffer.getChannelData(0), buffer.getChannelData(1)], 44100)});
+    }
+    await fetch('/done', {'method': 'POST', 'body': 'ok'});
+} catch (error) {
+    await fetch('/done', {'method': 'POST', 'body': `ERROR ${error.stack}`});
+}
+</script></body></html>

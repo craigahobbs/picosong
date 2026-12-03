@@ -1,0 +1,9 @@
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Guiro_Hit_rr1_Mid.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Guiro_Hit_rr2_Mid.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Guiro_Fast_rr1_Mid.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Guiro_Med_rr1_Mid.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Guiro_Slow_rr2_Mid.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Legacy/guiro_short.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Legacy/guiro_short2.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Legacy/guiro_short3.wav
+https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Guiro/Legacy/guiro_long.wav

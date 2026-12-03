@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><script type="module">
+const which = new URL(location.href).searchParams.get('build');
+const index = await import(`/${which}/plunk/lib/index.js`);
+try {
+    const songs = await (await fetch('/page/guitar.json')).json();
+    const log = [];
+    for (const [name, song] of Object.entries(songs)) {
+        let start = performance.now();
+        let first = null;
+        for await (const block of index.stream(song)) { first ??= performance.now() - start; void block; }
+        const streamed = performance.now() - start;
+        const {channels, sampleRate} = await index.render(song);
+        let peak = 0;
+        for (const samples of channels) { for (const value of samples) { peak = Math.max(peak, Math.abs(value)); } }
+        log.push(`${name}: first block ${first.toFixed(0)} ms, streamed ${streamed.toFixed(0)} ms, ${(channels[0].length / sampleRate).toFixed(1)} s, peak ${peak.toFixed(2)}`);
+        await fetch(`/save/guitar-${which}-${name}.wav`, {'method': 'POST', 'body': index.toWav(channels, sampleRate)});
+    }
+    await fetch('/done', {'method': 'POST', 'body': log.join('\n')});
+} catch (error) {
+    await fetch('/done', {'method': 'POST', 'body': `ERROR ${error.stack}`});
+}
+</script></body></html>
