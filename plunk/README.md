@@ -103,7 +103,8 @@ cellos, violas, and violins, four players to a note (their bowed notes: each har
 the bow's noise), the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit
 (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample
 Library's): each hit's resonances, and its noise in third-octave bands. The choir is synthesized from a voice's
-acoustics - its harmonics through the formants of voices singing "ah" - four singers to a note.
+acoustics - its harmonics through the formants of voices singing "ah" - four singers to a note. The organ is a tonewheel
+organ's drawbars, tuned as its gears tune them, with its key click, played through a rotating speaker.
 
 ### `toWav(channels, sampleRate)`
 

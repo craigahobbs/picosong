@@ -32,7 +32,7 @@
 /** @module lib/synth */
 
 import {
-    measuredDynamic, measuredHeldInstruments, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredSamples
+    measuredDynamic, measuredHitDynamic, measuredHitSamples, measuredHitSeconds, measuredIsHeld, measuredSamples
 } from './measured.js';
 
 
@@ -98,6 +98,12 @@ const stringStagesMax = 32;
 // The amplifiers - the length of the distortion's curve, and the speaker cabinet's low cut (Hz)
 const ampCurveLength = 1025;
 const ampLowCut = 90;
+
+
+// The speed of sound (meters per second), and a rotary speaker's delay before its rotors' (seconds) - its Doppler
+// shift's delay moves around it
+const rotarySpeedOfSound = 343;
+const rotaryDelay = 0.002;
 
 
 /**
@@ -169,6 +175,7 @@ export class Synth {
         this.chokes = new Map();
         this.amps = new Map();
         this.bodies = new Map();
+        this.rotaries = new Map();
     }
 
     /**
@@ -221,7 +228,9 @@ export class Synth {
         // instrument's notes resonate in the instrument's body
         const notePan = measured === null ? pan : pan + measured.width * (Math.min(Math.max(noteNumber, 21), 108) - 64.5) / 43.5;
         let destination = this.panner(notePan);
-        if (drive !== null) {
+        if (Object.hasOwn(synthRotaries, instrumentName)) {
+            destination = this.rotary(instrumentName, synthRotaries[instrumentName], pan);
+        } else if (drive !== null) {
             destination = this.amp(instrumentName, drive, volume, pan);
         } else if (string !== null &amp;&amp; string.body !== null) {
             destination = this.body(instrumentName, string.body, pan);
@@ -549,7 +558,7 @@ export class Synth {
         let entry = this.measured.get(key) ?? null;
         if (entry === null || entry.seconds &lt; seconds) {
             const {sampleRate} = this.audioContext;
-            const ahead = Object.hasOwn(measuredHeldInstruments, measured.name) ? measuredHeldAhead : measuredAhead;
+            const ahead = measuredIsHeld(measured.name) ? measuredHeldAhead : measuredAhead;
             const synthSeconds = Math.max(ahead * seconds, measuredSecondsMin);
             const options = {'decay': measured.decay, 'detune': measured.detune, 'seconds': synthSeconds, 'tilt': measured.tilt};
             const samples = measuredSamples(measured.name, noteNumber, dynamic, sampleRate, options);
@@ -616,6 +625,54 @@ export class Synth {
             this.amps.set(key, amp);
         }
         return amp;
+    }
+
+    // Get the rotary speaker of an instrument's notes, creating it on first use - the node that the notes are connected to.
+    // A rotary speaker (an organ's Leslie) has two rotors, the "horn" (above the "crossover", Hz) and the "drum" (below it)
+    // - each turns at its "rate" (Hz), and is heard by two microphones, on its opposite sides, on the left and the right.
+    // A rotor's sound is louder as it faces a microphone (its "depth" - the most that its gain is more or less than 1), and
+    // it's nearer and then farther (its "radius", meters) - a Doppler shift. All of the instrument's notes share the
+    // rotors, as a real rotary speaker's do.
+    rotary(instrumentName, rotary, pan) {
+        const key = `${instrumentName}:${pan}`;
+        let input = this.rotaries.get(key) ?? null;
+        if (input === null) {
+            const {audioContext} = this;
+            input = audioContext.createGain();
+            const merger = audioContext.createChannelMerger(2);
+            for (const [type, rotor] of [['highpass', rotary.horn], ['lowpass', rotary.drum]]) {
+                const split = audioContext.createBiquadFilter();
+                split.type = type;
+                split.frequency.value = rotary.crossover;
+                split.Q.value = Math.SQRT1_2;
+                input.connect(split);
+
+                // The rotor - its microphones are on its opposite sides, so each's modulation is the other's, inverted
+                const turn = audioContext.createOscillator();
+                turn.frequency.value = rotor.rate;
+                for (const [ixChannel, side] of [[0, 1], [1, -1]]) {
+                    const delay = audioContext.createDelay(2 * rotaryDelay);
+                    delay.delayTime.value = rotaryDelay;
+                    const doppler = audioContext.createGain();
+                    doppler.gain.value = -side * rotor.radius / rotarySpeedOfSound;
+                    turn.connect(doppler);
+                    doppler.connect(delay.delayTime);
+                    const level = audioContext.createGain();
+                    level.gain.value = 1;
+                    const facing = audioContext.createGain();
+                    facing.gain.value = side * rotor.depth;
+                    turn.connect(facing);
+                    facing.connect(level.gain);
+                    split.connect(delay);
+                    delay.connect(level);
+                    level.connect(merger, 0, ixChannel);
+                }
+                turn.start(audioContext.currentTime);
+            }
+            merger.connect(this.panner(pan));
+            this.rotaries.set(key, input);
+        }
+        return input;
     }
 
     // Get the body of an acoustic string instrument, creating it on first use - the node that the instrument's notes are
@@ -699,14 +756,11 @@ const synthInstrumentSettings = {
         'attack': 0.002, 'decay': 0.45, 'sustain': 0, 'release': 0.06, 'vibrato': null, 'gain': 0.35
     },
     'organ': {
-        'oscillators': [
-            {'wave': [1, 0.75, 0.55, 0.45, 0, 0.3, 0, 0.25], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'organ', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.012, 'decay': 0.1, 'sustain': 1, 'release': 0.08,
-        'vibrato': {'rate': 6.5, 'depth': 5, 'delay': 0}, 'gain': 0.27
+        'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.01, 'vibrato': null, 'gain': 0.5
     },
     'pipeOrgan': {
         'oscillators': [
@@ -1335,6 +1389,17 @@ const synthSoundTones = {
 export const synthInstruments = Object.keys(synthInstrumentSettings);
 
 
+// The instruments that play through a rotary speaker (see Synth.rotary) - the organ's Leslie, its rotors turning slowly
+// ("chorale")
+const synthRotaries = {
+    'organ': {
+        'crossover': 800,
+        'horn': {'rate': 0.8, 'radius': 0.15, 'depth': 0.35},
+        'drum': {'rate': 0.67, 'radius': 0.2, 'depth': 0.15}
+    }
+};
+
+
 // The measured drum sounds - each is a measured drum's hits (see lib/measured.js), at its "gain". A sound of a "choke"
 // group stops the group's sounds that are ringing (a hi-hat that's closed stops the open hi-hat's ring).
 const synthMeasuredSounds = {
@@ -1475,7 +1540,7 @@ export function reverbChannels(sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

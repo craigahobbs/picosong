@@ -38,6 +38,7 @@ import {drumData} from './drumData.js';
 import {electricBassData} from './electricBassData.js';
 import {guitarData} from './guitarData.js';
 import {harmonicaData} from './harmonicaData.js';
+import {organSamples} from './organ.js';
 import {pianoData} from './pianoData.js';
 import {violaData} from './violaData.js';
 import {violinData} from './violinData.js';
@@ -148,6 +149,18 @@ function partialsPower(partials) {
 
 
 /**
+ * Is a measured instrument held - are its notes held for as long as they're played, rather than fading?
+ *
+ * @param {string} instrumentName - The measured instrument's name (see
+ *     [measuredSamples]{@link module:lib/measured.measuredSamples})
+ * @returns {boolean} True if the instrument is held
+ */
+export function measuredIsHeld(instrumentName) {
+    return instrumentName === 'organ' || Object.hasOwn(measuredHeldInstruments, instrumentName);
+}
+
+
+/**
  * Synthesize a measured instrument's note - the samples of the note, struck or plucked, that ring until it fades away (a
  * note that's released is damped by its envelope). The note is synthesized from measurements of a real instrument's
  * notes (see [measuredInstruments]{@link module:lib/measured.measuredInstruments}):
@@ -163,10 +176,12 @@ function partialsPower(partials) {
  *
  * A held instrument's note (see [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments}) is held for
  * as long as it's synthesized: its harmonics, which rise at their attacks, waver, and move with its vibrato (as a body's
- * resonances move them), and its bow's noise, which is louder at its attack.
+ * resonances move them), and its bow's noise, which is louder at its attack. The organ's note ("organ") is a tonewheel
+ * organ's (see [organSamples]{@link module:lib/organ.organSamples}) - held, too, and the same at any dynamic.
  *
  * @param {string} instrumentName - The measured instrument's name - one of
- *     [measuredInstruments]{@link module:lib/measured.measuredInstruments}
+ *     [measuredInstruments]{@link module:lib/measured.measuredInstruments} or
+ *     [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments}, or "organ"
  * @param {number} noteNumber - The MIDI note number (a note outside the instrument's data is the nearest's, transposed)
  * @param {number} dynamic - The note's dynamic, from 0 (pp) through 1 (mf) to 2 (ff) - see
  *     [measuredDynamic]{@link module:lib/measured.measuredDynamic}
@@ -185,6 +200,9 @@ function partialsPower(partials) {
 export function measuredSamples(
     instrumentName, noteNumber, dynamic, sampleRate, {decay = 1, detune = null, seconds = null, tilt = 0} = {}
 ) {
+    if (instrumentName === 'organ') {
+        return organSamples(noteNumber, sampleRate, seconds ?? noteSecondsMax);
+    }
     if (Object.hasOwn(measuredHeldInstruments, instrumentName)) {
         return heldSamples(measuredHeldInstruments[instrumentName], noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
     }
@@ -778,7 +796,7 @@ export function measuredHitSamples(drumName, dynamic, sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
