@@ -1012,13 +1012,11 @@ const synthInstrumentSettings = {
         'attack': 0.07, 'decay': 0.4, 'sustain': 0.9, 'release': 0.18, 'vibrato': null, 'gain': 0.27
     },
     'tuba': {
-        'oscillators': [
-            {'wave': [1, 0.55, 0.3, 0.15, 0.07], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 2, 'ratioEnd': 4, 'min': 150, 'max': 1500, 'time': 0.06, 'q': 0.7},
-        'attack': 0.05, 'decay': 0.4, 'sustain': 0.9, 'release': 0.12, 'vibrato': null, 'gain': 0.29
+        'measured': {'name': 'tuba', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.55
     },
     'saxophone': {
         'oscillators': [],
@@ -1055,13 +1053,11 @@ const synthInstrumentSettings = {
         'vibrato': {'rate': 5.5, 'depth': 5, 'delay': 0.25}, 'gain': 0.21
     },
     'clarinet': {
-        'oscillators': [
-            {'wave': [1, 0.02, 0.5, 0.02, 0.28, 0.02, 0.12, 0, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'clarinet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.04, 'decay': 0.3, 'sustain': 0.9, 'release': 0.1, 'vibrato': null, 'gain': 0.21
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.74
     },
     'oboe': {
         'oscillators': [
