@@ -12,6 +12,7 @@ import {choirData} from '../../lib/choirData.js';
 import {drumData} from '../../lib/drumData.js';
 import {electricBassData} from '../../lib/electricBassData.js';
 import {electricGuitarData} from '../../lib/electricGuitarData.js';
+import {fluteData} from '../../lib/fluteData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {harmonicaData} from '../../lib/harmonicaData.js';
 import {pianoData} from '../../lib/pianoData.js';
@@ -180,17 +181,21 @@ test('measuredSamples, every note and dynamic', () => {
 
 
 test('measuredHeldInstruments', () => {
-    // The cello's data has every note from C2 to A5, the choir's from E2 to C6, the harmonica's from C3 to C7, the
-    // saxophone's from Db3 to Ab5, the viola's from C3 to C6, and the violin's from G3 to E7, at pp, mf, and ff - a note's
-    // three dynamics have the same harmonics
-    assert.deepEqual(Object.keys(measuredHeldInstruments), ['cello', 'choir', 'harmonica', 'saxophone', 'strings', 'violin']);
+    // The cello's data has every note from C2 to A5, the choir's from E2 to C6, the flute's from B3 to Db7, the
+    // harmonica's from C3 to C7, the saxophone's from Db3 to Ab5, the viola's from C3 to C6, and the violin's from G3 to
+    // E7, at pp, mf, and ff - a note's three dynamics have the same harmonics
+    assert.deepEqual(
+        Object.keys(measuredHeldInstruments), ['cello', 'choir', 'flute', 'harmonica', 'saxophone', 'strings', 'violin']
+    );
     assert.equal(measuredHeldInstruments.cello.data, celloData);
     assert.equal(measuredHeldInstruments.choir.data, choirData);
+    assert.equal(measuredHeldInstruments.flute.data, fluteData);
     assert.equal(measuredHeldInstruments.harmonica.data, harmonicaData);
     assert.equal(measuredHeldInstruments.saxophone.data, saxophoneData);
     assert.equal(measuredHeldInstruments.violin.data, violinData);
     assert.deepEqual([celloData.low, celloData.notes.length], [36, 81 - 36 + 1]);
     assert.deepEqual([choirData.low, choirData.notes.length], [40, 84 - 40 + 1]);
+    assert.deepEqual([fluteData.low, fluteData.notes.length], [59, 97 - 59 + 1]);
     assert.deepEqual([harmonicaData.low, harmonicaData.notes.length], [48, 96 - 48 + 1]);
     assert.deepEqual([saxophoneData.low, saxophoneData.notes.length], [49, 80 - 49 + 1]);
     assert.deepEqual([violaData.low, violaData.notes.length], [48, 84 - 48 + 1]);
@@ -204,7 +209,8 @@ test('measuredHeldInstruments', () => {
     assert.equal(stringsData.notes[66 - 36], violaData.notes[66 - 48]);
     assert.equal(stringsData.notes[67 - 36], violinData.notes[67 - 55]);
     assert.equal(stringsData.notes[96 - 36], violinData.notes[96 - 55]);
-    const heldNotes = [celloData, choirData, harmonicaData, saxophoneData, violaData, violinData].flatMap(({notes}) => notes);
+    const heldData = [celloData, choirData, fluteData, harmonicaData, saxophoneData, violaData, violinData];
+    const heldNotes = heldData.flatMap(({notes}) => notes);
     for (const noteData of heldNotes) {
         assert.equal(noteData.length, 3);
         const [count] = noteData.map(([levels]) => levels.length);
