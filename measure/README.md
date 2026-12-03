@@ -6,7 +6,7 @@ not linted or tested. Each folder downloads its recordings (`urls.txt`, with `fe
 `lib/*Data.js` file. The intermediate measurements (`*.json`) are kept, so that a data file can be written again without
 the recordings.
 
-- `piano/`, `guitar/`, `bass/`, `banjo/`, `ebass/`, `eguitar/`, `harpsi/`, `harp/`, `pizz/` - the plucked and struck
+- `piano/`, `guitar/`, `bass/`, `banjo/`, `ebass/`, `eguitar/`, `harpsi/`, `harp/`, `pizz/`, `sitar/` - the plucked and struck
   strings (partials and their fades, and the knock)
 - `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `whistle/`, `mutedTrumpet/`, `porgan/` - the held instruments (harmonics, attacks,
   waver, and noise)

@@ -65,7 +65,7 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the clavinet, the harpsichord, the harp, the guitars (the electric,
-  muted, driven, and steel, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass (the slap bass, too), the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
+  muted, driven, and steel, too), the sitar, the mandolin, the ukulele, the banjo, the upright bass, the electric bass (the slap bass, too), the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
   flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
@@ -172,6 +172,11 @@ The library, `lib/`:
   and the violin's from G4, as the string section's). A pizzicato note is short, so a run's notes are found by their
   onsets, aligned in order to the run's notes by pitch, and a misread note (cut short by a false onset, or far quieter
   than its neighbors) is left out - a note that's missing is between the notes around it. Its knocks are the cello's.
+- `lib/sitarData.js` - the sitar's measurements (generated - a Freesound recording, CC0, of a sitar's main string, Ma,
+  open - F3 - with some of its sympathetic strings ringing; its MP3 preview, measured as the banjo's notes are). A
+  sitar's melody is played on its main string, over its jawari, so its data is one note, and each of its notes is it,
+  transposed (its partials are by number). Its pp and ff are moved by the measured electric guitar's difference between
+  the dynamics, as the banjo's are, and its knocks are the banjo's.
 - `lib/banjoData.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
   banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
   are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
