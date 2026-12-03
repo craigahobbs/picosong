@@ -18,6 +18,7 @@ import {guitarData} from './guitarData.js';
 import {harmonicaData} from './harmonicaData.js';
 import {harpData} from './harpData.js';
 import {harpsichordData} from './harpsichordData.js';
+import {malletData} from './malletData.js';
 import {oboeData} from './oboeData.js';
 import {organSamples} from './organ.js';
 import {pianoData} from './pianoData.js';
@@ -166,11 +167,14 @@ export function measuredIsHeld(instrumentName) {
  * A held instrument's note (see [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments}) is held for
  * as long as it's synthesized: its harmonics, which rise at their attacks, waver, and move with its vibrato (as a body's
  * resonances move them), and its bow's noise, which is louder at its attack. The organ's note ("organ") is a tonewheel
- * organ's (see [organSamples]{@link module:lib/organ.organSamples}) - held, too, and the same at any dynamic.
+ * organ's (see [organSamples]{@link module:lib/organ.organSamples}) - held, too, and the same at any dynamic. A struck
+ * instrument's note (see [measuredStruckInstruments]{@link module:lib/measured.measuredStruckInstruments}) is the hit of
+ * its nearest recorded note, at the nearest of its three dynamics, transposed.
  *
  * @param {string} instrumentName - The measured instrument's name - one of
  *     [measuredInstruments]{@link module:lib/measured.measuredInstruments} or
- *     [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments}, or "organ"
+ *     [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments} or
+ *     [measuredStruckInstruments]{@link module:lib/measured.measuredStruckInstruments}, or "organ"
  * @param {number} noteNumber - The MIDI note number (a note outside the instrument's data is the nearest's, transposed)
  * @param {number} dynamic - The note's dynamic, from 0 (pp) through 1 (mf) to 2 (ff) - see
  *     [measuredDynamic]{@link module:lib/measured.measuredDynamic}
@@ -194,6 +198,9 @@ export function measuredSamples(
     }
     if (Object.hasOwn(measuredHeldInstruments, instrumentName)) {
         return heldSamples(measuredHeldInstruments[instrumentName], noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
+    }
+    if (Object.hasOwn(malletData, instrumentName)) {
+        return struckSamples(instrumentName, noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
     }
     const instrument = measuredInstruments[instrumentName];
     const {data, low} = instrument;
@@ -847,6 +854,15 @@ export function measuredHitSamples(drumName, dynamic, sampleRate) {
         components.push(['noise', hitBandLow * 2 ** (band / 3), level, rise, fadeFirst, knee, fadeSecond]);
     }
 
+    const seed = (measuredDrums.indexOf(drumName) * 3 + dynamic + 1) * 0x85ebca6b;
+    return hitComponentsSamples(components, seed, sampleRate, hitSecondsMax, hitEndFade);
+}
+
+
+// Synthesize a hit's components - each [kind ("tone" or "noise"), frequency (Hz), level (dB), rise (seconds), first fade
+// (dB per second), knee (seconds), second fade] - until they fade away, or for at most "secondsMax" seconds, the last
+// "endFade" seconds fading. The noise is the hit's own, the same each time (a xorshift generator, seeded).
+function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade) {
     // The hit's length - until its slowest component fades to its end level, or its longest
     const nyquist = 0.45 * sampleRate;
     const audible = components.filter(([, frequency]) => frequency < nyquist);
@@ -858,11 +874,11 @@ export function measuredHitSamples(drumName, dynamic, sampleRate) {
         const seconds = firstSeconds <= knee ? firstSeconds : knee + (toEnd + fadeFirst * knee) / -fadeSecond;
         hitSeconds = Math.max(hitSeconds, rise + seconds);
     }
-    const length = Math.ceil(Math.min(hitSeconds, hitSecondsMax) * sampleRate);
+    const length = Math.ceil(Math.min(hitSeconds, secondsMax) * sampleRate);
     const samples = new Float32Array(length);
 
     // Each component - its sinusoid or its band's noise, through its envelope
-    let state = 0x9e3779b9 ^ ((measuredDrums.indexOf(drumName) * 3 + dynamic + 1) * 0x85ebca6b);
+    let state = 0x9e3779b9 ^ seed;
     for (const [kind, frequency, level, rise, fadeFirst, knee, fadeSecond] of audible) {
         const riseLength = Math.max(1, Math.round(rise * sampleRate));
         const kneeLength = riseLength + Math.round(knee * sampleRate);
@@ -911,9 +927,51 @@ export function measuredHitSamples(drumName, dynamic, sampleRate) {
     }
 
     // The hit's end fades
-    const fadeLength = Math.min(Math.ceil(hitEndFade * sampleRate), Math.ceil(length / 2));
+    const fadeLength = Math.min(Math.ceil(endFade * sampleRate), Math.ceil(length / 2));
     for (let ix = 0; ix < fadeLength; ix++) {
         samples[length - 1 - ix] *= ix / fadeLength;
     }
     return samples;
+}
+
+
+/**
+ * The measured struck instruments' names - the mallets (e.g. "marimba"), whose notes are struck bars, tubes, tines, or
+ * drumheads - see lib/malletData.js
+ *
+ * @type {string[]}
+ */
+export const measuredStruckInstruments = Object.keys(malletData);
+
+
+// Synthesize a struck instrument's note - the hit of its nearest recorded note at its dynamic (the nearest of those that
+// it was recorded at), its tones transposed (each is its ratio to the note's frequency) and its noise bands moved with
+// it, a band (a third of an octave) for each four semitones. A note's hits are as loud as each other (a note's volume is
+// its envelope's).
+function struckSamples(instrumentName, noteNumber, dynamic, sampleRate, seconds) {
+    const recordedHits = malletData[instrumentName];
+    const hitDynamic = recordedHits.reduce(
+        (nearest, [, recordedDynamic]) => (Math.abs(recordedDynamic - dynamic) < Math.abs(nearest - dynamic) ? recordedDynamic : nearest),
+        recordedHits[0][1]
+    );
+    const hits = recordedHits.filter(([, recordedDynamic]) => recordedDynamic === hitDynamic);
+    const [recorded, , tones, bands] = hits.reduce(
+        (nearest, hit) => (Math.abs(hit[0] - noteNumber) < Math.abs(nearest[0] - noteNumber) ? hit : nearest)
+    );
+    const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
+    const bandShift = Math.round((noteNumber - recorded) / 4);
+
+    // The note's components - [kind, frequency, level, rise (seconds), first fade, knee, second fade]
+    const components = [];
+    for (let ix = 0; ix < tones.length; ix += 5) {
+        const [ratio, level, fadeFirst, knee, fadeSecond] = tones.slice(ix, ix + 5);
+        components.push(['tone', ratio * frequency, level, 0, fadeFirst, knee, fadeSecond]);
+    }
+    for (let ix = 0; ix < bands.length; ix += 6) {
+        const [band, level, rise, fadeFirst, knee, fadeSecond] = bands.slice(ix, ix + 6);
+        components.push(['noise', hitBandLow * 2 ** ((band + bandShift) / 3), level, rise, fadeFirst, knee, fadeSecond]);
+    }
+
+    const seed = ((measuredStruckInstruments.indexOf(instrumentName) * 128 + noteNumber) * 3 + hitDynamic + 1) * 0x9e3779b1;
+    return hitComponentsSamples(components, seed, sampleRate, Math.min(seconds, noteSecondsMax), noteEndFade);
 }

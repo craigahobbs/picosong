@@ -1048,58 +1048,39 @@ const synthInstrumentSettings = {
 
     // Mallets and bells
     'marimba': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'sine', 'ratio': 4, 'detune': 0, 'gain': 0.2}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 12, 'ratioEnd': 1.5, 'min': 200, 'max': 16000, 'time': 0.04, 'q': 0.7},
-        'attack': 0.002, 'decay': 0.3, 'sustain': 0, 'release': 0.1, 'vibrato': null, 'gain': 0.35
+        'measured': {'name': 'marimba', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 6.38
     },
     'xylophone': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'sine', 'ratio': 3, 'detune': 0, 'gain': 0.3}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'xylophone', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.001, 'decay': 0.12, 'sustain': 0, 'release': 0.06, 'vibrato': null, 'gain': 0.55
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.4, 'vibrato': null, 'gain': 7.5
     },
     'vibraphone': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'sine', 'ratio': 4, 'detune': 0, 'gain': 0.25},
-            {'wave': 'sine', 'ratio': 10, 'detune': 0, 'gain': 0.06}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 14, 'ratioEnd': 5, 'min': 400, 'max': 16000, 'time': 0.3, 'q': 0.7},
-        'attack': 0.002, 'decay': 1.6, 'sustain': 0, 'release': 0.3, 'vibrato': null, 'gain': 0.23
+        'measured': {'name': 'vibraphone', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 7.5
     },
     'glockenspiel': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'sine', 'ratio': 2.76, 'detune': 0, 'gain': 0.28},
-            {'wave': 'sine', 'ratio': 5.4, 'detune': 0, 'gain': 0.12}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'glockenspiel', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.001, 'decay': 0.7, 'sustain': 0, 'release': 0.4, 'vibrato': null, 'gain': 0.26
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 1, 'vibrato': null, 'gain': 7.59
     },
     'bell': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'sine', 'ratio': 2.76, 'detune': 0, 'gain': 0.45},
-            {'wave': 'sine', 'ratio': 5.4, 'detune': 0, 'gain': 0.25},
-            {'wave': 'sine', 'ratio': 8.93, 'detune': 0, 'gain': 0.1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'bell', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1.3, 'sustain': 0, 'release': 0.5, 'vibrato': null, 'gain': 0.21
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 1.5, 'vibrato': null, 'gain': 7.16
     },
     'steelDrum': {
         'oscillators': [
@@ -1111,27 +1092,18 @@ const synthInstrumentSettings = {
         'attack': 0.003, 'decay': 0.5, 'sustain': 0, 'release': 0.15, 'vibrato': null, 'gain': 0.34
     },
     'kalimba': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'triangle', 'ratio': 1, 'detune': 0, 'gain': 0.2},
-            {'wave': 'sine', 'ratio': 5.6, 'detune': 0, 'gain': 0.12}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'kalimba', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 0.45, 'sustain': 0, 'release': 0.2, 'vibrato': null, 'gain': 0.29
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 5.75
     },
     'timpani': {
-        'oscillators': [
-            {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
-            {'wave': 'sine', 'ratio': 1.5, 'detune': 0, 'gain': 0.45},
-            {'wave': 'sine', 'ratio': 1.99, 'detune': 0, 'gain': 0.25},
-            {'wave': 'sine', 'ratio': 2.44, 'detune': 0, 'gain': 0.12}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 10, 'ratioEnd': 3, 'min': 150, 'max': 2000, 'time': 0.1, 'q': 0.7},
-        'attack': 0.003, 'decay': 0.8, 'sustain': 0, 'release': 0.5, 'vibrato': null, 'gain': 0.24
+        'measured': {'name': 'timpani', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.003, 'decay': 1, 'sustain': 1, 'release': 0.8, 'vibrato': null, 'gain': 2.51
     },
 
     // Synthesizers
