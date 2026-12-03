@@ -118,9 +118,8 @@ timpani (the Versilian Community Sample Library's), and the music box, recorded 
 recording's, transposed. The choir is synthesized from a voice's acoustics - its harmonics through the formants of
 voices singing "ah" - four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them,
 with its key click, played through a rotating speaker. The electric piano is a Rhodes's tine, swinging past its pickup -
-a harder strike is brighter, and barks. The clavinet is a Hohner D6's string, struck and held by its key's tangent,
-heard by its pickups near the bridge. The steel drum is a lead pan's note, its modes tuned to the note, its octave, and
-its twelfth or double octave.
+a harder strike is brighter, and barks. The steel drum is a lead pan's note, its modes tuned to the note, its octave,
+and its twelfth or double octave.
 
 ### `toWav(channels, sampleRate)`
 

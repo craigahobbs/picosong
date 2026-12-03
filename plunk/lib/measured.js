@@ -9,7 +9,6 @@ import {bassoonData} from './bassoonData.js';
 import {celloData} from './celloData.js';
 import {choirData} from './choirData.js';
 import {clarinetData} from './clarinetData.js';
-import {clavinetData} from './clavinetData.js';
 import {drumData} from './drumData.js';
 import {electricBassData} from './electricBassData.js';
 import {electricGuitarData} from './electricGuitarData.js';
@@ -41,8 +40,8 @@ import {whistleData} from './whistleData.js';
 /**
  * The measured instruments - each is synthesized from measurements of a real instrument's notes (its "data" - see
  * lib/pianoData.js, lib/guitarData.js, lib/bassData.js, lib/electricBassData.js, lib/electricGuitarData.js,
- * lib/banjoData.js, lib/harpsichordData.js, lib/harpData.js, lib/pizzicatoData.js, lib/clavinetData.js - which is
- * computed, not measured - and lib/sitarData.js - one note, which is each note's, transposed): its lowest note's number ("low"
+ * lib/banjoData.js, lib/harpsichordData.js, lib/harpData.js, lib/pizzicatoData.js, and lib/sitarData.js - one note, which
+ * is each note's, transposed): its lowest note's number ("low"
  * - its data has a note for each note from it), the note below which its knock (a piano's hammer's, a string's pluck's)
  * is no quieter ("knockLow"), and how far its note's two sounds (its prompt sound and its aftersound) are detuned from
  * each other - at least "detune" cents, and up to "detuneRange" more (each note's is its own)
@@ -59,7 +58,6 @@ export const measuredInstruments = {
     'harpsichord': {'data': harpsichordData, 'low': 29, 'knockLow': 29, 'detune': 0.1, 'detuneRange': 0.3},
     'harp': {'data': harpData, 'low': 24, 'knockLow': 24, 'detune': 0.1, 'detuneRange': 0.3},
     'pizzicato': {'data': pizzicatoData, 'low': 36, 'knockLow': 36, 'detune': 0.1, 'detuneRange': 0.3},
-    'clavinet': {'data': clavinetData, 'low': 29, 'knockLow': 29, 'detune': 0.1, 'detuneRange': 0.3},
     'sitar': {'data': sitarData, 'low': 53, 'knockLow': 53, 'detune': 0.1, 'detuneRange': 0.3}
 };
 
