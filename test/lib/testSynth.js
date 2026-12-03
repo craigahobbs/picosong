@@ -358,8 +358,8 @@ test('Synth.playNote, no filter', () => {
     const {synth, context} = testSynth();
     const {tones, oscillators, filters, gains, waves} = context;
 
-    // The "organ" has a vibrato and no filter
-    synth.playNote(36, 'organ', 10, 1, 1);
+    // The "whistle" has a vibrato and no filter
+    synth.playNote(36, 'whistle', 10, 1, 1);
     assert.deepEqual(filters, []);
     assert.equal(waves.length, 1);
     assert.equal(oscillators.length, 2);
@@ -368,8 +368,8 @@ test('Synth.playNote, no filter', () => {
     assert.deepEqual(oscillatorGain.connections, [envelope]);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.27, 10.012],
-        ['target', 0.27, 10.012, 0.1 * 2 ** (24 / 36)],
+        ['linear', 0.21, 10.03],
+        ['target', 0.21 * 0.9, 10.03, 0.3 * 2 ** (24 / 36)],
         ['target', 0, 11, 0.08 / 6]
     ]);
 
@@ -508,9 +508,60 @@ test('Synth.playNote, instruments', () => {
         assert.notEqual(context.tones.length, 0, instrument);
         const panners = [output, ...context.panners];
         assert.equal(panners.every((panner) => panner.connections.includes(synth.output)), true, instrument);
-        const nodes = [...context.gains, ...context.filters];
+        const nodes = [...context.gains, ...context.filters, ...context.mergers];
         assert.equal(nodes.some((node) => panners.some((panner) => node.connections.includes(panner))), true, instrument);
     }
+});
+
+
+test('Synth.playNote, rotary', () => {
+    const {synth, context} = testSynth();
+    const {delays, filters, gains, mergers, oscillators, panners, sources} = context;
+
+    // The organ's note is a tonewheel organ's, held - it plays through the rotary speaker
+    synth.playNote(48, 'organ', 10, 1, 0.5, 0.5);
+    assert.equal(sources.length, 1);
+    assert.equal(sources[0].buffer.length, Math.ceil(1.25 * 1.01 * 8000));
+    const [envelope] = gains;
+    const [input] = envelope.connections;
+    assert.deepEqual(envelope.gain.events, [
+        ['set', 0, 10],
+        ['linear', 0.25, 10.001],
+        ['target', 0.25, 10.001, 2 ** (12 / 36)],
+        ['target', 0, 11, 0.01 / 6]
+    ]);
+
+    // The rotary speaker - its horn above the crossover and its drum below it, each turning, and heard on the left and
+    // the right, louder and nearer as it faces each
+    assert.deepEqual(filters.map((filter) => [filter.type, filter.frequency.value]), [['highpass', 800], ['lowpass', 800]]);
+    assert.deepEqual(input.connections, filters);
+    assert.deepEqual(oscillators.map((oscillator) => [oscillator.frequency.value, oscillator.startTime, oscillator.stopTime]), [
+        [0.8, 0, null],
+        [0.67, 0, null]
+    ]);
+    assert.equal(delays.length, 4);
+    assert.deepEqual(delays.map((delay) => delay.delayTime.value), [0.002, 0.002, 0.002, 0.002]);
+    const delayTimes = delays.map((delay) => delay.delayTime);
+    const isDoppler = (gain) => delayTimes.includes(gain.connections[0]);
+    const doppler = oscillators.flatMap((oscillator) => oscillator.connections.filter(isDoppler));
+    assert.deepEqual(doppler.map((gain) => gain.connections[0]), delayTimes);
+    assert.deepEqual(doppler.map((gain) => Math.round(gain.gain.value * 343 * 100) / 100), [-0.15, 0.15, -0.2, 0.2]);
+    const facing = oscillators.flatMap((oscillator) => oscillator.connections.filter((gain) => !isDoppler(gain)));
+    assert.deepEqual(facing.map((gain) => gain.gain.value), [0.35, -0.35, 0.15, -0.15]);
+    assert.deepEqual(
+        facing.map((gain) => gain.connections[0]),
+        delays.map((delay) => delay.connections[0].gain)
+    );
+    assert.equal(mergers.length, 1);
+    assert.deepEqual(delays.map((delay) => delay.connections[0].connections[0]), [mergers[0], mergers[0], mergers[0], mergers[0]]);
+    assert.deepEqual(mergers[0].connections, [panners.at(-1)]);
+    assert.equal(panners.at(-1).pan.value, 0.5);
+
+    // Another note shares the rotary speaker
+    synth.playNote(55, 'organ', 10, 1, 0.5, 0.5);
+    assert.equal(gains[gains.length - 1].connections[0], input);
+    assert.equal(delays.length, 4);
+    assert.equal(oscillators.length, 2);
 });
 
 

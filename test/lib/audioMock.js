@@ -41,11 +41,11 @@ function mockNode(kind, members) {
  * A mock Web Audio context (an AudioContext or an OfflineAudioContext) that records what's done with it:
  *
  * - "nodes" are the nodes that were created, in order - each has its "kind" ("gain", "oscillator", "bufferSource",
- *   "biquadFilter", "dynamicsCompressor", "waveShaper", "stereoPanner", or "convolver"), and its "connections" - the
- *   nodes (and the audio parameters) that it was connected to, in order. The "destination" is a node of the
- *   "destination" kind (it isn't one of "nodes").
- * - "gains", "oscillators", "sources", "filters", "compressors", "shapers", "panners", and "convolvers" are the nodes of
- *   each kind, in order
+ *   "biquadFilter", "dynamicsCompressor", "delay", "channelMerger", "waveShaper", "stereoPanner", or "convolver"), and its
+ *   "connections" - the nodes (and the audio parameters) that it was connected to, in order. The "destination" is a node
+ *   of the "destination" kind (it isn't one of "nodes").
+ * - "gains", "oscillators", "sources", "filters", "compressors", "delays", "mergers", "shapers", "panners", and
+ *   "convolvers" are the nodes of each kind, in order
  * - a node's audio parameters (e.g. a gain's "gain") each have a "value" and "events" - the values that were scheduled,
  *   in order: ["set", value, time], ["linear", value, time], ["exponential", value, time], and
  *   ["target", value, time, timeConstant]
@@ -86,6 +86,8 @@ export class MockAudioContext {
         this.shapers = [];
         this.panners = [];
         this.convolvers = [];
+        this.delays = [];
+        this.mergers = [];
         this.tones = [];
         this.waves = [];
         this.buffers = [];
@@ -146,6 +148,14 @@ export class MockAudioContext {
             'threshold': mockParam(-24), 'knee': mockParam(30), 'ratio': mockParam(12), 'attack': mockParam(0.003),
             'release': mockParam(0.25)
         }));
+    }
+
+    createDelay(maxDelayTime = 1) {
+        return this.created(this.delays, mockNode('delay', {maxDelayTime, 'delayTime': mockParam(0)}));
+    }
+
+    createChannelMerger(numberOfInputs = 6) {
+        return this.created(this.mergers, mockNode('channelMerger', {numberOfInputs}));
     }
 
     createWaveShaper() {

@@ -65,8 +65,8 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the guitars, the mandolin, the upright bass, the electric
-  bass, the strings, the harmonica, and the choir (`lib/measured.js`,
-  an instrument's `measured` setting) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
+  bass, the strings, the harmonica, the choir, and the organ (`lib/measured.js`,
+  an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
   (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the limiter.
 - `lib/measured.js` - the measured instruments' notes, synthesized from measurements of a real instrument's
@@ -114,6 +114,10 @@ The library, `lib/`:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
   off (its `tilt`) - the recordings are of both pickups, with the tone knob open.
+- `lib/organ.js` - the organ, a tonewheel organ's notes, computed (no recording): its drawbars' tonewheels (tuned by
+  their gears, so a harmonic drawbar is a tempered interval), at the drawbars' registration (888800000), and the key
+  click (each drawbar's contact closing, and bouncing, at its own time). Its rotary speaker (a Leslie, turning slowly)
+  is the synthesizer's (`Synth.rotary`) - all of the organ's notes share its rotors, as a real one's do.
 - `lib/render.js` - a song rendered to audio with an `OfflineAudioContext`: all at once (`renderSong`), or as a stream
   of blocks (`renderStream`)
 - `lib/renderTap.js` - the render tap: an audio worklet, the synthesizer's destination in a rendering, that posts the
