@@ -3,7 +3,7 @@
 
 /** @module app/viewCreate */
 
-import {loadElements, noticeElements} from './views.js';
+import {inputElements, loadElements, noticeElements} from './views.js';
 import {buttonElements} from './elements.js';
 import {siteURL} from './site.js';
 import {skillFile} from './prompt.js';
@@ -36,12 +36,9 @@ export function createElements(app) {
         {'html': 'p', 'attr': {'class': 'text'}, 'elem': {
             'text': `A model that you chat with - Claude, say - writes the ${kind}. First, describe it:`
         }},
-        {
-            'html': 'textarea',
-            'attr': {'id': 'plunk-prompt', 'class': 'input input-wide', 'rows': '4', placeholder, 'aria-label': 'Description'},
-            'elem': {'text': app.input('plunk-prompt', '')},
-            'on': {'input': (event) => app.onInput(event.target)}
-        },
+        inputElements(app, 'textarea', {
+            'id': 'plunk-prompt', 'class': 'input input-wide', 'rows': '4', placeholder, 'aria-label': 'Description'
+        }, ''),
 
         // The prompt
         {'html': 'p', 'attr': {'class': 'text'}, 'elem': {'text': 'Then copy its prompt, and paste it into a chat with the model:'}},
@@ -66,15 +63,10 @@ export function createElements(app) {
 
         // The clipboard can't be read - the reply is pasted by hand
         ...(paste ? [
-            {
-                'html': 'textarea',
-                'attr': {
-                    'id': 'plunk-reply', 'class': 'input input-wide', 'rows': '6', 'placeholder': "Paste the model's reply here",
-                    'aria-label': "The model's reply", 'spellcheck': 'false'
-                },
-                'elem': {'text': app.input('plunk-reply', '')},
-                'on': {'input': (event) => app.onInput(event.target)}
-            },
+            inputElements(app, 'textarea', {
+                'id': 'plunk-reply', 'class': 'input input-wide', 'rows': '6', 'placeholder': "Paste the model's reply here",
+                'aria-label': "The model's reply", 'spellcheck': 'false'
+            }, ''),
             {'html': 'div', 'attr': {'class': 'row'}, 'elem': buttonElements('Load', 'button button-primary', () => app.onPasted())}
         ] : [])
     ];

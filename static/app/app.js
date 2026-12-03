@@ -664,13 +664,23 @@ export class Plunk {
      * @param {Object} song - The song model
      */
     onSongSave(song) {
-        const title = this.input('plunk-song-title', song.title).trim();
+        const title = this.editText('plunk-song-title', song.title, 100);
         if (title === '') {
             this.setState({'notice': 'A song has a title.'});
             return;
         }
-        song.title = title.slice(0, 100);
-        Object.assign(this.state, {'songRename': false, 'notice': null});
+        song.title = title;
+        this.editSaved({'songRename': false});
+    }
+
+    // An edit's text - what's typed, trimmed, and at most its input's length (a "maxlength" isn't a pasted text's)
+    editText(id, initial, length) {
+        return this.input(id, initial).trim().slice(0, length);
+    }
+
+    // An edit is saved - it ends, and the library is stored (and rendered)
+    editSaved(changes) {
+        Object.assign(this.state, {...changes, 'notice': null});
         this.inputs = {};
         this.library.changed();
     }
@@ -681,16 +691,13 @@ export class Plunk {
      * @param {Object} album - The album model
      */
     onAlbumSave(album) {
-        const title = this.input('plunk-album-title', album.title).trim();
-        const notes = this.input('plunk-album-notes', album.notes).trim();
+        const title = this.editText('plunk-album-title', album.title, 100);
         if (title === '') {
             this.setState({'notice': 'An album has a title.'});
             return;
         }
-        album.title = title.slice(0, 100);
-        album.notes = notes.slice(0, 4000);
-        Object.assign(this.state, {'albumEdit': false, 'notice': null});
-        this.inputs = {};
-        this.library.changed();
+        album.title = title;
+        album.notes = this.editText('plunk-album-notes', album.notes, 4000);
+        this.editSaved({'albumEdit': false});
     }
 }

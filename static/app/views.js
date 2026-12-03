@@ -99,6 +99,26 @@ export function writtenElements(app, written) {
 }
 
 
+/**
+ * Create a text input's or a text area's element model - what's typed in it is the application's (see Plunk.inputs)
+ *
+ * @param {module:app/app.Plunk} app - The application
+ * @param {string} html - The element's tag - "input" (a text input) or "textarea"
+ * @param {Object} attr - The element's attributes - its "id" is its input's
+ * @param {string} initial - The input's text before anything is typed
+ * @returns {Object}
+ */
+export function inputElements(app, html, attr, initial) {
+    const text = app.input(attr.id, initial);
+    return {
+        html,
+        'attr': html === 'input' ? {'type': 'text', 'autocomplete': 'off', ...attr, 'value': text} : attr,
+        ...(html === 'textarea' ? {'elem': {text}} : {}),
+        'on': {'input': (event) => app.onInput(event.target)}
+    };
+}
+
+
 // A delete's confirmation - its question, and its "Yes" and "No" buttons
 function confirmElements(app, question) {
     return [
@@ -294,14 +314,9 @@ function songDetailElements(app, entry) {
     let buttons;
     if (state.songRename) {
         buttons = [
-            {
-                'html': 'input',
-                'attr': {
-                    'id': 'plunk-song-title', 'class': 'input input-grow', 'type': 'text', 'maxlength': '100', 'autocomplete': 'off',
-                    'aria-label': 'Song title', 'value': app.input('plunk-song-title', song.title)
-                },
-                'on': {'input': (event) => app.onInput(event.target)}
-            },
+            inputElements(app, 'input', {
+                'id': 'plunk-song-title', 'class': 'input input-grow', 'maxlength': '100', 'aria-label': 'Song title'
+            }, song.title),
             buttonElements('Save', 'button button-small', () => app.onSongSave(song)),
             buttonElements('Cancel', 'button button-small', () => app.setState({'songRename': false}))
         ];
@@ -382,23 +397,12 @@ export function albumElements(app, ixAlbum) {
         // The album's title and notes are being edited
         info = [
             {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': 'Edit the album'}},
-            {
-                'html': 'input',
-                'attr': {
-                    'id': 'plunk-album-title', 'class': 'input input-wide', 'type': 'text', 'maxlength': '100', 'autocomplete': 'off',
-                    'aria-label': 'Album title', 'value': app.input('plunk-album-title', album.title)
-                },
-                'on': {'input': (event) => app.onInput(event.target)}
-            },
-            {
-                'html': 'textarea',
-                'attr': {
-                    'id': 'plunk-album-notes', 'class': 'input input-wide', 'rows': '4', 'maxlength': '4000',
-                    'aria-label': 'Album notes'
-                },
-                'elem': {'text': app.input('plunk-album-notes', album.notes)},
-                'on': {'input': (event) => app.onInput(event.target)}
-            },
+            inputElements(app, 'input', {
+                'id': 'plunk-album-title', 'class': 'input input-wide', 'maxlength': '100', 'aria-label': 'Album title'
+            }, album.title),
+            inputElements(app, 'textarea', {
+                'id': 'plunk-album-notes', 'class': 'input input-wide', 'rows': '4', 'maxlength': '4000', 'aria-label': 'Album notes'
+            }, album.notes),
             {'html': 'div', 'attr': {'class': 'row'}, 'elem': [
                 buttonElements('Save', 'button button-primary', () => app.onAlbumSave(album)),
                 buttonElements('Cancel', 'button', () => app.setState({'albumEdit': false}))
