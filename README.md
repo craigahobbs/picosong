@@ -98,13 +98,12 @@ in a room - a reverb. The pianos, the guitars, the mandolin, the upright bass, t
 guitars are synthesized from measurements of real instruments' notes (the University of Iowa's recordings of a Steinway,
 a guitar, and a plucked double bass, and Karoryfer Samples' Growlybass, a Jazz bass, and Black And Green Guitars, a
 Gretsch - a mandolin is a guitar's shorter, brighter strings, in pairs, a muted guitar is an electric guitar's strings,
-palm-muted, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three
-dynamics. So are the cello and the violin, and the string section's
-cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and
-the bow's noise), the saxophone, the flute, the clarinet, the trumpet, the trombone, and the tuba (the University of
-Iowa's, blown), and the
-brass section's trombones and trumpets, three players to a note, the harmonica (the Versilian
-Community Sample Library's Hohner Special 20s), and the drum kit
+palm-muted, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its
+fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin,
+and the string section's cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level,
+attack, and waver, and the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the
+trombone, the French horn, and the tuba (the University of Iowa's, blown), the brass section's trombones and trumpets,
+three players to a note, the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit
 (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample
 Library's): each hit's resonances, and its noise in third-octave bands. The choir is synthesized from a voice's
 acoustics - its harmonics through the formants of voices singing "ah" - four singers to a note. The organ is a tonewheel
