@@ -288,6 +288,34 @@ test('Plunk, read aloud and the sound check', async () => {
 });
 
 
+test('Plunk, storage full', async () => {
+    // A song that's loaded when the browser's storage is full is the library's until the page is closed - the notice says so
+    const {app, window, document} = await mockApp();
+    const storagePrototype = window.Storage.prototype;
+    const {setItem} = storagePrototype;
+    storagePrototype.setItem = () => {
+        throw new window.DOMException('The quota has been exceeded', 'QuotaExceededError');
+    };
+    await app.onLoad({'files': [{'name': 'song.json', 'text': () => Promise.resolve(JSON.stringify(testSong('Four')))}], 'value': ''});
+    const storeNotice = 'The library can\'t be saved - the browser\'s storage is full. Delete an album to make room - what\'s ' +
+        'changed is lost when the page is closed.';
+    const notices = () => [...document.querySelectorAll('.notice')].map((element) => element.textContent);
+    assert.deepEqual(notices(), ["Loaded the song Four. It's in the album My Songs. Play Open album", storeNotice]);
+    assert.deepEqual(app.library.songs.map((entry) => entry.song.title), ['One', 'Two', 'Four']);
+
+    // ... it's said in the views that have notices, for as long as the library can't be saved
+    await setHash(window, '#view=create');
+    assert.deepEqual(notices(), [storeNotice]);
+
+    // ... and the library is saved when there's room
+    storagePrototype.setItem = setItem;
+    app.library.changed();
+    assert.equal(app.library.storeError, null);
+    assert.deepEqual(notices(), []);
+    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].songs[0].title, 'Four');
+});
+
+
 test('Plunk, load and save', async () => {
     const {app, window, document} = await mockApp();
     const load = (name, text) => app.onLoad({'files': [{name, 'text': () => Promise.resolve(text)}], 'value': name});
@@ -333,6 +361,13 @@ test('Plunk, load and save', async () => {
     assert.match(app.state.errors, /^Plunk can't load the song - correct this error, and write the complete, corrected song file again:/);
     await load('album.md', '# Album: Broken\n\n## Notes\n');
     assert.match(selectText(document, '.notice'), /^album\.md is not a valid album: Line 3: .* Copy Errors$/);
+
+    // A JSON reply after a Song Markdown heading - its JSON is loaded, if it's valid
+    await load('reply.md', `# Song: Heading\n\n\`\`\`json\n${JSON.stringify(testSong('Nine'))}\n\`\`\`\n`);
+    assert.equal(selectText(document, '.notice'), "Loaded the song Nine. It's in the album My Songs. Play Open album");
+    await load('reply.md', '# Song: Heading\n\n```json\n{"title": "Ten"}\n```\n');
+    assert.match(selectText(document, '.notice'), /^reply\.md is not a valid song: Line 1: The song "Heading" has no "genre" key/);
+    app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Nine').song);
     app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Markdown Song').song);
     app.library.deleteAlbum(app.library.albums[3].album);
     assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs']);

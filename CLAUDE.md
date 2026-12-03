@@ -325,7 +325,8 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   application - a loaded file, a model's reply, an album's website's album - is validated before it's played. The
   user's stored albums aren't validated again when they're loaded, if the library stored them (`storageCheck`, in
   `static/app/library.js`) - validating a song takes tens of milliseconds, and a library has many. Add one to `checkVersion`
-  when the models change what's valid.
+  when the models change what's valid. Albums that can't be stored (the browser's storage is full) are the library's
+  until the page is closed, and a notice says so for as long as they can't be (`Library.storeError`).
 - `test/lib/testSteps.js` checks that the built-in songs play, step for step, as MusicJukebox played them
   (`test/lib/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
@@ -439,7 +440,8 @@ skill.
   reads the clipboard (where it can't be read, the reply is pasted into a text box), and "Load" - in the library, and
   in the create view - loads a file, for a model that wrote one. A reply may have text around it (a code fence). Song
   Markdown (it starts at its "# Song:" or "# Album:" heading - `findSongMarkdown`) is parsed strictly, and each error
-  has its line. A reply of JSON (a model may still write one) is parsed leniently and validated strictly: brackets
+  has its line. A reply of JSON (a model may still write one - after a Song Markdown heading, even) is parsed leniently
+  and validated strictly: brackets
   that don't match are balanced (`replyBalance` - a model writes a song's thousands of brackets by hand, and miscounts
   them), and the last closing braces that are missing are added - the notice says what was repaired. A reply that
   still isn't JSON has an error that says what's wrong, and where (`replyError`) - a model that's told only that its

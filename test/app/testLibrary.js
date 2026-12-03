@@ -149,6 +149,32 @@ test('Library, songs', () => {
 });
 
 
+test('Library, storage full', () => {
+    // Albums that can't be stored (the browser's storage is full) are the library's until the page is closed - its
+    // listeners are called, and its "storeError" says why
+    const storage = testStorage();
+    const {setItem} = storage;
+    const full = new Error('The storage is full');
+    storage.setItem = () => {
+        throw full;
+    };
+    const library = new Library(storage, testAlbum('Originals', 'One'));
+    const changes = [];
+    library.listen(() => changes.push(library.storeError));
+    assert.equal(library.storeError, null);
+    library.addSong(testSong('Two'));
+    assert.deepEqual(changes, [full]);
+    assert.deepEqual(library.songs.map((entry) => entry.song.title), ['One', 'Two']);
+    assert.equal(storage.items[storageAlbums], undefined);
+
+    // ... and they're stored when there's room
+    storage.setItem = setItem;
+    library.changed();
+    assert.deepEqual(changes, [full, null]);
+    assert.deepEqual(JSON.parse(storage.items[storageAlbums]).map((album) => album.title), ['My Songs']);
+});
+
+
 test('Library, check', () => {
     // The albums that the library stored aren't validated again when they're loaded - validating a song takes a while
     assert.equal(storageCheck, 'plunk.albumsCheck');

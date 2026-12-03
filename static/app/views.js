@@ -10,6 +10,11 @@ import {paramsHref} from './params.js';
 import {songSeconds} from 'plunk/lib/steps.js';
 
 
+// The notice of the user's albums that can't be stored (the browser's storage is full)
+const storeNotice = 'The library can\'t be saved - the browser\'s storage is full. Delete an album to make room - what\'s ' +
+    'changed is lost when the page is closed.';
+
+
 // The most queued songs whose titles are shown
 const queueTitles = 3;
 
@@ -172,17 +177,19 @@ function loadedElements(app) {
  */
 export function noticeElements(app) {
     const notice = app.state.notice ?? app.player.error;
-    if (notice === null) {
-        return [];
-    }
-    return [{'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
-        {'text': notice},
-        app.state.errors !== null ? [
-            {'text': ' '},
-            buttonElements('Copy Errors', 'button button-small', () => app.onErrors())
-        ] : null,
-        loadedElements(app)
-    ]}];
+    return [
+        notice !== null ? {'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
+            {'text': notice},
+            app.state.errors !== null ? [
+                {'text': ' '},
+                buttonElements('Copy Errors', 'button button-small', () => app.onErrors())
+            ] : null,
+            loadedElements(app)
+        ]} : null,
+
+        // The user's albums can't be stored - it's said for as long as they can't
+        app.library.storeError !== null ? {'html': 'p', 'attr': {'class': 'notice'}, 'elem': {'text': storeNotice}} : null
+    ].filter((element) => element !== null);
 }
 
 
