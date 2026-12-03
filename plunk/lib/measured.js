@@ -164,9 +164,11 @@ export function measuredSamples(
     const [cents, inharmonicity] = noteData;
     const frequency = 440 * 2 ** ((noteNumber - 69) / 12 + cents / 1200);
     const partialFrequency = (partialNumber) => partialNumber * frequency * Math.sqrt(1 + inharmonicity * partialNumber * partialNumber);
+    // A partial that grows after its knee is a measurement's error (its recording's noise, or a string that rang in
+    // sympathy) - it fades at its first fade throughout, so that it doesn't ring on, a buzz, after the note fades
     const tilted = (partials) => partials.map(([partialNumber, level, fadeFirst, knee, fadeSecond]) => [
         partialNumber, level + tilt * Math.max(0, Math.log2(partialFrequency(partialNumber) / tiltFrequency)),
-        decay * fadeFirst, knee / decay, decay * fadeSecond
+        decay * fadeFirst, knee / decay, decay * (fadeSecond > 0 ? fadeFirst : fadeSecond)
     ]);
     const partials = tilted(notePartials(noteData, dynamic));
 
