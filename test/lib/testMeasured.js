@@ -23,6 +23,7 @@ import {harmonicaData} from '../../lib/harmonicaData.js';
 import {harpData} from '../../lib/harpData.js';
 import {harpsichordData} from '../../lib/harpsichordData.js';
 import {malletData} from '../../lib/malletData.js';
+import {mutedTrumpetData} from '../../lib/mutedTrumpetData.js';
 import {oboeData} from '../../lib/oboeData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import {pipeOrganData} from '../../lib/pipeOrganData.js';
@@ -237,9 +238,10 @@ test('measuredHeldInstruments', () => {
     // trombone's from E2 to C5, the trumpet's from E3 to Eb6, the tuba's from C1 to C4, the viola's from C3 to C6, and
     // the violin's from G3 to E7, at pp, mf, and ff - a note's three dynamics have the same harmonics
     assert.deepEqual(Object.keys(measuredHeldInstruments), [
-        'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'oboe', 'pipeOrgan',
-        'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
+        'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'mutedTrumpet', 'oboe',
+        'pipeOrgan', 'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
     ]);
+    assert.equal(measuredHeldInstruments.mutedTrumpet.data, mutedTrumpetData);
     assert.equal(measuredHeldInstruments.whistle.data, whistleData);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
     assert.equal(measuredHeldInstruments.choir.data, choirData);

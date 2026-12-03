@@ -8,7 +8,7 @@ the recordings.
 
 - `piano/`, `guitar/`, `bass/`, `banjo/`, `ebass/`, `eguitar/`, `harpsi/`, `harp/`, `pizz/` - the plucked and struck
   strings (partials and their fades, and the knock)
-- `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `whistle/`, `porgan/` - the held instruments (harmonics, attacks,
+- `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `whistle/`, `mutedTrumpet/`, `porgan/` - the held instruments (harmonics, attacks,
   waver, and noise)
 - `drums/`, `perc/`, `latin/`, `mallets/`, `hitfix/` - the hits (tones and noise bands) and their checks; `guiro/` and
   `timbale/` - their recordings' URLs (`latin/run.mjs` measures them), and the guiro's grain check (`grain.mjs` - its
@@ -20,4 +20,4 @@ the recordings.
   clicks); `setgain.py` and `drumgain.py` set a gain in `lib/synth.js`
 
 The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
-Versilian Community Sample Library's, Karoryfer Samples', and Sassaby's timbales on Freesound (CC0). Only measurements of them are in `lib/`.
+Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales on Freesound (CC0). Only measurements of them are in `lib/`.
