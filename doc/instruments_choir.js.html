@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instruments/choir.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instruments/choir.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/instruments/choir */
+
+import {heldInstrument} from './held.js';
+
+
+// The voices singing "ah" - the bass's, the tenor's, the alto's, and the soprano's formants (each one's frequency and
+// bandwidth, Hz - the published values of singers' vowels, as formant synthesis uses them), each voice's at the note in
+// the middle of its range
+const choirVoices = [
+    {'note': 45, 'formants': [[600, 60], [1040, 70], [2250, 110], [2450, 120], [2750, 130]]},
+    {'note': 55, 'formants': [[650, 80], [1080, 90], [2650, 120], [2900, 130], [3250, 140]]},
+    {'note': 64, 'formants': [[800, 80], [1150, 90], [2800, 120], [3500, 130], [4950, 140]]},
+    {'note': 74, 'formants': [[800, 80], [1150, 90], [2900, 120], [3900, 130], [4950, 140]]}
+];
+
+
+// The voices' higher formants, which the published values leave out - without them, a voice's spectrum falls too
+// steeply above its fifth formant
+const choirHigherFormants = [[6000, 300], [7500, 400]];
+
+
+// The choir's notes - the lowest's and the highest's numbers (E2 and C6)
+const choirLow = 40;
+const choirHigh = 84;
+
+
+// A voice's spectrum at pp, mf, and ff - its harmonics' slope (dB per octave - the voice's source and its radiation from
+// the mouth: a louder voice is brighter), its breath's noise below its harmonics (dB), and the breath's slope above the
+// harmonics' (dB per octave - the breath's noise is flatter)
+const choirSlopes = [-6.5, -3.5, -2];
+const choirBreaths = [-18, -24, -30];
+const choirBreathSlope = 4;
+
+
+// A voice's harmonics - those below the frequency (Hz), at most the count - their attacks (tenths of the note's attack),
+// a higher harmonic's later, and their fluctuations (dB RMS)
+const choirHarmonicHigh = 8000;
+const choirHarmonicMax = 48;
+const choirAttack = 9;
+const choirAttackHigh = 3;
+const choirFluctuation = 1.2;
+
+
+// The breath's noise bands - third octaves from 50 Hz, from the band below the note's fundamental to the last (16 kHz) -
+// and how much louder the breath is at the note's attack (dB)
+const choirBandLow = 50;
+const choirBandLast = 25;
+const choirAttackBreath = 6;
+
+
+// The formants of a voice singing a note - between those of the voices around it. A high note's first formant is
+// raised to its fundamental, as a singer opens their mouth to sing it, and the second is raised above the first.
+function choirFormants(noteNumber, frequency) {
+    const ixAbove = choirVoices.findIndex((voice) => voice.note >= noteNumber);
+    const ixHigh = ixAbove === -1 ? choirVoices.length - 1 : Math.max(1, ixAbove);
+    const [low, high] = [choirVoices[ixHigh - 1], choirVoices[ixHigh]];
+    const fraction = Math.min(1, Math.max(0, (noteNumber - low.note) / (high.note - low.note)));
+    const formants = low.formants.map(([lowFrequency, lowWidth], ix) => {
+        const [highFrequency, highWidth] = high.formants[ix];
+        return [lowFrequency * (highFrequency / lowFrequency) ** fraction, lowWidth + (highWidth - lowWidth) * fraction];
+    });
+    formants[0][0] = Math.max(formants[0][0], 1.05 * frequency);
+    formants[1][0] = Math.max(formants[1][0], formants[0][0] + 250);
+    return [...formants, ...choirHigherFormants];
+}
+
+
+// The level (dB) of a cascade of formants at a frequency (Hz) - each a resonance of unit gain at zero frequency
+function choirFormantLevel(formants, frequency) {
+    let level = 0;
+    for (const [center, width] of formants) {
+        const half = 0.5 * width;
+        const below = (frequency - center) ** 2 + half * half;
+        const above = (frequency + center) ** 2 + half * half;
+        const gain = (center * center + half * half) / Math.sqrt(below * above);
+        level += 20 * Math.log10(gain);
+    }
+    return level;
+}
+
+
+// A note's measurements at a dynamic, as the measured held instruments' (see lib/instruments/cello.js)
+function choirMeasurements(noteNumber, ixDynamic) {
+    const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
+    const formants = choirFormants(noteNumber, frequency);
+
+    // The harmonics, of the note's level
+    const count = Math.max(1, Math.min(choirHarmonicMax, Math.floor(choirHarmonicHigh / frequency)));
+    const harmonics = Array.from({'length': count}, (unused, ix) => (
+        choirSlopes[ixDynamic] * Math.log2(ix + 1) + choirFormantLevel(formants, (ix + 1) * frequency)
+    ));
+    const harmonicsTotal = 10 * Math.log10(harmonics.reduce((total, level) => total + 10 ** (level / 10), 0));
+    const levels = harmonics.map((level) => level - harmonicsTotal);
+    const attacks = harmonics.map((unused, ix) => choirAttack + choirAttackHigh * Math.min(1, (ix + 1) * frequency / 3000));
+    const fluctuations = harmonics.map(() => choirFluctuation);
+
+    // The breath's noise - its bands' levels are their spectral density's (as the harmonics', one per fundamental's
+    // width), and its total is below the harmonics'
+    const bandFirst = Math.max(0, Math.floor(3 * Math.log2(frequency / choirBandLow)) - 1);
+    const bands = [];
+    for (let ixBand = bandFirst; ixBand &lt;= choirBandLast; ixBand++) {
+        const center = choirBandLow * 2 ** (ixBand / 3);
+        const width = center * (2 ** (1 / 6) - 2 ** (-1 / 6));
+        bands.push(
+            (choirSlopes[ixDynamic] + choirBreathSlope) * Math.log2(center / frequency) + choirFormantLevel(formants, center) +
+                10 * Math.log10(width / frequency)
+        );
+    }
+    const bandsTotal = 10 * Math.log10(bands.reduce((total, level) => total + 10 ** (level / 10), 0));
+    const noise = bands.map((level) => Math.max(-99, level - bandsTotal + choirBreaths[ixDynamic]));
+    const attackNoise = noise.map((level) => level + choirAttackBreath);
+    return [levels, attacks, fluctuations, bandFirst, noise, attackNoise];
+}
+
+
+// The choir's data - the measurements of each note (as the measured held instruments' - see lib/instruments/cello.js),
+// which aren't a recording's, but are computed from a voice's acoustics: its source's harmonics, brighter as it's louder,
+// through the formants of a voice singing "ah" (a bass's for a low note, a tenor's, an alto's, and a soprano's for a high
+// note), and its breath's noise, through the same formants - its lowest note's number ("low" - E2), and each note's
+// measurements from it ("notes"), at pp, mf, and ff
+function choirData() {
+    return {
+        'low': choirLow,
+        'notes': Array.from(
+            {'length': choirHigh - choirLow + 1},
+            (unused, ix) => [0, 1, 2].map((ixDynamic) => choirMeasurements(choirLow + ix, ixDynamic))
+        )
+    };
+}
+
+
+/**
+ * The choir - four singers of each note, singing "ah". Its data isn't measured, but computed, here - no recording is
+ * free enough: a voice's source through a voice's formants (the published values).
+ *
+ * @type {module:lib/instruments/index~Instrument}
+ */
+export const choir = heldInstrument({
+    'attacks': [0.2, 0.12, 0.07], 'ratio': 1,
+    'vibrato': {'rate': 5.5, 'depth': 20, 'delay': 0.25, 'fade': 0.5, 'pulse': [0, 0], 'resonance': 3},
+    'section': {
+        'singers': [
+            {'detune': -7, 'delay': 0, 'rate': 0.94, 'phase': 0},
+            {'detune': 5, 'delay': 0.025, 'rate': 1.07, 'phase': 0.3},
+            {'detune': -2, 'delay': 0.045, 'rate': 1.01, 'phase': 0.6},
+            {'detune': 9, 'delay': 0.015, 'rate': 0.97, 'phase': 0.85}
+        ],
+        'color': 2
+    }
+}, choirData());
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricBass.html">lib/instruments/electricBass</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
