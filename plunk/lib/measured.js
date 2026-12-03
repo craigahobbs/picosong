@@ -12,6 +12,7 @@ import {clarinetData} from './clarinetData.js';
 import {drumData} from './drumData.js';
 import {electricBassData} from './electricBassData.js';
 import {electricGuitarData} from './electricGuitarData.js';
+import {electricPianoSamples} from './electricPiano.js';
 import {fluteData} from './fluteData.js';
 import {frenchHornData} from './frenchHornData.js';
 import {guitarData} from './guitarData.js';
@@ -167,14 +168,16 @@ export function measuredIsHeld(instrumentName) {
  * A held instrument's note (see [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments}) is held for
  * as long as it's synthesized: its harmonics, which rise at their attacks, waver, and move with its vibrato (as a body's
  * resonances move them), and its bow's noise, which is louder at its attack. The organ's note ("organ") is a tonewheel
- * organ's (see [organSamples]{@link module:lib/organ.organSamples}) - held, too, and the same at any dynamic. A struck
+ * organ's (see [organSamples]{@link module:lib/organ.organSamples}) - held, too, and the same at any dynamic. The electric
+ * piano's note ("electricPiano") is a Rhodes's tine's (see
+ * [electricPianoSamples]{@link module:lib/electricPiano.electricPianoSamples}). A struck
  * instrument's note (see [measuredStruckInstruments]{@link module:lib/measured.measuredStruckInstruments}) is the hit of
  * its nearest recorded note, at the nearest of its three dynamics, transposed.
  *
  * @param {string} instrumentName - The measured instrument's name - one of
  *     [measuredInstruments]{@link module:lib/measured.measuredInstruments} or
  *     [measuredHeldInstruments]{@link module:lib/measured.measuredHeldInstruments} or
- *     [measuredStruckInstruments]{@link module:lib/measured.measuredStruckInstruments}, or "organ"
+ *     [measuredStruckInstruments]{@link module:lib/measured.measuredStruckInstruments}, or "organ" or "electricPiano"
  * @param {number} noteNumber - The MIDI note number (a note outside the instrument's data is the nearest's, transposed)
  * @param {number} dynamic - The note's dynamic, from 0 (pp) through 1 (mf) to 2 (ff) - see
  *     [measuredDynamic]{@link module:lib/measured.measuredDynamic}
@@ -195,6 +198,9 @@ export function measuredSamples(
 ) {
     if (instrumentName === 'organ') {
         return organSamples(noteNumber, sampleRate, seconds ?? noteSecondsMax);
+    }
+    if (instrumentName === 'electricPiano') {
+        return electricPianoSamples(noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
     }
     if (Object.hasOwn(measuredHeldInstruments, instrumentName)) {
         return heldSamples(measuredHeldInstruments[instrumentName], noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);

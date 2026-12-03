@@ -112,7 +112,8 @@ are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel, 
 timpani (the Versilian Community Sample Library's), recorded every few notes, each note the nearest recording's,
 transposed. The choir is synthesized from a voice's acoustics - its harmonics through the formants of voices singing
 "ah" - four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them, with its key
-click, played through a rotating speaker.
+click, played through a rotating speaker. The electric piano is a Rhodes's tine, swinging past its pickup - a harder
+strike is brighter, and barks.
 
 ### `toWav(channels, sampleRate)`
 
