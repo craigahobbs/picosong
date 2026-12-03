@@ -23,16 +23,20 @@ const clipCurveLength = 4097;
 // The reverb - a room's. Its impulse response is the room's: a few early reflections, and then the reverberation, which
 // fades by 60 dB in "reverbSeconds" (and is darker as it fades - its low-pass cutoff falls from "reverbBright" to
 // "reverbDark", in Hz). The notes and the drum sounds are sent to it through a high cut ("reverbLowCut", in Hz - the low
-// notes would muddy it), at "reverbSend".
+// notes would muddy it), at "reverbSend". The room is one impulse response - a convolution is most of a song's rendering
+// that isn't its notes, and a second channel's is as much again - so its width is made: its left side is the room and
+// the room "reverbWidth" seconds later, and its right is the room less the room later. Each side's spectrum is the
+// other's combs' gaps, so the two aren't alike (the room is all around), and their sum is the room alone - on one
+// speaker (a phone's), it's the room as it is.
 const reverbSeconds = 1.6;
+const reverbWidth = 0.011;
 const reverbPredelay = 0.012;
 const reverbBright = 9000;
 const reverbDark = 2500;
 const reverbLowCut = 250;
 const reverbSend = 0.22;
 const reverbReflections = [
-    [0.007, 0.5, -0.6], [0.011, 0.42, 0.7], [0.017, 0.36, -0.3], [0.023, 0.3, 0.45],
-    [0.031, 0.26, -0.75], [0.041, 0.22, 0.2], [0.053, 0.18, 0.6], [0.067, 0.15, -0.45]
+    [0.007, 0.5], [0.011, 0.42], [0.017, 0.36], [0.023, 0.3], [0.031, 0.26], [0.041, 0.22], [0.053, 0.18], [0.067, 0.15]
 ];
 
 
@@ -118,8 +122,8 @@ export class Synth {
         clipper.connect(destination ?? audioContext.destination);
 
         // The output - the node that the notes and the drum sounds are connected to (through their panners) - and its
-        // reverb, which is mixed with it. The reverb's input is mono, and its output is stereo: its impulse response's
-        // channels are each its own.
+        // reverb, which is mixed with it. The reverb's input is mono, and so is its room's impulse response: its left
+        // side is the room and the room a moment later, and its right is the room less the room a moment later.
         this.output = audioContext.createGain();
         this.output.connect(limiter);
         const send = audioContext.createGain();
@@ -131,13 +135,27 @@ export class Synth {
         reverb.channelCount = 1;
         reverb.channelCountMode = 'explicit';
         reverb.normalize = false;
-        const channels = reverbChannels(audioContext.sampleRate);
-        reverb.buffer = audioContext.createBuffer(channels.length, channels[0].length, audioContext.sampleRate);
-        channels.forEach((samples, ixChannel) => reverb.buffer.copyToChannel(samples, ixChannel));
+        const impulse = reverbImpulse(audioContext.sampleRate);
+        reverb.buffer = audioContext.createBuffer(1, impulse.length, audioContext.sampleRate);
+        reverb.buffer.copyToChannel(impulse, 0);
+        const later = audioContext.createDelay(reverbWidth);
+        later.delayTime.value = reverbWidth;
+        const sides = audioContext.createChannelMerger(2);
+        for (const [ixSide, sign] of [[0, 1], [1, -1]]) {
+            const room = audioContext.createGain();
+            room.gain.value = Math.SQRT1_2;
+            const roomLater = audioContext.createGain();
+            roomLater.gain.value = sign * Math.SQRT1_2;
+            reverb.connect(room);
+            later.connect(roomLater);
+            room.connect(sides, 0, ixSide);
+            roomLater.connect(sides, 0, ixSide);
+        }
         this.output.connect(send);
         send.connect(lowCut);
         lowCut.connect(reverb);
-        reverb.connect(limiter);
+        reverb.connect(later);
+        sides.connect(limiter);
 
         // The caches - the periodic waves (by their arrays of harmonic amplitudes), the instruments' notes' buffers, and
         // the driven instruments' amplifiers (by instrument and volume)
@@ -1093,8 +1111,8 @@ function soundSeconds(tones) {
 
 /**
  * The longest time, in seconds, that anything still sounds after a note's release or a drum sound's start - the longest
- * of the instruments' releases and of the drum sounds, and then the reverb's. It is how much longer than its last step
- * a song must be rendered.
+ * of the instruments' releases and of the drum sounds, and then the reverb's (its room's - its later side's last moment,
+ * which is 60 dB down, isn't counted). It is how much longer than its last step a song must be rendered.
  *
  * @type {number}
  */
@@ -1127,51 +1145,48 @@ const reverbs = new Map();
 
 
 /**
- * Get the reverb's impulse response at a sample rate - its left and right channels. Its noise is its own, the same each
- * time (a xorshift generator), and its channels' noises are their own - so the reverb is wide.
+ * Get the reverb's impulse response at a sample rate - the room's. Its noise is its own, the same each time (a xorshift
+ * generator).
  *
  * @param {number} sampleRate - The sample rate (Hz)
- * @returns {Float32Array[]} The left and the right channels
+ * @returns {Float32Array} The impulse response's samples
  */
-export function reverbChannels(sampleRate) {
-    let channels = reverbs.get(sampleRate) ?? null;
-    if (channels === null) {
+export function reverbImpulse(sampleRate) {
+    let samples = reverbs.get(sampleRate) ?? null;
+    if (samples === null) {
         const length = Math.ceil(reverbSeconds * sampleRate);
         const predelay = Math.round(reverbPredelay * sampleRate);
         const fadeIn = Math.round(0.02 * sampleRate);
+        samples = new Float32Array(length);
+
+        // The reverberation - noise that fades, and darkens as it fades
         let state = 0x2545f491;
-        channels = [-1, 1].map((side) => {
-            const samples = new Float32Array(length);
+        let lowPass = 0;
+        for (let ix = predelay; ix < length; ix++) {
+            state ^= state << 13;
+            state ^= state >>> 17;
+            state ^= state << 5;
+            const time = ix / sampleRate;
+            const cutoff = reverbBright * (reverbDark / reverbBright) ** (time / reverbSeconds);
+            lowPass += (1 - Math.exp(-2 * Math.PI * cutoff / sampleRate)) * (state / 0x80000000 - lowPass);
+            const fade = 10 ** (-3 * time / reverbSeconds) * Math.min(1, (ix - predelay) / fadeIn);
+            samples[ix] = lowPass * fade;
+        }
 
-            // The reverberation - noise that fades, and darkens as it fades
-            let lowPass = 0;
-            for (let ix = predelay; ix < length; ix++) {
-                state ^= state << 13;
-                state ^= state >>> 17;
-                state ^= state << 5;
-                const time = ix / sampleRate;
-                const cutoff = reverbBright * (reverbDark / reverbBright) ** (time / reverbSeconds);
-                lowPass += (1 - Math.exp(-2 * Math.PI * cutoff / sampleRate)) * (state / 0x80000000 - lowPass);
-                const fade = 10 ** (-3 * time / reverbSeconds) * Math.min(1, (ix - predelay) / fadeIn);
-                samples[ix] = lowPass * fade;
-            }
-
-            // The reverberation's energy is one, and the early reflections are on top of it - each a time (seconds),
-            // a level, and a pan (louder on its side)
-            let power = 0;
-            for (const value of samples) {
-                power += value * value;
-            }
-            const scale = 1 / Math.sqrt(power);
-            for (let ix = 0; ix < length; ix++) {
-                samples[ix] *= scale;
-            }
-            for (const [time, level, pan] of reverbReflections) {
-                samples[Math.round(time * sampleRate)] += level * (1 + side * pan) / 2;
-            }
-            return samples;
-        });
-        reverbs.set(sampleRate, channels);
+        // The reverberation's energy is one, and the early reflections are on top of it - each a time (seconds) and a
+        // level
+        let power = 0;
+        for (const value of samples) {
+            power += value * value;
+        }
+        const scale = 1 / Math.sqrt(power);
+        for (let ix = 0; ix < length; ix++) {
+            samples[ix] *= scale;
+        }
+        for (const [time, level] of reverbReflections) {
+            samples[Math.round(time * sampleRate)] += level / 2;
+        }
+        reverbs.set(sampleRate, samples);
     }
-    return channels;
+    return samples;
 }

@@ -119,7 +119,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line997">line 997</a>
+        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1015">line 1015</a>
     </li></ul></dd>
     
 
@@ -191,7 +191,7 @@
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1067">line 1067</a>
+        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1085">line 1085</a>
     </li></ul></dd>
     
 
@@ -265,7 +265,7 @@ its name, but for the overdriven and the distortion guitars - the electric guita
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1007">line 1007</a>
+        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1025">line 1025</a>
     </li></ul></dd>
     
 
@@ -290,8 +290,8 @@ its name, but for the overdriven and the distortion guitars - the electric guita
 
 <div class="description">
     <p>The longest time, in seconds, that anything still sounds after a note's release or a drum sound's start - the longest
-of the instruments' releases and of the drum sounds, and then the reverb's. It is how much longer than its last step
-a song must be rendered.</p>
+of the instruments' releases and of the drum sounds, and then the reverb's (its room's - its later side's last moment,
+which is 60 dB down, isn't counted). It is how much longer than its last step a song must be rendered.</p>
 </div>
 
 
@@ -339,7 +339,7 @@ a song must be rendered.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1101">line 1101</a>
+        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1119">line 1119</a>
     </li></ul></dd>
     
 
@@ -367,7 +367,7 @@ a song must be rendered.</p>
     
 
     
-    <h4 class="name" id=".reverbChannels"><span class="type-signature">(static) </span>reverbChannels<span class="signature">(sampleRate)</span><span class="type-signature"> &rarr; {Array.&lt;Float32Array>}</span></h4>
+    <h4 class="name" id=".reverbImpulse"><span class="type-signature">(static) </span>reverbImpulse<span class="signature">(sampleRate)</span><span class="type-signature"> &rarr; {Float32Array}</span></h4>
     
 
     
@@ -375,8 +375,8 @@ a song must be rendered.</p>
 
 
 <div class="description">
-    <p>Get the reverb's impulse response at a sample rate - its left and right channels. Its noise is its own, the same each
-time (a xorshift generator), and its channels' noises are their own - so the reverb is wide.</p>
+    <p>Get the reverb's impulse response at a sample rate - the room's. Its noise is its own, the same each time (a xorshift
+generator).</p>
 </div>
 
 
@@ -469,7 +469,7 @@ time (a xorshift generator), and its channels' noises are their own - so the rev
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1136">line 1136</a>
+        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1154">line 1154</a>
     </li></ul></dd>
     
 
@@ -498,7 +498,7 @@ time (a xorshift generator), and its channels' noises are their own - so the rev
 
         
 <div class="param-desc">
-    <p>The left and the right channels</p>
+    <p>The impulse response's samples</p>
 </div>
 
 
@@ -509,7 +509,7 @@ time (a xorshift generator), and its channels' noises are their own - so the rev
     </dt>
     <dd>
         
-<span class="param-type">Array.&lt;Float32Array></span>
+<span class="param-type">Float32Array</span>
 
 
     </dd>
@@ -689,7 +689,7 @@ synthesizer plays only the instruments and the drum sounds whose sources are loa
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1079">line 1079</a>
+        <a href="synth.js.html">synth.js</a>, <a href="synth.js.html#line1097">line 1097</a>
     </li></ul></dd>
     
 
