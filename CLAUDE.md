@@ -104,6 +104,13 @@ The library, `lib/`:
   acoustic guitar, and the honky-tonk piano have a softer attack (the measured partials start together, and a bright
   note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
   as much of it as is played.
+- An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
+  the electric bass, the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
+  when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
+  `measure/pluckedModel.mjs` writes the model, and leaves out what changes no note). Their modules are half the size,
+  and their notes are the same. The held instruments that are recorded every few notes (the harmonica, the whistle, the
+  muted trumpet, and the pipe organ) aren't kept so - their recorded notes, written precisely enough to give the same
+  notes, are bigger than their notes' rounded measurements.
 - `lib/instruments/hits.js` - the hits: the drum kit (`drumKit`) and the struck instruments (`struckInstrument` - the
   mallets), which `hitComponentsSamples` synthesizes both. A drum's hits are their tones (each a sinusoid with two
   fades) and their noise (each third-octave band's, with its rise and its two fades), at soft, medium, and hard

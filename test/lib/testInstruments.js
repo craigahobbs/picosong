@@ -4,6 +4,7 @@
 import {hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax} from '../../lib/instruments/util.js';
 import {instrumentGet, instrumentHitSeconds, instrumentNames, instrumentsLoad} from '../../lib/instruments/index.js';
 import {strict as assert} from 'node:assert';
+import {pluckedData} from '../../lib/instruments/plucked.js';
 import test from 'node:test';
 
 
@@ -160,6 +161,75 @@ test('pluckedInstrument, data', () => {
         assert.equal(data.knocks.length, 3);
         assert.equal(data.knockOffsets.length, 25);
     }
+
+    // A harpsichord's pluck is the same however its key is pressed - its pp and ff are its mf
+    assert.equal(harpsichordData.knocks[0], harpsichordData.knocks[2]);
+    for (const [, , mf, ff, pp] of harpsichordData.notes) {
+        assert.deepEqual(ff, mf);
+        assert.deepEqual(pp, mf.filter((value, ix) => ix % 5 < 2));
+    }
+
+    // The electric bass's notes below its lowest recorded note (C#1) are it
+    assert.deepEqual(electricBassData.notes[1], electricBassData.notes[2]);
+});
+
+
+test('pluckedData', () => {
+    // A model - its recorded notes at pp, mf, and ff, a few notes apart
+    const knocks = [{'level': [-60, 0], 'shape': [0], 'decay': -100}];
+    const model = {
+        'low': 58,
+        'high': 65,
+        'floor': 30,
+        'reference': -10,
+        'knockOffsets': [0],
+        knocks,
+        'shifts': [0, 0, 1, 0, 0, 0, -2, 0],
+        'recorded': [
+            [[60, 0.0001, [1, -30, -6, 0.5, -3]], [64, 0.0004, [1, -20.4, -8, 0.7, -4, 2, -40, -10, 0.2, -5]]],
+            [[60, 0.0001, [1, -20, -6, 0.5, -3, 2, -26, -12, 0.25, -6, 9, -70, -20, 0.1, -9]], [64, 0.0004, [1, -10.4, -8, 0.7, -4]]],
+            [[60, 0.0001, [1, -10, -6, 0.5, -3, 2, -16, -12, 0.25, -6]], [64, 0.0004, [1, -5, -8, 0.7, -4, 3, -9, -9, 0.3, -2]]]
+        ]
+    };
+    const data = pluckedData(model);
+    assert.deepEqual(Object.keys(data), ['reference', 'knockOffsets', 'knocks', 'notes']);
+    assert.equal(data.reference, -10);
+    assert.equal(data.knocks, knocks);
+    assert.equal(data.notes.length, 8);
+
+    // A recorded note is its measurements, rounded, moved by its shift - its partials within the floor of its strongest (its
+    // ninth isn't). A partial that pp hasn't is 20 dB quieter than mf's.
+    assert.deepEqual(
+        data.notes[2],
+        [0, 0.0001, [1, -19, -6, 0.5, -3, 2, -25, -12, 0.25, -6], [1, -9, -6, 0.5, -3, 2, -15, -12, 0.25, -6], [1, -29, 2, -45]]
+    );
+
+    // The notes beyond the recorded notes are the nearest's
+    assert.deepEqual(
+        data.notes[0],
+        [0, 0.0001, [1, -20, -6, 0.5, -3, 2, -26, -12, 0.25, -6], [1, -10, -6, 0.5, -3, 2, -16, -12, 0.25, -6], [1, -30, 2, -46]]
+    );
+    assert.deepEqual(data.notes[0], data.notes[1]);
+    assert.deepEqual(
+        data.notes[7],
+        [0, 0.0004, [1, -10, -8, 0.7, -4, 3, -29, -9, 0.3, -2], [1, -5, -8, 0.7, -4, 3, -9, -9, 0.3, -2], [1, -20]]
+    );
+
+    // A partial that mf hasn't is 20 dB quieter than ff's, and the pp partials are those that fade - mf's or ff's (the
+    // second isn't)
+    assert.deepEqual(
+        data.notes[6],
+        [0, 0.0004, [1, -12, -8, 0.7, -4, 3, -31, -9, 0.3, -2], [1, -7, -8, 0.7, -4, 3, -11, -9, 0.3, -2], [1, -22]]
+    );
+
+    // A note between two recorded notes is between them - its inharmonicity, too (as its logarithm). A partial that one
+    // of the two hasn't is 15 dB quieter in it.
+    const [, inharmonicity, mf, ff, pp] = data.notes.at(4);
+    assert.equal(inharmonicity, 0.0002);
+    assert.deepEqual(mf, [1, -15, -7, 0.6, -3.5, 2, -33, -12, 0.25, -6, 3, -36, -9, 0.3, -2]);
+    assert.deepEqual(ff, [1, -7, -7, 0.6, -3.5, 2, -23, -12, 0.25, -6, 3, -16, -9, 0.3, -2]);
+    assert.deepEqual(pp, [1, -25, 2, -47]);
+    assert.equal(data.notes[3][1], 0.000141);
 });
 
 

@@ -13,6 +13,9 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 
 - `piano/`, `guitar/`, `bass/`, `banjo/`, `ebass/`, `eguitar/`, `harpsi/`, `harp/`, `pizz/`, `sitar/` - the plucked and struck
   strings (partials and their fades, and the knock)
+- `pluckedModel.mjs` - writes a plucked instrument's model, for the instruments that are recorded every few notes or at
+  one dynamic (`ebass/gen.sh`, `harp/gen.sh`, `harpsi/gen.sh`): the library computes each note's measurements from it
+  when the instrument is loaded, so the module has only what's recorded
 - `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `whistle/`, `mutedTrumpet/`, `porgan/` - the held instruments (harmonics, attacks,
   waver, and noise)
 - `drums/`, `perc/`, `latin/`, `mallets/`, `hitfix/` - the hits (tones and noise bands) and their checks; `guiro/` and
