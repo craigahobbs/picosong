@@ -341,7 +341,8 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   title isn't added again) and opens it. "Jukebox Originals" is MusicJukebox's songs - its artwork is the Plunk logo
   (a note landing in a pool, its ripples spreading).
 - `test/lib/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
-  (`test/lib/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
+  (`test/lib/data/originalsSteps.json`) - but for Midnight Porch Blues' organ, which is an octave higher (its 16'
+  drawbar doubled each held note in the bass's register, and hummed and beat against the bass). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that the application parses.
 - Song Markdown is another text of the same models - not another model. It's what a model writes (the published skill,
