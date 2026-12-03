@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Synth, reverbChannels, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
+import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
 import {drums, instruments, instrumentsByName} from '../../lib/music.js';
 import {instrumentGet, instrumentNames} from '../../lib/instruments/index.js';
 import {MockAudioContext} from './audioMock.js';
@@ -18,7 +18,7 @@ function testSynth() {
     const output = synth.panner(0);
     for (const nodes of [
         context.nodes, context.gains, context.compressors, context.shapers, context.filters, context.convolvers, context.panners,
-        context.buffers
+        context.buffers, context.delays, context.mergers
     ]) {
         nodes.length = 0;
     }
@@ -42,10 +42,15 @@ test('Synth, output', () => {
     // destination - and to the reverb, which is mixed into the limiter
     assert.deepEqual(
         context.nodes.map((node) => node.kind),
-        ['dynamicsCompressor', 'gain', 'waveShaper', 'gain', 'gain', 'biquadFilter', 'convolver']
+        [
+            'dynamicsCompressor', 'gain', 'waveShaper', 'gain', 'gain', 'biquadFilter', 'convolver', 'delay', 'channelMerger',
+            'gain', 'gain', 'gain', 'gain'
+        ]
     );
     const [limiter] = context.compressors;
-    const [trim, output, send] = context.gains;
+    const [trim, output, send, leftRoom, leftLater, rightRoom, rightLater] = context.gains;
+    const [later] = context.delays;
+    const [sides] = context.mergers;
     const [clipper] = context.shapers;
     const [lowCut] = context.filters;
     const [reverb] = context.convolvers;
@@ -76,18 +81,43 @@ test('Synth, output', () => {
     assert.equal(curveValue(-2), -curveValue(2));
     assert.equal(new Synth(new MockAudioContext()).audioContext.shapers[0].curve, curve);
 
-    // The reverb - its send, its low cut, and its mono input and stereo impulse response
+    // The reverb - its send, its low cut, and its mono input and its room's impulse response
     assert.equal(send.gain.value, 0.22);
     assert.deepEqual(send.connections, [lowCut]);
     assert.deepEqual([lowCut.type, lowCut.frequency.value], ['highpass', 250]);
     assert.deepEqual(lowCut.connections, [reverb]);
     assert.deepEqual([reverb.channelCount, reverb.channelCountMode, reverb.normalize], [1, 'explicit', false]);
-    assert.deepEqual(reverb.connections, [limiter]);
     assert.deepEqual(
-        [reverb.buffer.numberOfChannels, reverb.buffer.length, reverb.buffer.sampleRate], [2, Math.ceil(1.6 * 8000), 8000]
+        [reverb.buffer.numberOfChannels, reverb.buffer.length, reverb.buffer.sampleRate], [1, Math.ceil(1.6 * 8000), 8000]
     );
-    assert.deepEqual(Array.from(reverb.buffer.getChannelData(0)), Array.from(reverbChannels(8000)[0]));
-    assert.deepEqual(Array.from(reverb.buffer.getChannelData(1)), Array.from(reverbChannels(8000)[1]));
+    assert.deepEqual(Array.from(reverb.buffer.getChannelData(0)), Array.from(reverbImpulse(8000)));
+
+    // The reverb's sides - the left is the room and the room a moment later, and the right is the room less the room
+    // later, so their sum is the room alone
+    assert.deepEqual(reverb.connections, [leftRoom, rightRoom, later]);
+    assert.deepEqual([later.maxDelayTime, later.delayTime.value], [0.011, 0.011]);
+    assert.deepEqual(later.connections, [leftLater, rightLater]);
+    assert.equal(sides.numberOfInputs, 2);
+    assert.deepEqual([leftRoom, leftLater, rightRoom, rightLater].map((gain) => gain.connections), [[sides], [sides], [sides], [sides]]);
+    assert.deepEqual(
+        [leftRoom, leftLater, rightRoom, rightLater].map((gain) => gain.gain.value),
+        [Math.SQRT1_2, Math.SQRT1_2, Math.SQRT1_2, -Math.SQRT1_2]
+    );
+    assert.deepEqual(sides.connections, [limiter]);
+
+    // The room's impulse response - nothing before its first reflection, its reflections, and its reverberation, whose
+    // energy is one, fading
+    const impulse = reverbImpulse(44100);
+    assert.equal(reverbImpulse(44100), impulse);
+    assert.equal(impulse.length, Math.ceil(1.6 * 44100));
+    assert.equal(impulse.slice(0, Math.round(0.007 * 44100)).every((value) => value === 0), true);
+    assert.equal(impulse[Math.round(0.007 * 44100)], 0.25);
+    const energy = (from, to) => (
+        impulse.slice(Math.round(from * 44100), Math.round(to * 44100)).reduce((sum, value) => sum + value * value, 0)
+    );
+    assert.equal(Math.abs(energy(0, 1.6) - (1 + 0.8169 / 4)) < 0.05, true);
+    assert.equal(energy(0.1, 0.2) > 10 * energy(0.9, 1), true);
+    assert.equal(impulse.every((value) => Number.isFinite(value)), true);
     assert.deepEqual(context.buffers, [reverb.buffer]);
 
     // Nothing else is generated until it's played

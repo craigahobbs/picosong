@@ -68,7 +68,7 @@ The library, `lib/`:
   see `lib/instruments/`: all but the synthesizers, the clavinet, the celesta, the pan flute, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
-  panner), the room's reverb (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after
+  panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), and the soft clipper after
   the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
   (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
 - An instrument is defined once, in three parts, each by its name: what a songwriter knows of it - its group, its range,
