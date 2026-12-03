@@ -67,7 +67,7 @@ The library, `lib/`:
   what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
   muted, and driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
-  the choir, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
+  the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
   (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
@@ -97,7 +97,7 @@ The library, `lib/`:
   instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
 - `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
-  and the choir
+  the choir, and the pipe organ
   (`measuredHeldInstruments`) - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
@@ -129,6 +129,13 @@ The library, `lib/`:
 - `lib/harmonicaData.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
   of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
   pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
+- `lib/pipeOrganData.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
+  organ, sampled by Simon Dalzell of Ivy Audio, which is CC0: its third manual's quiet registration, a stopped flute, as
+  pp, and its loud, a principal chorus with a 16' from middle C, as mf and ff - every minor third from C2 to C7). Its
+  takes are named an octave below their 8' pitch, so a take is measured at its name's pitch: a note's harmonics are of
+  half its frequency (the held instrument's `ratio`), its 8' pipes' tones the even ones and its 16' pipes' the odd. Its
+  harmonics' waver is at most a decibel - the loud registration's ranks beat together slowly, which the synthesizer's
+  fast waver would smear. The pedal takes aren't used.
 - `lib/choirData.js` - the choir's data, which isn't measured but computed - no recording is free enough (the free
   choirs' licenses ask for credit): a voice's source (its harmonics' slope, brighter as it's louder) through the
   formants of a voice singing "ah" (the published values - a bass's, a tenor's, an alto's, and a soprano's, between them

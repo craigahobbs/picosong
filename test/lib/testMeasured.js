@@ -24,6 +24,7 @@ import {harpsichordData} from '../../lib/harpsichordData.js';
 import {malletData} from '../../lib/malletData.js';
 import {oboeData} from '../../lib/oboeData.js';
 import {pianoData} from '../../lib/pianoData.js';
+import {pipeOrganData} from '../../lib/pipeOrganData.js';
 import {saxophoneData} from '../../lib/saxophoneData.js';
 import test from 'node:test';
 import {tromboneData} from '../../lib/tromboneData.js';
@@ -47,6 +48,18 @@ function levelDB(samples, start = 0, length = samples.length - start) {
 function brightnessDB(samples, length) {
     const changes = samples.slice(1, length).map((value, ix) => value - samples[ix]);
     return levelDB(changes) - levelDB(samples, 0, length);
+}
+
+
+// The level of a frequency in samples (dB - a single-bin DFT's)
+function magnitudeDB(samples, frequency, start, length) {
+    let [re, im] = [0, 0];
+    for (let ix = start; ix < start + length; ix++) {
+        const angle = 2 * Math.PI * frequency * ix / 44100;
+        re += samples[ix] * Math.cos(angle);
+        im += samples[ix] * Math.sin(angle);
+    }
+    return 20 * Math.log10(2 * Math.hypot(re, im) / length);
 }
 
 
@@ -203,13 +216,13 @@ test('measuredSamples, every note and dynamic', () => {
 
 test('measuredHeldInstruments', () => {
     // The bassoon's data has every note from Bb1 to D5, the cello's from C2 to A5, the choir's from E2 to C6, the
-    // clarinet's from D3 to G6, the flute's from B3 to Db7, the French horn's from Bb1 to F5, the harmonica's from C3 to
-    // C7, the oboe's from Bb3 to Ab6, the saxophone's from Db3 to Ab5, the trombone's from E2 to C5, the trumpet's from E3
-    // to Eb6, the tuba's from C1 to C4, the viola's from C3 to C6, and the violin's from G3 to E7, at pp, mf, and ff - a
-    // note's three dynamics have the same harmonics
+    // clarinet's from D3 to G6, the flute's from B3 to Db7, the French horn's from Bb1 to F5, the harmonica's from C3
+    // to C7, the oboe's from Bb3 to Ab6, the pipe organ's from C2 to C7, the saxophone's from Db3 to Ab5, the
+    // trombone's from E2 to C5, the trumpet's from E3 to Eb6, the tuba's from C1 to C4, the viola's from C3 to C6, and
+    // the violin's from G3 to E7, at pp, mf, and ff - a note's three dynamics have the same harmonics
     assert.deepEqual(Object.keys(measuredHeldInstruments), [
-        'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'oboe', 'saxophone',
-        'strings', 'trombone', 'trumpet', 'tuba', 'violin'
+        'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'oboe', 'pipeOrgan',
+        'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin'
     ]);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
     assert.equal(measuredHeldInstruments.choir.data, choirData);
@@ -219,6 +232,7 @@ test('measuredHeldInstruments', () => {
     assert.equal(measuredHeldInstruments.frenchHorn.data, frenchHornData);
     assert.equal(measuredHeldInstruments.oboe.data, oboeData);
     assert.equal(measuredHeldInstruments.harmonica.data, harmonicaData);
+    assert.equal(measuredHeldInstruments.pipeOrgan.data, pipeOrganData);
     assert.equal(measuredHeldInstruments.saxophone.data, saxophoneData);
     assert.equal(measuredHeldInstruments.trombone.data, tromboneData);
     assert.equal(measuredHeldInstruments.trumpet.data, trumpetData);
@@ -232,6 +246,7 @@ test('measuredHeldInstruments', () => {
     assert.deepEqual([frenchHornData.low, frenchHornData.notes.length], [34, 77 - 34 + 1]);
     assert.deepEqual([oboeData.low, oboeData.notes.length], [58, 92 - 58 + 1]);
     assert.deepEqual([harmonicaData.low, harmonicaData.notes.length], [48, 96 - 48 + 1]);
+    assert.deepEqual([pipeOrganData.low, pipeOrganData.notes.length], [36, 96 - 36 + 1]);
     assert.deepEqual([saxophoneData.low, saxophoneData.notes.length], [49, 80 - 49 + 1]);
     assert.deepEqual([tromboneData.low, tromboneData.notes.length], [40, 72 - 40 + 1]);
     assert.deepEqual([trumpetData.low, trumpetData.notes.length], [52, 87 - 52 + 1]);
@@ -255,9 +270,15 @@ test('measuredHeldInstruments', () => {
     assert.equal(stringsData.notes[67 - 36], violinData.notes[67 - 55]);
     assert.equal(stringsData.notes[96 - 36], violinData.notes[96 - 55]);
     const heldData = [
-        bassoonData, celloData, choirData, clarinetData, fluteData, frenchHornData, harmonicaData, oboeData, saxophoneData,
-        tromboneData, trumpetData, tubaData, violaData, violinData
+        bassoonData, celloData, choirData, clarinetData, fluteData, frenchHornData, harmonicaData, oboeData, pipeOrganData,
+        saxophoneData, tromboneData, trumpetData, tubaData, violaData, violinData
     ];
+
+    // Every instrument's harmonics are of its note's frequency, but the pipe organ's - of half its note's, as its 16'
+    // pipes sound an octave below its notes
+    for (const [name, {ratio}] of Object.entries(measuredHeldInstruments)) {
+        assert.equal(ratio, name === 'pipeOrgan' ? 0.5 : 1);
+    }
     const heldNotes = heldData.flatMap(({notes}) => notes);
     for (const noteData of heldNotes) {
         assert.equal(noteData.length, 3);
@@ -322,6 +343,15 @@ test('measuredSamples, held', () => {
         return Math.max(...levels) - Math.min(...levels);
     };
     assert.equal(blockLevels(1.5, 2.9) > blockLevels(0.1, 0.3) + 0.5, true);
+
+    // A pipe organ's note is its 8' pipes' (its even harmonics) and, in its loud registration from middle C, its 16'
+    // pipes' (its odd) - C4's quiet note has almost nothing at C3, and its loud note has more
+    const organPP = measuredSamples('pipeOrgan', 60, 0, 44100, {'seconds': 1});
+    const organFF = measuredSamples('pipeOrgan', 60, 2, 44100, {'seconds': 1});
+    const organC3 = (organ) => magnitudeDB(organ, 130.81, 22050, 22050) - magnitudeDB(organ, 261.63, 22050, 22050);
+    assert.equal(organC3(organPP) < -40, true);
+    assert.equal(organC3(organFF) > -40, true);
+    assert.equal(organC3(organFF) < -10, true);
 
     // A choir's note is its singers', each starting a little later - the same each time, and louder brighter
     const choir = measuredSamples('choir', 57, 1, 44100, {'seconds': 1});
