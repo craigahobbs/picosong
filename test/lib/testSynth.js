@@ -322,14 +322,15 @@ test('Synth.playNote, duration, volume, and start time', () => {
     const {synth, context, output} = testSynth();
     const {tones, oscillators, filters, gains, waves} = context;
 
-    // A "brass" note, held for less time than the instrument's attack, at half volume, that starts at eleven seconds
-    synth.playNote(69, 'brass', 11, 0.02, 0.5);
+    // A "steelGuitar" note, held for less time than the instrument's attack, at half volume, that starts at eleven
+    // seconds
+    synth.playNote(69, 'steelGuitar', 11, 0.02, 0.5);
 
-    // The vibrato oscillator and the sawtooth oscillator
-    assert.deepEqual(waves, []);
+    // The vibrato oscillator and the instrument's oscillator (its harmonics' wave)
+    assert.equal(waves.length, 1);
     assert.deepEqual(tones, [
-        {'type': 'sine', 'frequency': 5, 'frequencyEnd': null, 'start': 11, 'stop': 11.12},
-        {'type': 'sawtooth', 'frequency': 440, 'frequencyEnd': null, 'start': 11, 'stop': 11.12}
+        {'type': 'sine', 'frequency': 5, 'frequencyEnd': null, 'start': 11, 'stop': 11.37},
+        {'type': 'custom', 'frequency': 440, 'frequencyEnd': null, 'start': 11, 'stop': 11.37}
     ]);
     const [vibratoOscillator, oscillator] = oscillators;
     const [envelope, vibratoGain] = gains;
@@ -337,18 +338,18 @@ test('Synth.playNote, duration, volume, and start time', () => {
 
     // The vibrato fades in after its delay and modulates the oscillator's pitch
     assert.deepEqual(vibratoOscillator.connections, [vibratoGain]);
-    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 4, 11.3, 0.1]]);
+    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 12, 11.15, 0.1]]);
     assert.deepEqual(vibratoGain.connections, [oscillator.detune]);
 
     // The filter's cutoff moves from its ratio to its end ratio of the note's frequency
-    assert.deepEqual(filters[0].frequency.events, [['set', 660, 11], ['target', 2640, 11, 0.05]]);
+    assert.deepEqual(filters[0].frequency.events, [['set', 3520, 11], ['target', 1760, 11, 0.4]]);
 
     // The attack ends when the note is released
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 11],
-        ['linear', 0.16, 11.02],
-        ['target', 0.16 * 0.8, 11.02, 0.4 * 2 ** (-9 / 36)],
-        ['target', 0, 11.02, 0.1 / 6]
+        ['linear', 0.125, 11.02],
+        ['target', 0.125 * 0.35, 11.02, 2.2 * 2 ** (-9 / 36)],
+        ['target', 0, 11.02, 0.35 / 6]
     ]);
     assert.deepEqual(envelope.connections, [output]);
 });

@@ -66,7 +66,7 @@ The library, `lib/`:
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the guitars (the electric, muted, and driven, too), the
   mandolin, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the flute, the trumpet, the
-  choir, and the organ
+  trombone, the brass section, the choir, and the organ
   (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
@@ -84,7 +84,7 @@ The library, `lib/`:
   hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
   drum mixes are as they were.
 - `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the saxophone, the
-  flute, the trumpet, and the choir
+  flute, the trumpet, the trombone, the brass section, and the choir
   (`measuredHeldInstruments`) - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
@@ -103,8 +103,10 @@ The library, `lib/`:
   vibrato is a player's jaw's - its recordings have none.
 - `lib/fluteData.js` - the flute's measurements (generated - the University of Iowa's recordings of a flute without
   vibrato, measured as the saxophone's are). Its vibrato is its player's breath's.
-- `lib/trumpetData.js` - the trumpet's measurements (generated - the University of Iowa's recordings of a B-flat
-  trumpet without vibrato, measured as the saxophone's are)
+- `lib/trumpetData.js`, `lib/tromboneData.js` - the trumpet's and the trombone's measurements (generated - the
+  University of Iowa's recordings of a B-flat trumpet without vibrato and of a tenor trombone, measured as the
+  saxophone's are). The brass section is three players to a note (a section, as the strings' is): its trombones' below
+  Bb3, and its trumpets' from Bb3.
 - `lib/harmonicaData.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
   of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
   pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)

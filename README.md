@@ -101,7 +101,8 @@ Gretsch - a mandolin is a guitar's shorter, brighter strings, in pairs, a muted 
 palm-muted, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three
 dynamics. So are the cello and the violin, and the string section's
 cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and
-the bow's noise), the saxophone, the flute, and the trumpet (the University of Iowa's, blown), the harmonica (the Versilian
+the bow's noise), the saxophone, the flute, the trumpet, and the trombone (the University of Iowa's, blown), and the
+brass section's trombones and trumpets, three players to a note, the harmonica (the Versilian
 Community Sample Library's Hohner Special 20s), and the drum kit
 (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample
 Library's): each hit's resonances, and its noise in third-octave bands. The choir is synthesized from a voice's
