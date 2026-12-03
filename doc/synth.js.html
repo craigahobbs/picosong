@@ -165,7 +165,7 @@ export class Synth {
         reverb.connect(limiter);
 
         // The caches - the one-second white-noise buffer (for the drum sounds), the periodic waves (by their arrays of
-        // harmonic amplitudes), the plucked strings' buffers (by instrument and note), the driven string instruments'
+        // harmonic amplitudes), the plucked strings' buffers (by instrument and note), the driven instruments'
         // amplifiers (by instrument and volume), and the acoustic string instruments' bodies (by instrument)
         this.noiseBuffer = null;
         this.panners = new Map();
@@ -211,11 +211,11 @@ export class Synth {
         const release = isUndamped ? measured.undampedRelease : instrument.release;
         const stopTime = releaseTime + release;
 
-        // The gain envelope - attack, decay to the sustain level (lower notes ring longer), and release. A driven string
+        // The gain envelope - attack, decay to the sustain level (lower notes ring longer), and release. A driven
         // instrument's notes are as loud as each other where they are distorted - their amplifier has their volume. The
         // envelope is silent before its first event, too: a source may start a sample before its start time's (a measured
         // note's first sample is its loudest - it would click).
-        const drive = string === null ? null : string.drive;
+        const drive = Object.hasOwn(synthAmps, instrumentName) ? synthAmps[instrumentName] : null;
         const peak = instrument.gain * (drive === null ? volume : 1);
         const envelope = audioContext.createGain();
         envelope.gain.value = 0;
@@ -224,8 +224,8 @@ export class Synth {
         envelope.gain.setTargetAtTime(peak * instrument.sustain, attackTime, instrument.decay * 2 ** ((60 - noteNumber) / 36));
         envelope.gain.setTargetAtTime(0, releaseTime, release / 6);
 
-        // A driven string instrument's notes are distorted together, by the instrument's amplifier - and an acoustic string
-        // instrument's notes resonate in the instrument's body
+        // A driven instrument's notes are distorted together, by the instrument's amplifier - an organ's notes play through
+        // its rotary speaker - and an acoustic string instrument's notes resonate in the instrument's body
         const notePan = measured === null ? pan : pan + measured.width * (Math.min(Math.max(noteNumber, 21), 108) - 64.5) / 43.5;
         let destination = this.panner(notePan);
         if (Object.hasOwn(synthRotaries, instrumentName)) {
@@ -468,7 +468,7 @@ export class Synth {
     // - "ring" is the time that it rings (seconds, at middle C), which doubles each "ringSlope" semitones lower
     // - "tone" is the number of the note's harmonics that its pluck has
     // - "pick" is the position along its length that it is plucked at (above 0, to 0.5), which takes harmonics out of the
-    //   pluck (null if it takes none out)
+    //   pluck
     // - "loss" is how fast its high harmonics fade - the frequency (Hz) of the string that loses them as an averaging of
     //   each period does. Every string loses its harmonics at the same rate.
     stringBuffer(instrumentName, string, noteNumber, frequency) {
@@ -511,10 +511,10 @@ export class Synth {
                 pluck[ix] = noise2;
             }
             const delay = new Float32Array(delayLength);
-            const pick = string.pick === null ? null : Math.max(1, Math.round(string.pick * delayLength));
+            const pick = Math.max(1, Math.round(string.pick * delayLength));
             let peak = 0.001;
             for (let ix = 0; ix &lt; delayLength; ix++) {
-                delay[ix] = pick === null ? pluck[ix] : pluck[ix] - pluck[(ix + delayLength - pick) % delayLength];
+                delay[ix] = pluck[ix] - pluck[(ix + delayLength - pick) % delayLength];
                 peak = Math.max(peak, Math.abs(delay[ix]));
             }
 
@@ -573,7 +573,7 @@ export class Synth {
         return entry.buffer;
     }
 
-    // Get the amplifier of a driven string instrument's notes of a volume, creating it on first use - the node that the
+    // Get the amplifier of a driven instrument's notes of a volume, creating it on first use - the node that the
     // notes are connected to. The notes are distorted together, as a guitar amplifier distorts a chord, and the distortion
     // holds a note's harmonics as its string fades - as a real overdriven guitar's note sings. An instrument's notes of
     // another volume have an amplifier of their own (a song's voice plays at one volume, so two guitarists don't share an
@@ -581,7 +581,7 @@ export class Synth {
     // amplifier's "gain" (how hard the notes are driven), its "bias" (the asymmetry of its distortion, which adds the even
     // harmonics), its "cabinet" (the frequency above which its speaker is quiet, in Hz), its "tone" (its resonances - each
     // a frequency, a gain in decibels, and a Q), and its output "level". The overdriven and the distortion guitars'
-    // settings were fitted to recordings of a real distorted guitar's notes (see stringBuffer).
+    // settings were fitted to recordings of a real distorted guitar's notes (see synthAmps).
     amp(instrumentName, drive, volume, pan) {
         const {audioContext} = this;
         const key = `${instrumentName}:${volume}:${pan}`;
@@ -713,13 +713,12 @@ const reedHarmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
 // brightens it (dB per octave above 1 kHz), its "decay" is how much faster it fades than the measured instrument's (a
 // shorter string's note fades faster), "width" is how far its lowest and highest notes are from its pan (a piano is
 // heard from the player's seat: its low notes on the left, its high notes on the right), and its notes from "undamped"
-// up (null for none) have no dampers, so they fade over "undampedRelease" (seconds) when they're released. A
-// string's "drive" is its amplifier's distortion, or null (see Synth.amp), and its "body" is its instrument's
-// resonances, or null (see Synth.body). The filter's cutoff moves from "ratio" to "ratioEnd" times the note's frequency
-// (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its resonance. The envelope rises
-// to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with the time constant "decay"
-// (seconds, at middle C) while the note is held, and then to silence over "release" (seconds). The optional "vibrato"
-// has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in.
+// up (null for none) have no dampers, so they fade over "undampedRelease" (seconds) when they're released. A string's
+// "body" is its instrument's resonances, or null (see Synth.body). The filter's cutoff moves from "ratio" to "ratioEnd"
+// times the note's frequency (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its
+// resonance. The envelope rises to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with
+// the time constant "decay" (seconds, at middle C) while the note is held, and then to silence over "release"
+// (seconds). The optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in.
 const synthInstrumentSettings = {
     // Keyboards
     'piano': {
@@ -777,7 +776,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 2.2, 'ringSlope': 24, 'tone': 40, 'pick': 0.1, 'loss': 370,
-            'body': null, 'drive': null
+            'body': null
         },
         'measured': null,
         'filter': null,
@@ -847,23 +846,17 @@ const synthInstrumentSettings = {
     },
     'overdriveGuitar': {
         'oscillators': [],
-        'string': {
-            'ring': 8, 'ringSlope': 24, 'tone': 2, 'pick': null, 'loss': 60,
-            'body': null, 'drive': {'gain': 30, 'bias': 0, 'cabinet': 3200, 'tone': [[700, -3, 1], [2500, 6, 1]], 'level': 0.13}
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.9
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.37
     },
     'distortionGuitar': {
         'oscillators': [],
-        'string': {
-            'ring': 12, 'ringSlope': 24, 'tone': 2, 'pick': null, 'loss': 60,
-            'body': null, 'drive': {'gain': 160, 'bias': 0, 'cabinet': 3200, 'tone': [[700, -6, 1], [2500, 9, 1]], 'level': 0.1}
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.9
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.37
     },
     'steelGuitar': {
         'oscillators': [
@@ -879,7 +872,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 0.9, 'ringSlope': 24, 'tone': 30, 'pick': 0.07, 'loss': 370,
-            'body': null, 'drive': null
+            'body': null
         },
         'measured': null,
         'filter': null,
@@ -896,7 +889,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 1, 'ringSlope': 24, 'tone': 10, 'pick': 0.25, 'loss': 440,
-            'body': null, 'drive': null
+            'body': null
         },
         'measured': null,
         'filter': null,
@@ -906,7 +899,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 3.6, 'ringSlope': 24, 'tone': 8, 'pick': 0.4, 'loss': 440,
-            'body': [[150, 3, 1]], 'drive': null
+            'body': [[150, 3, 1]]
         },
         'measured': null,
         'filter': null,
@@ -916,7 +909,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 3.5, 'ringSlope': 24, 'tone': 40, 'pick': 0.04, 'loss': 330,
-            'body': null, 'drive': null
+            'body': null
         },
         'measured': null,
         'filter': null,
@@ -940,7 +933,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 2.4, 'ringSlope': 24, 'tone': 40, 'pick': 0.1, 'loss': 422,
-            'body': null, 'drive': null
+            'body': null
         },
         'measured': null,
         'filter': null,
@@ -1001,7 +994,7 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'string': {
             'ring': 0.5, 'ringSlope': 24, 'tone': 8, 'pick': 0.3, 'loss': 440,
-            'body': null, 'drive': null
+            'body': null
         },
         'measured': null,
         'filter': null,
@@ -1381,6 +1374,14 @@ const synthSoundTones = {
  * @type {string[]}
  */
 export const synthInstruments = Object.keys(synthInstrumentSettings);
+
+
+// The instruments that play through an amplifier (see Synth.amp) - its distortion. The overdriven and the distortion
+// guitars' amplifiers were fitted to recordings of a real distorted guitar's notes.
+const synthAmps = {
+    'overdriveGuitar': {'gain': 30, 'bias': 0, 'cabinet': 3200, 'tone': [[700, -3, 1], [2500, 6, 1]], 'level': 0.13},
+    'distortionGuitar': {'gain': 160, 'bias': 0, 'cabinet': 3200, 'tone': [[700, -6, 1], [2500, 9, 1]], 'level': 0.1}
+};
 
 
 // The instruments that play through a rotary speaker (see Synth.rotary) - the organ's Leslie, its rotors turning slowly

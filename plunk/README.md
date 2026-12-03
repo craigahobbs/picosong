@@ -97,8 +97,8 @@ drum kit spread as the drummer sits, a piano's low notes on the left and its hig
 in a room - a reverb. The pianos, the guitars, the mandolin, the upright bass, the electric bass, and the electric
 guitars are synthesized from measurements of real instruments' notes (the University of Iowa's recordings of a Steinway,
 a guitar, and a plucked double bass, and Karoryfer Samples' Growlybass, a Jazz bass, and Black And Green Guitars, a
-Gretsch - a mandolin is a guitar's shorter, brighter strings, in pairs, and a muted guitar is an electric guitar's
-strings, palm-muted) - each partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three
+Gretsch - a mandolin is a guitar's shorter, brighter strings, in pairs, a muted guitar is an electric guitar's strings,
+palm-muted, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity, and the hammer's or the pluck's noise, at three
 dynamics. So are the cello and the violin, and the string section's
 cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and
 the bow's noise), the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit
