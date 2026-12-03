@@ -108,7 +108,7 @@ const rotaryDelay = 0.002;
 
 /**
  * A synthesizer for one audio context - it owns the context's output chain and its caches (waves, strings, amplifiers,
- * bodies). It is a port of MarkdownUp's note and drum synthesizer (windowPlayNote and windowPlaySound) - its notes and
+ * rotary speakers). It is a port of MarkdownUp's note and drum synthesizer (windowPlayNote and windowPlaySound) - its notes and
  * drum sounds are scheduled at times of the audio context, so a song can be played as it sounds (an AudioContext) or
  * rendered (an OfflineAudioContext). The audio context is never resumed or started - that is its owner's to do.
  */
@@ -165,8 +165,8 @@ export class Synth {
         reverb.connect(limiter);
 
         // The caches - the one-second white-noise buffer (for the drum sounds), the periodic waves (by their arrays of
-        // harmonic amplitudes), the plucked strings' buffers (by instrument and note), the driven instruments'
-        // amplifiers (by instrument and volume), and the acoustic string instruments' bodies (by instrument)
+        // harmonic amplitudes), the plucked strings' buffers (by instrument and note), and the driven instruments'
+        // amplifiers (by instrument and volume)
         this.noiseBuffer = null;
         this.panners = new Map();
         this.waves = new Map();
@@ -178,7 +178,6 @@ export class Synth {
         // while)
         this.syntheses = 0;
         this.amps = new Map();
-        this.bodies = new Map();
         this.rotaries = new Map();
     }
 
@@ -229,15 +228,13 @@ export class Synth {
         envelope.gain.setTargetAtTime(0, releaseTime, release / 6);
 
         // A driven instrument's notes are distorted together, by the instrument's amplifier - an organ's notes play through
-        // its rotary speaker - and an acoustic string instrument's notes resonate in the instrument's body
+        // its rotary speaker
         const notePan = measured === null ? pan : pan + measured.width * (Math.min(Math.max(noteNumber, 21), 108) - 64.5) / 43.5;
         let destination = this.panner(notePan);
         if (Object.hasOwn(synthRotaries, instrumentName)) {
             destination = this.rotary(instrumentName, synthRotaries[instrumentName], pan);
         } else if (drive !== null) {
             destination = this.amp(instrumentName, drive, volume, pan);
-        } else if (string !== null &amp;&amp; string.body !== null) {
-            destination = this.body(instrumentName, string.body, pan);
         }
         envelope.connect(destination);
 
@@ -680,30 +677,6 @@ export class Synth {
         }
         return input;
     }
-
-    // Get the body of an acoustic string instrument, creating it on first use - the node that the instrument's notes are
-    // connected to. The body is its resonances - each a frequency (Hz), a gain (decibels), and a Q - which give the
-    // strings the warmth of the instrument's wood.
-    body(instrumentName, body, pan) {
-        const key = `${instrumentName}:${pan}`;
-        let input = this.bodies.get(key) ?? null;
-        if (input === null) {
-            input = this.audioContext.createGain();
-            let node = input;
-            for (const [frequency, gain, quality] of body) {
-                const resonance = this.audioContext.createBiquadFilter();
-                resonance.type = 'peaking';
-                resonance.frequency.value = frequency;
-                resonance.gain.value = gain;
-                resonance.Q.value = quality;
-                node.connect(resonance);
-                node = resonance;
-            }
-            node.connect(this.panner(pan));
-            this.bodies.set(key, input);
-        }
-        return input;
-    }
 }
 
 
@@ -719,12 +692,12 @@ const reedHarmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
 // brightens it (dB per octave above 1 kHz), its "decay" is how much faster it fades than the measured instrument's (a
 // shorter string's note fades faster), "width" is how far its lowest and highest notes are from its pan (a piano is
 // heard from the player's seat: its low notes on the left, its high notes on the right), and its notes from "undamped"
-// up (null for none) have no dampers, so they fade over "undampedRelease" (seconds) when they're released. A string's
-// "body" is its instrument's resonances, or null (see Synth.body). The filter's cutoff moves from "ratio" to "ratioEnd"
-// times the note's frequency (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its
-// resonance. The envelope rises to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with
-// the time constant "decay" (seconds, at middle C) while the note is held, and then to silence over "release"
-// (seconds). The optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in.
+// up (null for none) have no dampers, so they fade over "undampedRelease" (seconds) when they're released. The filter's
+// cutoff moves from "ratio" to "ratioEnd" times the note's frequency (clamped to "min" and "max" Hz) with the time
+// constant "time" (seconds), and "q" is its resonance. The envelope rises to the instrument's "gain" over "attack"
+// (seconds), falls to the "sustain" level with the time constant "decay" (seconds, at middle C) while the note is held,
+// and then to silence over "release" (seconds). The optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a
+// "delay" (seconds) before it fades in.
 const synthInstrumentSettings = {
     // Keyboards
     'piano': {
@@ -894,20 +867,14 @@ const synthInstrumentSettings = {
     },
     'harp': {
         'oscillators': [],
-        'string': {
-            'ring': 3.6, 'ringSlope': 24, 'tone': 8, 'pick': 0.4, 'loss': 440,
-            'body': [[150, 3, 1]]
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'harp', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 0.65
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 0.63
     },
     'sitar': {
         'oscillators': [],
-        'string': {
-            'ring': 3.5, 'ringSlope': 24, 'tone': 40, 'pick': 0.04, 'loss': 330,
-            'body': null
-        },
+        'string': {'ring': 3.5, 'ringSlope': 24, 'tone': 40, 'pick': 0.04, 'loss': 330},
         'measured': null,
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.79
@@ -928,10 +895,7 @@ const synthInstrumentSettings = {
     },
     'slapBass': {
         'oscillators': [],
-        'string': {
-            'ring': 2.4, 'ringSlope': 24, 'tone': 40, 'pick': 0.1, 'loss': 422,
-            'body': null
-        },
+        'string': {'ring': 2.4, 'ringSlope': 24, 'tone': 40, 'pick': 0.1, 'loss': 422},
         'measured': null,
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.79
@@ -989,10 +953,7 @@ const synthInstrumentSettings = {
     },
     'pizzicato': {
         'oscillators': [],
-        'string': {
-            'ring': 0.5, 'ringSlope': 24, 'tone': 8, 'pick': 0.3, 'loss': 440,
-            'body': null
-        },
+        'string': {'ring': 0.5, 'ringSlope': 24, 'tone': 8, 'pick': 0.3, 'loss': 440},
         'measured': null,
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.8
@@ -1486,7 +1447,7 @@ export function reverbChannels(sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpData.html">lib/harpData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

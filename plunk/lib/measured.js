@@ -16,6 +16,7 @@ import {fluteData} from './fluteData.js';
 import {frenchHornData} from './frenchHornData.js';
 import {guitarData} from './guitarData.js';
 import {harmonicaData} from './harmonicaData.js';
+import {harpData} from './harpData.js';
 import {harpsichordData} from './harpsichordData.js';
 import {oboeData} from './oboeData.js';
 import {organSamples} from './organ.js';
@@ -31,10 +32,10 @@ import {violinData} from './violinData.js';
 /**
  * The measured instruments - each is synthesized from measurements of a real instrument's notes (its "data" - see
  * lib/pianoData.js, lib/guitarData.js, lib/bassData.js, lib/electricBassData.js, lib/electricGuitarData.js,
- * lib/banjoData.js, and lib/harpsichordData.js): its lowest note's number ("low" - its data has a note for each note
- * from it), the note below which its knock (a piano's hammer's, a string's pluck's) is no quieter ("knockLow"), and how
- * far its note's two sounds (its prompt sound and its aftersound) are detuned from each other - at least "detune"
- * cents, and up to "detuneRange" more (each note's is its own)
+ * lib/banjoData.js, lib/harpsichordData.js, and lib/harpData.js): its lowest note's number ("low" - its data has a note
+ * for each note from it), the note below which its knock (a piano's hammer's, a string's pluck's) is no quieter
+ * ("knockLow"), and how far its note's two sounds (its prompt sound and its aftersound) are detuned from each other -
+ * at least "detune" cents, and up to "detuneRange" more (each note's is its own)
  *
  * @type {Object}
  */
@@ -45,7 +46,8 @@ export const measuredInstruments = {
     'electricBass': {'data': electricBassData, 'low': 23, 'knockLow': 23, 'detune': 0.1, 'detuneRange': 0.3},
     'electricGuitar': {'data': electricGuitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3},
     'banjo': {'data': banjoData, 'low': 48, 'knockLow': 48, 'detune': 0.1, 'detuneRange': 0.3},
-    'harpsichord': {'data': harpsichordData, 'low': 29, 'knockLow': 29, 'detune': 0.1, 'detuneRange': 0.3}
+    'harpsichord': {'data': harpsichordData, 'low': 29, 'knockLow': 29, 'detune': 0.1, 'detuneRange': 0.3},
+    'harp': {'data': harpData, 'low': 24, 'knockLow': 24, 'detune': 0.1, 'detuneRange': 0.3}
 };
 
 

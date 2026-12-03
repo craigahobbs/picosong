@@ -44,6 +44,7 @@ import {fluteData} from './fluteData.js';
 import {frenchHornData} from './frenchHornData.js';
 import {guitarData} from './guitarData.js';
 import {harmonicaData} from './harmonicaData.js';
+import {harpData} from './harpData.js';
 import {harpsichordData} from './harpsichordData.js';
 import {oboeData} from './oboeData.js';
 import {organSamples} from './organ.js';
@@ -59,10 +60,10 @@ import {violinData} from './violinData.js';
 /**
  * The measured instruments - each is synthesized from measurements of a real instrument's notes (its "data" - see
  * lib/pianoData.js, lib/guitarData.js, lib/bassData.js, lib/electricBassData.js, lib/electricGuitarData.js,
- * lib/banjoData.js, and lib/harpsichordData.js): its lowest note's number ("low" - its data has a note for each note
- * from it), the note below which its knock (a piano's hammer's, a string's pluck's) is no quieter ("knockLow"), and how
- * far its note's two sounds (its prompt sound and its aftersound) are detuned from each other - at least "detune"
- * cents, and up to "detuneRange" more (each note's is its own)
+ * lib/banjoData.js, lib/harpsichordData.js, and lib/harpData.js): its lowest note's number ("low" - its data has a note
+ * for each note from it), the note below which its knock (a piano's hammer's, a string's pluck's) is no quieter
+ * ("knockLow"), and how far its note's two sounds (its prompt sound and its aftersound) are detuned from each other -
+ * at least "detune" cents, and up to "detuneRange" more (each note's is its own)
  *
  * @type {Object}
  */
@@ -73,7 +74,8 @@ export const measuredInstruments = {
     'electricBass': {'data': electricBassData, 'low': 23, 'knockLow': 23, 'detune': 0.1, 'detuneRange': 0.3},
     'electricGuitar': {'data': electricGuitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3},
     'banjo': {'data': banjoData, 'low': 48, 'knockLow': 48, 'detune': 0.1, 'detuneRange': 0.3},
-    'harpsichord': {'data': harpsichordData, 'low': 29, 'knockLow': 29, 'detune': 0.1, 'detuneRange': 0.3}
+    'harpsichord': {'data': harpsichordData, 'low': 29, 'knockLow': 29, 'detune': 0.1, 'detuneRange': 0.3},
+    'harp': {'data': harpData, 'low': 24, 'knockLow': 24, 'detune': 0.1, 'detuneRange': 0.3}
 };
 
 
@@ -953,7 +955,7 @@ export function measuredHitSamples(drumName, dynamic, sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpData.html">lib/harpData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
