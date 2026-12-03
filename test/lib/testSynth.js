@@ -600,11 +600,11 @@ test('Synth.playSound', () => {
     const {synth, context, output} = testSynth();
     const {tones, oscillators, filters, gains} = context;
 
-    assert.equal(synth.playSound('drumClave', 10, 1), undefined);
+    assert.equal(synth.playSound('drumKick808', 10, 1), undefined);
 
-    // The single, unfiltered "drumClave" tone was scheduled
+    // The single, unfiltered "drumKick808" tone was scheduled
     assert.deepEqual(tones, [
-        {'type': 'sine', 'frequency': 2450, 'frequencyEnd': null, 'start': 10, 'stop': 10 + 0.07}
+        {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'start': 10, 'stop': 10 + 0.6}
     ]);
     assert.deepEqual(filters, []);
 
@@ -612,8 +612,8 @@ test('Synth.playSound', () => {
     assert.equal(gains.length, 1);
     assert.deepEqual(gains[0].gain.events, [
         ['set', 0.0001, 10],
-        ['exponential', 0.5, 10.005],
-        ['exponential', 0.0001, 10 + 0.07]
+        ['exponential', 0.9, 10.005],
+        ['exponential', 0.0001, 10 + 0.6]
     ]);
     assert.deepEqual(oscillators[0].connections, [gains[0]]);
     assert.deepEqual(gains[0].connections, [output]);
@@ -634,7 +634,7 @@ test('Synth.playSound, volume and start time', () => {
 
     // Zero volume
     gains.length = 0;
-    synth.playSound('drumClave', 10, 0);
+    synth.playSound('drumKick808', 10, 0);
     assert.deepEqual(gains.map((gain) => paramRamps(gain.gain)), [[0.0001, 0.0001]]);
 });
 
@@ -677,20 +677,8 @@ test('Synth.playSound, layers', () => {
     assert.deepEqual(filters.map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
         {'type': 'bandpass', 'frequency': 4000}
     ]);
-
-    // The "drumCowbell" is two layered, filtered tones
-    tones.length = 0;
-    synth.playSound('drumCowbell', 10, 1);
-    assert.deepEqual(tones, [
-        {'type': 'square', 'frequency': 545, 'frequencyEnd': null, 'start': 10, 'stop': 10.28},
-        {'type': 'square', 'frequency': 815, 'frequencyEnd': null, 'start': 10, 'stop': 10.28}
-    ]);
-    assert.deepEqual(filters.slice(1).map((filter) => ({'type': filter.type, 'frequency': filter.frequency.value})), [
-        {'type': 'bandpass', 'frequency': 2600},
-        {'type': 'bandpass', 'frequency': 2600}
-    ]);
-    assert.deepEqual(oscillators.slice(1).map((oscillator) => oscillator.connections), [[filters[1]], [filters[2]]]);
-    assert.deepEqual(filters.slice(1).map((filter) => filter.connections), [[gains[2]], [gains[3]]]);
+    assert.deepEqual(oscillators.map((oscillator) => oscillator.connections), [[gains[0]]]);
+    assert.deepEqual(filters.map((filter) => filter.connections), [[gains[1]]]);
 });
 
 
@@ -842,6 +830,6 @@ test('synthTail', () => {
     assert.equal(Math.abs(tails.synthPad - 0.8) < 1e-9, true);
     assert.equal(Math.abs(tails.drumCrash - dryTail) < 1e-9, true);
     assert.equal(Math.abs(tails.drumGuiro - 0.2) < 1e-9, true);
-    assert.equal(Math.abs(tails.drumWoodblock - 0.06) < 1e-9, true);
+    assert.equal(Math.abs(tails.drumKick808 - 0.6) < 1e-9, true);
     assert.equal(Math.abs(tails.drumTriangle - dryTail) < 1e-9, true);
 });
