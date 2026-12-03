@@ -398,12 +398,12 @@ test('Synth.playNote, string', () => {
     const {tones, sources, filters, gains, buffers, shapers} = context;
 
     // A plucked string's note is a generated buffer - one period of noise that rings and decays
-    synth.playNote(69, 'harp', 10, 0.25, 0.5);
-    assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10.75}]);
+    synth.playNote(69, 'sitar', 10, 0.25, 0.5);
+    assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10.55}]);
     assert.equal(buffers.length, 1);
     assert.equal(buffers[0].numberOfChannels, 1);
     assert.equal(buffers[0].sampleRate, 8000);
-    assert.equal(buffers[0].length, Math.ceil(3.6 * 2 ** ((60 - 69) / 24) * 8000));
+    assert.equal(buffers[0].length, Math.ceil(3.5 * 2 ** ((60 - 69) / 24) * 8000));
     const samples = buffers[0].getChannelData(0);
     const peak = (start, end) => samples.slice(start, end).reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
     assert.equal(Math.abs(peak(0, 17) - 1) < 1e-6, true);
@@ -415,29 +415,20 @@ test('Synth.playNote, string', () => {
     assert.equal(sources[0].buffer, buffers[0]);
     assert.equal(sources[0].loop, false);
     assert.deepEqual(sources[0].connections, [gains[0]]);
-    assert.deepEqual(gains[0].gain.events[1], ['linear', 0.65 * 0.5, 10.002]);
+    assert.deepEqual(gains[0].gain.events[1], ['linear', 0.79 * 0.5, 10.002]);
+    assert.deepEqual(filters, []);
+    assert.deepEqual(gains[0].connections, [output]);
 
-    // An acoustic string instrument's notes resonate in its body
-    assert.deepEqual(filters.map((filter) => [filter.type, filter.frequency.value, filter.gain.value, filter.Q.value]), [
-        ['peaking', 150, 3, 1]
-    ]);
-    assert.deepEqual(gains[0].connections, [gains[1]]);
-    assert.deepEqual(gains[1].connections, [filters[0]]);
-    assert.deepEqual(filters[0].connections, [output]);
-
-    // The note's buffer is generated once, and the instrument has one body
-    synth.playNote(69, 'harp', 10, 0.5, 1);
+    // The note's buffer is generated once - each instrument's note has its own
+    synth.playNote(69, 'sitar', 10, 0.5, 1);
     assert.equal(buffers.length, 1);
     assert.equal(sources[1].buffer, buffers[0]);
-    assert.equal(filters.length, 1);
-    assert.deepEqual(gains[2].connections, [gains[1]]);
-    synth.playNote(69, 'sitar', 10, 0.5, 1);
+    synth.playNote(69, 'pizzicato', 10, 0.5, 1);
     assert.equal(buffers.length, 2);
-    assert.deepEqual(gains[3].connections, [output]);
-    synth.playNote(45, 'harp', 10, 0.5, 1);
+    assert.deepEqual(gains[2].connections, [output]);
+    synth.playNote(45, 'sitar', 10, 0.5, 1);
     assert.equal(buffers.length, 3);
     assert.equal(buffers[2].length, 4 * 8000);
-    filters.length = 0;
 
     // The notes of a driven instrument (the distortion guitar - the measured electric guitar) are distorted together,
     // by the amplifier of the instrument's notes of their volume - the notes are as loud as each other where they are
@@ -455,27 +446,27 @@ test('Synth.playNote, string', () => {
         ['highpass', 90], ['lowpass', 3200], ['peaking', 700], ['peaking', 2500]
     ]);
     assert.deepEqual([filters[2].gain.value, filters[2].Q.value, filters[3].gain.value, filters[3].Q.value], [-6, 1, 9, 1]);
-    assert.deepEqual(gains[5].gain.events[1], ['linear', 0.37, 10.002]);
-    assert.deepEqual(gains[5].connections, [gains[6]]);
-    assert.deepEqual(gains[8].connections, [gains[6]]);
-    assert.deepEqual(gains[6].connections, [shapers[0]]);
+    assert.deepEqual(gains[4].gain.events[1], ['linear', 0.37, 10.002]);
+    assert.deepEqual(gains[4].connections, [gains[5]]);
+    assert.deepEqual(gains[7].connections, [gains[5]]);
+    assert.deepEqual(gains[5].connections, [shapers[0]]);
     assert.deepEqual(shapers[0].connections, [filters[0]]);
     assert.deepEqual(filters[0].connections, [filters[1]]);
     assert.deepEqual(filters[1].connections, [filters[2]]);
     assert.deepEqual(filters[2].connections, [filters[3]]);
-    assert.deepEqual(filters[3].connections, [gains[7]]);
-    assert.equal(gains[7].gain.value, 0.1 * 0.5);
-    assert.deepEqual(gains[7].connections, [output]);
+    assert.deepEqual(filters[3].connections, [gains[6]]);
+    assert.equal(gains[6].gain.value, 0.1 * 0.5);
+    assert.deepEqual(gains[6].connections, [output]);
 
-    // Another synthesizer has another amplifier, another body, and its own buffers
+    // Another synthesizer has another amplifier, and its own buffers
     const other = testSynth();
     other.synth.playNote(40, 'distortionGuitar', 10, 0.5, 0.5);
     assert.equal(other.context.shapers.length, 1);
     assert.equal(other.context.buffers.length, 1);
     assert.deepEqual(other.context.gains[2].connections, [other.output]);
-    other.synth.playNote(40, 'harp', 10, 0.5, 1);
+    other.synth.playNote(40, 'sitar', 10, 0.5, 1);
     assert.equal(other.context.buffers.length, 2);
-    assert.deepEqual(other.context.filters[other.context.filters.length - 1].connections, [other.output]);
+    assert.deepEqual(other.context.gains[other.context.gains.length - 1].connections, [other.output]);
     assert.equal(shapers.length, 1);
     assert.equal(buffers.length, 5);
 
@@ -490,11 +481,11 @@ test('Synth.playNote, string', () => {
     for (let noteNumber = 0; noteNumber < 100; noteNumber++) {
         synth.playNote(noteNumber, 'sitar', 10, 0.5, 1);
     }
-    assert.equal(buffers.length, 105);
+    assert.equal(buffers.length, 104);
     synth.playNote(0, 'sitar', 10, 0.5, 1);
-    assert.equal(buffers.length, 106);
+    assert.equal(buffers.length, 105);
     synth.playNote(99, 'sitar', 10, 0.5, 1);
-    assert.equal(buffers.length, 106);
+    assert.equal(buffers.length, 105);
 });
 
 
