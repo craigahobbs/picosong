@@ -70,20 +70,35 @@ The library, `lib/`:
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
   panner), the room's reverb (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after
   the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
-  (its envelope, its gain, its vibrato, its width) and what it's built from: a mandolin's source is the guitar, brighter
-  and fading faster.
+  (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
+- An instrument is defined once, in three parts, each by its name: what a songwriter knows of it - its group, its range,
+  what it's for (`lib/music.js`, the song model's); how it's played - its envelope, its gain, its vibrato, its place
+  (the synthesizer's table); and what it sounds like (`lib/instruments/<name>.js`, or the table's oscillators). That's
+  settled - don't add a fourth place, or a part to another's: a brighter guitar is an instrument's module, not an option
+  of a note.
 - `lib/instruments/` - the instruments: what synthesizes a note's samples. There's one interface (`Instrument`, in
-  `lib/instruments/index.js`): `samples(note, dynamic, sampleRate, options)`, whether its notes are `held`, how a note's
-  volume chooses its `dynamic` (its tone - its loudness is its envelope's), and its `settings` and its `data`. An
-  instrument is a module that exports one (`lib/instruments/piano.js` exports `piano`), however its notes are made -
-  from data, by one of the shared builders (`pluckedInstrument`, `heldInstrument`, `struckInstrument`, `drumKit`), from
-  other instruments (the accordion is the harmonica's reeds; the string and the brass sections are their instruments'
-  notes), or in code (the organ, the electric piano, and the choir, which computes its data). The synthesizer knows only
-  the interface.
+  `lib/instruments/index.js`): `samples(note, dynamic, sampleRate, {seconds})`, whether its notes are `held`, how a
+  note's volume chooses its `dynamic` (its tone - its loudness is its envelope's), and its `settings` and its `data`. A
+  song's instrument that isn't oscillators has a module of its name that exports it (`lib/instruments/mandolin.js`
+  exports `mandolin`), however its notes are made - from data, by one of the shared builders (`pluckedInstrument`,
+  `heldInstrument`, `struckInstrument`, `drumKit`); from another instrument - its data with settings of its own (the
+  mandolin, the ukulele, and the acoustic guitar are the guitar's strings; the muted and the steel guitars the electric
+  guitar's; the slap bass the bass's; the honky-tonk piano the piano's), or its notes (the accordion is the harmonica's
+  reeds; the string and the brass sections are their instruments' notes); or in code (the organ, the electric piano, and
+  the choir, which computes its data). Only the overdriven and the distortion guitars have another's module - the
+  electric guitar's, through their amplifiers. The synthesizer knows only the interface, and a note has no options but
+  its seconds.
+- The modules' names are the song's instruments' - `bass` is the electric bass and `uprightBass` the double bass, as a
+  song names them (`test/lib/testSynth.js` checks that the three parts' names agree). A data's own facts are its data's
+  (its lowest note - `low`), an instrument's are its settings (a plucked instrument's `tilt`, `decay`, and `detune`),
+  and the library's are its code (the knock's band offsets, `knockOffsets` - they're the synthesizer's noise's, measured
+  once).
 - An instrument's module is written by hand - what it is, and its settings - but for its data: a function between the
   markers `// <generated xData>` and `// </generated xData>`, which its pipeline splices in (`measure/splice.mjs`).
-  Don't edit between the markers; change the pipeline, and run it. A new instrument is a module, a line of
-  `instrumentModules` (`lib/instruments/index.js`), and a `source` in the synthesizer's table.
+  Don't edit between the markers; change the pipeline, and run it - every instrument's pipeline writes its data again
+  byte for byte (`measure/README.md` names each one's script), so a module that changes when its pipeline is run changed
+  on purpose. A new instrument is a module, a line of `instrumentModules` (`lib/instruments/index.js`), and a `source`
+  in the synthesizer's table.
 - An instrument is loaded when it's needed (`instrumentsLoad`, `instrumentGet`) - a module is tens of kilobytes (its
   measurements), a song plays a few instruments, and all of them are two megabytes. A module is imported (a dynamic
   `import`) when its instrument is first loaded - nothing but another instrument imports one statically, or the page
@@ -97,15 +112,15 @@ The library, `lib/`:
 - `lib/instruments/plucked.js` - the plucked (and struck) strings (`pluckedInstrument`): a note is synthesized from
   measurements of a real instrument's - each partial's level, its two fades, and its inharmonicity, and the knock (a
   piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`noteDynamic`, in `lib/instruments/util.js` - a note's
-  volume chooses its dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic
-  (steel-string) guitar is the measured guitar, brighter - and its decay makes it fade faster: the mandolin is the
+  volume chooses its dynamic, its tone; its loudness is its envelope's). An instrument's `tilt` brightens its notes - the acoustic
+  (steel-string) guitar is the measured guitar, brighter - and its `decay` makes them fade faster: the mandolin is the
   measured guitar, brighter, fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds,
   `detune`); the ukulele is the measured guitar, a little brighter, fading faster. The mandolin, the ukulele, the
   acoustic guitar, and the honky-tonk piano have a softer attack (the measured partials start together, and a bright
   note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
   as much of it as is played.
 - An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
-  the electric bass, the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
+  the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
   when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
   `measure/pluckedModel.mjs` writes the model, and leaves out what changes no note). Their modules are half the size,
   and their notes are the same. The held instruments that are recorded every few notes (the harmonica, the whistle, the
@@ -198,7 +213,7 @@ The library, `lib/`:
   instrument): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
   lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading faster, and a
   harder strike brighter - a little of its neighbors' ringing, and the stick's rubber tip's thump.
-- `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/bass.js` - the piano's, the guitar's, and the double bass's
+- `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/uprightBass.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
   played on in the first position, and tuned to equal temperament. A measured note starts at its loudest, so a note's
@@ -223,14 +238,14 @@ The library, `lib/`:
 - `lib/instruments/harp.js` - the harp's measurements (generated - the Versilian Community Sample Library's concert harp, which
   is CC0: about every third note from E1 to F7, at mf and f, as mf and ff; a note between them is between them; its pp
   is its mf with each partial moved by the measured electric guitar's difference between the dynamics, as the banjo's).
-- `lib/instruments/electricBass.js` - the electric bass's measurements (generated - Karoryfer Samples' Growlybass, which is CC0:
+- `lib/instruments/bass.js` - the electric bass's model (generated - Karoryfer Samples' Growlybass, which is CC0:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
-  off (its `tilt`) - the recordings are of both pickups, with the tone knob open. The slap bass is the electric bass
+  off (its `tilt`) - the recordings are of both pickups, with the tone knob open. The slap bass (`lib/instruments/slapBass.js`) is the electric bass
   with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
 - `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
-  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar is the electric guitar
+  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel

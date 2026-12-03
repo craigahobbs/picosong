@@ -1,10 +1,7 @@
 // Write lib/instruments/banjo.js - the banjo's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
-// dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
-// library's noise's, not the instrument's)
+// dropped, the notes' loudness evened out, and the reference level
 import {readFileSync, writeFileSync} from 'node:fs';
-import {piano} from '../../lib/instruments/piano.js';
-const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
 import {spliceData} from '../splice.mjs';
 
@@ -78,6 +75,7 @@ const text = `// Licensed under the MIT License
  * is tuned to equal temperament. Its pp and ff are its mf, each partial's level moved by a measured guitar's difference
  * between the dynamics (see lib/instruments/electricGuitar.js).
  *
+ * - "low" - the lowest note's number
  * - "notes" - each note's, from C3 (48) to D6 (86): its tuning ("cents" from equal temperament - zero), its string's
  *   inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
  *   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
@@ -85,14 +83,13 @@ const text = `// Licensed under the MIT License
  *   B4's.
  * - "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
  *   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
- * - "knockOffsets" - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
  *
  * @type {Object}
  */
 export const banjoData = {
+    'low': ${LOW},
     'reference': ${reference},
-    'knockOffsets': ${json(pianoData.knockOffsets)},
     'knocks': [
 ${knocks.map((k) => `        ${json(k)}`).join(',\n')}
     ],

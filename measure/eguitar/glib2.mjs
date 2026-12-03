@@ -1,10 +1,7 @@
 // Write lib/instruments/electricGuitar.js - the electric guitar's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
-// dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
-// library's noise's, not the instrument's)
+// dropped, the notes' loudness evened out, and the reference level
 import {readFileSync, writeFileSync} from 'node:fs';
-import {piano} from '../../lib/instruments/piano.js';
-const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
 import {spliceData} from '../splice.mjs';
 
@@ -77,6 +74,7 @@ const text = `// Licensed under the MIT License
  * note from E2 to D6, at p, mf, and f, as pp, mf, and ff), from which the library synthesizes its notes. Only the
  * measurements are here - not the recordings. A note is tuned to equal temperament.
  *
+ * - "low" - the lowest note's number
  * - "notes" - each note's, from D2 (38) to E6 (88): its tuning ("cents" from equal temperament - zero), its string's
  *   inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
  *   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
@@ -84,14 +82,13 @@ const text = `// Licensed under the MIT License
  *   E2's, and the notes above D6 are D6's.
  * - "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
  *   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
- * - "knockOffsets" - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
  *
  * @type {Object}
  */
 export const electricGuitarData = {
+    'low': ${LOW},
     'reference': ${reference},
-    'knockOffsets': ${json(pianoData.knockOffsets)},
     'knocks': [
 ${knocks.map((k) => `        ${json(k)}`).join(',\n')}
     ],

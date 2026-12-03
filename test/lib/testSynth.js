@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Synth, reverbChannels, synthInstruments, synthSounds, synthTail} from '../../lib/synth.js';
-import {drums, instruments} from '../../lib/music.js';
+import {Synth, reverbChannels, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
+import {drums, instruments, instrumentsByName} from '../../lib/music.js';
+import {instrumentGet, instrumentNames} from '../../lib/instruments/index.js';
 import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
-import {instrumentGet} from '../../lib/instruments/index.js';
 import test from 'node:test';
 
 
@@ -502,6 +502,28 @@ test('Synth.playNote, instruments', () => {
     // The synthesizer's instruments are the instruments
     assert.deepEqual(synthInstruments.toSorted(), instruments.map((instrument) => instrument.name).sort());
     assert.equal(synthInstruments.length, 63);
+
+    // An instrument is defined once, by its name: what a songwriter knows of it (lib/music.js), how it's played (the
+    // synthesizer's), and what it sounds like - its source, the instrument module of its name (lib/instruments/), but for
+    // the instruments whose notes are oscillators', and the driven guitars - the electric guitar, through an amplifier
+    assert.deepEqual(Object.keys(synthSources), synthInstruments);
+    const sourced = synthInstruments.filter((name) => synthSources[name] !== null);
+    assert.deepEqual(synthInstruments.filter((name) => synthSources[name] === null), [
+        'clavinet', 'celesta', 'synthBass', 'acidBass', 'subBass', 'panFlute', 'synthLead', 'synthSquare', 'synthSine', 'superSaw',
+        'synthPluck', 'synthPad', 'synthStrings', 'synthBrass'
+    ]);
+    assert.deepEqual(
+        sourced.filter((name) => synthSources[name] !== name).map((name) => [name, synthSources[name]]),
+        [['overdriveGuitar', 'electricGuitar'], ['distortionGuitar', 'electricGuitar']]
+    );
+    assert.deepEqual([...new Set(sourced.map((name) => synthSources[name])), 'drums'].sort(), instrumentNames);
+
+    // An instrument whose notes are held is held as the songwriter knows it - and so are the guitars that sing through
+    // an amplifier, or under a bar, whose notes are plucked
+    assert.deepEqual(
+        sourced.filter((name) => instrumentGet(synthSources[name]).held !== instrumentsByName[name].held),
+        ['overdriveGuitar', 'distortionGuitar', 'steelGuitar']
+    );
 
     // Every instrument's note sounds, and is connected to the output, through a panner
     for (const instrument of synthInstruments) {

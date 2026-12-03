@@ -63,8 +63,8 @@ const text = `// Licensed under the MIT License
  * @type {Object}
  */
 export const sitarData = {
+    'low': 53,
     'reference': ${reference},
-    'knockOffsets': ${JSON.stringify(banjoData.knockOffsets)},
     'knocks': [
 ${knocks.map((knock) => `        ${quote(knock)}`).join(',\n')}
     ],

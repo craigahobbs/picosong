@@ -13,9 +13,7 @@
 //   written as its measurements are rounded, where that changes none.
 // - the notes' shifts - the notes' loudness evened out: each note's (its mf partials' A-weighted energy over their first
 //   half second) is moved to a smooth curve of the notes' loudness (a running median, then a running mean)
-// - the reference level (the mf middle C's strongest partial), the knocks, and the knock's band offsets (the piano's -
-//   they're the library's noise's, not the instrument's)
-import {piano} from '../lib/instruments/piano.js';
+// - the reference level (the mf middle C's strongest partial), and the knocks
 import {pluckedData} from '../lib/instruments/plucked.js';
 import {readFileSync} from 'node:fs';
 import {spliceData} from './splice.mjs';
@@ -35,8 +33,7 @@ const recorded = DYNAMICS === 1 ? [recordedAt('mf')] : ['pp', 'mf', 'ff'].map(re
 const knocks = (DYNAMICS === 1 ? ['mf'] : ['pp', 'mf', 'ff']).map((dyn) => source.knocks[dyn]);
 const three = (values) => (values.length === 1 ? [values[0], values[0], values[0]] : values);
 const model = {
-    'low': LOW, 'high': HIGH, 'floor': FLOOR, 'reference': 0, 'knockOffsets': piano.data.knockOffsets,
-    knocks, 'shifts': Array.from({'length': HIGH - LOW + 1}, () => 0), recorded
+    'low': LOW, 'high': HIGH, 'floor': FLOOR, 'reference': 0, knocks, 'shifts': Array.from({'length': HIGH - LOW + 1}, () => 0), recorded
 };
 const expand = () => pluckedData({...model, 'recorded': three(model.recorded), 'knocks': three(model.knocks)});
 
@@ -115,7 +112,6 @@ ${wrap(ABOUT, ' * ', ' * ')}
  * - "low", "high" - the lowest and the highest notes' numbers
  * - "floor" - a note's partials are those within it of the note's strongest (dB)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
- * - "knockOffsets" - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)
  * - "knocks" - the pluck's noise ${dynamics}: its level ([dB at middle C, dB per semitone higher]), its "shape"
  *   (each third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
  * - "shifts" - each note's level's change, from the lowest note (dB) - the notes' loudness, evened out
@@ -131,7 +127,6 @@ export const ${NAME}Data = {
     'high': ${model.high},
     'floor': ${model.floor},
     'reference': ${model.reference},
-    'knockOffsets': ${json(model.knockOffsets)},
     'knocks': [
 ${model.knocks.map((k) => `        ${json(k)}`).join(',\n')}
     ],

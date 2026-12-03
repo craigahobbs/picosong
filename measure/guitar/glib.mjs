@@ -1,10 +1,7 @@
 // Write lib/instruments/guitar.js - the guitar's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note D2-C6, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
-// dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
-// library's noise's, not the instrument's)
+// dropped, the notes' loudness evened out, the high notes' ff partials (see below), and the reference level
 import {readFileSync, writeFileSync} from 'node:fs';
-import {piano} from '../../lib/instruments/piano.js';
-const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
 import {spliceData} from '../splice.mjs';
 
@@ -56,6 +53,26 @@ notes.forEach((note, ix) => {
 });
 console.log('shifts', notes.map((n, ix) => Math.round(curve[ix] - loudness[ix])).join(' '));
 
+// The ff recordings from A5 up are nearly pure tones (a fundamental, and little else - a loud high note is a beep), so those
+// notes' ff partials are their mf partials, brightened as the ff notes from C5 to G#5 are brighter than their mf notes -
+// each partial by the mean of its difference in those notes
+const BEEP = 81, BRIGHT = [72, 80];
+const brighter = new Map();
+for (let note = BRIGHT[0]; note <= BRIGHT[1]; note++) {
+    const [, , mf, ff] = notes[note - LOW];
+    for (let k = 0; k < mf.length; k += 5) {
+        const j = ff.findIndex((value, ix) => ix % 5 === 0 && value === mf[k]);
+        if (j !== -1) { brighter.set(mf[k], [...(brighter.get(mf[k]) ?? []), ff[j + 1] - mf[k + 1]]); }
+    }
+}
+for (let note = BEEP; note <= HIGH; note++) {
+    const row = notes[note - LOW];
+    row[3] = row[2].map((value, ix) => {
+        const differences = brighter.get(row[2][ix - 1]) ?? [];
+        return ix % 5 === 1 ? value + Math.round(differences.reduce((sum, d) => sum + d, 0) / Math.max(differences.length, 1)) : value;
+    });
+}
+
 // The reference level - the mf middle C's strongest partial
 const c4 = notes[60 - LOW][2];
 let reference = -Infinity;
@@ -78,21 +95,23 @@ const text = `// Licensed under the MIT License
  * the string that it's played on in the first position (the highest string whose open note is at or below it), and it's
  * tuned to equal temperament (the recordings' guitar was tuned a little flat).
  *
+ * - "low" - the lowest note's number
  * - "notes" - each note's, from D2 (38) to C6 (84): its tuning ("cents" from equal temperament - zero), its string's
  *   inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
  *   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
  *   second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do). The notes below E2 are
- *   E2's, and the notes above the measured ones are the highest's.
+ *   E2's, and the notes above the measured ones are the highest's. The ff recordings from A5 up are nearly pure tones (a
+ *   fundamental, and little else), so those notes' ff partials are their mf partials, brightened as the ff notes from C5
+ *   to G#5 are brighter than their mf notes.
  * - "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
  *   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
- * - "knockOffsets" - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
  *
  * @type {Object}
  */
 export const guitarData = {
+    'low': ${LOW},
     'reference': ${reference},
-    'knockOffsets': ${json(pianoData.knockOffsets)},
     'knocks': [
 ${knocks.map((k) => `        ${json(k)}`).join(',\n')}
     ],

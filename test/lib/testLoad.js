@@ -34,13 +34,14 @@ test('synthLoad', async () => {
     await synthLoad([], []);
     assert.deepEqual(loaded(), []);
 
-    // An instrument's source is loaded - a mandolin's is the guitar
-    await synthLoad(['mandolin', 'synthLead', 'strings', 'organ'], []);
-    assert.deepEqual(loaded(), ['guitar', 'organ', 'strings']);
+    // An instrument's source is loaded - it's the instrument itself, mostly, and an overdriven guitar's is the electric
+    // guitar (through its amplifier)
+    await synthLoad(['overdriveGuitar', 'mandolin', 'synthLead', 'strings', 'organ'], []);
+    assert.deepEqual(loaded(), ['electricGuitar', 'mandolin', 'organ', 'strings']);
 
     // The drum kit's sounds' source is the drum kit
     await synthLoad([], ['drumKick808', 'drumSnare']);
-    assert.deepEqual(loaded(), ['drums', 'guitar', 'organ', 'strings']);
+    assert.deepEqual(loaded(), ['drums', 'electricGuitar', 'mandolin', 'organ', 'strings']);
 });
 
 
@@ -49,7 +50,7 @@ test('renderLoad', async () => {
     const song = testSong('Song');
     song.voices.lead.instrument = 'vibraphone';
     await renderLoad(song);
-    assert.deepEqual(loaded(), ['drums', 'guitar', 'organ', 'strings', 'vibraphone']);
+    assert.deepEqual(loaded(), ['drums', 'electricGuitar', 'mandolin', 'organ', 'strings', 'vibraphone']);
 });
 
 
@@ -62,7 +63,7 @@ test('load', async () => {
     const song = testSong('Song');
     song.voices.lead.instrument = 'piano';
     await load(song);
-    assert.deepEqual(loaded(), ['drums', 'guitar', 'organ', 'piano', 'strings', 'vibraphone']);
+    assert.deepEqual(loaded(), ['drums', 'electricGuitar', 'mandolin', 'organ', 'piano', 'strings', 'vibraphone']);
 
     // All of the instruments
     await load();

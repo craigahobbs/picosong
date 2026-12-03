@@ -10,7 +10,9 @@ const c4 = data.notes[60 - 21][2];
 let reference = -Infinity;
 for (let ix = 0; ix < c4.length; ix += 5) { reference = Math.max(reference, c4[ix + 1]); }
 
-// The knock's band offsets - unit-RMS band noise (as lib/piano.js makes it), measured as the recordings' knocks were
+// The knock's band offsets - unit-RMS band noise (as the library makes it), measured as the recordings' knocks were. They're
+// the library's (lib/instruments/plucked.js's knockOffsets), for every plucked instrument - they're printed here, to set
+// them there.
 const bands = Array.from({'length': 25}, (u, ix) => 50 * 2 ** (ix / 3));
 const knockOffsets = bands.map((center, ix) => {
     const length = SR;
@@ -44,20 +46,20 @@ const text = `// Licensed under the MIT License
  * Instrument Samples - a Steinway & Sons model B, recorded close, at three dynamics: pp, mf, and ff), from which
  * the library synthesizes its notes. Only the measurements are here - not the recordings.
  *
+ * - "low" - the lowest note's number
  * - "notes" - each note's, from A0 (21) to C8 (108): its tuning ("cents" from equal temperament - a piano's octaves are
  *   stretched), its strings' inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and
  *   at ff - for each partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee
  *   (seconds) where its second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do)
  * - "knocks" - the hammer's knock at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
  *   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
- * - "knockOffsets" - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
  *
  * @type {Object}
  */
 export const pianoData = {
+    'low': 21,
     'reference': ${reference},
-    'knockOffsets': ${json(knockOffsets)},
     'knocks': [
 ${knocks.map((k) => `        ${json(k)}`).join(',\n')}
     ],

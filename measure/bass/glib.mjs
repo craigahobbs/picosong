@@ -1,10 +1,7 @@
-// Write lib/instruments/bass.js - the double bass's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
+// Write lib/instruments/uprightBass.js - the double bass's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
-// dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
-// library's noise's, not the instrument's)
+// dropped, the notes' loudness evened out, and the reference level
 import {readFileSync, writeFileSync} from 'node:fs';
-import {piano} from '../../lib/instruments/piano.js';
-const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
 import {spliceData} from '../splice.mjs';
 
@@ -78,6 +75,7 @@ const text = `// Licensed under the MIT License
  * is measured on the string that it's played on in the first position (the highest string whose open note is at or
  * below it), and it's tuned to equal temperament.
  *
+ * - "low" - the lowest note's number
  * - "notes" - each note's, from C1 (24) to C4 (60): its tuning ("cents" from equal temperament - zero), its string's
  *   inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
  *   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
@@ -85,14 +83,13 @@ const text = `// Licensed under the MIT License
  *   E1's.
  * - "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
  *   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
- * - "knockOffsets" - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
  *
  * @type {Object}
  */
-export const bassData = {
+export const uprightBassData = {
+    'low': ${LOW},
     'reference': ${reference},
-    'knockOffsets': ${json(pianoData.knockOffsets)},
     'knocks': [
 ${knocks.map((k) => `        ${json(k)}`).join(',\n')}
     ],
@@ -101,5 +98,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-spliceData('bass', text);
+spliceData('uprightBass', text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

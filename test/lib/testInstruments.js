@@ -3,8 +3,8 @@
 
 import {hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax} from '../../lib/instruments/util.js';
 import {instrumentGet, instrumentHitSeconds, instrumentNames, instrumentsLoad} from '../../lib/instruments/index.js';
+import {pluckedData, pluckedInstrument} from '../../lib/instruments/plucked.js';
 import {strict as assert} from 'node:assert';
-import {pluckedData} from '../../lib/instruments/plucked.js';
 import test from 'node:test';
 
 
@@ -14,8 +14,8 @@ await instrumentsLoad();
 
 // The instruments' names, by kind - the plucked instruments, the held, and the struck
 const pluckedNames = [
-    'piano', 'guitar', 'bass', 'electricBass', 'electricGuitar', 'banjo', 'harpsichord', 'harp', 'pizzicato',
-    'sitar'
+    'piano', 'honkyTonkPiano', 'guitar', 'acousticGuitar', 'uprightBass', 'bass', 'slapBass', 'electricGuitar',
+    'mutedGuitar', 'steelGuitar', 'banjo', 'mandolin', 'ukulele', 'harpsichord', 'harp', 'pizzicato', 'sitar'
 ];
 const heldNames = [
     'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica',
@@ -45,7 +45,6 @@ const {'data': bassoonData} = instrumentGet('bassoon');
 const {'data': celloData} = instrumentGet('cello');
 const {'data': choirData} = instrumentGet('choir');
 const {'data': clarinetData} = instrumentGet('clarinet');
-const {'data': electricBassData} = instrumentGet('electricBass');
 const {'data': electricGuitarData} = instrumentGet('electricGuitar');
 const {'data': fluteData} = instrumentGet('flute');
 const {'data': frenchHornData} = instrumentGet('frenchHorn');
@@ -62,6 +61,7 @@ const {'data': sitarData} = instrumentGet('sitar');
 const {'data': tromboneData} = instrumentGet('trombone');
 const {'data': trumpetData} = instrumentGet('trumpet');
 const {'data': tubaData} = instrumentGet('tuba');
+const {'data': uprightBassData} = instrumentGet('uprightBass');
 const {'data': violinData} = instrumentGet('violin');
 const {'data': drumData} = instrumentGet('drums');
 
@@ -125,7 +125,7 @@ test('instrumentNames', () => {
         assert.equal(instrument.dynamic(0.3), name === 'drums' ? 1 : 0.5, name);
     }
     assert.equal(instrumentGet('drums').settings, null);
-    assert.deepEqual(instrumentGet('piano').settings, {'low': 21, 'knockLow': 48, 'detune': 0.4, 'detuneRange': 0.8});
+    assert.deepEqual(instrumentGet('piano').settings, {'knockLow': 48, 'detune': 0.4, 'detuneRange': 0.8, 'tilt': 0, 'decay': 1});
     assert.deepEqual(instrumentGet('marimba').settings, {'seed': 0});
     assert.deepEqual(instrumentGet('cello').settings.attacks, [0.12, 0.08, 0.05]);
 });
@@ -139,8 +139,8 @@ test('pluckedInstrument, data', () => {
     // sitar's one note (F3 - each of its notes is it, transposed)
     assert.equal(pianoData.notes.length, 88);
     assert.equal(guitarData.notes.length, 47);
-    assert.equal(bassData.notes.length, 37);
-    assert.equal(electricBassData.notes.length, 38);
+    assert.equal(uprightBassData.notes.length, 37);
+    assert.equal(bassData.notes.length, 38);
     assert.equal(electricGuitarData.notes.length, 51);
     assert.equal(banjoData.notes.length, 86 - 48 + 1);
     assert.equal(harpsichordData.notes.length, 89 - 29 + 1);
@@ -159,7 +159,7 @@ test('pluckedInstrument, data', () => {
             assert.equal(mf.length > 0 && ff.length > 0, true);
         }
         assert.equal(data.knocks.length, 3);
-        assert.equal(data.knockOffsets.length, 25);
+        assert.equal(data.low >= 21 && data.low + data.notes.length - 1 <= 108, true);
     }
 
     // A harpsichord's pluck is the same however its key is pressed - its pp and ff are its mf
@@ -170,7 +170,7 @@ test('pluckedInstrument, data', () => {
     }
 
     // The electric bass's notes below its lowest recorded note (C#1) are it
-    assert.deepEqual(electricBassData.notes[1], electricBassData.notes[2]);
+    assert.deepEqual(bassData.notes[1], bassData.notes[2]);
 });
 
 
@@ -182,7 +182,6 @@ test('pluckedData', () => {
         'high': 65,
         'floor': 30,
         'reference': -10,
-        'knockOffsets': [0],
         knocks,
         'shifts': [0, 0, 1, 0, 0, 0, -2, 0],
         'recorded': [
@@ -192,7 +191,8 @@ test('pluckedData', () => {
         ]
     };
     const data = pluckedData(model);
-    assert.deepEqual(Object.keys(data), ['reference', 'knockOffsets', 'knocks', 'notes']);
+    assert.deepEqual(Object.keys(data), ['low', 'reference', 'knocks', 'notes']);
+    assert.equal(data.low, 58);
     assert.equal(data.reference, -10);
     assert.equal(data.knocks, knocks);
     assert.equal(data.notes.length, 8);
@@ -263,9 +263,11 @@ test('pluckedInstrument, samples', () => {
     assert.equal(start.at(-1) === 0, true);
     assert.equal(noteSamples('piano', 100, 1, 44100, {'seconds': 30}).length, high.length);
 
-    // Its strings may be detuned (a honky-tonk piano's)
-    const detuned = noteSamples('piano', 60, 1, 44100, {'detune': 14});
-    assert.notDeepEqual(detuned.slice(0, 4410), mf.slice(0, 4410));
+    // A note's options are its seconds only - what an instrument sounds like is its settings'
+    assert.deepEqual(
+        noteSamples('piano', 60, 1, 44100, {'seconds': 0.5, 'detune': 14, 'tilt': 4, 'decay': 2}),
+        noteSamples('piano', 60, 1, 44100, {'seconds': 0.5})
+    );
 
     // A pizzicato note is short - a cello's low note rings for seconds, and a violin's high note is gone in a moment
     const cello = noteSamples('pizzicato', 40, 1, 44100);
@@ -302,22 +304,54 @@ test('pluckedInstrument, guitar', () => {
     // A guitar's high note fades sooner than a piano's
     assert.equal(noteSamples('guitar', 84, 1, 44100).length < noteSamples('piano', 84, 1, 44100).length, true);
 
-    // A tilted note is brighter (a steel-string guitar's), and as loud
-    const tilted = noteSamples('guitar', 60, 1, 44100, {'tilt': 4});
+    // A tilted note is brighter (the acoustic guitar's - a steel string's), and as loud
+    const tilted = noteSamples('acousticGuitar', 60, 1, 44100);
     assert.equal(brightnessDB(tilted, 4410) > brightnessDB(mf, 4410) + 1, true);
     assert.equal(Math.abs(levelDB(tilted, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
 
-    // A note that decays faster (a mandolin's - a shorter string's) is as loud at its start, and fades sooner
-    const shorter = noteSamples('guitar', 60, 1, 44100, {'decay': 2.5});
-    assert.equal(Math.abs(levelDB(shorter, 0, 441) - levelDB(mf, 0, 441)) < 1, true);
+    // A note that decays faster (the ukulele's - a shorter string's) is as loud at its start, and fades sooner
+    const shorter = noteSamples('ukulele', 60, 1, 44100);
+    assert.equal(Math.abs(levelDB(shorter, 0, 441) - levelDB(mf, 0, 441)) < 2, true);
     assert.equal(levelDB(shorter, 22050, 4410) < levelDB(mf, 22050, 4410) - 10, true);
     assert.equal(levelDB(shorter, 88200, 4410) < levelDB(mf, 88200, 4410) - 20, true);
 });
 
 
+test('pluckedInstrument, an instrument of another\'s strings', () => {
+    // An instrument that's another's strings - played or built otherwise - is the other's data, with its own settings
+    const variants = {
+        'honkyTonkPiano': ['piano', {'detune': 14, 'detuneRange': 0}],
+        'acousticGuitar': ['guitar', {'tilt': 4}],
+        'mandolin': ['guitar', {'detune': 4, 'detuneRange': 0, 'tilt': 7, 'decay': 2.5}],
+        'ukulele': ['guitar', {'tilt': 3, 'decay': 2}],
+        'mutedGuitar': ['electricGuitar', {'tilt': -4, 'decay': 15}],
+        'steelGuitar': ['electricGuitar', {'tilt': -3, 'decay': 0.5}],
+        'slapBass': ['bass', {'tilt': 4, 'decay': 1.5}]
+    };
+    for (const [name, [sourceName, settings]] of Object.entries(variants)) {
+        const instrument = instrumentGet(name);
+        const source = instrumentGet(sourceName);
+        assert.equal(instrument.data, source.data, name);
+        assert.deepEqual(instrument.settings, {...source.settings, ...settings}, name);
+        const note = instrument.samples(55, 1, 44100, {'seconds': 0.5});
+        assert.notDeepEqual(note, source.samples(55, 1, 44100, {'seconds': 0.5}), name);
+        assert.deepEqual(note, pluckedInstrument(instrument.settings, source.data).samples(55, 1, 44100, {'seconds': 0.5}), name);
+    }
+
+    // The electric bass's treble is rolled off - its recordings are of both pickups, with the tone knob open
+    assert.equal(instrumentGet('bass').settings.tilt, -8);
+
+    // The honky-tonk piano's strings beat - its note isn't the piano's, and it's as loud
+    const piano = noteSamples('piano', 60, 1, 44100, {'seconds': 1});
+    const honkyTonk = noteSamples('honkyTonkPiano', 60, 1, 44100, {'seconds': 1});
+    assert.notDeepEqual(honkyTonk.slice(0, 4410), piano.slice(0, 4410));
+    assert.equal(Math.abs(levelDB(honkyTonk, 0, 4410) - levelDB(piano, 0, 4410)) < 1, true);
+});
+
+
 test('pluckedInstrument, every note and dynamic', () => {
     // Every note, at every dynamic step, at a low sample rate (the partials and knock bands above it are left out)
-    for (const [instrumentName, low, high] of [['piano', 21, 108], ['guitar', 38, 84], ['bass', 24, 60]]) {
+    for (const [instrumentName, low, high] of [['piano', 21, 108], ['guitar', 38, 84], ['uprightBass', 24, 60]]) {
         for (let noteNumber = low; noteNumber <= high; noteNumber += 1) {
             for (const dynamic of [0.25, 0.5, 1.25, 1.75]) {
                 const samples = noteSamples(instrumentName, noteNumber, dynamic, 8000);
