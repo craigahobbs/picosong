@@ -42,6 +42,10 @@ build copies them from `node_modules` into `build/app/` and rewrites the package
   enumerations
 - `lib/model.js` - the song and album models (`songTypes`, Schema Markdown) and their validation (`validateSong`,
   `validateAlbum`, `validateArtwork`), and a model's JSON text in the model's order (`typeJSON`)
+- `lib/songMarkdownParser.js` - the Song Markdown parser (`parseSongMarkdown`): Song Markdown text to a song or an
+  album, validated - each error has its line - and the Song Markdown of a model's reply (`findSongMarkdown`)
+- `lib/songMarkdownString.js` - a song's or an album's Song Markdown text (`songMarkdownString`,
+  `albumMarkdownString`) - it reads back as the same model
 - `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context.
   It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same.
@@ -57,9 +61,10 @@ build copies them from `node_modules` into `build/app/` and rewrites the package
 - `lib/ollama.js` - the Ollama client
 - `lib/create.js` - the writing engine (`Creator`): a model writes (or changes) a song or an album, by the skills
 - `lib/prompt.js` - the song-writing skill as one text, for a model that isn't Ollama's: the published skill
-  (`SKILL.md`), and a request's prompt to paste into a chat with a model
+  (`SKILL.md`), and a request's prompt to paste into a chat with a model. The model writes Song Markdown.
 - `lib/sounds.js` - the sound check: hear one instrument at a time
-- `lib/docs.js` - the documentation of the song and album models (Markdown, with the models' generated reference)
+- `lib/docs.js` - the documentation of the song and album models (Markdown, with the models' generated reference),
+  and the Song Markdown guide (`songMarkdownFormat` - the song-writing skill's song file)
 - `lib/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element models
 - `lib/params.js` - the URL parameters
 - `lib/views.js` - the library view, the album view, and the player's elements
@@ -88,6 +93,12 @@ a test helper that's never called fails the gate.
   (`test/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that the application parses.
+- Song Markdown is another text of the same models - not another model. It's what a model that isn't Ollama's writes
+  (the published skill, and a request's prompt): about half of the JSON's characters, and none of its brackets, so a
+  model writes it more reliably. The library loads it (a file, or what's pasted) as it loads JSON, and a song is still
+  stored, saved, and played as its model. A song's Song Markdown text reads back as the same song, exactly - the
+  built-in album is tested so - and there is one way to write each thing: the parser is strict, and its errors say
+  the line and what to write instead. `node tools/songmd.js <file>` converts a file either way.
 - Songs and albums are known by their model objects, not by indexes - the player's queue, the writing engine's target,
   and the library's methods all take the objects. Only a URL (and a stored writing, to resume) has indexes.
 

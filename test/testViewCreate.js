@@ -143,8 +143,9 @@ test('createElements, the prompt', () => {
     assert.deepEqual(classTexts(elements, 'notice'), ['A notice']);
     assert.deepEqual(classTexts(elements, 'written prompt-hint'), [
         'Or have another model write the song. "Copy prompt" copies a prompt that has all that a model needs to write it - paste it ' +
-            'into a chat with the model, save the model\'s reply as a ".json" file, and load the file in the library. "Copy short ' +
-            'prompt" is for a model that can read the song-writing skill from the web (https://craigahobbs.github.io/plunk/SKILL.md).'
+            'into a chat with the model, copy the model\'s reply, and paste it in the library (or save it as a ".md" file, and ' +
+            'load the file). "Copy short prompt" is for a model that can read the song-writing skill from the web ' +
+            '(https://craigahobbs.github.io/plunk/SKILL.md).'
     ]);
     assert.deepEqual(classTexts(elements, 'button button-small button-copy'), ['Copy prompt', 'Copy short prompt']);
     click(elements, 'button button-small button-copy', 'Copy prompt');

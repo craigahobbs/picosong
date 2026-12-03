@@ -4,6 +4,7 @@
 import {artworkExample, promptLinkText, promptStyles, promptText, skillFile, skillMarkdown, skillText} from '../lib/prompt.js';
 import {Genres} from '../lib/genres.js';
 import {strict as assert} from 'node:assert';
+import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
 import {stylesData} from './utilCreate.js';
 import test from 'node:test';
 import {validateArtwork} from '../lib/model.js';
@@ -32,10 +33,15 @@ test('skillMarkdown', () => {
     const lines = skillMarkdown(genres);
     const text = lines.join('\n');
     assert.equal(skillFile, 'SKILL.md');
-    assert.deepEqual(lines.filter((line) => (/^##? /).test(line)), [
+    let isCode = false;
+    const headings = lines.filter((line) => {
+        isCode = line.startsWith('```') ? !isCode : isCode;
+        return !isCode && (/^##? /).test(line);
+    });
+    assert.deepEqual(headings, [
         '# Writing songs and albums for Plunk', '## Your reply', '## How to write a song', '## The styles', '## How to write an album',
-        '## The artwork', '# The song file', '## How a song plays', '## An example song', '## The instruments', '## The drums',
-        '## Reference'
+        '## The artwork', '# The song file', '## How a song plays', '## An example song', '## An album', '## The instruments',
+        '## The drums'
     ]);
     assert.equal(lines[2].startsWith('Plunk (https://craigahobbs.github.io/plunk/) is a jukebox'), true);
 
@@ -58,31 +64,27 @@ test('skillMarkdown', () => {
     assert.equal(text.includes('You are the cover artist'), false);
     assert.equal(text.includes('- Choose one strong, simple image that suits the music\'s title, mood, and genre'), true);
 
-    // The artwork's example is an artwork
-    assert.deepEqual(validateArtwork(JSON.parse(artworkExample)), []);
-    assert.equal(lines.includes(artworkExample), true);
+    // The artwork's example is an artwork, and it's written in Song Markdown
+    assert.deepEqual(validateArtwork(artworkExample), []);
+    assert.equal(text.includes('```\n## Artwork\nbackground #fabe6e\ncircle x=50 y=46 radius=20 color=#fff0c8\n'), true);
 
-    // A bar's shape is shown, and what a step decides that the model has no member for isn't the file's
-    assert.equal(text.includes('A bar of 4 beats of 2 steps is\n  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]], [[], []]]`'), true);
+    // A bar's shape is shown, and what a step decides that the file has no place for isn't the file's
+    assert.equal(text.includes('A bar of 4 beats of 2 steps is `C4 -  E4 .  G4 -  . .` (8 tokens)'), true);
     assert.equal(text.includes('("seconds", "style", "key", "use", "purpose") is not in the file'), true);
 
-    // The song file's guide - its example is in a code block
-    assert.equal(lines.includes('``` json'), true);
-    assert.equal(lines.some((line) => line.startsWith('~~~')), false);
+    // The song file's guide is Song Markdown - its example song is valid Song Markdown, in a code block - and it has no
+    // JSON
+    const example = text.slice(text.indexOf('```\n# Song: First Light') + 4);
+    const {song, errors} = parseSongMarkdown(example.slice(0, example.indexOf('```')));
+    assert.deepEqual(errors, []);
+    assert.equal(song.title, 'First Light');
+    assert.equal(lines.some((line) => line.startsWith('~~~') || line === '``` json'), false);
+    assert.equal(text.includes('[["'), false);
     assert.equal(text.includes('| acousticGuitar | '), true);
-
-    // The reference says the pitches - it doesn't list them - and its tables aren't padded
-    assert.equal(lines.includes('### struct Song'), true);
-    assert.equal(lines.includes('### struct Album'), true);
-    assert.equal(lines.includes('Every pitch class (see "PitchClass") in every octave from 0 to 8 - "C0", "C#0", "Db0" ... "B8".'), true);
-    assert.equal(lines.includes('| root | The chord\'s root - the first one at or above the part\'s low note |'), true);
-    assert.equal(lines.some((line) => (/^\| C#?4 /).test(line)), false);
-    assert.equal(lines.some((line) => line.startsWith('|') && (/ {2}|----/).test(line)), false);
-    assert.equal(lines.includes('|---|---|'), true);
 
     // What an album has yet to have isn't a model's to write
     assert.equal(text.includes('unwritten'), false);
-    assert.equal(text.length < 70000, true);
+    assert.equal(text.length < 50000, true);
 
     // The application's URL
     assert.equal(skillMarkdown(genres, 'http://localhost:8080/')[2].startsWith('Plunk (http://localhost:8080/) is a jukebox'), true);
@@ -90,8 +92,8 @@ test('skillMarkdown', () => {
     // The skill of a song has nothing of albums - the skill of an album has all
     const songLines = skillMarkdown(genres, 'http://localhost:8080/', 'song');
     assert.equal(songLines.includes('## How to write an album'), false);
-    assert.equal(songLines.includes('### struct Album'), false);
-    assert.equal(songLines.includes('### struct Song'), true);
+    assert.equal(songLines.includes('## An album'), false);
+    assert.equal(songLines.includes('## An example song'), true);
     assert.deepEqual(skillMarkdown(genres, 'http://localhost:8080/', 'album'), skillMarkdown(genres, 'http://localhost:8080/'));
 });
 
@@ -111,19 +113,21 @@ test('promptText', () => {
     const text = promptText(genres, 'album', " Create a mid-60's surf-rock summer fun album with 5 songs ");
     assert.equal(text.startsWith(
         "Write an album for Plunk, from this request:\n\nCreate a mid-60's surf-rock summer fun album with 5 songs\n\n" +
-            'Reply with only the JSON object of the album file. Everything that you need to know follows.\n\n' +
+            'Reply with only the album file, in Song Markdown. Everything that you need to know follows.\n\n' +
             "# The guides of the request's styles\n\nThe guides of the styles that the request names - you need not read them from " +
             'where they are published:\n\n## Surf Rock\n\nRock is guitars, bass, and drums'
     ), true);
     assert.equal(text.includes('- Form (the sections\' bars are in parentheses): Intro (4), an A section (8) twice'), true);
+    assert.equal(text.includes('A drum bar of 4 beats of 2 steps: `kick+hihat hihat  snare+hihat hihat  '), true);
     assert.equal(text.endsWith(`${skillMarkdown(genres).join('\n')}\n`), true);
     assert.equal(text.includes('## How to write an album'), true);
 
     // A request that names no style has no guides
     const plain = promptText(genres, 'song', 'A happy song', 'http://localhost:8080/');
     assert.equal(plain.startsWith(
-        'Write a song for Plunk, from this request:\n\nA happy song\n\nReply with only the JSON object of the song file. Everything ' +
-            'that you need to know follows.\n\n# Writing songs and albums for Plunk\n\nPlunk (http://localhost:8080/) is a jukebox'
+        'Write a song for Plunk, from this request:\n\nA happy song\n\nReply with only the song file, in Song Markdown. ' +
+            'Everything that you need to know follows.\n\n# Writing songs and albums for Plunk\n\n' +
+            'Plunk (http://localhost:8080/) is a jukebox'
     ), true);
     assert.equal(plain.endsWith(`${skillMarkdown(genres, 'http://localhost:8080/', 'song').join('\n')}\n`), true);
     assert.equal(plain.includes('## How to write an album'), false);
@@ -134,11 +138,11 @@ test('promptLinkText', () => {
     assert.equal(
         promptLinkText('song', ' A happy song '),
         "Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md - all of it - and follow it.\n\n" +
-            'Write a song for Plunk, from this request:\n\nA happy song\n\nReply with only the JSON object of the song file.\n'
+            'Write a song for Plunk, from this request:\n\nA happy song\n\nReply with only the song file, in Song Markdown.\n'
     );
     assert.equal(
         promptLinkText('album', 'Sea songs', 'http://localhost:8080/'),
         "Read Plunk's song-writing skill at http://localhost:8080/SKILL.md - all of it - and follow it.\n\n" +
-            'Write an album for Plunk, from this request:\n\nSea songs\n\nReply with only the JSON object of the album file.\n'
+            'Write an album for Plunk, from this request:\n\nSea songs\n\nReply with only the album file, in Song Markdown.\n'
     );
 });

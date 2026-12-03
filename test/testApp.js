@@ -1,6 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
+import {albumMarkdownString, songMarkdownString} from '../lib/songMarkdownString.js';
 import {clickText, mockApp, mockStream, selectText, setHash, settled} from './appMock.js';
 import {promptLinkText, promptText} from '../lib/prompt.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
@@ -288,6 +289,22 @@ test('Plunk, load and save', async () => {
     assert.equal(selectText(document, '.notice'), 'Loaded the song Five.');
     app.library.deleteSong(app.library.songs.at(-1).song);
 
+    // A Song Markdown file - a song, an album, a model's reply with text around it, and one that has errors
+    await load('song.md', songMarkdownString(testSong('Six')));
+    assert.equal(selectText(document, '.notice'), 'Loaded the song Six.');
+    await load('album.md', `Here it is:\n\n\`\`\`\n${albumMarkdownString(testAlbum('Markdown', 'Seven'))}\`\`\`\n`);
+    assert.equal(selectText(document, '.notice'), 'Loaded the album Markdown.');
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'Markdown']);
+    await load('song.md', songMarkdownString(testSong('Eight')).replace('## Form\n', '## Form\nchorus\n'));
+    assert.match(selectText(document, '.notice'), /^song\.md is not a valid song: Line \d+: The form has the unknown section "chorus"$/);
+    await load('album.md', '# Album: Broken\n\n## Notes\n');
+    assert.equal(
+        selectText(document, '.notice'),
+        'album.md is not a valid album: Line 3: Expected an album\'s "## Artwork" or a "# Song: <title>" heading, not "## Notes"'
+    );
+    app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Six').song);
+    app.library.deleteAlbum(app.library.albums[2].album);
+
     // The load file input
     const input = document.getElementById('plunk-load');
     input.dispatchEvent(new window.Event('change'));
@@ -309,9 +326,11 @@ test('Plunk, load and save', async () => {
     assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.songs[3].song);
 
     // Download an album's website - a tarball
+    // (the tarball is compressed on another thread, so it's downloaded when it's done - not after a number of ticks)
     clickText(document, '.album-actions .button', 'Download website');
-    await settled();
-    await settled();
+    for (let wait = 0; wait < 1000 && window.downloaded.length < 3; wait++) {
+        await settled();
+    }
     assert.equal(window.downloaded[2][0], 'album.tar.gz');
     const tar = gunzipSync(new Uint8Array(await window.blobs.at(-1).arrayBuffer()));
     assert.equal(new TextDecoder().decode(tar.subarray(0, 16)), 'album/README.txt');
@@ -473,6 +492,30 @@ test('Plunk, an album to continue', async () => {
 });
 
 
+test('Plunk, paste', async () => {
+    const {app, window, document} = await mockApp();
+    let clipboard = songMarkdownString(testSong('Pasted'));
+    Object.defineProperty(window.navigator, 'clipboard', {'value': {
+        'readText': () => (clipboard !== null ? Promise.resolve(clipboard) : Promise.reject(new Error('Not allowed')))
+    }});
+
+    // Paste a song - it's loaded as a file is
+    clickText(document, '.toolbar .button', 'Paste');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'Loaded the song Pasted.');
+    assert.equal(app.library.songs.at(-1).song.title, 'Pasted');
+
+    // Text that isn't a song, and a clipboard that can't be read
+    clipboard = 'Hello';
+    clickText(document, '.toolbar .button', 'Paste');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'The pasted text is not an album or a song.');
+    clipboard = null;
+    clickText(document, '.toolbar .button', 'Paste');
+    await settled();
+    assert.equal(selectText(document, '.notice'), 'The clipboard could not be read - save the album or the song as a file, and load it.');
+});
+
 test('Plunk, a prompt', async () => {
     // Ollama isn't running - a song or an album is described, and its prompt is copied, for another model to write it
     const {app, window, document} = await mockApp({'styles': true, 'hash': '#view=create'});
@@ -500,7 +543,7 @@ test('Plunk, a prompt', async () => {
     assert.equal(copied[0], promptText(app.genres, 'song', 'A surf rock song'));
     assert.equal(copied[0].startsWith('Write a song for Plunk, from this request:\n\nA surf rock song\n'), true);
     assert.equal(selectText(document, '.notice'), `The prompt is copied (${copied[0].length} characters) - paste it into a chat with ` +
-        'a model, save the model\'s reply as a ".json" file, and load the file in the library.');
+        'a model, copy the model\'s reply, and paste it in the library (or save it as a ".md" file, and load the file).');
     assert.equal(document.getElementById('plunk-prompt').value, ' A surf rock song ');
 
     // An album's short prompt has where the song-writing skill is published

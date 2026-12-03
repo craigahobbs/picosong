@@ -1,10 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {docsElements, docsExample, docsMarkdown, docsURL} from '../lib/docs.js';
+import {docsElements, docsExample, docsMarkdown, docsURL, songMarkdownFormat} from '../lib/docs.js';
 import {elementsText, findElements} from '../lib/elements.js';
 import {songTypes, typeJSON, validateSong} from '../lib/model.js';
 import {strict as assert} from 'node:assert';
+import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
 import test from 'node:test';
 
 
@@ -20,9 +21,20 @@ test('docsExample', () => {
 test('docsMarkdown', () => {
     const lines = docsMarkdown();
     assert.equal(lines[0], '# Song and album files');
-    assert.deepEqual(lines.filter((line) => line.startsWith('## ')), [
-        '## How a song plays', '## An example song', '## The instruments', '## The drums', '## Reference'
+    let isCode = false;
+    const headings = lines.filter((line) => {
+        isCode = line.startsWith('~~~') ? !isCode : isCode;
+        return !isCode && line.startsWith('## ');
+    });
+    assert.deepEqual(headings, [
+        '## How a song plays', '## An example song', '## The instruments', '## The drums', '## Song Markdown', '## Reference'
     ]);
+
+    // Song Markdown - its example song is the example song
+    const ixMarkdown = lines.indexOf('The example song, in Song Markdown:') + 3;
+    const {song} = parseSongMarkdown(lines.slice(ixMarkdown, lines.indexOf('~~~', ixMarkdown)).join('\n'));
+    assert.deepEqual(song, JSON.parse(docsExample));
+    assert.equal(lines.some((line) => line.includes('[Song Markdown](#song-markdown)')), true);
 
     // The example song, the instruments, and the drums
     const ixExample = lines.indexOf('~~~ json');
@@ -63,4 +75,17 @@ test('docsElements', () => {
 
     // The element model is made once
     assert.equal(docsElements(headerHref), elements);
+});
+
+
+test('songMarkdownFormat', () => {
+    const lines = songMarkdownFormat();
+    assert.equal(lines.includes('## How a song plays'), true);
+    assert.equal(lines.includes('## An album'), true);
+
+    // The example song is valid Song Markdown - it's the example song
+    const ixExample = lines.indexOf('# Song: First Light');
+    const {song, errors} = parseSongMarkdown(lines.slice(ixExample, lines.indexOf('```', ixExample)).join('\n'));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(song, JSON.parse(docsExample));
 });

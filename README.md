@@ -9,10 +9,11 @@ and loaded from files.
   keyboard's media keys, a headset's buttons) play, pause, skip, and seek it.
 - **A definition of a song.** A song is a model: chords bar by bar, parts that repeat, a melody, and an arrangement.
   It's defined with [Schema Markdown](https://craigahobbs.github.io/schema-markdown-js/language/), and a song or an
-  album is a JSON file.
+  album is a JSON file - or a Song Markdown file, a shorter text of the same model that's easy to read and to write.
 - **A songwriter.** If [Ollama](https://ollama.com) is running on your computer, its models write (and change) songs
   and albums, a step at a time. Any other model can write them, too - "Copy prompt" copies a prompt that has all
-  that a model needs, to paste into a chat, and the song-writing skill is published as `SKILL.md`.
+  that a model needs, to paste into a chat, and the song-writing skill is published as `SKILL.md`. The model writes
+  Song Markdown, and "Paste" (or "Load") loads its reply.
 - **A way to try out genres.** Plunk has a guide for each of over a hundred styles - its harmony, its form, its
   instruments, and its groove.
 - **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere.

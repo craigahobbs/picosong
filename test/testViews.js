@@ -36,7 +36,7 @@ function mockApp({albums = [], isSite = false, hasOllama = false, params = {}, s
         ...Object.fromEntries(
             [
                 'setState', 'onInput', 'onSpeak', 'onPlayAll', 'onLoad', 'onSongSave', 'onDelete', 'onSave', 'onAlbumSave', 'onSite',
-                'onSeek', 'onForget'
+                'onSeek', 'onForget', 'onPaste'
             ].map((name) => [name, record(name)])
         )
     };
@@ -101,7 +101,7 @@ test('libraryElements', () => {
     // The library - its buttons, and its albums, each a link to the album's view
     const app = mockApp({'albums': [{...testAlbum('Album', 'Three'), 'artwork': testArtwork()}]});
     const elements = libraryElements(app);
-    assert.equal(elementsText(elements), 'Play AllShuffleLoadOriginals2 songs - 0:08Album1 song - 0:04');
+    assert.equal(elementsText(elements), 'Play AllShuffleLoadPasteOriginals2 songs - 0:08Album1 song - 0:04');
     const cards = findElements(elements, 'class', 'card');
     assert.deepEqual(cards.map((card) => card.attr.href), ['#album=0&view=album', '#album=1&view=album']);
     assert.equal(findElements(cards[1], 'class', 'artwork card-artwork')[0].elem.length, 5);
@@ -114,7 +114,8 @@ test('libraryElements', () => {
     const [load] = findElements(elements, 'id', 'plunk-load');
     load.on.change({'target': 'the input'});
     assert.deepEqual(findElements(elements, 'for', 'plunk-load').map((label) => elementsText(label)), ['Load']);
-    assert.deepEqual(app.calls, [['onPlayAll', false], ['onPlayAll', true], ['onLoad', 'the input']]);
+    click(elements, 'button', 'Paste');
+    assert.deepEqual(app.calls, [['onPlayAll', false], ['onPlayAll', true], ['onLoad', 'the input'], ['onPaste']]);
 
     // The notice, the queue, the playing song's album, and an album that a model is writing
     const {songs} = app.library;
