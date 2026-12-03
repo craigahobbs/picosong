@@ -4,8 +4,8 @@
 /** @module app/prompt */
 
 import {albumSkill, artworkLines, songSkill} from './skill.js';
-import {artworkMarkdownString, barMarkdownString} from '../plunk/lib/songMarkdownString.js';
-import {docsInstruments, songMarkdownFormat} from './docs.js';
+import {artworkMarkdownFormat, docsInstruments, songMarkdownFormat} from './docs.js';
+import {barMarkdownString} from '../plunk/lib/songMarkdownString.js';
 import {instrumentsSingle} from '../plunk/lib/music.js';
 import {siteURL} from './site.js';
 
@@ -16,21 +16,6 @@ export const skillFile = 'SKILL.md';
 
 // The most styles of a request whose guides its prompt has
 const stylesMax = 8;
-
-
-/** The artwork that's the skill's example - a sun over the sea */
-export const artworkExample = {
-    'background': {'red': 250, 'green': 190, 'blue': 110},
-    'shapes': [
-        {'circle': {'color': {'red': 255, 'green': 240, 'blue': 200}, 'x': 50, 'y': 46, 'radius': 20}},
-        {'rect': {'color': {'red': 30, 'green': 70, 'blue': 120}, 'x': 0, 'y': 58, 'width': 100, 'height': 42}},
-        {'line': {'color': {'red': 255, 'green': 240, 'blue': 200}, 'x1': 38, 'y1': 68, 'x2': 62, 'y2': 68, 'width': 2}},
-        {'polygon': {
-            'color': {'red': 20, 'green': 30, 'blue': 60},
-            'points': [{'x': 0, 'y': 100}, {'x': 22, 'y': 74}, {'x': 44, 'y': 100}]
-        }}
-    ]
-};
 
 
 /**
@@ -199,16 +184,7 @@ export function skillMarkdown(genres, kind = null) {
         '',
         ...artworkLines,
         '',
-        'The picture is 100 units wide and 100 high - (0, 0) is its top-left corner. The "## Artwork" has a background',
-        'line, and then a line for each shape, in the order they\'re drawn (a shape covers the shapes before it): a',
-        '"circle" (x=, y=, radius=), a "rect" (x=, y=, width=, height=), a "line" (x1=, y1=, x2=, y2=, width=), or a',
-        '"polygon" (its 3 to 12 corners, each "x,y"). A color is "#rrggbb", and every shape has its color= and can have',
-        'an opacity= (from 0 to 1). For example - a sun over the sea:',
-        '',
-        '```',
-        '## Artwork',
-        artworkMarkdownString(artworkExample),
-        '```',
+        ...artworkMarkdownFormat(),
         '',
         '# The song file',
         '',
