@@ -848,13 +848,10 @@ const synthInstrumentSettings = {
     },
     'bass': {
         'oscillators': [],
-        'string': {
-            'ring': 3.2, 'ringSlope': 48, 'tone': 2, 'pick': null, 'loss': 440,
-            'body': [[250, 3, 1]], 'drive': null
-        },
-        'measured': null,
-        'filter': {'ratio': 1, 'ratioEnd': 1, 'min': 2500, 'max': 2500, 'time': 0.1, 'q': 0.7},
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.57
+        'string': null,
+        'measured': {'name': 'electricBass', 'detune': null, 'tilt': -8, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.43
     },
     'uprightBass': {
         'oscillators': [],
