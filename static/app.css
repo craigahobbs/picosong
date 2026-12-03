@@ -212,6 +212,10 @@ body {
     overflow-wrap: anywhere;
 }
 
+.text-link {
+    color: var(--color-accent);
+}
+
 .queue {
     margin: 0.8rem 0 0;
     font-size: 0.9rem;
@@ -314,6 +318,81 @@ body {
     margin: 0;
     font-size: 0.85rem;
     color: var(--color-muted);
+}
+
+/* The Plunk Originals */
+
+.subnav {
+    margin: 0.4rem 0 0.8rem;
+}
+
+.originals {
+    display: flex;
+    flex-direction: column;
+    gap: 1.6rem;
+    margin: 1.2rem 0 0;
+}
+
+.original {
+    display: flex;
+    gap: 1rem 1.4rem;
+    align-items: flex-start;
+}
+
+.original-artwork {
+    flex: 0 0 9rem;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.original-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.original-title {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.original-title:hover {
+    text-decoration: underline;
+}
+
+.original-notes {
+    margin: 0.2rem 0;
+    font-size: 0.9rem;
+}
+
+.song-markdown {
+    margin: 1rem 0 0;
+    padding: 0.8rem 1rem;
+    border-radius: 0.3rem;
+    background: var(--color-surface);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    overflow-x: auto;
+}
+
+@media (max-width: 40rem) {
+    .subnav {
+        justify-content: flex-start;
+        gap: 0.2rem 1.2rem;
+    }
+
+    .original-artwork {
+        flex-basis: 6rem;
+    }
 }
 
 /* An album */

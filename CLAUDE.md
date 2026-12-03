@@ -61,9 +61,13 @@ The library, `lib/`:
 - `lib/model.js` - the song and album models (`songTypes`, Schema Markdown) and their validation (`validateSong`,
   `validateAlbum`, `validateArtwork`), and a model's JSON text in the model's order (`typeJSON`)
 - `lib/songMarkdownParser.js` - the Song Markdown parser (`parseSongMarkdown`): Song Markdown text to a song or an
-  album, validated - each error has its line - and the Song Markdown of a model's reply (`findSongMarkdown`)
+  album, validated - each error has its line (a text that's known to be valid isn't validated, `{'validate': false}` -
+  the model's validation is Schema Markdown's, which BareScript's interpreter runs, and takes most of a second for an
+  album) - and the Song Markdown of a model's reply (`findSongMarkdown`)
 - `lib/songMarkdownString.js` - a song's or an album's Song Markdown text (`songMarkdownString`,
-  `albumMarkdownString`) - it reads back as the same model
+  `albumMarkdownString`) - it reads back as the same model, and it's written to be read: prose is wrapped at 100
+  characters (where its lines read back the same), a part's steps are in columns, and a long chord chart is a lead
+  sheet's, four bars to a line
 - `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`),
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
@@ -278,7 +282,8 @@ The application, `static/app/`:
 - `static/app/app.js` - the application (`Plunk`): its state, its views, and its event handlers
 - `static/app/output.js` - the audio output (`Output`): the audio context that all of the application's sound plays in
 - `static/app/player.js` - the player (`Player`): the queue, the songs' audio, and the Media Session
-- `static/app/library.js` - the albums (`Library`): the built-in album and the user's, in local storage
+- `static/app/library.js` - the albums (`Library`): the user's, in local storage (and an album's website's album,
+  built in)
 - `static/app/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls
 - `static/app/voice.js`, `static/app/voiceWorker.js` - reading aloud: PicoVox's speech, streamed from a web worker
 - `static/app/site.js` - an album's website: its files, and the tarball of them
@@ -296,12 +301,13 @@ The application, `static/app/`:
 - `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
   models
 - `static/app/params.js` - the URL parameters
-- `static/app/views.js` - the library view, the album view, and the player's elements
+- `static/app/views.js` - the library view (its tabs - "My Library", the user's albums, and "Plunk Originals"), the
+  Plunk Originals' views, the album view, and the player's elements
 - `static/app/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's
   reply is pasted and loaded
 
-`static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the built-in album,
-`data/originals.json`, and the style guides, `data/styles.json`), and the shim (`lib/app.js`).
+`static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the Plunk Originals,
+`data/originals/*.md`, and the style guides, `data/styles.json`), and the shim (`lib/app.js`).
 
 Tests use `node --test`, and are the library's and the application's, as the code is:
 
@@ -327,15 +333,22 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   `static/app/library.js`) - validating a song takes tens of milliseconds, and a library has many. Add one to `checkVersion`
   when the models change what's valid. Albums that can't be stored (the browser's storage is full) are the library's
   until the page is closed, and a notice says so for as long as they can't be (`Library.storeError`).
-- `test/lib/testSteps.js` checks that the built-in songs play, step for step, as MusicJukebox played them
+- The Plunk Originals (`static/data/originals/`, listed in order by `originalsFiles` in `static/app/app.js`) are albums
+  written by models with the skill - each a Song Markdown file, exactly as `albumMarkdownString` writes it (its test
+  checks that each is listed, valid, and written so - regenerate a changed one with the writer, never by hand). They're
+  fetched in parallel when the application starts, and parsed without being validated. The library is the originals
+  until the user has an album, and an original's artwork or title adds a copy of it to the user's albums (one of its
+  title isn't added again) and opens it. "Jukebox Originals" is MusicJukebox's songs - its artwork is the Plunk logo
+  (a note landing in a pool, its ripples spreading).
+- `test/lib/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
   (`test/lib/data/originalsSteps.json`). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that the application parses.
 - Song Markdown is another text of the same models - not another model. It's what a model writes (the published skill,
   and a request's prompt): about half of the JSON's characters, and none of its brackets, so a model writes it more
   reliably. The application loads it (a file, or a reply that's pasted) as it loads JSON, and a song is still stored,
-  saved, and played as its model. A song's Song Markdown text reads back as the same song, exactly - the built-in
-  album is tested so - and there is one way to write each thing: the parser is strict, and its errors say the line
+  saved, and played as its model. A song's Song Markdown text reads back as the same song, exactly - "Jukebox
+  Originals" is tested so - and there is one way to write each thing: the parser is strict, and its errors say the line
   and what to write instead. `node tools/songmd.js <file>` converts a file either way.
 - Songs and albums are known by their model objects, not by indexes - the player's queue, what the create view
   loaded, and the library's methods all take the objects. Only a URL has indexes.

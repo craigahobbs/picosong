@@ -4,7 +4,7 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumElements, libraryElements, playerElements} from './views.js';
+import {albumElements, libraryElements, originalElements, originalsElements, playerElements} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from 'plunk/lib/songMarkdownParser.js';
@@ -24,8 +24,37 @@ import {instrumentsByName} from 'plunk/lib/music.js';
 import {synthLoad} from 'plunk/lib/synth.js';
 
 
+// The views of the "Library" tab
+const libraryViews = new Set(['album', 'originals']);
+
+
 // The start of an album's Song Markdown
 const rAlbumMarkdown = /^#\s+Album:/;
+
+
+/**
+ * The Plunk Originals' files - albums written by models with Plunk's song-writing skill, in Song Markdown, in the order
+ * that they're shown (the application's "data/originals/")
+ */
+export const originalsFiles = [
+    'jukebox-originals.md',
+    'open-windows.md',
+    'snowfall-at-the-blue-spruce-lounge.md',
+    'a-small-room-for-two-voices.md',
+    'hollow-wood-low-tide.md',
+    'cornbread-an-outer-space-odyssey.md',
+    'a-very-hobbs-christmas.md'
+];
+
+
+/**
+ * A Plunk Original
+ *
+ * @typedef {Object} Original
+ * @property {string} url - The URL of its Song Markdown file
+ * @property {string} text - Its Song Markdown text
+ * @property {Object} album - Its album model
+ */
 
 
 // Get the song or the album of a text - Song Markdown, or a JSON object - with its kind ("song" or "album"), its errors
@@ -97,6 +126,7 @@ function stateNew() {
  * @property {?Promise} loading - The instruments' data's loading, in the background - null until the application runs
  * @property {string} soundsInstrument - The sound check's instrument
  * @property {?module:app/genres.Genres} genres - The styles' guides - null if they can't be fetched
+ * @property {module:app/app~Original[]} originals - The Plunk Originals - those that could be fetched
  * @property {Object} params - The URL's parameters
  * @property {Object} state - The view's state - what isn't the URL's (e.g. a delete to confirm)
  * @property {Object} inputs - What's typed, by the input's ID
@@ -120,6 +150,7 @@ export class Plunk {
         this.player = null;
         this.voice = null;
         this.genres = null;
+        this.originals = [];
         this.params = {};
         this.state = stateNew();
         this.inputs = {};
@@ -150,12 +181,21 @@ export class Plunk {
             }
             this.library = new Library({'getItem': () => null, 'setItem': () => null}, errors.length ? null : album);
         } else {
-            const originals = await this.fetchJSON(new URL('../data/originals.json', import.meta.url).href);
-            this.library = new Library(window.localStorage, originals);
+            this.library = new Library(window.localStorage);
 
-            // The styles' guides - what a song is written from
-            const styles = await this.fetchJSON(new URL('../data/styles.json', import.meta.url).href);
+            // The styles' guides (what a song is written from), and the Plunk Originals, fetched together. An original
+            // is built in, so it isn't validated (its test validates it) - validating an album takes a second.
+            const originalURLs = originalsFiles.map((file) => new URL(`../data/originals/${file}`, import.meta.url).href);
+            const [styles, ...originalTexts] = await Promise.all([
+                this.fetchJSON(new URL('../data/styles.json', import.meta.url).href),
+                ...originalURLs.map((url) => this.fetchText(url))
+            ]);
             this.genres = styles !== null ? new Genres(styles) : null;
+            this.originals = originalURLs.map((url, ix) => {
+                const text = originalTexts[ix];
+                const album = text !== null ? parseSongMarkdown(text, {'validate': false}).album : null;
+                return album !== null ? {url, text, album} : null;
+            }).filter((original) => original !== null);
         }
 
         // The player, and the voice - the music plays under the voice
@@ -205,6 +245,16 @@ export class Plunk {
         try {
             const response = await this.window.fetch(url);
             return response.ok ? await response.json() : null;
+        } catch {
+            return null;
+        }
+    }
+
+    // Fetch a text resource - null if it can't be fetched
+    async fetchText(url) {
+        try {
+            const response = await this.window.fetch(url);
+            return response.ok ? await response.text() : null;
         } catch {
             return null;
         }
@@ -277,19 +327,25 @@ export class Plunk {
         this.inputs[target.id] = target.value;
     }
 
-    // Get the view that's shown - its name, and the index of its album (the album view's). An album's website shows its
-    // album, and a view that isn't the application's (or an album that isn't the library's) is the library.
+    // Get the view that's shown - its name, the index of its album (the album view's), and the index of its original
+    // (the originals view's, if it shows an original's Song Markdown). An album's website shows its album, and a view
+    // that isn't the application's (or an album that isn't the library's) is the library. The library is the Plunk
+    // Originals until the user has an album.
     view() {
         const {albums} = this.library;
         if (this.isSite) {
-            return albums.length ? {'name': 'album', 'ixAlbum': 0} : {'name': 'library', 'ixAlbum': null};
+            return {'name': albums.length ? 'album' : 'library', 'ixAlbum': albums.length ? 0 : null, 'ixOriginal': null};
         }
-        const {view = 'library', album = null} = this.params;
+        const {view = albums.length ? 'library' : 'originals', album = null, original = null} = this.params;
         if (view === 'album' && album !== null && album < albums.length) {
-            return {'name': 'album', 'ixAlbum': album};
+            return {'name': 'album', 'ixAlbum': album, 'ixOriginal': null};
+        }
+        if (view === 'originals') {
+            const ixOriginal = original !== null && original < this.originals.length ? original : null;
+            return {'name': 'originals', 'ixAlbum': null, ixOriginal};
         }
         const isView = view === 'sounds' || view === 'docs' || (view === 'create' && this.genres !== null);
-        return {'name': isView ? view : 'library', 'ixAlbum': null};
+        return {'name': isView ? view : 'library', 'ixAlbum': null, 'ixOriginal': null};
     }
 
     /**
@@ -298,7 +354,7 @@ export class Plunk {
     render() {
         const {document} = this.window;
         const {library, player} = this;
-        const {name, ixAlbum} = this.view();
+        const {name, ixAlbum, ixOriginal} = this.view();
         const album = ixAlbum !== null ? library.albums[ixAlbum].album : null;
 
         // The document's title - the playing song's, or the album view's album's
@@ -322,7 +378,7 @@ export class Plunk {
                 }}
             ]},
             {'html': 'nav', 'attr': {'class': 'nav'}, 'elem': this.tabs().map(([tabName, text, params]) => linkElements(
-                text, tabName === name || (tabName === 'library' && name === 'album') ? 'tab tab-selected' : 'tab', paramsHref(params)
+                text, tabName === name || (tabName === 'library' && libraryViews.has(name)) ? 'tab tab-selected' : 'tab', paramsHref(params)
             ))}
         ]);
 
@@ -330,6 +386,7 @@ export class Plunk {
         const views = {
             'album': () => albumElements(this, ixAlbum),
             'library': () => libraryElements(this),
+            'originals': () => (ixOriginal !== null ? originalElements(this, ixOriginal) : originalsElements(this)),
             'create': () => createElements(this),
             'sounds': () => soundsElements(this),
             'docs': () => docsElements((header) => paramsHref({'view': 'docs', header}))
@@ -416,6 +473,22 @@ export class Plunk {
             }
         }
         this.player.playSongs(songs);
+    }
+
+    /**
+     * A Plunk Original's click handler - the original is added to the user's albums (a copy - the user's to change), and
+     * its album's view is shown. An original that the user has (an album of its title) isn't added again.
+     *
+     * @param {module:app/app~Original} original - The original
+     */
+    onOriginal(original) {
+        const {title} = original.album;
+        let ixAlbum = this.library.albums.findIndex((entry) => entry.album.title === title);
+        if (ixAlbum === -1) {
+            this.library.addAlbum(structuredClone(original.album));
+            ixAlbum = this.library.albums.length - 1;
+        }
+        this.window.location.hash = paramsHref({'view': 'album', 'album': ixAlbum});
     }
 
     /**

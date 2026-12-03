@@ -165,7 +165,8 @@ test('libraryElements', () => {
     // The library - its buttons, and its albums, each a link to the album's view
     const app = mockApp({'albums': [{...testAlbum('Album', 'Three'), 'artwork': testArtwork()}]});
     const elements = libraryElements(app);
-    assert.equal(elementsText(elements), 'Play AllShuffleLoadOriginals2 songs - 0:08Album1 song - 0:04');
+    assert.equal(elementsText(elements), 'My LibraryPlunk OriginalsPlay AllShuffleLoadOriginals2 songs - 0:08Album1 song - 0:04');
+    assert.deepEqual(findElements(elements, 'class', 'tab tab-selected').map((tab) => tab.attr.href), ['#view=library']);
     const cards = findElements(elements, 'class', 'card');
     assert.deepEqual(cards.map((card) => card.attr.href), ['#album=0&view=album', '#album=1&view=album']);
     assert.equal(findElements(cards[1], 'class', 'artwork card-artwork')[0].elem.length, 5);

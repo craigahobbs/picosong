@@ -1,13 +1,16 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
+import {Plunk, originalsFiles} from '../../static/app/app.js';
 import {albumMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
 import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
 import {promptLinkText, promptText} from '../../static/app/prompt.js';
+import {readFileSync, readdirSync} from 'node:fs';
 import {testAlbum, testArtwork, testSong} from './util.js';
-import {Plunk} from '../../static/app/app.js';
 import {strict as assert} from 'node:assert';
+import {fileName} from '../../static/app/site.js';
 import {gunzipSync} from 'node:zlib';
+import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 import test from 'node:test';
 
 
@@ -18,43 +21,135 @@ function selectTexts(document, selector) {
 
 
 test('Plunk, the library', async () => {
-    // The application's header, the library view (the built-in album and the user's albums), and the player
-    const {app, window, document} = await mockApp({'albums': [testAlbum('Album', 'Three')]});
+    // The application's header, the library view (the user's albums), and the player
+    const {app, window, document} = await mockApp({'albums': [testAlbum('Originals', 'One', 'Two'), testAlbum('Album', 'Three')]});
     assert.equal(app.isSite, false);
-    assert.equal(window.fetched.length, 2);
-    assert.equal(window.fetched[0].endsWith('/data/originals.json'), true);
-    assert.equal(window.fetched[1].endsWith('/data/styles.json'), true);
+
+    // The styles' guides and the Plunk Originals are fetched together - an original that isn't found isn't shown
+    assert.deepEqual(window.fetched.map((url) => url.slice(url.indexOf('/data/'))), [
+        '/data/styles.json', ...originalsFiles.map((file) => `/data/originals/${file}`)
+    ]);
+    assert.deepEqual(app.originals.map((original) => [original.url.slice(original.url.indexOf('/data/')), original.album.title]), [
+        ['/data/originals/jukebox-originals.md', 'Originals']
+    ]);
 
     // The instruments' data is loaded in the background
     assert.deepEqual(await app.loading, [{'status': 'fulfilled', 'value': undefined}]);
     assert.equal(app.appURL, new URL('../../static/', import.meta.url).href);
     assert.equal(document.title, 'Plunk');
     assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
-    assert.deepEqual(selectTexts(document, '.tab'), ['Library', 'Create', 'Sound check', 'Song format']);
-    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library']);
+    assert.deepEqual(selectTexts(document, '#plunk-header .tab'), ['Library', 'Create', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(document, '.subnav .tab'), ['My Library', 'Plunk Originals']);
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'My Library']);
     assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
     assert.equal(selectText(document, '.player'), 'Nothing is playing');
     assert.deepEqual([...document.querySelectorAll('.card')].map((card) => card.getAttribute('href')), [
         '#album=0&view=album', '#album=1&view=album'
     ]);
 
-    // One song on one album - and no built-in album, if it can't be fetched
-    const one = await mockApp({'originals': testAlbum('Originals', 'One')});
+    // One song on one album
+    const one = await mockApp({'albums': [testAlbum('Originals', 'One')]});
     assert.equal(selectText(one.document, '.title'), 'Plunk1 song on 1 album');
-    const none = await mockApp({'originals': null});
+
+    // The Plunk Originals that can't be fetched, or that aren't Song Markdown, aren't shown
+    const none = await mockApp({'originals': []});
     assert.equal(selectText(none.document, '.title'), 'Plunk0 songs on 0 albums');
-    const failed = await mockApp({'resources': {'data/originals.json': () => Promise.reject(new Error('No network'))}});
-    assert.equal(selectText(failed.document, '.title'), 'Plunk0 songs on 0 albums');
+    assert.deepEqual(none.app.originals, []);
+    const original = 'data/originals/jukebox-originals.md';
+    const failed = await mockApp({'resources': {[original]: () => Promise.reject(new Error('No network'))}});
+    assert.deepEqual(failed.app.originals, []);
+    const notMarkdown = await mockApp({'resources': {[original]: '# Album: Bad\nunknown: key'}});
+    assert.deepEqual(notMarkdown.app.originals, []);
 
     // The create view's prompts are written from the styles' guides - there's no create view if they can't be fetched
     const noStyles = await mockApp({'resources': {'data/styles.json': null}, 'hash': '#view=create'});
-    assert.deepEqual(selectTexts(noStyles.document, '.tab'), ['Library', 'Sound check', 'Song format']);
-    assert.deepEqual(selectTexts(noStyles.document, '.tab-selected'), ['Library']);
+    assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab'), ['Library', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab-selected'), ['Library']);
+    const failedStyles = await mockApp({'resources': {'data/styles.json': () => Promise.reject(new Error('No network'))}});
+    assert.equal(failedStyles.app.genres, null);
+});
+
+
+test('Plunk, the Plunk Originals', async () => {
+    // The library is the Plunk Originals until the user has an album
+    const seaSongs = {...testAlbum('Sea Songs', 'Three'), 'notes': 'The first paragraph.\n\nThe second.', 'artwork': testArtwork()};
+    const {app, window, document} = await mockApp({'originals': [testAlbum('Originals', 'One', 'Two'), seaSongs]});
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'Plunk Originals']);
+    assert.deepEqual(selectTexts(document, '.original-title'), ['Originals', 'Sea Songs']);
+    assert.deepEqual(selectTexts(document, '.original .card-text'), ['2 songs - 0:08', '1 song - 0:04']);
+    assert.deepEqual(selectTexts(document, '.original-notes'), ['The notes of Originals', 'The first paragraph.']);
+    assert.deepEqual([...document.querySelectorAll('.original a')].map((link) => link.getAttribute('href')), [
+        '#original=0&view=originals', '#original=1&view=originals'
+    ]);
+
+    // An original's title adds it to the user's albums - a copy - and shows its album
+    clickText(document, '.original-title', 'Sea Songs');
+    await settled();
+    assert.deepEqual(app.params, {'view': 'album', 'album': 0});
+    assert.equal(selectText(document, '.album-title'), 'Sea Songs');
+    assert.deepEqual(app.library.albums[0].album, seaSongs);
+    assert.notEqual(app.library.albums[0].album, app.originals[1].album);
+    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].title, 'Sea Songs');
+
+    // ... and an original that the user has isn't added again - its artwork shows its album
+    await setHash(window, '#view=originals');
+    assert.deepEqual(selectTexts(document, '.original .card-text'), ['2 songs - 0:08', '1 song - 0:04 - in your library']);
+    document.querySelectorAll('.original-artwork')[1].click();
+    await settled();
+    assert.deepEqual(app.params, {'view': 'album', 'album': 0});
+    assert.equal(app.library.albums.length, 1);
+
+    // The library is the user's albums once they have one
+    await setHash(window, '');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'My Library']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Sea Songs']);
+
+    // An original's Song Markdown
+    await setHash(window, '#original=0&view=originals');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'Plunk Originals']);
+    assert.equal(selectText(document, '.album-title'), 'Originals');
+    assert.equal(selectText(document, '.song-markdown'), albumMarkdownString(testAlbum('Originals', 'One', 'Two')));
+    clickText(document, '.button', 'Add to Library');
+    await settled();
+    assert.deepEqual(app.params, {'view': 'album', 'album': 1});
+    await setHash(window, '#original=0&view=originals');
+    clickText(document, '.button', 'Open Album');
+    await settled();
+    assert.deepEqual(app.params, {'view': 'album', 'album': 1});
+    assert.equal(app.library.albums.length, 2);
+
+    // An original that isn't one is the originals
+    await setHash(window, '#original=2&view=originals');
+    assert.deepEqual(selectTexts(document, '.original-title'), ['Originals', 'Sea Songs']);
+
+    // The user's library, empty
+    const empty = await mockApp({'hash': '#view=library'});
+    assert.deepEqual(selectTexts(empty.document, '.tab-selected'), ['Library', 'My Library']);
+    assert.deepEqual(selectTexts(empty.document, '.toolbar .button'), ['Load']);
+    const emptyText = selectText(empty.document, '.view .text');
+    assert.equal(emptyText.startsWith('Your library is empty. Add an album from the Plunk Originals'), true);
+    assert.equal(empty.document.querySelector('.view .text a').getAttribute('href'), '#view=originals');
+});
+
+
+test('Plunk Originals, the files', () => {
+    // Each original's file is listed, and is a valid album's Song Markdown text, as Plunk writes it
+    const directory = new URL('../../static/data/originals/', import.meta.url);
+    assert.deepEqual(readdirSync(directory).toSorted(), originalsFiles.toSorted());
+    for (const file of originalsFiles) {
+        const text = readFileSync(new URL(file, directory), 'utf-8');
+        const {album, errors} = parseSongMarkdown(text);
+        assert.deepEqual(errors, [], file);
+        assert.equal(albumMarkdownString(album), text, file);
+        assert.equal(file, `${fileName(album.title)}.md`);
+    }
 });
 
 
 test('Plunk, views', async () => {
-    const {app, window, document} = await mockApp({'hash': '#view=album&album=1', 'albums': [testAlbum('Album', 'Three')]});
+    const {app, window, document} = await mockApp({
+        'hash': '#view=album&album=1', 'albums': [testAlbum('Originals', 'One', 'Two'), testAlbum('Album', 'Three')]
+    });
 
     // An album's view - the library's tab is the selected tab
     assert.equal(document.title, 'Album - Plunk');
@@ -147,7 +242,7 @@ test('Plunk, an album\'s website', async () => {
 
 
 test('Plunk, the player', async () => {
-    const {app, window, document} = await mockApp({'hash': '#view=album&album=0'});
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=0', 'albums': [testAlbum('Originals', 'One', 'Two')]});
     const {player} = app;
 
     // Play an album - its first song is rendered, and its audio plays in the application's audio output
@@ -234,7 +329,7 @@ test('Plunk, the player', async () => {
 
 
 test('Plunk, read aloud and the sound check', async () => {
-    const {app, window, document} = await mockApp({'hash': '#view=album&album=0'});
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=0', 'albums': [testAlbum('Originals', 'One', 'Two')]});
 
     // Read an album's notes aloud - the music plays under the voice
     document.querySelector('.speak').click();
@@ -290,7 +385,7 @@ test('Plunk, read aloud and the sound check', async () => {
 
 test('Plunk, storage full', async () => {
     // A song that's loaded when the browser's storage is full is the library's until the page is closed - the notice says so
-    const {app, window, document} = await mockApp();
+    const {app, window, document} = await mockApp({'albums': [testAlbum('Originals', 'One', 'Two')]});
     const storagePrototype = window.Storage.prototype;
     const {setItem} = storagePrototype;
     storagePrototype.setItem = () => {
@@ -312,12 +407,12 @@ test('Plunk, storage full', async () => {
     app.library.changed();
     assert.equal(app.library.storeError, null);
     assert.deepEqual(notices(), []);
-    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].songs[0].title, 'Four');
+    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[1].songs[0].title, 'Four');
 });
 
 
 test('Plunk, load and save', async () => {
-    const {app, window, document} = await mockApp();
+    const {app, window, document} = await mockApp({'albums': [testAlbum('Originals', 'One', 'Two')]});
     const load = (name, text) => app.onLoad({'files': [{name, 'text': () => Promise.resolve(text)}], 'value': name});
 
     // Load an album file, and a song file - the song is added to the first of the user's albums
@@ -333,7 +428,7 @@ test('Plunk, load and save', async () => {
     assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
         ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'Album'], ['Four', 'My Songs']
     ]);
-    assert.deepEqual(JSON.parse(window.localStorage.getItem('plunk.albums')).map((album) => album.songs.length), [1, 1]);
+    assert.deepEqual(JSON.parse(window.localStorage.getItem('plunk.albums')).map((album) => album.songs.length), [2, 1, 1]);
     assert.equal(document.querySelector('.notice a').getAttribute('href'), '#album=2&song=3&view=album');
 
     // A file that isn't an album or a song, or that isn't valid - and no file
@@ -468,7 +563,9 @@ test('Plunk, load and save', async () => {
 
 
 test('Plunk, edit and delete', async () => {
-    const {app, window, document} = await mockApp({'hash': '#view=album&album=1&song=2', 'albums': [testAlbum('Album', 'Three', 'Four')]});
+    const {app, window, document} = await mockApp({
+        'hash': '#view=album&album=1&song=2', 'albums': [testAlbum('Originals', 'One', 'Two'), testAlbum('Album', 'Three', 'Four')]
+    });
     const [, , {'song': three}] = app.library.songs;
     const type = (id, value) => {
         const input = document.getElementById(id);
@@ -498,7 +595,7 @@ test('Plunk, edit and delete', async () => {
     assert.equal(three.title, 'x'.repeat(100));
     assert.equal(document.getElementById('plunk-song-title'), null);
     assert.equal(selectText(document, '.notice'), null);
-    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].songs[0].title, three.title);
+    assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[1].songs[0].title, three.title);
 
     // A rename that's canceled - what was typed isn't kept
     clickText(document, '.song-details .button', 'Rename');
@@ -618,7 +715,7 @@ test('Plunk, create', async () => {
 test('Plunk, paste and load', async () => {
     // The model's reply that's copied is loaded - a song is added to one of the user's albums
     const clipboard = ['I cannot do that.'];
-    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard});
+    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard, 'albums': [testAlbum('Originals', 'One', 'Two')]});
     clickText(document, '.button', 'Paste and Load');
     await settled();
     assert.equal(selectText(document, '.notice'), 'The reply is not an album or a song.');

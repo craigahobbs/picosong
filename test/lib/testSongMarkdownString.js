@@ -3,8 +3,8 @@
 
 import {albumMarkdownString, artworkMarkdownString, barMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
 import {findSongMarkdown, parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {originals, originalsText, testAlbum, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
-import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
 
@@ -20,7 +20,6 @@ function jsonSorted(value) {
 }
 
 // The built-in album
-const originals = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url), 'utf-8'));
 
 
 // A small, valid song's Song Markdown
@@ -61,6 +60,8 @@ verse rest
 
 
 test('songMarkdownString, the built-in album', () => {
+    // An original's file is its album's Song Markdown text
+    assert.equal(albumMarkdownString(originals), originalsText);
     const {album, errors} = parseSongMarkdown(albumMarkdownString(originals));
     assert.deepEqual(errors, []);
     assert.equal(jsonSorted(album), jsonSorted(originals));
@@ -68,6 +69,38 @@ test('songMarkdownString, the built-in album', () => {
         const {'song': songAgain} = parseSongMarkdown(songMarkdownString(song));
         assert.equal(jsonSorted(songAgain), jsonSorted(song), song.title);
     }
+});
+
+
+test('songMarkdownString, wrapped prose and chord charts', () => {
+    const words = (count, word = 'word') => Array.from({'length': count}, () => word).join(' ');
+    const song = testSong('Wrapped');
+    const {verse} = song.sections;
+    verse.chords = Array.from({'length': 10}, (unused, ix) => [{'root': ix % 2 ? 'Db' : 'C', 'quality': ix === 9 ? 'minor7' : 'major'}]);
+    song.description = `${words(30)}\n\n${words(5)}`;
+    const text = songMarkdownString(song);
+
+    // A paragraph is wrapped at 100 characters, and a long chord chart is four bars to a line, in columns
+    const lines = text.split('\n');
+    assert.deepEqual(lines.slice(6, 10), [words(20), words(10), '', words(5)]);
+    assert.deepEqual(lines.filter((line) => line.includes('Db')), [
+        'chords: C | Db   | C | Db',
+        '      | C | Db   | C | Db',
+        '      | C | Dbm7'
+    ]);
+    assert.deepEqual(parseSongMarkdown(text).song, song);
+
+    // A paragraph whose wrapped line would read as something else, or whose words aren't one space apart, is one line
+    for (const paragraph of [`${words(20)} # heading`, `${words(20)} \`\`\`code`, `${words(20)}  ${words(5)}`]) {
+        song.description = paragraph;
+        const paragraphText = songMarkdownString(song);
+        assert.equal(paragraphText.includes(`\n${paragraph}\n`), true);
+        assert.equal(parseSongMarkdown(paragraphText).song.description, paragraph);
+    }
+
+    // An album's notes are wrapped, too
+    const album = {...testAlbum('Album', 'One'), 'notes': words(30)};
+    assert.equal(albumMarkdownString(album).split('\n')[2], words(20));
 });
 
 

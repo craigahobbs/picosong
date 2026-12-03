@@ -3,14 +3,12 @@
 
 import {barsChordNote, chordCounts, chordsErrors, formatTime, songTypes, typeError, typeJSON, validateAlbum,
     validateArtwork, validateSong} from '../../lib/model.js';
-import {testAlbum, testArtwork, testSong} from './util.js';
+import {originals, testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
-import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
 
 // The built-in album
-const originals = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url), 'utf-8'));
 
 
 test('songTypes', () => {

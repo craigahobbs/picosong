@@ -3,8 +3,9 @@
 
 import {JSDOM, VirtualConsole} from 'jsdom/lib/api.js';
 import {MockAudioContext, MockOfflineAudioContext} from '../lib/audioMock.js';
+import {Plunk, originalsFiles} from '../../static/app/app.js';
 import {stylesData, testAlbum} from './util.js';
-import {Plunk} from '../../static/app/app.js';
+import {albumMarkdownString} from '../../lib/songMarkdownString.js';
 import {mockWindow} from './windowMock.js';
 
 
@@ -28,15 +29,17 @@ export function settled() {
  * @param {Object} [options = {}] - The mock window's options
  * @param {string} [options.hash = ''] - The URL's hash
  * @param {?Object[]} [options.albums = null] - The user's stored albums
- * @param {Object} [options.resources = {}] - The JSON resources that are fetched, by the end of their URL - a resource
- *     that's null isn't found, and a resource that's a function is called for its response
- * @param {?Object} [options.originals] - The built-in album (null if it can't be fetched)
+ * @param {Object} [options.resources = {}] - The resources that are fetched, by the end of their URL - a resource
+ *     that's null isn't found, a resource that's a function is called for its response, a string is its text, and
+ *     anything else is its JSON
+ * @param {Object[]} [options.originals] - The Plunk Originals' albums - each is the Song Markdown file of its index
+ *     (the others aren't found)
  * @param {?string[]} [options.clipboard = null] - The clipboard's texts - the last is the text that's read, and a text
  *     that's written is added. A window that has none has no clipboard.
  * @returns {Window}
  */
 function mockAppWindow({
-    hash = '', albums = null, resources = {}, originals = testAlbum('Originals', 'One', 'Two'), clipboard = null
+    hash = '', albums = null, resources = {}, originals = [testAlbum('Originals', 'One', 'Two')], clipboard = null
 } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><head><title>Loading</title></head><body></body></html>', {
         'url': `http://localhost:8080/index.html${hash}`,
@@ -70,7 +73,9 @@ function mockAppWindow({
     window.fetch = (url, options) => {
         window.fetched.push(url);
         const allResources = {
-            'data/originals.json': originals,
+            ...Object.fromEntries(originalsFiles.map((file, ix) => [
+                `data/originals/${file}`, ix < originals.length ? albumMarkdownString(originals[ix]) : null
+            ])),
             'data/styles.json': stylesData,
             ...resources
         };
@@ -80,7 +85,8 @@ function mockAppWindow({
             return resource(url, options);
         }
         const isFound = resource !== null;
-        return Promise.resolve(new Response(isFound ? JSON.stringify(resource) : 'Not found', {'status': isFound ? 200 : 404}));
+        const body = typeof resource === 'string' ? resource : JSON.stringify(resource);
+        return Promise.resolve(new Response(isFound ? body : 'Not found', {'status': isFound ? 200 : 404}));
     };
 
     // The elements that are scrolled to, and the files that are downloaded

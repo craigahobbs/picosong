@@ -147,6 +147,12 @@ test('parseSongMarkdown, model errors have lines', () => {
     assert.deepEqual(parseSongMarkdown(songText.replace('bpm: 112', 'bpm: 500')).errors, [
         'Invalid value 500 (type "number") for member "bpm", expected type "int" [<= 240]'
     ]);
+
+    // A text that's known to be valid isn't validated - only its syntax errors are said
+    const unvalidated = parseSongMarkdown(text, {'validate': false});
+    assert.deepEqual(unvalidated.errors, []);
+    assert.equal(unvalidated.song.title, 'Porch Light Hum');
+    assert.equal(parseSongMarkdown('# Song: Bad\nbpm: fast', {'validate': false}).song, null);
 });
 
 

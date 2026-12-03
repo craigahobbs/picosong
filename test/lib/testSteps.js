@@ -2,15 +2,14 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {beatChord, partBars, patternNotes, songPans, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
+import {originals, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {testSong} from './util.js';
 
 
 // The built-in album, and the hashes of its songs' steps as MusicJukebox plays them
-const originals = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url), 'utf-8'));
 const originalsSteps = JSON.parse(readFileSync(new URL('data/originalsSteps.json', import.meta.url), 'utf-8'));
 
 

@@ -1,6 +1,17 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
+import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {readFileSync} from 'node:fs';
+
+
+/** The Song Markdown text of the first Plunk Original, "Jukebox Originals" - MusicJukebox's songs */
+export const originalsText = readFileSync(new URL('../../static/data/originals/jukebox-originals.md', import.meta.url), 'utf-8');
+
+
+/** The album of the first Plunk Original, "Jukebox Originals" */
+export const originals = parseSongMarkdown(originalsText).album;
+
 
 /**
  * Create a valid song - a held note over a kick and a hi-hat, a bar of two one-second beats
