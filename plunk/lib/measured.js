@@ -29,6 +29,7 @@ import {pipeOrganData} from './pipeOrganData.js';
 import {pizzicatoData} from './pizzicatoData.js';
 import {saxophoneData} from './saxophoneData.js';
 import {sitarData} from './sitarData.js';
+import {steelDrumData} from './steelDrumData.js';
 import {tromboneData} from './tromboneData.js';
 import {trumpetData} from './trumpetData.js';
 import {tubaData} from './tubaData.js';
@@ -215,7 +216,7 @@ export function measuredSamples(
     if (Object.hasOwn(measuredHeldInstruments, instrumentName)) {
         return heldSamples(measuredHeldInstruments[instrumentName], noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
     }
-    if (Object.hasOwn(malletData, instrumentName)) {
+    if (Object.hasOwn(struckData, instrumentName)) {
         return struckSamples(instrumentName, noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax);
     }
     const instrument = measuredInstruments[instrumentName];
@@ -981,13 +982,17 @@ function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade)
 }
 
 
+// The struck instruments' data - the mallets', measured, and the steel drum's, computed
+const struckData = {...malletData, 'steelDrum': steelDrumData};
+
+
 /**
  * The measured struck instruments' names - the mallets (e.g. "marimba"), whose notes are struck bars, tubes, tines, or
- * drumheads - see lib/malletData.js
+ * drumheads - see lib/malletData.js - and the steel drum, whose notes are computed (see lib/steelDrumData.js)
  *
  * @type {string[]}
  */
-export const measuredStruckInstruments = Object.keys(malletData);
+export const measuredStruckInstruments = Object.keys(struckData);
 
 
 // Synthesize a struck instrument's note - the hit of its nearest recorded note at its dynamic (the nearest of those that
@@ -995,7 +1000,7 @@ export const measuredStruckInstruments = Object.keys(malletData);
 // it, a band (a third of an octave) for each four semitones. A note's hits are as loud as each other (a note's volume is
 // its envelope's).
 function struckSamples(instrumentName, noteNumber, dynamic, sampleRate, seconds) {
-    const recordedHits = malletData[instrumentName];
+    const recordedHits = struckData[instrumentName];
     const hitDynamic = recordedHits.reduce(
         (nearest, [, recordedDynamic]) => (Math.abs(recordedDynamic - dynamic) < Math.abs(nearest - dynamic) ? recordedDynamic : nearest),
         recordedHits[0][1]
