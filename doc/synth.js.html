@@ -164,10 +164,8 @@ export class Synth {
         lowCut.connect(reverb);
         reverb.connect(limiter);
 
-        // The caches - the one-second white-noise buffer (for the drum sounds), the periodic waves (by their arrays of
-        // harmonic amplitudes), the plucked strings' buffers (by instrument and note), and the driven instruments'
-        // amplifiers (by instrument and volume)
-        this.noiseBuffer = null;
+        // The caches - the periodic waves (by their arrays of harmonic amplitudes), the plucked strings' buffers (by
+        // instrument and note), and the driven instruments' amplifiers (by instrument and volume)
         this.panners = new Map();
         this.waves = new Map();
         this.strings = new Map();
@@ -350,44 +348,16 @@ export class Synth {
             return;
         }
 
-        // Schedule each tone in the sound's sequence
+        // Schedule each tone in the sound's sequence - an oscillator whose pitch may sweep
         let toneTime = startTime;
-        let layerTime = startTime;
         for (const tone of synthSoundTones[soundName]) {
-            const {type, frequency, duration} = tone;
-            const frequencyEnd = tone.frequencyEnd ?? null;
-            const filter = tone.filter ?? null;
-
-            // A layered tone starts with the previous tone instead of after it
-            if (tone.layer ?? false) {
-                toneTime = layerTime;
-            }
+            const {type, frequency, frequencyEnd, duration} = tone;
             const stopTime = toneTime + duration / 1000;
-
-            // Create the source node - a white-noise burst or an oscillator tone
-            let source;
-            if (type === 'noise') {
-                source = audioContext.createBufferSource();
-                source.buffer = this.noise();
-                // Loop the (one-second) noise buffer so tones longer than it still sustain
-                source.loop = true;
-            } else {
-                source = audioContext.createOscillator();
-                source.type = type;
-                source.frequency.setValueAtTime(frequency, toneTime);
-                if (frequencyEnd !== null) {
-                    source.frequency.exponentialRampToValueAtTime(frequencyEnd, stopTime);
-                }
-            }
-
-            // Optional band filter (e.g., the high frequencies of a cymbal)
-            let output = source;
-            if (filter !== null) {
-                const filterNode = audioContext.createBiquadFilter();
-                filterNode.type = filter.type;
-                filterNode.frequency.value = filter.frequency;
-                source.connect(filterNode);
-                output = filterNode;
+            const source = audioContext.createOscillator();
+            source.type = type;
+            source.frequency.setValueAtTime(frequency, toneTime);
+            if (frequencyEnd !== null) {
+                source.frequency.exponentialRampToValueAtTime(frequencyEnd, stopTime);
             }
 
             // Apply a percussive gain envelope, clamping the attack to the stop time so the ramp events
@@ -398,12 +368,11 @@ export class Synth {
             gain.gain.setValueAtTime(soundSilence, toneTime);
             gain.gain.exponentialRampToValueAtTime(Math.max(soundSilence, tone.volume * volume), attackTime);
             gain.gain.exponentialRampToValueAtTime(soundSilence, stopTime);
-            output.connect(gain);
+            source.connect(gain);
             gain.connect(panner);
 
             source.start(toneTime);
             source.stop(stopTime);
-            layerTime = toneTime;
             toneTime = stopTime;
         }
     }
@@ -436,19 +405,6 @@ export class Synth {
             this.panners.set(step, panner);
         }
         return panner;
-    }
-
-    // Get the one-second white-noise buffer (for the drum sounds), creating it on first use
-    noise() {
-        if (this.noiseBuffer === null) {
-            const {sampleRate} = this.audioContext;
-            this.noiseBuffer = this.audioContext.createBuffer(1, sampleRate, sampleRate);
-            const data = this.noiseBuffer.getChannelData(0);
-            for (let ix = 0; ix &lt; data.length; ix++) {
-                data[ix] = Math.random() * 2 - 1;
-            }
-        }
-        return this.noiseBuffer;
     }
 
     // Get the periodic wave for an array of harmonic amplitudes, creating it on first use
@@ -1209,24 +1165,13 @@ const synthInstrumentSettings = {
 };
 
 
-// The drum sounds, each a sequence of tones. A tone is one of an oscillator ("sine", "square", "triangle", "sawtooth")
-// or a "noise" burst, with its "duration" (milliseconds) and its "volume". "frequencyEnd" ramps the oscillator pitch
-// for sweeps, "filter" band-passes the source (e.g. cymbals), and "layer" starts it with the previous tone instead of
-// after it.
+// The synthesized drum sounds (the others are measured - see synthMeasuredSounds), each a sequence of tones. A tone is
+// an oscillator ("sine", "square", "triangle", "sawtooth") with its "frequency" (Hz), the frequency that it sweeps to
+// ("frequencyEnd" - null for none), its "duration" (milliseconds), and its "volume".
 const synthSoundTones = {
     // Drum set
     'drumKick808': [
         {'type': 'sine', 'frequency': 120, 'frequencyEnd': 40, 'duration': 600, 'volume': 0.9}
-    ],
-
-    // Percussion
-    'drumTimbale': [
-        {'type': 'triangle', 'frequency': 700, 'frequencyEnd': 480, 'duration': 160, 'volume': 0.5},
-        {'type': 'noise', 'duration': 40, 'volume': 0.2, 'filter': {'type': 'bandpass', 'frequency': 4000}, 'layer': true}
-    ],
-    'drumGuiro': [
-        {'type': 'noise', 'duration': 60, 'volume': 0.25, 'filter': {'type': 'bandpass', 'frequency': 4500}},
-        {'type': 'noise', 'duration': 140, 'volume': 0.3, 'filter': {'type': 'bandpass', 'frequency': 5200}}
     ]
 };
 
@@ -1283,7 +1228,9 @@ const synthMeasuredSounds = {
     'drumCongaHigh': {'drum': 'highConga', 'gain': 7.56, 'choke': null},
     'drumCongaLow': {'drum': 'lowConga', 'gain': 6.71, 'choke': null},
     'drumBongoHigh': {'drum': 'highBongo', 'gain': 3.27, 'choke': null},
-    'drumBongoLow': {'drum': 'lowBongo', 'gain': 4.61, 'choke': null}
+    'drumBongoLow': {'drum': 'lowBongo', 'gain': 4.61, 'choke': null},
+    'drumGuiro': {'drum': 'guiro', 'gain': 1.16, 'choke': null},
+    'drumTimbale': {'drum': 'timbale', 'gain': 4.9, 'choke': null}
 };
 
 
@@ -1297,18 +1244,7 @@ export const synthSounds = [...Object.keys(synthMeasuredSounds), ...Object.keys(
 
 // Get the time that a drum sound sounds, in seconds - its tones are scheduled as Synth.playSound schedules them
 function soundSeconds(tones) {
-    let seconds = 0;
-    let toneTime = 0;
-    let layerTime = 0;
-    for (const tone of tones) {
-        if (tone.layer ?? false) {
-            toneTime = layerTime;
-        }
-        layerTime = toneTime;
-        toneTime += tone.duration / 1000;
-        seconds = Math.max(seconds, toneTime);
-    }
-    return seconds;
+    return tones.reduce((seconds, tone) => seconds + tone.duration / 1000, 0);
 }
 
 
