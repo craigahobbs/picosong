@@ -19,6 +19,15 @@ function settled() {
 }
 
 
+// Wait until a condition is true - a rendering has its page's turns (the global object has message channels), each a
+// task of its own
+async function settledUntil(condition) {
+    while (!condition()) {
+        await settled();
+    }
+}
+
+
 // Give the global object Web Audio's classes - and take them away again
 function webAudio(classes) {
     Object.assign(globalThis, classes);
@@ -164,7 +173,7 @@ test('play', async () => {
     playback.finished.then(() => {
         isFinished = true;
     });
-    await settled();
+    await settledUntil(() => context.sources.length > 0);
     assert.equal(context.sources.length, 1);
     assert.equal(isFinished, false);
     context.sources[0].onended();

@@ -216,7 +216,9 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   `synthTail`'s - so a song's audio rings out about two and a half seconds past its last step).
 - A song is rendered to audio and streamed as it's rendered - never synthesized live, a note at a time. Its rendering
   (an `OfflineAudioContext`, at 44,100 Hz) schedules its sounds a part at a time (`renderParts` suspends the context -
-  a song has thousands of notes - and its first part is short, so that its first block comes soon), and the render tap posts its samples a block at a time; the samples that the tap
+  a song has thousands of notes - and its first part is short, so that its first block comes soon; the page has its turn
+  after each measured note that's synthesized, `renderYield` - a note takes tens of milliseconds, and a part's notes
+  would hold up the page), and the render tap posts its samples a block at a time; the samples that the tap
   hasn't posted when the rendering ends are the last block. A browser that has no audio worklets (or an insecure page)
   renders the song first, as one block. A song starts as soon as its first block is rendered - tens of milliseconds.
 - Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`. Compare renders with a seeded

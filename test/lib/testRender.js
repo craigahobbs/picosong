@@ -92,6 +92,39 @@ test('renderSong, strummed chords', async () => {
 });
 
 
+test('renderSong, the page responds', async () => {
+    // A window that has message channels has its turn after each note that's synthesized - a strummed chord's measured
+    // notes, here, each a note of its own, and its repeated chord's notes, which aren't synthesized again
+    const song = testSong('Song');
+    song.voices = {'guitar': {'instrument': 'acousticGuitar', 'volume': 1}};
+    song.drums = {};
+    song.sections.verse = {
+        'chords': [[{'root': 'C', 'quality': 'major'}]],
+        'parts': {'guitar': {'low': 'C3', 'bars': [[[['chord']], [['chord']]]]}},
+        'drums': {}
+    };
+    song.form = [{'section': 'verse'}];
+    const messages = [];
+    class MockMessageChannel {
+        constructor() {
+            this.port1 = {'onmessage': null, 'close': () => messages.push('close')};
+            this.port2 = {'postMessage': (message) => {
+                messages.push(message);
+                setTimeout(() => this.port1.onmessage({'data': message}), 0);
+            }};
+        }
+    }
+    await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext, 'MessageChannel': MockMessageChannel});
+    const context = MockOfflineAudioContext.contexts.at(-1);
+    assert.deepEqual(messages, [null, 'close', null, 'close', null, 'close']);
+
+    // The page's turns don't change what's scheduled
+    await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
+    assert.deepEqual(context.tones, MockOfflineAudioContext.contexts.at(-1).tones);
+    assert.deepEqual(toneStarts(context), [0.05, 0.062, 0.074, 1.05, 1.062, 1.074]);
+});
+
+
 test('renderStream', async () => {
     // The song's samples are taken from its rendering by the render tap, which is the synthesizer's destination - and
     // the rendering's samples that the tap didn't post are the last block
