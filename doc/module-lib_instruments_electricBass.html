@@ -149,21 +149,26 @@ fading faster.</p>
 
 
 <div class="description">
-    <p>The electric bass's data - measurements of a real electric bass's notes (Karoryfer Samples' Growlybass, which is in the
-public domain - CC0: a Squier Jazz bass, played with the fingers, recorded direct with both pickups - its notes every
-minor third from C#1 to D#4, at pp, p, and ff, as pp, mf, and ff), from which the library synthesizes its notes.
-Only the measurements are here - not the recordings. A note between the recorded notes is between them, and it's tuned
-to equal temperament. The ff pluck's noise is the mf pluck's, louder (the ff recordings' was too bright to measure).</p>
+    <p>The electric bass's data - measurements of a real electric bass's notes (Karoryfer Samples' Growlybass, which is in
+the public domain - CC0: a Squier Jazz bass, played with the fingers, recorded direct with both pickups - its notes
+every minor third from C#1 to D#4, at pp, p, and ff, as pp, mf, and ff), from which the library synthesizes its
+notes. Only the measurements are here - not the recordings. A note between the recorded notes is between them (the
+notes below C#1 are C#1's), and it's tuned to equal temperament. The ff pluck's noise is the mf pluck's, louder (the
+ff recordings' was too bright to measure).</p>
+<p>It's the instrument's model - what's recorded of it - and not each note's measurements, which are computed from it
+when the instrument is loaded (see lib/instruments/plucked.js's pluckedData):</p>
 <ul>
-<li>&quot;notes&quot; - each note's, from B0 (23) to C4 (60): its tuning (&quot;cents&quot; from equal temperament - zero), its string's
-inharmonicity (&quot;B&quot; - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
-partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
-second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do). The notes below C#1 are
-C#1's.</li>
-<li>&quot;knocks&quot; - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its &quot;shape&quot; (each
-third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its &quot;decay&quot; (dB per second)</li>
-<li>&quot;knockOffsets&quot; - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)</li>
+<li>&quot;low&quot;, &quot;high&quot; - the lowest and the highest notes' numbers</li>
+<li>&quot;floor&quot; - a note's partials are those within it of the note's strongest (dB)</li>
 <li>&quot;reference&quot; - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it</li>
+<li>&quot;knockOffsets&quot; - each knock band's level, measured, of noise in the band whose RMS is 1 (dB)</li>
+<li>&quot;knocks&quot; - the pluck's noise at pp, at mf, and at ff: its level ([dB at middle C, dB per semitone higher]), its &quot;shape&quot;
+(each third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its &quot;decay&quot; (dB per second)</li>
+<li>&quot;shifts&quot; - each note's level's change, from the lowest note (dB) - the notes' loudness, evened out</li>
+<li>&quot;recorded&quot; - the recorded notes at pp, at mf, and at ff, in order: each note's number, its string's inharmonicity (&quot;B&quot; - a
+partial n is at n * f * sqrt(1 + B * n * n)), and its partials - for each partial, its number, its level at the
+note's start (dB), its first fade (dB per second), the knee (seconds) where its second fade (dB per second) starts.
+A partial that's in no note's measurements is left out.</li>
 </ul>
 </div>
 
@@ -208,7 +213,7 @@ third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and i
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_electricBass.js.html">instruments/electricBass.js</a>, <a href="instruments_electricBass.js.html#line41">line 41</a>
+        <a href="instruments_electricBass.js.html">instruments/electricBass.js</a>, <a href="instruments_electricBass.js.html#line49">line 49</a>
     </li></ul></dd>
     
 

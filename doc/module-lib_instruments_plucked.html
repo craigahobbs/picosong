@@ -64,6 +64,173 @@
     
 
     
+    <h4 class="name" id=".pluckedData"><span class="type-signature">(static) </span>pluckedData<span class="signature">(model)</span><span class="type-signature"> &rarr; {Object}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>A plucked instrument's data, from its model - what's recorded of it, and what's decided. An instrument that's recorded
+every few notes has a model, and not its every note's measurements: a note between the recorded notes is between
+them, and it's computed here, when the instrument is loaded, and not kept in its module.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>model</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Object</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The instrument's model:
+- &quot;low&quot;, &quot;high&quot; - its lowest and highest notes' numbers
+- &quot;recorded&quot; - its recorded notes at pp, at mf, and at ff - each note's number, its string's inharmonicity, and its
+partials (for each, its number, its level, its first fade, its knee, and its second fade), in order
+- &quot;floor&quot; - a note's partials are those within it of the note's strongest (dB)
+- &quot;shifts&quot; - each note's level's change, from the lowest (dB) - the notes' loudness, evened out
+- &quot;knocks&quot;, &quot;knockOffsets&quot;, &quot;reference&quot; - as the data's</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line141">line 141</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+<div class="param-desc">
+    <p>The instrument's data (see pluckedInstrument)</p>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Object</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id=".pluckedInstrument"><span class="type-signature">(static) </span>pluckedInstrument<span class="signature">(settings, data)</span><span class="type-signature"> &rarr; {<a href="module-lib_instruments_index.html#~Instrument">module:lib/instruments/index~Instrument</a>}</span></h4>
     
 
@@ -206,7 +373,7 @@ offsets (&quot;knockOffsets&quot;), and its &quot;reference&quot; level</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line93">line 93</a>
+        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line192">line 192</a>
     </li></ul></dd>
     
 

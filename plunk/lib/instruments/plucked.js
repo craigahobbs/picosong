@@ -65,6 +65,105 @@ function partialsPower(partials) {
 
 
 
+// A model's note at one dynamic - its inharmonicity and its partials, each [its number, its level (dB), its first fade,
+// its knee, its second fade] - between the recorded notes around it (in dB, by partial number). A partial that one of
+// the two hasn't fades toward it - it's 15 dB quieter in it. A note beyond the recorded notes is the nearest's.
+function modelNote(recordedNotes, noteNumber) {
+    let below = null;
+    let above = null;
+    for (const recordedNote of recordedNotes) {
+        if (recordedNote[0] <= noteNumber) {
+            below = recordedNote;
+        }
+        if (recordedNote[0] >= noteNumber && above === null) {
+            above = recordedNote;
+        }
+    }
+    below ??= above;
+    above ??= below;
+    const span = above[0] - below[0];
+    const fraction = span ? (noteNumber - below[0]) / span : 0;
+    const between = (belowValue, aboveValue) => belowValue + (aboveValue - belowValue) * fraction;
+    const byNumber = (flat) => {
+        const map = new Map();
+        for (let ix = 0; ix < flat.length; ix += 5) {
+            map.set(flat[ix], flat.slice(ix, ix + 5));
+        }
+        return map;
+    };
+    const belowMap = byNumber(below[2]);
+    const aboveMap = byNumber(above[2]);
+    const missing = (partial) => [partial[0], partial[1] - 15, partial[2], partial[3], partial[4]];
+    const partials = new Map();
+    for (const partialNumber of [...new Set([...belowMap.keys(), ...aboveMap.keys()])].sort((n1, n2) => n1 - n2)) {
+        const belowOnly = belowMap.get(partialNumber) ?? null;
+        const aboveOnly = aboveMap.get(partialNumber) ?? null;
+        const belowPartial = belowOnly ?? missing(aboveOnly);
+        const abovePartial = aboveOnly ?? missing(belowOnly);
+        partials.set(partialNumber, [
+            partialNumber, between(belowPartial[1], abovePartial[1]), between(belowPartial[2], abovePartial[2]),
+            between(belowPartial[3], abovePartial[3]), between(belowPartial[4], abovePartial[4])
+        ]);
+    }
+    return {'B': Math.exp(between(Math.log(below[1]), Math.log(above[1]))), partials};
+}
+
+
+// A model's note's partials between two dynamics' - a partial that the lower dynamic hasn't is 20 dB quieter in it, and
+// one that the higher hasn't is 3 dB quieter in it - those within the model's floor of the strongest
+function modelPartials(lowPartials, highPartials, fraction, floor) {
+    const partials = [];
+    for (const partialNumber of [...new Set([...lowPartials.keys(), ...highPartials.keys()])].sort((n1, n2) => n1 - n2)) {
+        const highOnly = highPartials.get(partialNumber) ?? null;
+        const low = lowPartials.get(partialNumber) ?? [partialNumber, highOnly[1] - 20, highOnly[2], highOnly[3], highOnly[4]];
+        const high = highOnly ?? [partialNumber, low[1] - 3, low[2], low[3], low[4]];
+        partials.push(low.map((value, ix) => (ix === 0 ? partialNumber : value + (high[ix] - value) * fraction)));
+    }
+    const top = Math.max(...partials.map(([, level]) => level));
+    return partials.filter(([, level]) => level >= top - floor);
+}
+
+
+/**
+ * A plucked instrument's data, from its model - what's recorded of it, and what's decided. An instrument that's recorded
+ * every few notes has a model, and not its every note's measurements: a note between the recorded notes is between
+ * them, and it's computed here, when the instrument is loaded, and not kept in its module.
+ *
+ * @param {Object} model - The instrument's model:
+ *     - "low", "high" - its lowest and highest notes' numbers
+ *     - "recorded" - its recorded notes at pp, at mf, and at ff - each note's number, its string's inharmonicity, and its
+ *       partials (for each, its number, its level, its first fade, its knee, and its second fade), in order
+ *     - "floor" - a note's partials are those within it of the note's strongest (dB)
+ *     - "shifts" - each note's level's change, from the lowest (dB) - the notes' loudness, evened out
+ *     - "knocks", "knockOffsets", "reference" - as the data's
+ * @returns {Object} The instrument's data (see pluckedInstrument)
+ */
+export function pluckedData(model) {
+    const {low, high, recorded, floor, shifts} = model;
+    const decimals = (value, scale) => Math.round(value * scale) / scale;
+    const notes = [];
+    for (let noteNumber = low; noteNumber <= high; noteNumber++) {
+        // The note's partials at pp, at mf, and at ff
+        const [ppNote, mfNote, ffNote] = recorded.map((recordedNotes) => modelNote(recordedNotes, noteNumber));
+        const pp = modelPartials(ppNote.partials, mfNote.partials, 0, floor);
+        const mf = modelPartials(mfNote.partials, ffNote.partials, 0, floor);
+        const ff = modelPartials(mfNote.partials, ffNote.partials, 1, floor);
+
+        // The note's data - its levels moved by its shift. Its pp partials are those that have a fade - mf's or ff's.
+        const shift = shifts[noteNumber - low];
+        const full = (partials) => partials.flatMap(([partialNumber, level, fade, knee, fadeSlow]) => (
+            [partialNumber, Math.round(level) + shift, decimals(fade, 10), decimals(knee, 100), decimals(fadeSlow, 10)]
+        ));
+        const faded = new Set([...mf, ...ff].map(([partialNumber]) => partialNumber));
+        const ppLevels = pp.filter(([partialNumber]) => faded.has(partialNumber)).flatMap(
+            ([partialNumber, level]) => [partialNumber, Math.round(level) + shift]
+        );
+        notes.push([0, Number(mfNote.B.toPrecision(3)), full(mf), full(ff), ppLevels]);
+    }
+    return {'reference': model.reference, 'knockOffsets': model.knockOffsets, 'knocks': model.knocks, notes};
+}
+
+
 /**
  * Create a plucked instrument - an instrument whose notes are struck or plucked strings', which ring until they fade
  * away (a note that's released is damped by its envelope). A note is synthesized from measurements of a real
