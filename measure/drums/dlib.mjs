@@ -1,6 +1,7 @@
-// Write lib/drumData.js - each measured drum sound's hits at three dynamics: its tones and its noise bands, rounded, with
+// Write lib/instruments/drums.js - each measured drum sound's hits at three dynamics: its tones and its noise bands, rounded, with
 // the tones and bands more than 60 dB below the hit's loudest dropped
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {spliceData} from '../splice.mjs';
 const measured = JSON.parse(readFileSync('measured.json', 'utf-8'));
 const shifts = existsSync('shifts.json') ? JSON.parse(readFileSync('shifts.json', 'utf-8')) : {};
 const r = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
@@ -28,7 +29,7 @@ const text = `// Licensed under the MIT License
 /**
  * The drums' data - measurements of a real drum kit's hits (Karoryfer Samples' Big Rusty Drums, which is in the public
  * domain - CC0: a 24" kick, a 14" snare, 18", 15", and 14" toms, a 14" hi-hat, a 17" crash, and a 22" ride, each hit's
- * close and overhead microphones mixed), from which lib/measured.js synthesizes the drum sounds. Only the measurements
+ * close and overhead microphones mixed), from which the library synthesizes the drum sounds. Only the measurements
  * are here - not the recordings.
  *
  * Each sound has three hits - soft, medium, and hard, as loud as each other (a hard hit is brighter) - and each hit is
@@ -46,5 +47,5 @@ export const drumData = {
 ${Object.entries(sounds).map(([name, hits]) => `    '${name}': [\n${hits.map((hit) => `        ${json(hit)}`).join(',\n')}\n    ]`).join(',\n')}
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/drumData.js', text);
+spliceData('drums', text);
 console.log('bytes', text.length);

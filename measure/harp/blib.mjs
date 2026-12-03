@@ -1,10 +1,12 @@
-// Write lib/banjoData.js - the banjo's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
+// Write lib/instruments/banjo.js - the banjo's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
 // dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
 // library's noise's, not the instrument's)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {pianoData} from '/Users/craighobbs/src/plunk/lib/pianoData.js';
+import {piano} from '../../lib/instruments/piano.js';
+const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 48;
 const HIGH = 86;
@@ -72,9 +74,9 @@ const text = `// Licensed under the MIT License
 /**
  * The banjo's data - measurements of a real banjo's notes (itsclipping's guitar banjo, which is in the public domain -
  * CC0: an SX six-string banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic,
- * as mf), from which lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings. A note
+ * as mf), from which the library synthesizes its notes. Only the measurements are here - not the recordings. A note
  * is tuned to equal temperament. Its pp and ff are its mf, each partial's level moved by a measured guitar's difference
- * between the dynamics (see lib/electricGuitarData.js).
+ * between the dynamics (see lib/instruments/electricGuitar.js).
  *
  * - "notes" - each note's, from C3 (48) to D6 (86): its tuning ("cents" from equal temperament - zero), its string's
  *   inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
@@ -99,5 +101,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/banjoData.js', text);
+spliceData('banjo', text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

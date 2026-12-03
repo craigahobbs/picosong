@@ -1,12 +1,11 @@
 // Each measured hit's lasting noise - its recording's and its synthesized hit's: the noise between the tones (each
 // third-octave band's median bin power, which a tone's few bins don't move - above about 280 Hz) as a share of all the hit's power, at 0.05,
 // 0.3, and 1 second after the hit. A synthesized hit whose noise is much more of it than its recording's is a measurement
-// that took a tone for noise.  node check.mjs [lib path] [names...]
+// that took a tone for noise.  node check.mjs [names...]
 import {readFileSync} from 'node:fs';
 const S = '/private/tmp/claude-501/-Users-craighobbs-src-plunk/2ad1daac-b55d-4de3-ac39-c03516e9f460/scratchpad';
-const LIB = process.argv[2] ?? '/Users/craighobbs/src/plunk/lib';
-const only = process.argv.slice(3);
-const {measuredHitSamples, measuredSamples} = await import(`${LIB}/measured.js`);
+const only = process.argv.slice(2);
+const {measuredHitSamples, measuredSamples} = await import('../lib.mjs');
 const {readMono} = await import(`${S}/perc/survey.mjs`);
 const SR = 44100, SIZE = 8192;
 const f32 = (path) => { const b = readFileSync(path); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };

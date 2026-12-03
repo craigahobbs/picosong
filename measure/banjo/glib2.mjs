@@ -1,10 +1,12 @@
-// Write lib/electricGuitarData.js - the electric guitar's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
+// Write lib/instruments/electricGuitar.js - the electric guitar's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
 // dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
 // library's noise's, not the instrument's)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {pianoData} from '/Users/craighobbs/src/plunk/lib/pianoData.js';
+import {piano} from '../../lib/instruments/piano.js';
+const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 38;
 const HIGH = 88;
@@ -72,7 +74,7 @@ const text = `// Licensed under the MIT License
 /**
  * The electric guitar's data - measurements of a real electric guitar's notes (Karoryfer Samples' Black And Green
  * Guitars, which is in the public domain - CC0: a Gretsch Anniversary, a hollow-body electric guitar, played clean, each
- * note from E2 to D6, at p, mf, and f, as pp, mf, and ff), from which lib/measured.js synthesizes its notes. Only the
+ * note from E2 to D6, at p, mf, and f, as pp, mf, and ff), from which the library synthesizes its notes. Only the
  * measurements are here - not the recordings. A note is tuned to equal temperament.
  *
  * - "notes" - each note's, from D2 (38) to E6 (88): its tuning ("cents" from equal temperament - zero), its string's
@@ -98,5 +100,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/electricGuitarData.js', text);
+spliceData('electricGuitar', text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

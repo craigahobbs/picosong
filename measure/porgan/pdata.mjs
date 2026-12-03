@@ -1,4 +1,4 @@
-// The pipe organ's data (lib/pipeOrganData.js) - for each note from C2 to C7, at pp, mf, and ff, its measurements: the
+// The pipe organ's data (lib/instruments/pipeOrgan.js) - for each note from C2 to C7, at pp, mf, and ff, its measurements: the
 // pipe organ's held notes - its quiet registration (a stopped flute) as pp, and its loud (a principal chorus, with a 16'
 // from middle C) as mf and ff - interpolated by pitch between the recorded notes around it. Its harmonics are of half the
 // note's frequency: the 8' tones are the even ones, and the 16' tones the odd. The quiet registration's lowest three
@@ -6,6 +6,7 @@
 // recorded note below them is its lowest.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {noteName} from './dsp.mjs';
+import {spliceData} from '../splice.mjs';
 
 // a harmonic's fluctuation is at most a decibel - the loud registration's harmonics waver 1 to 5 dB in their recordings,
 // as its ranks' pipes beat together slowly (and the church with them), which the synthesizer's fast random wavering would
@@ -78,7 +79,7 @@ const text = `// Licensed under the MIT License
  * The pipe organ's data - measurements of a real pipe organ's held notes (the Versilian Community Sample Library's
  * recordings of a pipe organ, sampled by Simon Dalzell of Ivy Audio, which are in the public domain - CC0: its third
  * manual's quiet registration, a stopped flute, and its loud, a principal chorus with a 16' from middle C), from which
- * lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings. The recordings are every
+ * the library synthesizes its notes. Only the measurements are here - not the recordings. The recordings are every
  * third note; a note between them is interpolated by pitch between the recorded notes around it, and a note below the
  * lowest recorded note (C2) is the lowest's. A note's harmonics are of half its frequency - its 8' pipes' tones are the
  * even harmonics, and its 16' pipes' (an octave below the note) the odd.
@@ -101,5 +102,5 @@ ${body}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/pipeOrganData.js', text);
+spliceData('pipeOrgan', text);
 console.log('bytes', text.length);

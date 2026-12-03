@@ -1,10 +1,12 @@
-// Write lib/guitarData.js - the guitar's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
+// Write lib/instruments/guitar.js - the guitar's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note D2-C6, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
 // dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
 // library's noise's, not the instrument's)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {pianoData} from '/Users/craighobbs/src/plunk/lib/pianoData.js';
+import {piano} from '../../lib/instruments/piano.js';
+const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 38;
 const HIGH = 84;
@@ -72,7 +74,7 @@ const text = `// Licensed under the MIT License
 /**
  * The guitar's data - measurements of a real guitar's notes (the University of Iowa Electronic Music Studios' Musical
  * Instrument Samples - a guitar, each string's notes in turn, recorded close, at three dynamics: pp, mf, and ff), from
- * which lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings. A note is measured on
+ * which the library synthesizes its notes. Only the measurements are here - not the recordings. A note is measured on
  * the string that it's played on in the first position (the highest string whose open note is at or below it), and it's
  * tuned to equal temperament (the recordings' guitar was tuned a little flat).
  *
@@ -99,5 +101,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/guitarData.js', text);
+spliceData('guitar', text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

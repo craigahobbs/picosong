@@ -3,9 +3,9 @@
 
 import {Synth, reverbChannels, synthInstruments, synthSounds, synthTail} from '../../lib/synth.js';
 import {drums, instruments} from '../../lib/music.js';
-import {measuredDynamic, measuredHitSamples, measuredSamples} from '../../lib/measured.js';
 import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
+import {instrumentGet} from '../../lib/instruments/index.js';
 import test from 'node:test';
 
 
@@ -209,7 +209,7 @@ test('Synth.playNote, piano', () => {
     assert.equal(source.buffer, buffer);
     assert.equal(buffer.sampleRate, context.sampleRate);
     const seconds = 2 * (source.stopTime - source.startTime);
-    assert.equal(buffer.length, measuredSamples('piano', 60, measuredDynamic(0.4), context.sampleRate, {seconds}).length);
+    assert.equal(buffer.length, instrumentGet('piano').samples(60, 1, context.sampleRate, {seconds}).length);
     assert.deepEqual([source.startTime, source.stopTime], [10, 10.65]);
     assert.deepEqual(source.connections, [envelope]);
 
@@ -263,13 +263,13 @@ test('Synth.playNote, piano', () => {
     assert.deepEqual(gains.at(-1).gain.events.at(-1), ['target', 0, 14.5, 0.8 / 6]);
 
     // The buffers are forgotten when there are many
-    let {size} = synth.measured;
-    for (let noteNumber = 21; synth.measured.size >= size; noteNumber++) {
-        ({size} = synth.measured);
+    let {size} = synth.buffers;
+    for (let noteNumber = 21; synth.buffers.size >= size; noteNumber++) {
+        ({size} = synth.buffers);
         synth.playNote(noteNumber, 'piano', 15, 0.1, 0.4);
     }
     assert.equal(size, 64);
-    assert.equal(synth.measured.size, 1);
+    assert.equal(synth.buffers.size, 1);
 });
 
 
@@ -673,7 +673,7 @@ test('Synth.playSound, pitch sweep', () => {
 
 
 
-test('Synth.playSound, measured', () => {
+test('Synth.playSound, the drum kit', () => {
     const {synth, context, output} = testSynth();
     const {tones, sources, gains, buffers} = context;
 
@@ -681,7 +681,7 @@ test('Synth.playSound, measured', () => {
     synth.playSound('drumSnare', 10, 0.4);
     assert.equal(buffers.length, 1);
     const [buffer] = buffers;
-    assert.equal(buffer.length, measuredHitSamples('snare', 1, context.sampleRate).length);
+    assert.equal(buffer.length, instrumentGet('drums').samples('snare', 1, context.sampleRate).length);
     assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10 + buffer.length / buffer.sampleRate}]);
     assert.equal(sources[0].buffer, buffer);
     assert.deepEqual(sources[0].connections, [gains[0]]);

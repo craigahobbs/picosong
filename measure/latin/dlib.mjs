@@ -1,6 +1,7 @@
-// Write lib/drumData.js - each measured drum sound's hits at three dynamics: its tones and its noise bands, rounded, with
+// Write lib/instruments/drums.js - each measured drum sound's hits at three dynamics: its tones and its noise bands, rounded, with
 // the tones and bands more than 60 dB below the hit's loudest dropped
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {spliceData} from '../splice.mjs';
 // The drum kit's measurements, and the percussion's - a shaker's bands below 250 Hz are its recording's rumble
 const percussion = JSON.parse(readFileSync('../perc/measured.json', 'utf-8'));
 const latin = JSON.parse(readFileSync('measured.json', 'utf-8'));
@@ -39,7 +40,7 @@ const text = `// Licensed under the MIT License
  * close and overhead microphones mixed), and of a shaker's, a tambourine's, a triangle's, claps', a cowbell's, claves',
  * a woodblock's, congas', bongos', and a guiro's (the Versilian Community Sample Library's, which is CC0, too), and of
  * timbales' (Sassaby's LP Matador timbales, on Freesound, which are CC0, too - the high drum, and its rimshot as the hard
- * hit), from which lib/measured.js synthesizes the drum sounds. Only the measurements are here - not the recordings.
+ * hit), from which the library synthesizes the drum sounds. Only the measurements are here - not the recordings.
  *
  * Each sound has three hits - soft, medium, and hard, as loud as each other (a hard hit is brighter) - and each hit is
  * its tones and its noise:
@@ -56,5 +57,5 @@ export const drumData = {
 ${Object.entries(sounds).map(([name, hits]) => `    '${name}': [\n${hits.map((hit) => `        ${json(hit)}`).join(',\n')}\n    ]`).join(',\n')}
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/drumData.js', text);
+spliceData('drums', text);
 console.log('bytes', text.length);

@@ -1,10 +1,12 @@
-// Write lib/<name>Data.js - a plucked instrument's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
+// Write lib/instruments/<name>.js - a plucked instrument's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
 // dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
 // library's noise's, not the instrument's)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {pianoData} from '/Users/craighobbs/src/plunk/lib/pianoData.js';
+import {piano} from '../../lib/instruments/piano.js';
+const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
+import {spliceData} from '../splice.mjs';
 
 // usage: FLOOR=<dB> node plib.mjs <name> <low> <high> <the doc comment's first paragraph> <the notes' doc> (paragraphs
 // unwrapped)
@@ -104,5 +106,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync(`/Users/craighobbs/src/plunk/lib/${NAME}Data.js`, text);
+spliceData(NAME, text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

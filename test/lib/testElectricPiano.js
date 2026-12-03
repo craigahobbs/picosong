@@ -1,9 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {measuredIsHeld, measuredSamples} from '../../lib/measured.js';
+import {electricPiano, electricPianoSamples} from '../../lib/instruments/electricPiano.js';
 import {strict as assert} from 'node:assert';
-import {electricPianoSamples} from '../../lib/electricPiano.js';
 import test from 'node:test';
 
 
@@ -68,9 +67,12 @@ test('electricPianoSamples', () => {
 });
 
 
-test('electricPiano, measured', () => {
-    // The electric piano is a measured instrument whose notes ring until they fade
-    assert.equal(measuredIsHeld('electricPiano'), false);
-    assert.deepEqual(measuredSamples('electricPiano', 60, 1.5, 8000, {'seconds': 0.5}), electricPianoSamples(60, 1.5, 8000, 0.5));
-    assert.deepEqual(measuredSamples('electricPiano', 40, 1, 8000), electricPianoSamples(40, 1, 8000, 8));
+test('electricPiano', () => {
+    // The electric piano is an instrument whose notes ring until they fade
+    assert.equal(electricPiano.held, false);
+    assert.equal(electricPiano.data, null);
+    assert.equal(electricPiano.settings, null);
+    assert.equal(electricPiano.dynamic(0.4), 1);
+    assert.deepEqual(electricPiano.samples(60, 1.5, 8000, {'seconds': 0.5}), electricPianoSamples(60, 1.5, 8000, 0.5));
+    assert.deepEqual(electricPiano.samples(40, 1, 8000), electricPianoSamples(40, 1, 8000, 8));
 });

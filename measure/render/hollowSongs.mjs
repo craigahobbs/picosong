@@ -1,5 +1,5 @@
 import {readFileSync, writeFileSync} from 'node:fs';
-import {validateSong} from '/Users/craighobbs/src/plunk/lib/model.js';
+import {validateSong} from '../../lib/model.js';
 const album = JSON.parse(readFileSync(`${process.env.HOME}/tmp/hollow-wood-low-tide.json`, 'utf-8'));
 const get = (title) => album.songs.find((song) => song.title === title);
 const solo = (song, voice) => {

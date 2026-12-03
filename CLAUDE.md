@@ -64,50 +64,62 @@ The library, `lib/`:
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
-  muted, driven, and steel, too), the sitar, the mandolin, the ukulele, the banjo, the upright bass, the electric bass (the slap bass, too), the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
-  flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass section,
-  the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
-  kalimba, the timpani, and the music box), the steel drum
-  (`lib/measured.js`,
-  an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
-  mix (a note's or a drum sound's pan - its panner), the room's reverb
-  (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the limiter.
-- `lib/measured.js`'s data is loaded when it's needed (`measuredLoad`) - an instrument's measurements are a module of
-  tens of kilobytes (`lib/pianoData.js`, and so on), a song plays a few instruments, and all of them are two megabytes.
-  A data module is imported (a dynamic `import`) when an instrument of its is first loaded - nothing imports one
-  statically, or the page would wait for it. A note of an instrument that isn't loaded can't be synthesized (it throws):
-  a rendering loads its song's instruments' and drums' data before it schedules them (`renderLoad`, `synthLoad`), the
-  sound check loads its instrument's at the click, and the application loads all of them in the background once its
-  page is shown (`Plunk.loading`), so that a song starts at once. The tests' mock audio loads them all
-  (`test/lib/audioMock.js`); the loading's own tests are in files of their own (`testMeasuredLoad.js`, `testLoad.js` - a
-  test file is its own process).
-- `lib/measured.js` - the measured instruments' notes, synthesized from measurements of a real instrument's
-  (`measuredInstruments`, `measuredSamples`): each partial's level, its two fades, and its inharmonicity, and the
-  knock (a piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`measuredDynamic` - a note's volume chooses its
-  dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic (steel-string) guitar
-  is the measured guitar, brighter - and its decay makes it fade faster: the mandolin is the measured guitar, brighter,
-  fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds, `detune`); the ukulele is
-  the measured guitar, a little brighter, fading faster. The mandolin, the ukulele, the acoustic guitar, and the
-  honky-tonk piano have a softer attack (the measured partials start together, and a bright note's first milliseconds
-  would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
-  much of it as is played. The measured drums' hits (`measuredDrums`, `measuredHitSamples`) are their tones (each a
-  sinusoid with two fades) and their noise (each third-octave band's, with its rise and its two fades), at soft,
-  medium, and hard (`measuredHitDynamic` - the nearest to a hit's volume, as a sampled drum kit's layers are; its
-  loudness is its gain's). A hit is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed
-  hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
-  drum mixes are as they were.
-- `lib/measured.js`'s struck instruments - the mallets (`measuredStruckInstruments`) - are measured as the drums' hits
-  are (`hitComponentsSamples` synthesizes both), from recordings every few notes: a note is its nearest recorded note's
+  what's Plunk's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
+  see `lib/instruments/`: all but the synthesizers, the clavinet, the celesta, the pan flute, and the like, whose notes
+  are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
+  (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
+  panner), the room's reverb (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after
+  the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
+  (its envelope, its gain, its vibrato, its width) and what it's built from: a mandolin's source is the guitar, brighter
+  and fading faster.
+- `lib/instruments/` - the instruments: what synthesizes a note's samples. There's one interface (`Instrument`, in
+  `lib/instruments/index.js`): `samples(note, dynamic, sampleRate, options)`, whether its notes are `held`, how a note's
+  volume chooses its `dynamic` (its tone - its loudness is its envelope's), and its `settings` and its `data`. An
+  instrument is a module that exports one (`lib/instruments/piano.js` exports `piano`), however its notes are made -
+  from data, by one of the shared builders (`pluckedInstrument`, `heldInstrument`, `struckInstrument`, `drumKit`), from
+  other instruments (the accordion is the harmonica's reeds; the string and the brass sections are their instruments'
+  notes), or in code (the organ, the electric piano, and the choir, which computes its data). The synthesizer knows only
+  the interface.
+- An instrument's module is written by hand - what it is, and its settings - but for its data: a function between the
+  markers `// <generated xData>` and `// </generated xData>`, which its pipeline splices in (`measure/splice.mjs`).
+  Don't edit between the markers; change the pipeline, and run it. A new instrument is a module, a line of
+  `instrumentModules` (`lib/instruments/index.js`), and a `source` in the synthesizer's table.
+- An instrument is loaded when it's needed (`instrumentsLoad`, `instrumentGet`) - a module is tens of kilobytes (its
+  measurements), a song plays a few instruments, and all of them are two megabytes. A module is imported (a dynamic
+  `import`) when its instrument is first loaded - nothing but another instrument imports one statically, or the page
+  would wait for it. A note of an instrument that isn't loaded can't be synthesized (it throws): a rendering loads its
+  song's instruments before it schedules them (`renderLoad`, `synthLoad`), the sound check loads its instrument at the
+  click, and the application loads all of them in the background once its page is shown (`Plunk.loading`), so that a
+  song starts at once. The tests' mock audio loads them all (`test/lib/audioMock.js`); the loading's own tests are in
+  files of their own (`testInstrumentsLoad.js`, `testLoad.js` - a test file is its own process).
+- An instrument's notes are seeded - the same samples each time - so a change that isn't meant to change the sound is
+  checked exactly: hash every instrument's notes before and after, and none may differ.
+- `lib/instruments/plucked.js` - the plucked (and struck) strings (`pluckedInstrument`): a note is synthesized from
+  measurements of a real instrument's - each partial's level, its two fades, and its inharmonicity, and the knock (a
+  piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`noteDynamic`, in `lib/instruments/util.js` - a note's
+  volume chooses its dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic
+  (steel-string) guitar is the measured guitar, brighter - and its decay makes it fade faster: the mandolin is the
+  measured guitar, brighter, fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds,
+  `detune`); the ukulele is the measured guitar, a little brighter, fading faster. The mandolin, the ukulele, the
+  acoustic guitar, and the honky-tonk piano have a softer attack (the measured partials start together, and a bright
+  note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
+  as much of it as is played.
+- `lib/instruments/hits.js` - the hits: the drum kit (`drumKit`) and the struck instruments (`struckInstrument` - the
+  mallets), which `hitComponentsSamples` synthesizes both. A drum's hits are their tones (each a sinusoid with two
+  fades) and their noise (each third-octave band's, with its rise and its two fades), at soft, medium, and hard
+  (`hitDynamic` - the nearest to a hit's volume, as a sampled drum kit's layers are; its loudness is its gain's). A hit
+  is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed hi-hat chokes the open hi-hat's
+  ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs' drum mixes are as they were.
+- The struck instruments - the mallets - are measured as the drums' hits are, from recordings every few notes: a note is its nearest recorded note's
   hit, its tones transposed (each is a ratio to its note's frequency) and its noise bands moved with it, at the nearest
   of the dynamics it was recorded at. A hit's noise (a drum's, too) is what's left of its recording when its tones are
   subtracted - measured otherwise, a ringing tone leaks into the noise bands, and the hit hisses for as long as it
   rings - and a tone too near a louder one to be measured apart from it is the louder one's. A note rings until it fades (eight seconds at most) - its release is the
   instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
-- `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the accordion, the saxophone, the
+- `lib/instruments/held.js` - the held instruments (`heldInstrument`) - the cello, the violin, the string section, the harmonica, the accordion, the saxophone, the
   flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass
   section, the choir, and the pipe organ
-  (`measuredHeldInstruments`) - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
+  - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
@@ -117,48 +129,48 @@ The library, `lib/`:
   singers of each note (`section`), each detuned, starting a little late, with its own vibrato and its own color - whose
   harmonics are summed, with one breath's noise. The string section is a section, too - four players of each note: the
   cellos' below G3, the violas' below G4, and the violins' from G4 - seated as an orchestra's (its measured `width` is
-  negative: its high notes on the left). A held note's buffer is a quarter longer than the note (`measuredHeldAhead`) - not twice, as a struck
+  negative: its high notes on the left). A held note's buffer is a quarter longer than the note (`bufferHeldAhead`) - not twice, as a struck
   note's is.
-- `lib/celloData.js`, `lib/violaData.js`, `lib/violinData.js` - the cello's, the viola's, and the violin's measurements
+- `lib/instruments/cello.js`, `lib/instruments/strings.js`, `lib/instruments/violin.js` - the cello's, the viola's, and the violin's measurements
   (generated - the University of Iowa's recordings of a cello, a viola, and a violin, bowed without vibrato, measured on the string of the first position; only
   the measurements are here)
-- `lib/saxophoneData.js` - the saxophone's measurements (generated - the University of Iowa's recordings of an alto
+- `lib/instruments/saxophone.js` - the saxophone's measurements (generated - the University of Iowa's recordings of an alto
   saxophone without vibrato, at pp, mf, and ff, measured as the strings' are; only the measurements are here). Its
   vibrato is a player's jaw's - its recordings have none.
-- `lib/fluteData.js` - the flute's measurements (generated - the University of Iowa's recordings of a flute without
+- `lib/instruments/flute.js` - the flute's measurements (generated - the University of Iowa's recordings of a flute without
   vibrato, measured as the saxophone's are). Its vibrato is its player's breath's.
-- `lib/trumpetData.js`, `lib/tromboneData.js` - the trumpet's and the trombone's measurements (generated - the
+- `lib/instruments/trumpet.js`, `lib/instruments/trombone.js` - the trumpet's and the trombone's measurements (generated - the
   University of Iowa's recordings of a B-flat trumpet without vibrato and of a tenor trombone, measured as the
   saxophone's are). The brass section is three players to a note (a section, as the strings' is): its trombones' below
   Bb3, and its trumpets' from Bb3.
-- `lib/mutedTrumpetData.js` - the muted trumpet's measurements (generated - VSCO 2 Community Edition's trumpet with a
+- `lib/instruments/mutedTrumpet.js` - the muted trumpet's measurements (generated - VSCO 2 Community Edition's trumpet with a
   Harmon mute, which is CC0: its notes from Bb3 to A5, soft and loud, as pp and ff - its mf is between them - measured
   as the harmonica's are; a note beyond them is the nearest's)
-- `lib/clarinetData.js`, `lib/oboeData.js`, `lib/bassoonData.js`, `lib/frenchHornData.js`, `lib/tubaData.js` - the
+- `lib/instruments/clarinet.js`, `lib/instruments/oboe.js`, `lib/instruments/bassoon.js`, `lib/instruments/frenchHorn.js`, `lib/instruments/tuba.js` - the
   clarinet's, the oboe's, the bassoon's, the French horn's, and the tuba's measurements (generated - the University of
   Iowa's recordings, measured as the saxophone's are). The winds' and the brass's measurements are generated by one
   pipeline - an instrument's Iowa runs of notes, found in order or by pitch, and measured. A note that Iowa didn't
   record at a dynamic (the French horn's pp and mf in its middle octave) is the note at another dynamic, its
   harmonics' levels adjusted by the two dynamics' difference.
-- `lib/harmonicaData.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
+- `lib/instruments/harmonica.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
   of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
   pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
-- `lib/whistleData.js` - the whistle's measurements (generated - the Versilian Community Sample Library's baroque
+- `lib/instruments/whistle.js` - the whistle's measurements (generated - the Versilian Community Sample Library's baroque
   soprano recorder, which is CC0 - a fipple flute, as a tin whistle is: its notes from C5 to C7, at one dynamic, as mf,
   measured as the harmonica's are; a note below C5 is C5's). Its pp and ff are its mf with each harmonic's level, and
   its noise, moved by the measured flute's difference between the dynamics.
-- `lib/pipeOrganData.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
+- `lib/instruments/pipeOrgan.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
   organ, sampled by Simon Dalzell of Ivy Audio, which is CC0: its third manual's quiet registration, a stopped flute, as
   pp, and its loud, a principal chorus with a 16' from middle C, as mf and ff - every minor third from C2 to C7). Its
   takes are named an octave below their 8' pitch, so a take is measured at its name's pitch: a note's harmonics are of
   half its frequency (the held instrument's `ratio`), its 8' pipes' tones the even ones and its 16' pipes' the odd. Its
   harmonics' waver is at most a decibel - the loud registration's ranks beat together slowly, which the synthesizer's
   fast waver would smear. The pedal takes aren't used.
-- `lib/choirData.js` - the choir's data, which isn't measured but computed - no recording is free enough (the free
+- `lib/instruments/choir.js` - the choir's data, which isn't measured but computed - no recording is free enough (the free
   choirs' licenses ask for credit): a voice's source (its harmonics' slope, brighter as it's louder) through the
   formants of a voice singing "ah" (the published values - a bass's, a tenor's, an alto's, and a soprano's, between them
   by pitch), and its breath's noise through the same formants. Keep it free of any recording.
-- `lib/drumData.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
+- `lib/instruments/drums.js` - the drum kit's measurements (generated - Karoryfer Samples' Big Rusty Drums, which is CC0: each
   hit's close and overhead microphones mixed, and measured), and the shaker's, the tambourine's, the triangle's, the
   clap's, the cowbell's, the claves', the woodblock's, the congas', the bongos', and the guiro's (the Versilian Community
   Sample Library's, which is CC0, too), and the timbale's (Sassaby's LP Matador timbales, on Freesound, CC0 - its MP3
@@ -166,50 +178,50 @@ The library, `lib/`:
   are here. A guiro's scrape needs nothing of its own: its ridges' clicks are a tone of its hit (about 300 Hz), and its
   synthesized grain measures as its recording's. Only the 808 kick is synthesized - an oscillator's sweep (the drum
   sounds' tones are oscillators only).
-- `lib/marimbaData.js`, `lib/xylophoneData.js`, `lib/vibraphoneData.js`, `lib/glockenspielData.js`, `lib/bellData.js`,
-  `lib/kalimbaData.js`, `lib/timpaniData.js`, `lib/musicBoxData.js` - the mallets' measurements, a module for each, so
+- `lib/instruments/marimba.js`, `lib/instruments/xylophone.js`, `lib/instruments/vibraphone.js`, `lib/instruments/glockenspiel.js`, `lib/instruments/bell.js`,
+  `lib/instruments/kalimba.js`, `lib/instruments/timpani.js`, `lib/instruments/musicBox.js` - the mallets' measurements, a module for each, so
   that a song loads only its own (generated - `measure/mallets/mlib.mjs` writes them all: the Versilian Community Sample
   Library's marimba, xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0,
   and a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews). Most of the
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
   partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a
   timpano's note is its principal tone (the five drums are tuned between notes - each is retuned).
-- `lib/steelDrumData.js` - the steel drum's data, which isn't measured but computed (generated -
-  `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck instrument -
-  `measuredStruckInstruments`): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
+- `lib/instruments/steelDrum.js` - the steel drum's data, which isn't measured but computed (generated -
+  `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck
+  instrument): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
   lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading faster, and a
   harder strike brighter - a little of its neighbors' ringing, and the stick's rubber tip's thump.
-- `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
+- `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/bass.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
   played on in the first position, and tuned to equal temperament. A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
-- `lib/pizzicatoData.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
+- `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
   and the violin's from G4, as the string section's). A pizzicato note is short, so a run's notes are found by their
   onsets, aligned in order to the run's notes by pitch, and a misread note (cut short by a false onset, or far quieter
   than its neighbors) is left out - a note that's missing is between the notes around it. Its knocks are the cello's.
-- `lib/sitarData.js` - the sitar's measurements (generated - a Freesound recording, CC0, of a sitar's main string, Ma,
+- `lib/instruments/sitar.js` - the sitar's measurements (generated - a Freesound recording, CC0, of a sitar's main string, Ma,
   open - F3 - with some of its sympathetic strings ringing; its MP3 preview, measured as the banjo's notes are). A
   sitar's melody is played on its main string, over its jawari, so its data is one note, and each of its notes is it,
   transposed (its partials are by number). Its pp and ff are moved by the measured electric guitar's difference between
   the dynamics, as the banjo's are, and its knocks are the banjo's.
-- `lib/banjoData.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
+- `lib/instruments/banjo.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
   banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
   are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
   B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange.
-- `lib/harpsichordData.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
+- `lib/instruments/harpsichord.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
   harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
   pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.
-- `lib/harpData.js` - the harp's measurements (generated - the Versilian Community Sample Library's concert harp, which
+- `lib/instruments/harp.js` - the harp's measurements (generated - the Versilian Community Sample Library's concert harp, which
   is CC0: about every third note from E1 to F7, at mf and f, as mf and ff; a note between them is between them; its pp
   is its mf with each partial moved by the measured electric guitar's difference between the dynamics, as the banjo's).
-- `lib/electricBassData.js` - the electric bass's measurements (generated - Karoryfer Samples' Growlybass, which is CC0:
+- `lib/instruments/electricBass.js` - the electric bass's measurements (generated - Karoryfer Samples' Growlybass, which is CC0:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
   off (its `tilt`) - the recordings are of both pickups, with the tone knob open. The slap bass is the electric bass
   with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
-- `lib/electricGuitarData.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
+- `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
   its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
@@ -219,11 +231,11 @@ The library, `lib/`:
   note starts a little flat and slides up to its pitch (its vibrato's `slide`), and wavers with the bar's vibrato. Its
   pick's attack is the guitar's, and it's darker (its `tilt`) - a steel guitar's tone is round, and with a slow attack, a
   slide, and a vibrato, a bright held note sounds like a horn.
-- `lib/electricPiano.js` - the electric piano, a Rhodes's notes, computed (no recording): its tine (its fundamental,
+- `lib/instruments/electricPiano.js` - the electric piano, a Rhodes's notes, computed (no recording): its tine (its fundamental,
   which rings for seconds in the bass and a second or two in the treble, and its second mode, the attack's bell) swinging
   past its pickup, whose magnetic field isn't even - so a harder strike is brighter, and barks (its swing's harmonics) -
   through its amplifier's speaker. A note's samples are as loud at any dynamic, as a measured note's are.
-- `lib/organ.js` - the organ, a tonewheel organ's notes, computed (no recording): its drawbars' tonewheels (tuned by
+- `lib/instruments/organ.js` - the organ, a tonewheel organ's notes, computed (no recording): its drawbars' tonewheels (tuned by
   their gears, so a harmonic drawbar is a tempered interval), at the drawbars' registration (888800000), and the key
   click (each drawbar's contact closing, and bouncing, at its own time). Its rotary speaker (a Leslie, turning slowly)
   is the synthesizer's (`Synth.rotary`) - all of the organ's notes share its rotors, as a real one's do.
@@ -298,10 +310,11 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
 - A song is stereo: its rendering, its blocks (each `[left, right]`), and its WAV. Its voices are placed across the
   stereo field as a band is mixed (`songPans`), and it's played in a room (the synthesizer's reverb, whose tail is
   `synthTail`'s - so a song's audio rings out about two and a half seconds past its last step).
-- A song's instruments' data is loaded before it's rendered (see `lib/measured.js`'s loading) - it's fetched once, and
-  the application fetches all of it in the background when it starts, so only a song that's played in the page's first
-  moments waits for its own. A change to what's loaded, or when, is checked in a browser: the page's first requests have
-  no data module, and a song's first block comes as soon as it did.
+- A song's instruments are loaded before it's rendered (see `lib/instruments/`'s loading) - each is fetched once, and
+  the application fetches all of them in the background when it starts, so only a song that's played in the page's
+  first moments waits for its own. A change to what's loaded, or when, is checked in a browser: the page's first
+  requests have no instrument's module (only `lib/instruments/index.js` and `util.js`), and a song's first block comes
+  as soon as it did.
 - A song is rendered to audio and streamed as it's rendered - never synthesized live, a note at a time. Its rendering
   (an `OfflineAudioContext`, at 44,100 Hz) schedules its sounds a part at a time (`renderParts` suspends the context -
   a song has thousands of notes - and its first part is short, so that its first block comes soon; the page has its turn

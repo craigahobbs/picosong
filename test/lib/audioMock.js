@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {measuredLoad} from '../../lib/measured.js';
+import {instrumentsLoad} from '../../lib/instruments/index.js';
 
 
-// The instruments' data is loaded with the mocks - a test's notes are synthesized without waiting for it
-await measuredLoad();
+// The instruments are loaded with the mocks - a test's notes are synthesized without waiting for them
+await instrumentsLoad();
 
 
 // Create a mock audio parameter - its "events" are its scheduled values, in the order they were scheduled:

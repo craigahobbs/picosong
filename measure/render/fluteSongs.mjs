@@ -1,5 +1,5 @@
 import {readFileSync, writeFileSync} from 'node:fs';
-import {validateSong} from '/Users/craighobbs/src/plunk/lib/model.js';
+import {validateSong} from '../../lib/model.js';
 const album = {'songs': [
     ...JSON.parse(readFileSync('/Users/craighobbs/src/plunk/static/data/originals.json', 'utf-8')).songs,
     ...JSON.parse(readFileSync(`${process.env.HOME}/tmp/pornbread.json`, 'utf-8')).songs

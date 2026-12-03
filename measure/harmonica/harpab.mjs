@@ -1,7 +1,7 @@
 // Recorded harmonica notes, each followed by the library's synthesized note at the same RMS
 import {readFileSync} from 'node:fs';
 import {SR, noteName, readWav, writeWav} from './dsp.mjs';
-import {measuredSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredSamples} from '../lib.mjs';
 
 const notes = JSON.parse(readFileSync('notes.json', 'utf8'));
 const rms = (x) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);

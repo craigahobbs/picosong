@@ -2,7 +2,7 @@
 // in the sustain (1 to 1.5 s after the onset), and the floor between the harmonics (10th percentile of the bins from the
 // note's 16' pitch to 4 kHz, of their mean)
 import {readWav, spectrum, SR} from './dsp.mjs';
-import {measuredSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredSamples} from '../lib.mjs';
 const SIZE = 16384;
 const onset = (x) => { let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v)); let i = 0; while (Math.abs(x[i]) < 0.1 * pk) i++; return i; };
 const measure = (x, f16) => {

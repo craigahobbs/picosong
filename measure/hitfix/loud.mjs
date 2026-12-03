@@ -1,6 +1,6 @@
 // Each drum hit's loudness (its first 0.3 s, as normalize.mjs measures it) in a lib, against -20 dB
 const lib = process.argv[2];
-const {measuredDrums, measuredHitSamples} = await import(`${lib}/measured.js`);
+const {measuredDrums, measuredHitSamples} = await import('../lib.mjs');
 // normalize.mjs's loudness - copied, since importing normalize.mjs runs it
 const {spectrum} = await import('/private/tmp/claude-501/-Users-craighobbs-src-plunk/2ad1daac-b55d-4de3-ac39-c03516e9f460/scratchpad/drums/dsp.mjs');
 function loudness(samples) {

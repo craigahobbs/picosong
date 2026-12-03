@@ -1,9 +1,10 @@
-// The muted trumpet's data (lib/mutedTrumpetData.js) - VSCO 2 Community Edition's trumpet with a Harmon mute (CC0),
+// The muted trumpet's data (lib/instruments/mutedTrumpet.js) - VSCO 2 Community Edition's trumpet with a Harmon mute (CC0),
 // its held notes (measured by ../harmonica/each.mjs into notes.json - run it in this folder): Bb3 to A5, soft (v1) and
 // loud (v3), as pp and ff - its mf is between them. Each note from E3 to C6 is interpolated by pitch between the recorded
 // notes around it (a note beyond them is the nearest's).
 import {readFileSync, writeFileSync} from 'node:fs';
 import {noteName} from '../harmonica/dsp.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 52, HIGH = 84, NOISE_BIAS = 4, BANDS = 30;
 const all = JSON.parse(readFileSync('notes.json', 'utf8'));
@@ -70,13 +71,13 @@ const text = `// Licensed under the MIT License
 /**
  * The muted trumpet's data - measurements of a real trumpet's held notes with a Harmon mute (VSCO 2 Community Edition's
  * recordings, which are in the public domain - CC0: its notes from Bb3 to A5, soft and loud, as pp and ff - its mf is
- * between them), from which lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings.
+ * between them), from which the library synthesizes its notes. Only the measurements are here - not the recordings.
  * A note between the recorded notes is interpolated by pitch between the recorded notes around it, and a note beyond them
  * is the nearest's.
  *
  * - "low" - the lowest note's number (E3)
  * - "notes" - each note's, from the lowest: its measurements at pp, mf, and ff (see
- *   [harmonicaData]{@link module:lib/harmonicaData.harmonicaData})
+ *   the harmonica's (lib/instruments/harmonica.js))
  *
  * @type {Object}
  */
@@ -87,5 +88,5 @@ ${body}
     ]
 };
 `;
-writeFileSync(new URL('../../lib/mutedTrumpetData.js', import.meta.url), text);
+spliceData('mutedTrumpet', text);
 console.log('bytes', text.length);

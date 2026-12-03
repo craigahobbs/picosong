@@ -1,8 +1,9 @@
-// Write the mallets' data - lib/marimbaData.js, and so on, a file for each - each mallet's recorded notes: for each note and dynamic, its hit's tones (as ratios to the
+// Write the mallets' data - lib/instruments/marimba.js, and so on, a file for each - each mallet's recorded notes: for each note and dynamic, its hit's tones (as ratios to the
 // note's frequency) and its noise bands, rounded, its tones more than 60 dB and its bands more than 40 dB below the hit's loudest dropped, and each hit
 // shifted to the same loudness (shifts.json - see normalize in this file: node mlib.mjs normalize)
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {spectrum} from '../drums/dsp.mjs';
+import {spliceData} from '../splice.mjs';
 
 const measured = JSON.parse(readFileSync(new URL('measured.json', import.meta.url), 'utf-8'));
 const SHIFTS = new URL('shifts.json', import.meta.url);
@@ -55,10 +56,10 @@ const write = () => {
 
 /**
  * ${SOURCES[name][0]} data - measurements of ${SOURCES[name][1]}, from
- * which lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings.
+ * which the library synthesizes its notes. Only the measurements are here - not the recordings.
  *
  * Its recorded notes - for each, its note's number, its dynamic (0, soft - 1, medium - 2, hard), its tones, and its
- * noise, as a drum hit's (see lib/drumData.js), but that a tone's frequency is its ratio to the note's (a note is tuned
+ * noise, as a drum hit's (see lib/instruments/drums.js), but that a tone's frequency is its ratio to the note's (a note is tuned
  * to equal temperament)${SOURCES[name][2]}. A note's hits are as loud as each other, and every note is as loud as every
  * other.
  *
@@ -68,7 +69,7 @@ export const ${name}Data = [
 ${notes.map((n) => `    ${json(n)}`).join(',\n')}
 ];
 `;
-        writeFileSync(new URL(`../../lib/${name}Data.js`, import.meta.url), text);
+        spliceData(name, text);
         bytes += text.length;
     }
     console.log('bytes', bytes);
@@ -76,12 +77,8 @@ ${notes.map((n) => `    ${json(n)}`).join(',\n')}
 
 // The A-weighted loudness of each hit's first half second, synthesized - and the shift that brings it to -20 dB
 const normalize = async () => {
-    const {measuredLoad, measuredSamples} = await import(new URL('../../lib/measured.js', import.meta.url));
-    await measuredLoad(Object.keys(measured));
-    const malletData = {};
-    for (const name of Object.keys(measured)) {
-        malletData[name] = (await import(new URL(`../../lib/${name}Data.js`, import.meta.url)))[`${name}Data`];
-    }
+    const {instrumentData, measuredSamples} = await import('../lib.mjs');
+    const malletData = Object.fromEntries(Object.keys(measured).map((name) => [name, instrumentData(name)]));
     const SR = 44100;
     const aWeight = (f) => { const f2 = f * f; return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589; };
     const next = {...shifts};

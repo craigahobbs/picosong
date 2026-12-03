@@ -1,6 +1,6 @@
 // The level shift of each hit (dB) - each sound's hits as loud as each other, and its medium hit's A-weighted energy over
 // its first 0.3 seconds at -20 dB -> shifts.json (dlib.mjs applies them)
-import {measuredDrums, measuredHitSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredDrums, measuredHitSamples} from '../lib.mjs';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {spectrum} from './dsp.mjs';
 const SR = 44100;

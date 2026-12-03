@@ -1,9 +1,11 @@
-// Write lib/sitarData.js - the sitar's one measured note (raw.mf.json, from analyze.mjs) as mf, its pp and ff its mf with
+// Write lib/instruments/sitar.js - the sitar's one measured note (raw.mf.json, from analyze.mjs) as mf, its pp and ff its mf with
 // each partial's level shifted by the measured electric guitar's mean difference between the dynamics at its partial
 // number (as the banjo's are - see ../banjo/dynamics.mjs), partials more than "floor" dB below the strongest dropped. Its
 // knocks are the banjo's (a pick's), at the same level relative to the note's.
 import {readFileSync, writeFileSync} from 'node:fs';
-import {banjoData} from '../../lib/banjoData.js';
+import {banjo} from '../../lib/instruments/banjo.js';
+const banjoData = banjo.data;
+import {spliceData} from '../splice.mjs';
 
 const floor = 45;
 const guitar = JSON.parse(readFileSync(new URL('../eguitar/raw.json', import.meta.url), 'utf-8'));
@@ -51,8 +53,8 @@ const text = `// Licensed under the MIT License
 
 /**
  * The sitar's data - measurements of a real sitar's note (a Freesound recording, which is in the public domain - CC0: its
- * main string, Ma, open - F3 - with some of its sympathetic strings ringing), from which lib/measured.js synthesizes its
- * notes, in the measured plucked instruments' form (see [guitarData]{@link module:lib/guitarData.guitarData}). Only the
+ * main string, Ma, open - F3 - with some of its sympathetic strings ringing), from which the library synthesizes its
+ * notes, in the measured plucked instruments' form (see the guitar's (lib/instruments/guitar.js)). Only the
  * measurements are here - not the recording. A sitar's melody is played on its main string, over its jawari (its broad,
  * curved bridge - the buzz of its many partials), so each of its notes is the one measured note, transposed. The note
  * is mf; its pp and ff are its mf with each partial's level moved by the measured electric guitar's difference between
@@ -71,5 +73,5 @@ ${knocks.map((knock) => `        ${quote(knock)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync(new URL('../../lib/sitarData.js', import.meta.url), text);
+spliceData('sitar', text);
 console.log('partials', kept.length, 'reference', reference, 'bytes', text.length);

@@ -1,13 +1,15 @@
-// Write lib/pizzicatoData.js - the pizzicato strings' model compacted for the library (as the double bass's - see
+// Write lib/instruments/pizzicato.js - the pizzicato strings' model compacted for the library (as the double bass's - see
 // ../bass/glib.mjs): every note C2-C6 - the cello's below G3, the viola's below G4, and the violin's from G4 (as the
 // string section's) - its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest dropped, the
 // notes' loudness evened out (across the three instruments' joins, too), the reference level, the cello's knocks (the
 // violin's and the viola's are fitted from too few clean plucks), and the knock's band offsets (the piano's)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {pianoData} from '/Users/craighobbs/src/plunk/lib/pianoData.js';
+import {piano} from '../../lib/instruments/piano.js';
+const pianoData = piano.data;
 import {tableAt as celloTable} from './cello/gmodel.mjs';
 import {tableAt as violaTable} from './viola/gmodel.mjs';
 import {tableAt as violinTable} from './violin/gmodel.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 36;
 const HIGH = 84;
@@ -80,7 +82,7 @@ const text = `// Licensed under the MIT License
 /**
  * The pizzicato strings' data - measurements of real string instruments' plucked notes (the University of Iowa
  * Electronic Music Studios' Musical Instrument Samples - a cello, a viola, and a violin, pizzicato, each string's notes
- * in turn, at three dynamics: pp, mf, and ff), from which lib/measured.js synthesizes its notes. Only the measurements
+ * in turn, at three dynamics: pp, mf, and ff), from which the library synthesizes its notes. Only the measurements
  * are here - not the recordings. A note is the cello's below G3, the viola's below G4, and the violin's from G4, measured
  * on the string that it's played on in the first position (the highest string whose open note is at or below it), and
  * tuned to equal temperament; a note that wasn't recorded is between the recorded notes around it.
@@ -107,5 +109,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/pizzicatoData.js', text);
+spliceData('pizzicato', text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

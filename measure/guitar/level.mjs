@@ -1,4 +1,4 @@
-import {measuredSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredSamples} from '../lib.mjs';
 const rms = (s, a, b) => { let p = 0; for (let i = a; i < b; i++) p += s[i] * s[i]; return Math.sqrt(p / (b - a)); };
 for (const note of [40, 48, 55, 60, 67, 72, 79, 84]) {
     const row = [note];

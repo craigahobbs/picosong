@@ -1,6 +1,6 @@
 // Each sound's recorded hit against its synthesized hit - brightness (centroid over 50 ms), and the times to fall 20 and 40 dB
 import {readFileSync} from 'node:fs';
-import {measuredHitSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredHitSamples} from '../lib.mjs';
 import {spectrum} from '../drums/dsp.mjs';
 import {PERCUSSION} from './run.mjs';
 const SR = 44100;

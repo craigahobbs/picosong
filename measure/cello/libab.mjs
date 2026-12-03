@@ -1,7 +1,7 @@
 // The recorded notes, each followed by the library's synthesized note - each pair at the same RMS
 import {SR, noteName, writeWav} from './dsp.mjs';
 import {runNotes} from './pitches.mjs';
-import {measuredSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredSamples} from '../lib.mjs';
 
 const parts = [];
 const rms = (x) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);

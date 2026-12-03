@@ -1,6 +1,6 @@
 // Each recorded take against its synthesized note - brightness (centroid over 50 ms), and the times to fall 20 and 40 dB
 import {readFileSync} from 'node:fs';
-import {measuredSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredSamples} from '../lib.mjs';
 import {spectrum} from '../drums/dsp.mjs';
 import {readMono} from '../perc/survey.mjs';
 const SR = 44100;

@@ -1,8 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {measuredIsHeld, measuredSamples} from '../../lib/measured.js';
-import {organSamples, organWheelFrequency} from '../../lib/organ.js';
+import {organ, organSamples, organWheelFrequency} from '../../lib/instruments/organ.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 
@@ -73,12 +72,13 @@ test('organSamples', () => {
 });
 
 
-test('organ, measured', () => {
-    // The organ is a held measured instrument - its notes are the tonewheel organ's at any dynamic
-    assert.equal(measuredIsHeld('organ'), true);
-    assert.equal(measuredIsHeld('cello'), true);
-    assert.equal(measuredIsHeld('piano'), false);
-    assert.deepEqual(measuredSamples('organ', 60, 0, 8000, {'seconds': 0.5}), organSamples(60, 8000, 0.5));
-    assert.deepEqual(measuredSamples('organ', 60, 2, 8000, {'seconds': 0.5}), organSamples(60, 8000, 0.5));
-    assert.equal(measuredSamples('organ', 60, 1, 8000).length, 8 * 8000);
+test('organ', () => {
+    // The organ is a held instrument - its notes are the tonewheel organ's at any dynamic
+    assert.equal(organ.held, true);
+    assert.equal(organ.data, null);
+    assert.equal(organ.settings, null);
+    assert.equal(organ.dynamic(0.4), 1);
+    assert.deepEqual(organ.samples(60, 0, 8000, {'seconds': 0.5}), organSamples(60, 8000, 0.5));
+    assert.deepEqual(organ.samples(60, 2, 8000, {'seconds': 0.5}), organSamples(60, 8000, 0.5));
+    assert.equal(organ.samples(60, 1, 8000).length, 8 * 8000);
 });

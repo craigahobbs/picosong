@@ -1,4 +1,4 @@
-import {electricPianoSamples} from '/Users/craighobbs/src/plunk/lib/electricPiano.js';
+import {electricPianoSamples} from '../../lib/instruments/electricPiano.js';
 import {spectrum} from '../drums/dsp.mjs';
 const SR = 44100;
 const harm = (x, f, at) => { const size = 8192, m = spectrum(x, Math.round(at * SR), size), bin = SR / size;

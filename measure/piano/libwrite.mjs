@@ -1,6 +1,7 @@
-// Write lib/pianoData.js - the compact model, the reference level, and the knock's band offsets
+// Write lib/instruments/piano.js - the compact model, the reference level, and the knock's band offsets
 import {readFileSync, writeFileSync} from 'node:fs';
 import {measureKnock} from './knock.mjs';
+import {spliceData} from '../splice.mjs';
 const data = JSON.parse(readFileSync('pianoData.50.json', 'utf-8'));
 const SR = 44100;
 
@@ -41,7 +42,7 @@ const text = `// Licensed under the MIT License
 /**
  * The piano's data - measurements of a real piano's notes (the University of Iowa Electronic Music Studios' Musical
  * Instrument Samples - a Steinway & Sons model B, recorded close, at three dynamics: pp, mf, and ff), from which
- * lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings.
+ * the library synthesizes its notes. Only the measurements are here - not the recordings.
  *
  * - "notes" - each note's, from A0 (21) to C8 (108): its tuning ("cents" from equal temperament - a piano's octaves are
  *   stretched), its strings' inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and
@@ -65,5 +66,5 @@ ${lines}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/pianoData.js', text);
+spliceData('piano', text);
 console.log('reference', reference, 'offsets', knockOffsets.join(' '), 'bytes', text.length);

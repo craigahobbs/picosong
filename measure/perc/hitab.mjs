@@ -1,7 +1,7 @@
 // Each recorded percussion hit, and then the library's synthesized hit, at the same level - four of each in a row
 import {readFileSync} from 'node:fs';
 import {writeWav} from '../drums/dsp.mjs';
-import {measuredHitSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredHitSamples} from '../lib.mjs';
 import {PERCUSSION} from './run.mjs';
 const SR = 44100;
 const rms = (x) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);

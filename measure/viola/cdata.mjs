@@ -1,7 +1,8 @@
-// The cello's data (lib/celloData.js) - for each note from C2 to A5, at pp, mf, and ff, the measurements of the recorded
+// The cello's data (lib/instruments/cello.js) - for each note from C2 to A5, at pp, mf, and ff, the measurements of the recorded
 // note that a cellist plays it as: on the string of the first position, nearest in tune, and long enough
 import {readFileSync, writeFileSync} from 'node:fs';
 import {noteName} from './dsp.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 48, HIGH = 84, NOISE_BIAS = 4;
 const STRINGS = [48, 55, 62, 69];
@@ -63,7 +64,7 @@ const text = `// Licensed under the MIT License
 /**
  * The viola's data - measurements of a real viola's bowed notes (the University of Iowa Electronic Music Studios'
  * Musical Instrument Samples - a viola, arco and without vibrato, each string's notes in turn, at three dynamics: pp, mf,
- * and ff), from which lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings. A note
+ * and ff), from which the library synthesizes its notes. Only the measurements are here - not the recordings. A note
  * is measured on the string that it's played on in the first position (the highest string whose open note is at or
  * below it).
  *
@@ -86,5 +87,5 @@ ${body}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/violaData.js', text);
+spliceData('strings', text);
 console.log('bytes', text.length);

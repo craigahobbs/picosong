@@ -1,7 +1,7 @@
 // A note's floor between its partials - the 10th percentile of the bins from its fundamental to 4 kHz, relative to their
 // mean - at times after its onset, in its recording and in its synthesized note. node floor.mjs
 import {readMono} from '../perc/survey.mjs';
-import {measuredSamples, measuredDynamic} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredSamples, measuredDynamic} from '../lib.mjs';
 const SR = 44100, SIZE = 8192;
 function power(x, start) {
     const re = new Float64Array(SIZE), im = new Float64Array(SIZE);

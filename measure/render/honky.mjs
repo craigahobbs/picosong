@@ -1,5 +1,5 @@
 // Write a honky-tonk rag - a shuffle (three steps a beat) with a stride left hand and a bluesy right hand
-import {validateSong} from '/Users/craighobbs/src/plunk/lib/model.js';
+import {validateSong} from '../../lib/model.js';
 import {writeFileSync} from 'node:fs';
 
 // A bar from tokens - "E5+G4/2" is a chord held two steps, "r/1" is a rest - into four beats of three steps

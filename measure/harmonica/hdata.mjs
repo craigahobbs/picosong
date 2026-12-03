@@ -1,8 +1,9 @@
-// The harmonica's data (lib/harmonicaData.js) - for each note from C3 to C7, at pp, mf, and ff, its measurements: the
+// The harmonica's data (lib/instruments/harmonica.js) - for each note from C3 to C7, at pp, mf, and ff, its measurements: the
 // Hohner Special 20s' (C and F) held notes - soft (pp), normal (mf), and accented (ff) - interpolated by pitch between the
 // recorded notes around it (a note below the lowest recorded note is the lowest's, transposed)
 import {readFileSync, writeFileSync} from 'node:fs';
 import {noteName} from './dsp.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 48, HIGH = 96, NOISE_BIAS = 4, BANDS = 30;
 const notes = JSON.parse(readFileSync('notes.json', 'utf8')).filter((n) => n.harp.startsWith('Special20') && n.kind === 'Sustains');
@@ -69,7 +70,7 @@ const text = `// Licensed under the MIT License
 /**
  * The harmonica's data - measurements of a real harmonica's held notes (the Versilian Community Sample Library's
  * recordings of Hohner Special 20 diatonic harmonicas in C and in F, which are in the public domain - CC0: their blow
- * notes, soft, normal, and accented), from which lib/measured.js synthesizes its notes. Only the measurements are here
+ * notes, soft, normal, and accented), from which the library synthesizes its notes. Only the measurements are here
  * - not the recordings. A note between the recorded notes is interpolated by pitch between the recorded notes around it,
  * and a note below the lowest recorded note (C4) is the lowest's.
  *
@@ -91,5 +92,5 @@ ${body}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/harmonicaData.js', text);
+spliceData('harmonica', text);
 console.log('bytes', text.length);

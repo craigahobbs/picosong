@@ -1,8 +1,9 @@
-// An Iowa wind instrument's data (lib/<name>Data.js) - for each note from low to high, at pp, mf, and ff, the
+// An Iowa wind instrument's data (lib/instruments/<name>.js) - for each note from low to high, at pp, mf, and ff, the
 // measurements of the recorded note nearest in tune and long enough
 // usage: node wdata.mjs <dir> <name> <low> <high> <what it is - e.g. "a flute"> <how it's played - e.g. "blown, without vibrato">
 import {readFileSync, writeFileSync} from 'node:fs';
 import {noteName} from './dsp.mjs';
+import {spliceData} from '../splice.mjs';
 
 const [DIR, NAME, LOW_TEXT, HIGH_TEXT, WHAT, HOW] = process.argv.slice(2);
 const LOW = Number(LOW_TEXT), HIGH = Number(HIGH_TEXT), NOISE_BIAS = 4;
@@ -95,7 +96,7 @@ const text = `// Licensed under the MIT License
 
 
 /**
-${wrap(`The ${TITLE}'s data - measurements of a real ${TITLE}'s notes (the University of Iowa Electronic Music Studios' Musical Instrument Samples - ${WHAT}, ${HOW}, its notes in turn, at three dynamics: pp, mf, and ff), from which lib/measured.js synthesizes its notes. Only the measurements are here - not the recordings.`)}
+${wrap(`The ${TITLE}'s data - measurements of a real ${TITLE}'s notes (the University of Iowa Electronic Music Studios' Musical Instrument Samples - ${WHAT}, ${HOW}, its notes in turn, at three dynamics: pp, mf, and ff), from which the library synthesizes its notes. Only the measurements are here - not the recordings.`)}
  *
  * - "low" - the lowest note's number (${noteName(LOW)})
  * - "notes" - each note's, from the lowest: its measurements at pp, mf, and ff (a note that wasn't recorded at a dynamic
@@ -117,5 +118,5 @@ ${body}
     ]
 };
 `;
-writeFileSync(`/Users/craighobbs/src/plunk/lib/${NAME}Data.js`, text);
+spliceData(NAME, text);
 console.log('bytes', text.length);

@@ -2,8 +2,8 @@
 // range, at mf and at ff
 // usage: node calSongs.mjs <instrument> ...
 import {readFileSync, writeFileSync} from 'node:fs';
-import {instruments} from '/Users/craighobbs/src/plunk/lib/music.js';
-import {validateSong} from '/Users/craighobbs/src/plunk/lib/model.js';
+import {instruments} from '../../lib/music.js';
+import {validateSong} from '../../lib/model.js';
 
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const LETTERS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};

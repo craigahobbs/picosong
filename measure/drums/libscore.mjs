@@ -1,5 +1,5 @@
 // Score the library's drum hits against the recordings, and write a listening file
-import {measuredDrums, measuredHitSamples} from '/Users/craighobbs/src/plunk/lib/measured.js';
+import {measuredDrums, measuredHitSamples} from '../lib.mjs';
 import {distance, profile} from './ear.mjs';
 import {original} from './synth.mjs';
 import {readFileSync} from 'node:fs';

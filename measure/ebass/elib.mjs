@@ -1,10 +1,12 @@
-// Write lib/electricBassData.js - the electric bass's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
+// Write lib/instruments/electricBass.js - the electric bass's model compacted for the library (as the piano's - see ../piano/libdata.mjs and
 // libwrite.mjs): every note C1-C4, its mf, ff, and pp tables, partials more than "floor" dB below the note's strongest
 // dropped, the notes' loudness evened out, the reference level, and the knock's band offsets (the piano's - they're the
 // library's noise's, not the instrument's)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {pianoData} from '/Users/craighobbs/src/plunk/lib/pianoData.js';
+import {piano} from '../../lib/instruments/piano.js';
+const pianoData = piano.data;
 import {tableAt} from './gmodel.mjs';
+import {spliceData} from '../splice.mjs';
 
 const LOW = 23;
 const HIGH = 60;
@@ -72,7 +74,7 @@ const text = `// Licensed under the MIT License
 /**
  * The electric bass's data - measurements of a real electric bass's notes (Karoryfer Samples' Growlybass, which is in the
  * public domain - CC0: a Squier Jazz bass, played with the fingers, recorded direct with both pickups - its notes every
- * minor third from C#1 to D#4, at pp, p, and ff, as pp, mf, and ff), from which lib/measured.js synthesizes its notes.
+ * minor third from C#1 to D#4, at pp, p, and ff, as pp, mf, and ff), from which the library synthesizes its notes.
  * Only the measurements are here - not the recordings. A note between the recorded notes is between them, and it's tuned
  * to equal temperament. The ff pluck's noise is the mf pluck's, louder (the ff recordings' was too bright to measure).
  *
@@ -99,5 +101,5 @@ ${notes.map((note) => `        ${json(note)}`).join(',\n')}
     ]
 };
 `;
-writeFileSync('/Users/craighobbs/src/plunk/lib/electricBassData.js', text);
+spliceData('electricBass', text);
 console.log('reference', reference, 'bytes', text.length, 'partials mf', notes.reduce((s, n) => s + n[2].length / 5, 0));

@@ -1,5 +1,5 @@
 import {readFileSync, writeFileSync} from 'node:fs';
-import {validateSong} from '/Users/craighobbs/src/plunk/lib/model.js';
+import {validateSong} from '../../lib/model.js';
 const album = JSON.parse(readFileSync('/Users/craighobbs/src/plunk/static/data/originals.json', 'utf-8'));
 const get = (title) => album.songs.find((song) => song.title === title);
 const solo = (song, voice) => {

@@ -1,7 +1,7 @@
 // Score the library's piano (lib/piano.js) against the recordings with the ear model
 import {SR, findOnset, readWav} from './dsp.mjs';
 import {distance, profile} from './ear.mjs';
-import {pianoSamples} from '/Users/craighobbs/src/plunk/lib/piano.js';
+import {pianoSamples} from '../../lib/piano.js';
 import {readdirSync} from 'node:fs';
 const NAMES = {'C': 0, 'Db': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'Gb': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11};
 const results = {'pp': [], 'mf': [], 'ff': []};

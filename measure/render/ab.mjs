@@ -1,6 +1,6 @@
 // An A/B listening file - the first seconds of the old render, a pause, and the new render's
 import {readFileSync, writeFileSync} from 'node:fs';
-import {encodeWav} from '/Users/craighobbs/src/plunk/lib/wav.js';
+import {encodeWav} from '../../lib/wav.js';
 const read = (file) => {
     const b = readFileSync(file);
     const n = (b.length - 44) / 4;

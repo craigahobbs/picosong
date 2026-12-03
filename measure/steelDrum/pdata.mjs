@@ -1,11 +1,12 @@
 // The steel drum's data - computed, not measured (no free steel pan is recorded): a lead (tenor) pan's notes, in the
-// mallets' form (see lib/marimbaData.js), written to lib/steelDrumData.js.
+// mallets' form (see lib/instruments/marimba.js), written to lib/instruments/steelDrum.js.
 //
 // A pan's note is a tuned area of its hammered steel - its modes are tuned to the note, its octave, and its twelfth (the
 // lower notes) or its double octave (the higher). The octave rings nearly as loud as the note, and fades faster; a harder
 // strike brings out the upper modes. A little of the neighboring notes' areas rings with it (a fifth above, and an octave
 // below), and the stick's rubber tip thumps - a short, dull noise.
 import {writeFileSync} from 'node:fs';
+import {spliceData} from '../splice.mjs';
 
 const NOTES = [48, 55, 62, 69, 76, 83, 90];
 const r = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
@@ -67,7 +68,7 @@ const text = `// Licensed under the MIT License
 
 /**
  * The steel drum's data - computed, not measured (no free steel pan is recorded; see measure/steelDrum/pdata.mjs), in the
- * mallets' form (see [marimbaData]{@link module:lib/marimbaData.marimbaData}), from which lib/measured.js synthesizes its
+ * mallets' form (see the marimba's (lib/instruments/marimba.js)), from which the library synthesizes its
  * notes. A lead pan's note is a tuned area of its hammered steel: its modes are tuned to the note, its octave, and its
  * twelfth (the lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading
  * faster, and a harder strike brings out the upper modes. A little of the neighboring notes' areas rings with it, and the
@@ -79,5 +80,5 @@ export const steelDrumData = [
 ${hits.map((hit) => `    ${JSON.stringify(hit)}`).join(',\n')}
 ];
 `;
-writeFileSync(new URL('../../lib/steelDrumData.js', import.meta.url), text);
+spliceData('steelDrum', text);
 console.log('hits', hits.length, 'bytes', text.length);
