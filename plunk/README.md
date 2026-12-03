@@ -69,6 +69,11 @@ notes, and songs. A song is written as a songwriter thinks of it, not as a piano
 parts, a part's bars repeat to fill its section, a note is a pitch or a note of the chord that's playing (so a bass line
 or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.
 
+A song or an album can be written in Song Markdown, too - a shorter text of the same model, a bar of a part on a line,
+that's easy to read and to write (AI models write it more reliably than JSON). `lib/songMarkdownParser.js` reads it
+(`parseSongMarkdown` - a song or an album, validated, each error with its line), `lib/songMarkdownString.js` writes it
+(`songMarkdownString`, `albumMarkdownString`), and `node tools/songmd.js <file>` converts a file either way.
+
 
 ## API
 
@@ -173,9 +178,9 @@ songs:
   loaded from files - played with the operating system's media controls (the lock screen, the keyboard's media keys, a
   headset's buttons).
 - **A songwriter.** A model that you chat with - Claude, say - writes the songs and the albums. Describe a song, "Copy
-  Prompt", and paste the prompt into a chat with the model - then copy the model's reply, and "Paste and Load" it. The
-  song-writing skill that the prompt points the model to is published as `SKILL.md`, and "Copy Full Prompt" has all of
-  it, for a model that can't read the web.
+  Prompt", and paste the prompt into a chat with the model - then copy the model's reply (it's Song Markdown), and
+  "Paste and Load" it. The song-writing skill that the prompt points the model to is published as `SKILL.md`, and
+  "Copy Full Prompt" has all of it, for a model that can't read the web.
 - **A way to try out genres.** Plunk has a guide for each of over a hundred styles - its harmony, its form, its
   instruments, and its groove.
 - **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere. It

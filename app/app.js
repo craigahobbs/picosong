@@ -7,6 +7,7 @@ import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sou
 import {albumElements, libraryElements, playerElements} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
+import {findSongMarkdown, parseSongMarkdown} from '../plunk/lib/songMarkdownParser.js';
 import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from '../plunk/lib/model.js';
 import {linkElements, renderElements} from './elements.js';
 import {paramsHref, paramsParse} from './params.js';
@@ -21,6 +22,33 @@ import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
 import {instrumentsByName} from '../plunk/lib/music.js';
 import {synthLoad} from '../plunk/lib/synth.js';
+
+
+// The start of an album's Song Markdown
+const rAlbumMarkdown = /^#\s+Album:/;
+
+
+// Get the song or the album of a text - Song Markdown, or a JSON object - with its kind ("song" or "album"), its errors
+// (a Song Markdown error has its line), and what of its JSON was repaired (the brackets that a model miscounted). It's
+// null if the text is neither, and its kind is null if it has a JSON object that isn't JSON (it was cut off, say).
+function textModel(text) {
+    const markdown = findSongMarkdown(text);
+    if (markdown !== null) {
+        const kind = rAlbumMarkdown.test(markdown.trimStart()) ? 'album' : 'song';
+        const parsed = parseSongMarkdown(markdown);
+        return {'value': parsed[kind], kind, 'errors': parsed.errors, 'repaired': []};
+    }
+    const {reply, 'text': replyText, 'repairs': replyRepairs} = replyParse(text);
+    const repaired = replyRepairs.filter((repair) => repair !== 'text').map((repair) => repairs[repair]);
+    if (reply !== null) {
+        const kind = 'songs' in reply ? 'album' : 'song';
+        return {'value': reply, kind, 'errors': kind === 'album' ? validateAlbum(reply) : validateSong(reply), repaired};
+    }
+    if (replyText.startsWith('{')) {
+        return {'value': null, 'kind': null, 'errors': [replyError(replyText)], repaired};
+    }
+    return null;
+}
 
 
 // The application's title
@@ -477,25 +505,17 @@ export class Plunk {
     }
 
     // Load the text of an album file (it's added to the user's albums) or a song file (it's added to the album of the
-    // user's songs, "My Songs") - a file, or a model's reply, which may have text around its JSON. "name" is what the
-    // text is (e.g. the file's name).
+    // user's songs, "My Songs") - a file, or a model's reply: Song Markdown, or JSON. A reply may have text around it (a
+    // code block's fence). "name" is what the text is (e.g. the file's name).
     loadText(name, text) {
-        const {reply, 'text': replyText, 'repairs': replyRepairs} = replyParse(text);
-        const isAlbum = reply !== null && 'songs' in reply;
-
-        // Its errors are all said - they're what the model that wrote it is to correct
-        let kind = isAlbum ? 'album' : 'song';
-        let errors;
-        if (reply !== null) {
-            errors = isAlbum ? validateAlbum(reply) : validateSong(reply);
-        } else if (replyText.startsWith('{')) {
-            // It has a JSON object that isn't JSON (it was cut off, say) - the error says where
-            kind = null;
-            errors = [replyError(replyText)];
-        } else {
+        const model = textModel(text);
+        if (model === null) {
             this.setState({'notice': `${name} is not an album or a song.`, 'errors': null, 'loaded': null});
             return;
         }
+
+        // Its errors are all said - they're what the model that wrote it is to correct
+        const {value, kind, errors, repaired} = model;
         if (errors.length) {
             this.setState({
                 'notice': `${name} is not ${kind !== null ? `a valid ${kind}` : 'an album or a song'}: ${errors.join('; ')}`,
@@ -512,18 +532,17 @@ export class Plunk {
         }
 
         // What was repaired is said, too - the brackets that the model miscounted may not be where it meant them
-        const repaired = replyRepairs.filter((repair) => repair !== 'text').map((repair) => repairs[repair]);
         Object.assign(this.state, {
-            'notice': `Loaded the ${kind} ${reply.title}.${repaired.length ? ` Its JSON was repaired - ${repaired.join(', ')}.` : ''}`,
+            'notice': `Loaded the ${kind} ${value.title}.${repaired.length ? ` Its JSON was repaired - ${repaired.join(', ')}.` : ''}`,
             'errors': null,
-            'loaded': reply,
+            'loaded': value,
             'paste': false
         });
         delete this.inputs['plunk-reply'];
-        if (isAlbum) {
-            this.library.addAlbum(reply);
+        if (kind === 'album') {
+            this.library.addAlbum(value);
         } else {
-            this.library.addSong(reply);
+            this.library.addSong(value);
         }
     }
 

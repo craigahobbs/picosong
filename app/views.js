@@ -188,7 +188,9 @@ export function loadElements(app, text) {
         {'html': 'label', 'attr': {'class': 'button', 'for': 'plunk-load'}, 'elem': {'text': text}},
         {
             'html': 'input',
-            'attr': {'id': 'plunk-load', 'type': 'file', 'accept': '.json,.md,.txt,application/json,text/plain', 'hidden': ''},
+            'attr': {
+                'id': 'plunk-load', 'type': 'file', 'accept': '.md,.json,.txt,text/markdown,application/json,text/plain', 'hidden': ''
+            },
             'on': {'change': (event) => app.onLoad(event.target)}
         }
     ];

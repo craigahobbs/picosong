@@ -1,40 +1,40 @@
 ---
 name: plunk-songwriting
-description: Write an instrumental song or an album for Plunk, the jukebox that writes its own songs, as a JSON
-  file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.
+description: Write an instrumental song or an album for Plunk, the jukebox that writes its own songs, as a Song
+  Markdown file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.
 ---
 
 # Writing songs and albums for Plunk
 
-Plunk (https://craigahobbs.github.io/plunk/) is a jukebox that plays instrumental songs that are written as JSON - a song is its chords, the
-parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own synthesizer.
-You are the composer. You write a song as one JSON object - a song file - or an album as one JSON object that has
-its songs - an album file. Plunk's library loads the file.
+Plunk (https://craigahobbs.github.io/plunk/) is a jukebox that plays instrumental songs that are written in Song Markdown - a song is its
+chords, the parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own
+synthesizer. You are the composer. You write a song in Song Markdown - a song file - or an album in Song Markdown
+that has its songs - an album file. Plunk's library loads the file.
 
 ## Your reply
 
-- What you write is one JSON object - a "Song" model, or an "Album" model, as they are described below. If you can
-  create a file or an artifact that can be downloaded or copied, write the JSON object to one - a ".json" file,
-  named for the title (e.g. "sea-songs.json") - and say nothing else but that it is done. If you cannot create a
-  file, reply with only the JSON object, in one code block, with nothing before it and nothing after it.
-- If you can run code, check that the file parses as JSON before you say that it is done. Write the notes
-  yourself, as a composer does - never with a program that generates them.
-- The JSON is complete and valid - every bracket is closed. Write it compactly, as the example song is written: a
-  bar on one line.
-- A song has its "description" - its concept, in a few sentences - and its "artwork". An album has its "notes" and
-  its "artwork", and its songs have their descriptions, and no artwork of their own.
-- A song (or an album) has its "prompt" - the request that it is written from, word for word - and its "model" -
+- What you write is a song (or an album) in Song Markdown, as it is described below. If you can create a file or
+  an artifact that can be downloaded or copied, write it to one - a ".md" file, named for the title (e.g.
+  "sea-songs.md") - and say nothing else but that it is done. If you cannot create a file, reply with only the Song
+  Markdown, in one code block, with nothing before it and nothing after it.
+- Write the notes yourself, as a composer does - never with a program that generates them.
+- Write it as the example song is written: a bar on each line - a part's next bars go on the lines after it, each
+  starting with "|".
+- A song has its description - its concept, in a few sentences, as the text under its heading - and its
+  "## Artwork". An album has its notes (the text under its heading) and its "## Artwork", and its songs have their
+  descriptions, and no artwork of their own.
+- A song (or an album) has its "prompt:" - the request that it is written from, word for word - and its "model:" -
   your name, as a model (e.g. "claude-opus"). The songs of an album have neither.
-- The file has the members of its model, and no others - what a step decides that the model has no member for
+- The file has what Song Markdown has, and nothing else - what a step decides that the file has no place for
   ("seconds", "style", "key", "use", "purpose") is not in the file
-- Plunk checks a file as it loads it. If you are told its errors, correct them, and write the complete, corrected
-  JSON object again - to a file, or as your reply, as before.
+- Plunk checks a file as it loads it, and each error names its line. If you are told its errors, correct them, and
+  write the complete, corrected song (or album) again - to a file, or as your reply, as before.
 
 ## How to write a song
 
 Work as a songwriter does - chords, parts that repeat, a melody, and an arrangement - in these steps, in order.
 Decide each step before you go on to the next, and write the song file last. The steps name what they decide
-("seconds", "purpose" ...) - what the song file has no member for, you keep in mind: the song's style and key,
+("seconds", "purpose" ...) - what the song file has no place for, you keep in mind: the song's style and key,
 its length, each voice's use, and each section's purpose. Where a step is stricter than the song file's guide (a
 step gives every bar a chord - a song file may have a bar of none), follow the step.
 
@@ -164,20 +164,18 @@ what the review finds, before you reply:
 
 - A section has a bar of chords for each of its bars, and a bar's chords split it evenly - 1 chord, 2 chords, or a
   chord for each beat
-- A bar of a part is "beatsPerBar" beats, a beat is "stepsPerBeat" steps, and a step is an array - count them. A
-  step never has notes that sound one after the other. A bar of 4 beats of 2 steps is
-  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]], [[], []]]`, a bar of 3 beats of 2 steps is
-  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]]]`, and a bar of 4 beats of 3 steps is
-  `[[["C4"], ["-"], ["E4"]], [["G4"], ["-"], []], [["E4"], ["-"], ["-"]], [[], [], []]]`.
+- A bar of a part is beatsPerBar x stepsPerBeat tokens - count them. A step never has notes that sound one after
+  the other. A bar of 4 beats of 2 steps is `C4 -  E4 .  G4 -  . .` (8 tokens), a bar of 3 beats of 2 steps is
+  `C4 -  E4 .  G4 -` (6 tokens), and a bar of 4 beats of 3 steps is `C4 - E4  G4 - .  E4 - -  . . .` (12 tokens).
 - A part has no more bars than its section. A melody has a bar for each of its section's bars, and a part that
   accompanies has 1, 2, or 4 bars that repeat.
 - A part of pitches repeats only where the section's chords repeat with it - pitches that repeat while the chords
   change are out of harmony. Notes of the chord ("root", "chord" ...) follow the chords by themselves.
-- A part that has notes of the chord has its "low"
+- A part that has notes of the chord has its low note (e.g. `bass @E1:`)
 - A voice's notes are within its instrument's range (see the instruments), and a voice whose instrument plays one
   note at a time (the woodwinds and reeds, brass, basses) has one note at a step
-- A section's "parts" are instrument voices of the song's "voices", and its "drums" are drum voices of the song's
-  "drums". The form names sections of "sections", and its entries' "rest" names voices.
+- A section's lines name the voices of the "## Voices" and the "## Drums". The form names the song's sections,
+  and its "rest" names voices.
 - The song is as long as its concept says ("seconds"): 60 * beatsPerBar * (the bars of the form) / bpm seconds
 
 ## The styles
@@ -301,7 +299,7 @@ Write each song as a song is written (see "How to write a song"), from its descr
 ## The artwork
 
 A song's artwork, and an album's, is a square picture made of a few simple, flat-colored shapes, like a classic
-record sleeve or a minimalist poster - an "Artwork" model:
+record sleeve or a minimalist poster - its "## Artwork":
 
 - Choose one strong, simple image that suits the music's title, mood, and genre - a sun over hills, a moon on
   water, a road to the horizon, a city skyline, rings, stripes, or an abstract pattern
@@ -312,50 +310,103 @@ record sleeve or a minimalist poster - an "Artwork" model:
   of the square empty.
 - Do not draw letters or words
 
-For example - a sun over the sea:
+The picture is 100 units wide and 100 high - (0, 0) is its top-left corner. The "## Artwork" has a background
+line, and then a line for each shape, in the order they're drawn (a shape covers the shapes before it): a
+"circle" (x=, y=, radius=), a "rect" (x=, y=, width=, height=), a "line" (x1=, y1=, x2=, y2=, width=), or a
+"polygon" (its 3 to 12 corners, each "x,y"). A color is "#rrggbb", and every shape has its color= and can have
+an opacity= (from 0 to 1). For example - a sun over the sea:
 
-``` json
-{"background": {"red": 250, "green": 190, "blue": 110}, "shapes": [{"circle": {"color": {"red": 255, "green": 240, "blue": 200}, "x": 50, "y": 46, "radius": 20}}, {"rect": {"color": {"red": 30, "green": 70, "blue": 120}, "x": 0, "y": 58, "width": 100, "height": 42}}, {"line": {"color": {"red": 255, "green": 240, "blue": 200}, "x1": 38, "y1": 68, "x2": 62, "y2": 68, "width": 2}}, {"polygon": {"color": {"red": 20, "green": 30, "blue": 60}, "points": [{"x": 0, "y": 100}, {"x": 22, "y": 74}, {"x": 44, "y": 100}]}}]}
+```
+## Artwork
+background #fabe6e
+circle x=50 y=46 radius=20 color=#fff0c8
+rect x=0 y=58 width=100 height=42 color=#1e4678
+line x1=38 y1=68 x2=62 y2=68 width=2 color=#fff0c8
+polygon color=#141e3c 0,100 22,74 44,100
 ```
 
 # The song file
 
+A song file is written in Song Markdown - a "# Song:" heading, a few "key: value" lines, its description, and
+then its subsections, each a "##" heading. A name (of a voice, or of a section) has no spaces, and none of
+`: | @ . + #`.
+
+```
+# Song: <title>
+genre: <genre>
+bpm: <beats per minute, 40-240>
+beatsPerBar: <2-7>
+stepsPerBeat: <1-6 - 2 for eighth notes, 3 for triplets (swing), 4 for sixteenth notes>
+prompt: <the request that the song is written from, word for word>
+model: <the name of the model that wrote it>
+
+<the description - a paragraph or two>
+
+## Voices
+<voice>: <instrument> <volume, 0-1>
+
+## Drums
+<drum voice>: <volume, 0-1>
+
+## <section>
+chords: <chord chart>
+<voice>: <bars>
+<voice> @<low>: <bars>
+<voice>.first: <bar>
+<voice>.last: <bar>
+
+## Form
+<section> [soft|medium|loud] [rest <voice> ...]
+
+## Artwork
+background #rrggbb
+<shape> ...
+```
+
 ## How a song plays
 
 A song is a step sequence. A beat is "stepsPerBeat" steps, and a bar is "beatsPerBar" beats - at "bpm" beats
-per minute. A song has instrument voices ("voices"), each with its instrument and its volume, and drum voices
-("drums"), each with its volume.
+per minute. Its instrument voices ("## Voices") each have an instrument and a volume, and its drum voices
+("## Drums") each have a volume.
 
-- A **section** has its chords, bar by bar - it's as many bars long as it has bars of chords - and the part that
-  each voice plays in it: its instrument voices' parts ("parts") and its drum voices' parts ("drums"), by voice
-  name. A voice that has no part in a section rests for the section.
-- A bar's **chords** are a list - one chord for the whole bar, two for its halves, or one for each beat: they
-  split the bar evenly. A bar that has no chords (a bar of drums alone) is an empty list.
-- A **part** is its bars ("bars"). If it has fewer bars than its section, they repeat, in order, to fill the
-  section - so a bass line, a strum, a riff, or a drum groove is written once, and a melody has a bar for each of
-  the section's bars. A part can have a "first" bar and a "last" bar - the section's first and last bar, where
-  they aren't the bars that repeat (a crash, a fill, a chord that's held). They are played in place of the
-  section's first and last bar each time the section is played.
-- A **bar** is an array of its beats, a **beat** is an array of its steps, and a **step** is an array of what
-  sounds at it - the notes that start at it, or a drum voice's drum sounds that are hit at it (e.g.
-  `["kick", "hihat"]`). `["-"]` holds the notes of the step before it for another step, and `[]` rests. A hold
-  carries over a bar line - a bar that starts with `["-"]` holds the notes that the bar before ended with - but
-  not from one section into the next.
-- A **note** is a pitch - e.g. `["C4"]` (C4 is middle C), or the chord `["C4", "E4", "G4"]` - or a note of the
-  chord that's played at its beat: "root", "third", "fifth", "sixth", "seventh", "octave", "bass", "chord" (all of the
-  chord's notes), and "chord1" to "chord4" (the notes of "chord", one at a time). A bar of notes of the chord
-  follows the section's chords by itself, so it's in harmony with every one of them. A part that has notes of
-  the chord has its register ("low") - the lowest note that a chord's root is played at. E.g. with the chord A
-  minor (A, C, E) and the "low" C3, "root" is A3, "chord" is C3, E3, and A3, and "chord1" is C3. A step can have
-  both - e.g. `["chord", "E5"]`.
-- The **form** is the sections to play, in order - a section is played again each time it's named. An entry of
-  the form can have how loud the section is played ("level" - "soft", "medium", or "loud" - it's loud, if it has
-  none) and the voices that rest in it ("rest") - so a section can be played quietly by a few voices, and then
-  loudly by them all. A song is as long as its form - there's no shortest or longest song.
+- A **section** ("## verse") has its chords, bar by bar - it's as many bars long as it has bars of chords - and
+  a line for each voice that plays in it. A voice that has no line in a section rests for the section. The
+  "## Voices" and the "## Drums" come before the sections.
+- The **chords** line is a chord chart - its bars are separated by "|", and a bar's chords by spaces: one chord
+  for the whole bar, two for its halves, or one for each beat. A bar that has no chords (a bar of drums alone) is
+  ".". A chord is its root, its quality, and maybe a bass note - `C`, `Cm`, `C7`, `Cmaj7`, `Cm7`, `Cm7b5`, `Cdim`,
+  `Cdim7`, `Caug`, `Csus2`, `Csus4`, `C5` (a power chord), `C6`, `Cm6`, `C9`, `Cmaj9`, `Cm9`, `Cadd9`, and
+  `D/F#`. E.g. `chords: Am | F | C G | E7`.
+- A **part** is a voice's line - its bars, separated by "|". If it has fewer bars than its section, they repeat,
+  in order, to fill the section - so a bass line, a strum, a riff, or a drum groove is written once, and a melody
+  has a bar for each of the section's bars. A part's next bars go on the lines after it, each starting with "|" -
+  write a bar on each line. A part can have a first bar and a last bar (e.g. `drums.last:`) - the section's first
+  and last bar, where they aren't the bars that repeat (a crash, a fill, a chord that's held). They are played in
+  place of the section's first and last bar each time the section is played.
+- A **bar** is its steps - beatsPerBar x stepsPerBeat tokens, separated by spaces (two spaces between its beats
+  make them easy to count). A **step** is `.` (a rest), `-` (hold the notes of the step before it for another
+  step), or what sounds at it - the notes that start at it, or a drum voice's drum sounds that are hit at it -
+  joined with "+" (e.g. `kick+hihat`). A hold carries over a bar line - a bar that starts with `-` holds the
+  notes that the bar before ended with - but not from one section into the next.
+- A **note** is a pitch - a note name, a sharp ("#") or a flat ("b") if it has one, and an octave from 0 to 8,
+  e.g. `C4` (middle C), `F#3`, `Bb2`, or the chord `C4+E4+G4` - or a note of the chord that's played at its
+  beat: `root`, `third`, `fifth`, `sixth`, `seventh`, `octave`, `bass`, `chord` (all of the chord's notes), and
+  `chord1` to `chord4` (the notes of `chord`, one at a time). A bar of notes of the chord follows the section's
+  chords by itself, so it's in harmony with every one of them. A part that has notes of the chord has its
+  register - its "low", after "@" (e.g. `guitar @C3:`) - the lowest note that a chord's root is played at. E.g.
+  with the chord A minor (A, C, E) and the low C3, `root` is A3, `chord` is C3, E3, and A3, and `chord1` is C3.
+  A step can have both - e.g. `chord+E5`.
+- The **form** ("## Form") is the sections to play, in order, a line for each - a section is played again each
+  time it's named. A line can have how loud the section is played (`soft`, `medium`, or `loud` - it's loud, if
+  it has none) and, after "rest", the voices that rest in it - so a section can be played quietly by a few
+  voices, and then loudly by them all. A song is as long as its form.
 - A voice plays its instrument's notes - see the instruments below. A note that's far outside of an
   instrument's range sounds poor.
 - Plunk plays with a little expression - a guitar's chord is strummed (down on the beat, and up off it),
   and a hi-hat, a ride, a shaker, and a tambourine are louder on the beat than between the beats.
+- The **limits**: a song has at most 8 voices, 8 drum voices, 20 sections, and 80 form lines. A section has at
+  most 32 bars, a step at most 8 notes (4 drum sounds), and an artwork at most 40 shapes. A title is at most 100
+  characters, a genre 50, a description 3000, and an album's notes 4000 - and an album has at most 16 songs.
 
 ## An example song
 
@@ -365,79 +416,73 @@ notes of the chord, so they follow the verse's chords (its last bar has two), un
 drums' last bar is a fill. The verse is played softly by the bass and the guitar alone, then by everyone, and
 then loudly.
 
-``` json
-{
-    "title": "First Light",
-    "genre": "Folk",
-    "bpm": 96,
-    "beatsPerBar": 4,
-    "stepsPerBeat": 2,
-    "voices": {
-        "bass": {"instrument": "uprightBass", "volume": 0.6},
-        "guitar": {"instrument": "acousticGuitar", "volume": 0.5},
-        "lead": {"instrument": "flute", "volume": 0.8}
-    },
-    "drums": {
-        "drums": {"volume": 0.7}
-    },
-    "sections": {
-        "verse": {
-            "chords": [
-                [{"root": "C", "quality": "major"}],
-                [{"root": "G", "quality": "major"}],
-                [{"root": "A", "quality": "minor"}],
-                [{"root": "F", "quality": "major"}, {"root": "G", "quality": "major"}]
-            ],
-            "parts": {
-                "bass": {
-                    "low": "E1",
-                    "bars": [[[["root"], ["-"]], [["-"], []], [["fifth"], ["-"]], [["root"], []]]]
-                },
-                "guitar": {
-                    "low": "C3",
-                    "bars": [[[["chord"], []], [["chord"], ["chord"]], [[], ["chord"]], [["chord"], ["chord"]]]]
-                },
-                "lead": {"bars": [
-                    [[["E5"], ["-"]], [["G5"], ["-"]], [["E5"], ["D5"]], [["C5"], ["-"]]],
-                    [[["D5"], ["-"]], [["-"], ["B4"]], [["D5"], ["-"]], [["-"], []]],
-                    [[["C5"], ["-"]], [["E5"], ["-"]], [["C5"], ["B4"]], [["A4"], ["-"]]],
-                    [[["A4"], ["-"]], [["-"], ["C5"]], [["B4"], ["-"]], [["-"], []]]
-                ]}
-            },
-            "drums": {
-                "drums": {
-                    "bars": [[[["kick"], ["hihat"]], [["snare"], ["hihat"]], [["kick"], ["hihat"]], [["snare"], ["hihat"]]]],
-                    "last": [[["kick"], ["hihat"]], [["snare"], ["hihat"]], [["snare"], ["snare"]], [["lowTom"], ["lowTom"]]]
-                }
-            }
-        },
-        "ending": {
-            "chords": [
-                [{"root": "C", "quality": "major"}]
-            ],
-            "parts": {
-                "bass": {"bars": [[[["C2"], ["-"]], [["-"], ["-"]], [["-"], ["-"]], [["-"], ["-"]]]]},
-                "guitar": {"low": "C3", "bars": [[[["chord", "octave"], ["-"]], [["-"], ["-"]], [["-"], ["-"]], [["-"], ["-"]]]]},
-                "lead": {"bars": [[[["C5"], ["-"]], [["-"], ["-"]], [["-"], ["-"]], [["-"], []]]]}
-            },
-            "drums": {
-                "drums": {"bars": [[[["kick", "crash"], []], [[], []], [[], []], [[], []]]]}
-            }
-        }
-    },
-    "form": [
-        {"section": "verse", "level": "soft", "rest": ["lead", "drums"]},
-        {"section": "verse", "level": "medium"},
-        {"section": "verse", "level": "loud"},
-        {"section": "ending"}
-    ],
-    "description": "A quiet folk tune for the first light of the day - it starts soft, and builds."
-}
+```
+# Song: First Light
+genre: Folk
+bpm: 96
+beatsPerBar: 4
+stepsPerBeat: 2
+
+A quiet folk tune for the first light of the day - it starts soft, and builds.
+
+## Voices
+bass:   uprightBass 0.6
+guitar: acousticGuitar 0.5
+lead:   flute 0.8
+
+## Drums
+drums:  0.7
+
+## verse
+chords:     C | G | Am | F G
+bass @E1:   root -  - .  fifth -  root .
+guitar @C3: chord .  chord chord  . chord  chord chord
+lead:       E5 -  G5 -   E5 D5  C5 -
+          | D5 -  -  B4  D5 -   -  .
+          | C5 -  E5 -   C5 B4  A4 -
+          | A4 -  -  C5  B4 -   -  .
+drums:      kick hihat  snare hihat  kick  hihat  snare  hihat
+drums.last: kick hihat  snare hihat  snare snare  lowTom lowTom
+
+## ending
+chords:     C
+bass:       C2 -  - -  - -  - -
+guitar @C3: chord+octave -  - -  - -  - -
+lead:       C5 -  - -  - -  - .
+drums:      kick+crash .  . .  . .  . .
+
+## Form
+verse  soft   rest lead drums
+verse  medium
+verse  loud
+ending
+```
+
+## An album
+
+An album file is its "# Album:" heading, its "prompt:" and "model:", its notes (the text under its heading), its
+"## Artwork", and then its songs, each starting with its own "# Song:" heading:
+
+```
+# Album: <title>
+prompt: <the request that the album is written from, word for word>
+model: <the name of the model that wrote it>
+
+<the album's notes>
+
+## Artwork
+...
+
+# Song: <the first song's title>
+...
+
+# Song: <the second song's title>
+...
 ```
 
 ## The instruments
 
-An instrument voice's "instrument" - each instrument's range, whether its notes sound for as long as they're
+An instrument voice's instrument - each instrument's range, whether its notes sound for as long as they're
 held (or fade as they're held), and what it is:
 
 | Instrument | Group | Range | Held notes | Sound |
@@ -538,457 +583,3 @@ The drum sounds of a drum voice's steps:
 | timbale | timbale |
 | guiro | guiro scrape |
 | triangle | triangle |
-
-## Reference
-
-### struct Song
-
-A song - a step sequence. A beat is "stepsPerBeat" steps, and a bar is "beatsPerBar" beats. The song's sections
-are its music - each section has its chords, and the part that each of the song's voices plays in it - and its
-form is the order in which its sections are played.
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| title | string | len(value) > 0<br>len(value) <= 100 | The song's title |
-| genre | string | len(value) > 0<br>len(value) <= 50 | The song's genre (e.g. "Blues") |
-| bpm | int | value >= 40<br>value <= 240 | The tempo, in beats per minute |
-| beatsPerBar | int | value >= 2<br>value <= 7 | The number of beats in a bar |
-| stepsPerBeat | int | value >= 1<br>value <= 6 | The number of steps in a beat - 2 for eighth notes, 3 for triplets (swing), 4 for sixteenth notes |
-| voices | [Voice](#struct-voice) {} | len(dict) <= 8 | The instrument voices, by voice name |
-| drums | [DrumVoice](#struct-drumvoice) {} | len(dict) <= 8 | The drum voices, by voice name |
-| sections | [Section](#struct-section) {} | len(dict) > 0<br>len(dict) <= 20 | The sections, by section name |
-| form | [FormEntry](#struct-formentry) [] | len(array) > 0<br>len(array) <= 80 | The form - the sections to play, in order. A section is played again each time it is named. |
-| description | string | optional<br>len(value) > 0<br>len(value) <= 3000 | The song's description - its mood, the idea behind it, and how it unfolds |
-| prompt | string | optional<br>len(value) > 0<br>len(value) <= 3000 | The description that the song was first written from, if an AI model wrote it |
-| model | string | optional<br>len(value) > 0<br>len(value) <= 100 | The ID of the AI model that wrote the song, if one did |
-| artwork | [Artwork](#struct-artwork) | optional | The song's artwork, if it has any |
-
----
-
-#### Referenced Types
-
-##### struct Artwork
-
-A song's or an album's artwork - a square picture of simple, flat-colored shapes. The picture is 100 units wide and
-100 units high - (0, 0) is its top-left corner, and (100, 100) is its bottom-right corner.
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| background | [Color](#struct-color) | | The background color |
-| shapes | [ArtworkShape](#union-artworkshape) [] | len(array) > 0<br>len(array) <= 40 | The shapes, in the order they are drawn - a shape covers the shapes before it |
-
-##### struct ArtworkCircle
-
-A circle
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| color | [Color](#struct-color) | | The circle's color |
-| opacity | float | optional<br>value > 0<br>value <= 1 | The circle's opacity - it's solid (1) if it has none |
-| x | float | value >= -100<br>value <= 200 | The circle's center |
-| y | float | value >= -100<br>value <= 200 | |
-| radius | float | value > 0<br>value <= 200 | The circle's radius |
-
-##### struct ArtworkLine
-
-A line
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| color | [Color](#struct-color) | | The line's color |
-| opacity | float | optional<br>value > 0<br>value <= 1 | The line's opacity - it's solid (1) if it has none |
-| x1 | float | value >= -100<br>value <= 200 | The line's ends |
-| y1 | float | value >= -100<br>value <= 200 | |
-| x2 | float | value >= -100<br>value <= 200 | |
-| y2 | float | value >= -100<br>value <= 200 | |
-| width | float | value > 0<br>value <= 100 | The line's width |
-
-##### struct ArtworkPoint
-
-A point of a polygon
-
-| Name | Type | Attributes |
-|---|---|---|
-| x | float | value >= -100<br>value <= 200 |
-| y | float | value >= -100<br>value <= 200 |
-
-##### struct ArtworkPolygon
-
-A polygon
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| color | [Color](#struct-color) | | The polygon's color |
-| opacity | float | optional<br>value > 0<br>value <= 1 | The polygon's opacity - it's solid (1) if it has none |
-| points | [ArtworkPoint](#struct-artworkpoint) [] | len(array) >= 3<br>len(array) <= 12 | The polygon's corners |
-
-##### struct ArtworkRect
-
-A rectangle
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| color | [Color](#struct-color) | | The rectangle's color |
-| opacity | float | optional<br>value > 0<br>value <= 1 | The rectangle's opacity - it's solid (1) if it has none |
-| x | float | value >= -100<br>value <= 200 | The rectangle's top-left corner |
-| y | float | value >= -100<br>value <= 200 | |
-| width | float | value > 0<br>value <= 300 | The rectangle's size |
-| height | float | value > 0<br>value <= 300 | |
-
-##### union ArtworkShape
-
-A shape of an artwork
-
-| Name | Type |
-|---|---|
-| circle | [ArtworkCircle](#struct-artworkcircle) |
-| rect | [ArtworkRect](#struct-artworkrect) |
-| line | [ArtworkLine](#struct-artworkline) |
-| polygon | [ArtworkPolygon](#struct-artworkpolygon) |
-
-##### typedef Bar
-
-A bar of an instrument voice - its beats, "beatsPerBar" of them
-
-| Type | Attributes |
-|---|---|
-| [Beat](#typedef-beat) [] | len(array) > 0<br>len(array) <= 7 |
-
-##### typedef BarChords
-
-A bar's chords - the chords that are played in the bar, which split it evenly: one chord for the whole bar, two
-chords for its halves, or a chord for each of its beats. A bar that has no chords (e.g. a bar of drums alone) is
-empty.
-
-| Type | Attributes |
-|---|---|
-| [Chord](#struct-chord) [] | len(array) <= 7 |
-
-##### typedef Beat
-
-A beat of an instrument voice - its steps, "stepsPerBeat" of them
-
-| Type | Attributes |
-|---|---|
-| [Step](#typedef-step) [] | len(array) > 0<br>len(array) <= 6 |
-
-##### struct Chord
-
-A chord
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| root | [PitchClass](#enum-pitchclass) | | The chord's root (e.g. the "A" of "Am7") |
-| quality | [ChordQuality](#enum-chordquality) | | The chord's quality |
-| bass | [PitchClass](#enum-pitchclass) | optional | The chord's bass note, if it isn't the root (e.g. the "F#" of "D/F#") |
-
-##### enum ChordQuality
-
-A chord's quality
-
-| Value | Description |
-|---|---|
-| major | A major triad (e.g. "C") |
-| minor | A minor triad (e.g. "Cm") |
-| dominant7 | A dominant seventh (e.g. "C7") |
-| major7 | A major seventh (e.g. "Cmaj7") |
-| minor7 | A minor seventh (e.g. "Cm7") |
-| halfDiminished7 | A half-diminished seventh (e.g. "Cm7b5") |
-| diminished | A diminished triad (e.g. "Cdim") |
-| diminished7 | A diminished seventh (e.g. "Cdim7") |
-| augmented | An augmented triad (e.g. "Caug") |
-| sus2 | A suspended second (e.g. "Csus2") |
-| sus4 | A suspended fourth (e.g. "Csus4") |
-| power | A power chord - the root and the fifth (e.g. "C5") |
-| major6 | A major sixth (e.g. "C6") |
-| minor6 | A minor sixth (e.g. "Cm6") |
-| dominant9 | A dominant ninth (e.g. "C9") |
-| major9 | A major ninth (e.g. "Cmaj9") |
-| minor9 | A minor ninth (e.g. "Cm9") |
-| add9 | A major triad with an added ninth (e.g. "Cadd9") |
-
-##### struct Color
-
-A color - its red, its green, and its blue, each from 0 to 255
-
-| Name | Type | Attributes |
-|---|---|---|
-| red | int | value >= 0<br>value <= 255 |
-| green | int | value >= 0<br>value <= 255 |
-| blue | int | value >= 0<br>value <= 255 |
-
-##### enum Drum
-
-A drum sound
-
-| Value | Description |
-|---|---|
-| kick | Kick |
-| kick808 | The long, deep kick of an 808 drum machine |
-| snare | Snare |
-| brushSnare | A soft snare played with brushes |
-| hihat | Closed hi-hat |
-| openHihat | Open hi-hat |
-| lowTom | Low tom |
-| midTom | Mid tom |
-| highTom | High tom |
-| clap | Clap |
-| crash | Crash cymbal |
-| ride | Ride cymbal |
-| rideBell | The bell of the ride cymbal |
-| rim | Rim click |
-| shaker | Shaker |
-| tambourine | Tambourine |
-| cowbell | Cowbell |
-| claves | Claves |
-| woodblock | Woodblock |
-| highConga | High conga |
-| lowConga | Low conga |
-| highBongo | High bongo |
-| lowBongo | Low bongo |
-| timbale | Timbale |
-| guiro | Guiro scrape |
-| triangle | Triangle |
-
-##### typedef DrumBar
-
-A bar of a drum voice - its beats, "beatsPerBar" of them
-
-| Type | Attributes |
-|---|---|
-| [DrumBeat](#typedef-drumbeat) [] | len(array) > 0<br>len(array) <= 7 |
-
-##### typedef DrumBeat
-
-A beat of a drum voice - its steps, "stepsPerBeat" of them
-
-| Type | Attributes |
-|---|---|
-| [DrumStep](#typedef-drumstep) [] | len(array) > 0<br>len(array) <= 6 |
-
-##### struct DrumPart
-
-A drum voice's part in a section
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| bars | [DrumBar](#typedef-drumbar) [] | len(array) > 0<br>len(array) <= 32 | The part's bars. If the part has fewer bars than its section, they repeat, in order, to fill the section - so a groove is written once. |
-| first | [DrumBar](#typedef-drumbar) | optional | The bar that the section's first bar is, if it isn't the first of "bars" (e.g. a bar that starts with a crash) |
-| last | [DrumBar](#typedef-drumbar) | optional | The bar that the section's last bar is, if it isn't the last of "bars" as they repeat (e.g. a fill) |
-
-##### typedef DrumStep
-
-A step of a drum voice - the drum sounds that are hit at the step. A step that has no drum sounds is a rest.
-
-| Type | Attributes |
-|---|---|
-| [Drum](#enum-drum) [] | len(array) <= 4 |
-
-##### struct DrumVoice
-
-A drum voice
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| volume | float | value >= 0<br>value <= 1 | The voice's volume |
-
-##### struct FormEntry
-
-An entry of a song's form - a section, and how it is played
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| section | string | len(value) > 0 | The section's name |
-| level | [Level](#enum-level) | optional | How loud the section is played - it's loud if it has none |
-| rest | string [] | optional<br>len(array) <= 16<br>len(value) > 0 | The names of the voices (and the drum voices) that rest - every voice plays if it has none |
-
-##### enum Instrument
-
-An instrument
-
-| Value |
-|---|
-| piano |
-| honkyTonkPiano |
-| electricPiano |
-| clavinet |
-| organ |
-| pipeOrgan |
-| harpsichord |
-| accordion |
-| celesta |
-| musicBox |
-| guitar |
-| acousticGuitar |
-| electricGuitar |
-| mutedGuitar |
-| overdriveGuitar |
-| distortionGuitar |
-| steelGuitar |
-| banjo |
-| mandolin |
-| ukulele |
-| harp |
-| sitar |
-| bass |
-| uprightBass |
-| slapBass |
-| synthBass |
-| acidBass |
-| subBass |
-| strings |
-| violin |
-| cello |
-| pizzicato |
-| brass |
-| trumpet |
-| mutedTrumpet |
-| trombone |
-| frenchHorn |
-| tuba |
-| saxophone |
-| flute |
-| panFlute |
-| whistle |
-| clarinet |
-| oboe |
-| bassoon |
-| harmonica |
-| choir |
-| marimba |
-| xylophone |
-| vibraphone |
-| glockenspiel |
-| bell |
-| steelDrum |
-| kalimba |
-| timpani |
-| synthLead |
-| synthSquare |
-| synthSine |
-| superSaw |
-| synthPluck |
-| synthPad |
-| synthStrings |
-| synthBrass |
-
-##### enum Level
-
-How loud a section is played
-
-| Value | Description |
-|---|---|
-| soft | Soft - a quiet intro, a breakdown, or an ending that fades |
-| medium | Medium - a verse that leaves room for the chorus to lift |
-| loud | Loud - a chorus, a solo, or a climax |
-
-##### enum Note
-
-Bases: [Pitch](#enum-pitch)
-
-A note - a pitch (for a melody, a solo, or a riff), a note of the chord that is played at the note's beat (for a
-part that follows the section's chords by itself - a beat that has no chord is a rest), or "-"
-
-| Value | Description |
-|---|---|
-| - | Hold the notes of the step before it for another step |
-| root | The chord's root - the first one at or above the part's low note |
-| third | The chord's third, above the root (a suspended chord's second or fourth) - a chord that has none plays its fifth |
-| fifth | The chord's fifth, above the root |
-| sixth | The sixth above the root (e.g. the "A" above a "C") - for a boogie or a walking bass line |
-| seventh | The chord's seventh (or its sixth), above the root - a chord that has none plays the root an octave higher |
-| octave | The root, an octave higher |
-| bass | The chord's bass note - its root, unless the chord has another bass note - the first one at or above the part's low note |
-| chord | All of the chord's notes, close together - each is the first one at or above the part's low note, so the notes stay in one octave, and one chord moves smoothly to the next |
-| chord1 | The lowest of the notes of "chord" |
-| chord2 | The second lowest of the notes of "chord" |
-| chord3 | The third lowest of the notes of "chord" - past the chord's highest note, the notes go on an octave higher |
-| chord4 | The fourth lowest of the notes of "chord" - past the chord's highest note, the notes go on an octave higher |
-
-##### struct Part
-
-An instrument voice's part in a section
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| low | [Pitch](#enum-pitch) | optional | The part's register - the lowest note that a chord's root is played at (e.g. with "E1", the root of "C" is "C2", and the root of "E" is "E1"). A part that has notes of a chord ("root", "chord" ...) has its register. |
-| bars | [Bar](#typedef-bar) [] | len(array) > 0<br>len(array) <= 32 | The part's bars. If the part has fewer bars than its section, they repeat, in order, to fill the section - so a bass line, a strum, or a riff that repeats is written once. |
-| first | [Bar](#typedef-bar) | optional | The bar that the section's first bar is, if it isn't the first of "bars" |
-| last | [Bar](#typedef-bar) | optional | The bar that the section's last bar is, if it isn't the last of "bars" as they repeat (e.g. a fill, or a chord that is held) |
-
-##### enum Pitch
-
-A pitch - a pitch class and an octave, from 0 to 8 (e.g. "C4" is middle C, and "A4" is the A above it)
-
-Every pitch class (see "PitchClass") in every octave from 0 to 8 - "C0", "C#0", "Db0" ... "B8".
-
-##### enum PitchClass
-
-A pitch class - a note name, with a sharp ("#") or a flat ("b") if it has one
-
-| Value |
-|---|
-| C |
-| C# |
-| Db |
-| D |
-| D# |
-| Eb |
-| E |
-| F |
-| F# |
-| Gb |
-| G |
-| G# |
-| Ab |
-| A |
-| A# |
-| Bb |
-| B |
-| Cb |
-| Fb |
-| E# |
-| B# |
-
-##### struct Section
-
-A section of a song - its chords, and the part that each voice plays in it. A voice that has no part in the section
-rests for the section.
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| chords | [BarChords](#typedef-barchords) [] | len(array) > 0<br>len(array) <= 32 | The section's chords, bar by bar - the section is as many bars long as it has bars of chords |
-| parts | [Part](#struct-part) {} | | The instrument voices' parts, by voice name |
-| drums | [DrumPart](#struct-drumpart) {} | | The drum voices' parts, by voice name |
-
-##### typedef Step
-
-A step of an instrument voice - the notes that start at the step. A step that has no notes is a rest.
-
-| Type | Attributes |
-|---|---|
-| [Note](#enum-note) [] | len(array) <= 8 |
-
-##### struct Voice
-
-An instrument voice
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| instrument | [Instrument](#enum-instrument) | | The voice's instrument |
-| volume | float | value >= 0<br>value <= 1 | The voice's volume |
-
----
-
-### struct Album
-
-An album - a collection of songs with notes
-
-| Name | Type | Attributes | Description |
-|---|---|---|---|
-| title | string | len(value) > 0<br>len(value) <= 100 | The album's title |
-| notes | string | len(value) <= 4000 | The album's notes - what the album is about, and what's worth saying about its songs |
-| songs | [Song](#struct-song) [] | len(array) <= 16 | The album's songs |
-| prompt | string | optional<br>len(value) > 0<br>len(value) <= 3000 | The description that the album was first written from, if an AI model wrote it |
-| model | string | optional<br>len(value) > 0<br>len(value) <= 100 | The ID of the AI model that wrote the album, if one did |
-| artwork | [Artwork](#struct-artwork) | optional | The album's artwork, if it has any |

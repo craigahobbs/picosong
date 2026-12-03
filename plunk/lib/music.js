@@ -241,28 +241,28 @@ for (let octave = 0; octave <= 8; octave++) {
 
 
 /**
- * The chord qualities - each's "intervals", the semitones of the chord's notes above its root. They're the song model's
- * "ChordQuality" enumeration's values.
+ * The chord qualities - each's "symbol" (e.g. "m7" - a chord's symbol in Song Markdown), and its "intervals", the
+ * semitones of the chord's notes above its root. They're the song model's "ChordQuality" enumeration's values.
  */
 export const chordQualities = {
-    'major': {'intervals': [0, 4, 7]},
-    'minor': {'intervals': [0, 3, 7]},
-    'dominant7': {'intervals': [0, 4, 7, 10]},
-    'major7': {'intervals': [0, 4, 7, 11]},
-    'minor7': {'intervals': [0, 3, 7, 10]},
-    'halfDiminished7': {'intervals': [0, 3, 6, 10]},
-    'diminished': {'intervals': [0, 3, 6]},
-    'diminished7': {'intervals': [0, 3, 6, 9]},
-    'augmented': {'intervals': [0, 4, 8]},
-    'sus2': {'intervals': [0, 2, 7]},
-    'sus4': {'intervals': [0, 5, 7]},
-    'power': {'intervals': [0, 7]},
-    'major6': {'intervals': [0, 4, 7, 9]},
-    'minor6': {'intervals': [0, 3, 7, 9]},
-    'dominant9': {'intervals': [0, 4, 7, 10, 2]},
-    'major9': {'intervals': [0, 4, 7, 11, 2]},
-    'minor9': {'intervals': [0, 3, 7, 10, 2]},
-    'add9': {'intervals': [0, 4, 7, 2]}
+    'major': {'symbol': '', 'intervals': [0, 4, 7]},
+    'minor': {'symbol': 'm', 'intervals': [0, 3, 7]},
+    'dominant7': {'symbol': '7', 'intervals': [0, 4, 7, 10]},
+    'major7': {'symbol': 'maj7', 'intervals': [0, 4, 7, 11]},
+    'minor7': {'symbol': 'm7', 'intervals': [0, 3, 7, 10]},
+    'halfDiminished7': {'symbol': 'm7b5', 'intervals': [0, 3, 6, 10]},
+    'diminished': {'symbol': 'dim', 'intervals': [0, 3, 6]},
+    'diminished7': {'symbol': 'dim7', 'intervals': [0, 3, 6, 9]},
+    'augmented': {'symbol': 'aug', 'intervals': [0, 4, 8]},
+    'sus2': {'symbol': 'sus2', 'intervals': [0, 2, 7]},
+    'sus4': {'symbol': 'sus4', 'intervals': [0, 5, 7]},
+    'power': {'symbol': '5', 'intervals': [0, 7]},
+    'major6': {'symbol': '6', 'intervals': [0, 4, 7, 9]},
+    'minor6': {'symbol': 'm6', 'intervals': [0, 3, 7, 9]},
+    'dominant9': {'symbol': '9', 'intervals': [0, 4, 7, 10, 2]},
+    'major9': {'symbol': 'maj9', 'intervals': [0, 4, 7, 11, 2]},
+    'minor9': {'symbol': 'm9', 'intervals': [0, 3, 7, 10, 2]},
+    'add9': {'symbol': 'add9', 'intervals': [0, 4, 7, 2]}
 };
 
 

@@ -4,7 +4,8 @@
 /** @module app/prompt */
 
 import {albumSkill, artworkLines, songSkill} from './skill.js';
-import {docsFormat, docsReference} from './docs.js';
+import {artworkMarkdownString, barMarkdownString} from '../plunk/lib/songMarkdownString.js';
+import {docsInstruments, songMarkdownFormat} from './docs.js';
 import {instrumentsSingle} from '../plunk/lib/music.js';
 import {siteURL} from './site.js';
 
@@ -18,12 +19,18 @@ const stylesMax = 8;
 
 
 /** The artwork that's the skill's example - a sun over the sea */
-export const artworkExample = '{"background": {"red": 250, "green": 190, "blue": 110}, "shapes": [' +
-    '{"circle": {"color": {"red": 255, "green": 240, "blue": 200}, "x": 50, "y": 46, "radius": 20}}, ' +
-    '{"rect": {"color": {"red": 30, "green": 70, "blue": 120}, "x": 0, "y": 58, "width": 100, "height": 42}}, ' +
-    '{"line": {"color": {"red": 255, "green": 240, "blue": 200}, "x1": 38, "y1": 68, "x2": 62, "y2": 68, "width": 2}}, ' +
-    '{"polygon": {"color": {"red": 20, "green": 30, "blue": 60}, "points": [{"x": 0, "y": 100}, {"x": 22, "y": 74}, ' +
-    '{"x": 44, "y": 100}]}}]}';
+export const artworkExample = {
+    'background': {'red': 250, 'green': 190, 'blue': 110},
+    'shapes': [
+        {'circle': {'color': {'red': 255, 'green': 240, 'blue': 200}, 'x': 50, 'y': 46, 'radius': 20}},
+        {'rect': {'color': {'red': 30, 'green': 70, 'blue': 120}, 'x': 0, 'y': 58, 'width': 100, 'height': 42}},
+        {'line': {'color': {'red': 255, 'green': 240, 'blue': 200}, 'x1': 38, 'y1': 68, 'x2': 62, 'y2': 68, 'width': 2}},
+        {'polygon': {
+            'color': {'red': 20, 'green': 30, 'blue': 60},
+            'points': [{'x': 0, 'y': 100}, {'x': 22, 'y': 74}, {'x': 44, 'y': 100}]
+        }}
+    ]
+};
 
 
 /**
@@ -74,31 +81,6 @@ export function promptStyles(genres, description) {
 }
 
 
-// Get the models' reference - the song model's documentation, and the album model's (unless only a song is written) -
-// with the pitches said, not listed
-function referenceLines(isAlbum) {
-    const reference = [];
-    let heading = '';
-    for (const line of docsReference(isAlbum)) {
-        const isRow = line.startsWith('|');
-        if (line.startsWith('#')) {
-            heading = line.replace(/^#+ /, '');
-        }
-
-        // A pitch is said, not listed - there are 189 of them
-        if (heading === 'enum Pitch' && isRow) {
-            if (line.startsWith('| Value')) {
-                reference.push('Every pitch class (see "PitchClass") in every octave from 0 to 8 - "C0", "C#0", "Db0" ... "B8".');
-            }
-        } else if (heading !== 'enum Note' || !isRow || !(/^\| \S+ +\| +\|$/).test(line)) {
-            // A table's cells aren't padded
-            reference.push(isRow ? line.replace(/ {2,}/g, ' ').replace(/-{4,}/g, '---') : line);
-        }
-    }
-    return reference;
-}
-
-
 // Get the lines of a skill's step - its title, and its instructions
 function stepLines(step, number) {
     return [`### ${number}. ${step.title}`, '', ...step.instructions, ''];
@@ -121,35 +103,35 @@ export function skillMarkdown(genres, kind = null) {
     return [
         '# Writing songs and albums for Plunk',
         '',
-        `Plunk (${siteURL}) is a jukebox that plays instrumental songs that are written as JSON - a song is its chords, the`,
-        'parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own synthesizer.',
-        'You are the composer. You write a song as one JSON object - a song file - or an album as one JSON object that has',
-        "its songs - an album file. Plunk's library loads the file.",
+        `Plunk (${siteURL}) is a jukebox that plays instrumental songs that are written in Song Markdown - a song is its`,
+        'chords, the parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own',
+        'synthesizer. You are the composer. You write a song in Song Markdown - a song file - or an album in Song Markdown',
+        "that has its songs - an album file. Plunk's library loads the file.",
         '',
         '## Your reply',
         '',
-        '- What you write is one JSON object - a "Song" model, or an "Album" model, as they are described below. If you can',
-        '  create a file or an artifact that can be downloaded or copied, write the JSON object to one - a ".json" file,',
-        '  named for the title (e.g. "sea-songs.json") - and say nothing else but that it is done. If you cannot create a',
-        '  file, reply with only the JSON object, in one code block, with nothing before it and nothing after it.',
-        '- If you can run code, check that the file parses as JSON before you say that it is done. Write the notes',
-        '  yourself, as a composer does - never with a program that generates them.',
-        '- The JSON is complete and valid - every bracket is closed. Write it compactly, as the example song is written: a',
-        '  bar on one line.',
-        '- A song has its "description" - its concept, in a few sentences - and its "artwork". An album has its "notes" and',
-        '  its "artwork", and its songs have their descriptions, and no artwork of their own.',
-        '- A song (or an album) has its "prompt" - the request that it is written from, word for word - and its "model" -',
+        '- What you write is a song (or an album) in Song Markdown, as it is described below. If you can create a file or',
+        '  an artifact that can be downloaded or copied, write it to one - a ".md" file, named for the title (e.g.',
+        '  "sea-songs.md") - and say nothing else but that it is done. If you cannot create a file, reply with only the Song',
+        '  Markdown, in one code block, with nothing before it and nothing after it.',
+        '- Write the notes yourself, as a composer does - never with a program that generates them.',
+        '- Write it as the example song is written: a bar on each line - a part\'s next bars go on the lines after it, each',
+        '  starting with "|".',
+        '- A song has its description - its concept, in a few sentences, as the text under its heading - and its',
+        '  "## Artwork". An album has its notes (the text under its heading) and its "## Artwork", and its songs have their',
+        '  descriptions, and no artwork of their own.',
+        '- A song (or an album) has its "prompt:" - the request that it is written from, word for word - and its "model:" -',
         '  your name, as a model (e.g. "claude-opus"). The songs of an album have neither.',
-        '- The file has the members of its model, and no others - what a step decides that the model has no member for',
+        '- The file has what Song Markdown has, and nothing else - what a step decides that the file has no place for',
         '  ("seconds", "style", "key", "use", "purpose") is not in the file',
-        '- Plunk checks a file as it loads it. If you are told its errors, correct them, and write the complete, corrected',
-        '  JSON object again - to a file, or as your reply, as before.',
+        '- Plunk checks a file as it loads it, and each error names its line. If you are told its errors, correct them, and',
+        '  write the complete, corrected song (or album) again - to a file, or as your reply, as before.',
         '',
         '## How to write a song',
         '',
         'Work as a songwriter does - chords, parts that repeat, a melody, and an arrangement - in these steps, in order.',
         'Decide each step before you go on to the next, and write the song file last. The steps name what they decide',
-        '("seconds", "purpose" ...) - what the song file has no member for, you keep in mind: the song\'s style and key,',
+        '("seconds", "purpose" ...) - what the song file has no place for, you keep in mind: the song\'s style and key,',
         "its length, each voice's use, and each section's purpose. Where a step is stricter than the song file's guide (a",
         'step gives every bar a chord - a song file may have a bar of none), follow the step.',
         '',
@@ -171,20 +153,18 @@ export function skillMarkdown(genres, kind = null) {
         '',
         '- A section has a bar of chords for each of its bars, and a bar\'s chords split it evenly - 1 chord, 2 chords, or a',
         '  chord for each beat',
-        '- A bar of a part is "beatsPerBar" beats, a beat is "stepsPerBeat" steps, and a step is an array - count them. A',
-        '  step never has notes that sound one after the other. A bar of 4 beats of 2 steps is',
-        '  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]], [[], []]]`, a bar of 3 beats of 2 steps is',
-        '  `[[["C4"], ["-"]], [["E4"], []], [["G4"], ["-"]]]`, and a bar of 4 beats of 3 steps is',
-        '  `[[["C4"], ["-"], ["E4"]], [["G4"], ["-"], []], [["E4"], ["-"], ["-"]], [[], [], []]]`.',
+        '- A bar of a part is beatsPerBar x stepsPerBeat tokens - count them. A step never has notes that sound one after',
+        '  the other. A bar of 4 beats of 2 steps is `C4 -  E4 .  G4 -  . .` (8 tokens), a bar of 3 beats of 2 steps is',
+        '  `C4 -  E4 .  G4 -` (6 tokens), and a bar of 4 beats of 3 steps is `C4 - E4  G4 - .  E4 - -  . . .` (12 tokens).',
         '- A part has no more bars than its section. A melody has a bar for each of its section\'s bars, and a part that',
         '  accompanies has 1, 2, or 4 bars that repeat.',
         '- A part of pitches repeats only where the section\'s chords repeat with it - pitches that repeat while the chords',
         '  change are out of harmony. Notes of the chord ("root", "chord" ...) follow the chords by themselves.',
-        '- A part that has notes of the chord has its "low"',
+        '- A part that has notes of the chord has its low note (e.g. `bass @E1:`)',
         "- A voice's notes are within its instrument's range (see the instruments), and a voice whose instrument plays one",
         `  note at a time (the ${single}) has one note at a step`,
-        '- A section\'s "parts" are instrument voices of the song\'s "voices", and its "drums" are drum voices of the song\'s',
-        '  "drums". The form names sections of "sections", and its entries\' "rest" names voices.',
+        '- A section\'s lines name the voices of the "## Voices" and the "## Drums". The form names the song\'s sections,',
+        '  and its "rest" names voices.',
         '- The song is as long as its concept says ("seconds"): 60 * beatsPerBar * (the bars of the form) / bpm seconds',
         '',
         '## The styles',
@@ -215,23 +195,26 @@ export function skillMarkdown(genres, kind = null) {
         '## The artwork',
         '',
         'A song\'s artwork, and an album\'s, is a square picture made of a few simple, flat-colored shapes, like a classic',
-        'record sleeve or a minimalist poster - an "Artwork" model:',
+        'record sleeve or a minimalist poster - its "## Artwork":',
         '',
         ...artworkLines,
         '',
-        'For example - a sun over the sea:',
+        'The picture is 100 units wide and 100 high - (0, 0) is its top-left corner. The "## Artwork" has a background',
+        'line, and then a line for each shape, in the order they\'re drawn (a shape covers the shapes before it): a',
+        '"circle" (x=, y=, radius=), a "rect" (x=, y=, width=, height=), a "line" (x1=, y1=, x2=, y2=, width=), or a',
+        '"polygon" (its 3 to 12 corners, each "x,y"). A color is "#rrggbb", and every shape has its color= and can have',
+        'an opacity= (from 0 to 1). For example - a sun over the sea:',
         '',
-        '``` json',
-        artworkExample,
+        '```',
+        '## Artwork',
+        artworkMarkdownString(artworkExample),
         '```',
         '',
         '# The song file',
         '',
-        ...docsFormat().map((line) => line.replace(/^~~~/, '```')),
+        ...songMarkdownFormat().filter((line, ixLine, lines) => isAlbum || ixLine < lines.indexOf('## An album') - 1),
         '',
-        '## Reference',
-        '',
-        ...referenceLines(isAlbum)
+        ...docsInstruments()
     ];
 }
 
@@ -246,8 +229,8 @@ export function skillText(genres) {
     return [
         '---',
         'name: plunk-songwriting',
-        'description: Write an instrumental song or an album for Plunk, the jukebox that writes its own songs, as a JSON',
-        '  file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.',
+        'description: Write an instrumental song or an album for Plunk, the jukebox that writes its own songs, as a Song',
+        '  Markdown file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.',
         '---',
         '',
         ...skillMarkdown(genres),
@@ -271,7 +254,7 @@ function requestLines(kind, description) {
 // so it says what the skill says - a model does what it's told last.
 function replyLine(kind) {
     return `Write the ${kind} file as a file or an artifact that I can download or copy, if you can create one. ` +
-        'Otherwise, reply with only its JSON object, in one code block.';
+        'Otherwise, reply with only its Song Markdown, in one code block.';
 }
 
 
@@ -299,7 +282,10 @@ export function promptText(genres, kind, description) {
                 'The guides of the styles that the request names - you need not read them from where they are published:',
                 ''
             ] : []),
-            ...styles.flatMap((style) => [...genres.guide(style.id).map((line) => line.replace(/^# The style: /, '## ')), '']),
+            ...styles.flatMap((style) => [
+                ...genres.guide(style.id, (bar) => `\`${barMarkdownString(bar)}\``).map((line) => line.replace(/^# The style: /, '## ')),
+                ''
+            ]),
             ...skillMarkdown(genres, kind),
             ''
         ].join('\n'))
