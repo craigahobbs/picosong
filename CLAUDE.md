@@ -199,7 +199,9 @@ The library, `lib/`:
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel
   guitar is the electric guitar under a bar (no free steel guitar is recorded): its partials fade half as fast, and its
-  note starts a little flat and slides up to its pitch (its vibrato's `slide`), and wavers with the bar's vibrato.
+  note starts a little flat and slides up to its pitch (its vibrato's `slide`), and wavers with the bar's vibrato. Its
+  pick's attack is the guitar's, and it's darker (its `tilt`) - a steel guitar's tone is round, and with a slow attack, a
+  slide, and a vibrato, a bright held note sounds like a horn.
 - `lib/clavinetData.js` - the clavinet's data, which isn't measured but computed (generated -
   `measure/clavinet/cdata.mjs`; no clavinet's recording is free), in the measured plucked instruments' form: a Hohner
   D6's tangent strikes its string and holds it (the string starts as a ramp - each mode's displacement 1/n), and its two

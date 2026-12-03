@@ -363,9 +363,9 @@ test('Synth.playNote, slide', () => {
     // A "steelGuitar" note starts flat and slides up to its pitch - the bar's - and then its vibrato fades in
     synth.playNote(69, 'steelGuitar', 11, 1, 1);
     assert.equal(sources.length, 1);
-    assert.deepEqual(sources[0].detune.events, [['set', -30, 11], ['target', 0, 11, 0.03]]);
+    assert.deepEqual(sources[0].detune.events, [['set', -15, 11], ['target', 0, 11, 0.03]]);
     const [envelope, vibratoGain] = gains;
-    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 8, 11.25, 0.1]]);
+    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 6, 11.35, 0.1]]);
     assert.deepEqual(vibratoGain.connections, [sources[0].detune]);
     assert.deepEqual(sources[0].connections, [envelope]);
     assert.deepEqual(envelope.connections, [output]);
