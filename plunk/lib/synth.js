@@ -957,14 +957,11 @@ const synthInstrumentSettings = {
         'vibrato': {'rate': 4.5, 'depth': 6, 'delay': 0.3, 'slide': 0}, 'gain': 0.21
     },
     'whistle': {
-        'oscillators': [
-            {'wave': [1, 0.06, 0.02], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'whistle', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.03, 'decay': 0.3, 'sustain': 0.9, 'release': 0.08,
-        'vibrato': {'rate': 5.5, 'depth': 5, 'delay': 0.25, 'slide': 0}, 'gain': 0.21
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.78
     },
     'clarinet': {
         'oscillators': [],

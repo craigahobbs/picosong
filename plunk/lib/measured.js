@@ -32,6 +32,7 @@ import {trumpetData} from './trumpetData.js';
 import {tubaData} from './tubaData.js';
 import {violaData} from './violaData.js';
 import {violinData} from './violinData.js';
+import {whistleData} from './whistleData.js';
 
 
 /**
@@ -520,6 +521,11 @@ export const measuredHeldInstruments = {
     'violin': {
         'data': violinData, 'attacks': [0.1, 0.07, 0.04], 'ratio': 1,
         'vibrato': {'rate': 5.8, 'depth': 16, 'delay': 0.15, 'fade': 0.35, 'pulse': [0, 0], 'resonance': 5},
+        'section': null
+    },
+    'whistle': {
+        'data': whistleData, 'attacks': [0.05, 0.035, 0.025], 'ratio': 1,
+        'vibrato': {'rate': 5, 'depth': 4, 'delay': 0.3, 'fade': 0.4, 'pulse': [1, 1.5], 'resonance': 0},
         'section': null
     }
 };
