@@ -488,13 +488,13 @@ test('Synth.playNote, string', () => {
 
     // The buffers of the notes that were played are forgotten when there are many
     for (let noteNumber = 0; noteNumber < 100; noteNumber++) {
-        synth.playNote(noteNumber, 'harpsichord', 10, 0.5, 1);
+        synth.playNote(noteNumber, 'sitar', 10, 0.5, 1);
     }
+    assert.equal(buffers.length, 105);
+    synth.playNote(0, 'sitar', 10, 0.5, 1);
     assert.equal(buffers.length, 106);
-    synth.playNote(0, 'harpsichord', 10, 0.5, 1);
-    assert.equal(buffers.length, 107);
-    synth.playNote(99, 'harpsichord', 10, 0.5, 1);
-    assert.equal(buffers.length, 107);
+    synth.playNote(99, 'sitar', 10, 0.5, 1);
+    assert.equal(buffers.length, 106);
 });
 
 

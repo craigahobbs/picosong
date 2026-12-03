@@ -64,8 +64,8 @@ The library, `lib/`:
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's Plunk's own: the measured instruments - the pianos, the guitars (the electric, muted, and driven, too), the
-  mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
+  what's Plunk's own: the measured instruments - the pianos, the harpsichord, the guitars (the electric, muted, and
+  driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, and the organ
   (`lib/measured.js`,
@@ -138,6 +138,9 @@ The library, `lib/`:
   banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
   are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
   B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange.
+- `lib/harpsichordData.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
+  harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
+  pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.
 - `lib/electricBassData.js` - the electric bass's measurements (generated - Karoryfer Samples' Growlybass, which is CC0:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
