@@ -221,7 +221,7 @@ test('measuredHeldInstruments', () => {
     // trombone's from E2 to C5, the trumpet's from E3 to Eb6, the tuba's from C1 to C4, the viola's from C3 to C6, and
     // the violin's from G3 to E7, at pp, mf, and ff - a note's three dynamics have the same harmonics
     assert.deepEqual(Object.keys(measuredHeldInstruments), [
-        'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'oboe', 'pipeOrgan',
+        'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'oboe', 'pipeOrgan',
         'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin'
     ]);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
@@ -232,6 +232,7 @@ test('measuredHeldInstruments', () => {
     assert.equal(measuredHeldInstruments.frenchHorn.data, frenchHornData);
     assert.equal(measuredHeldInstruments.oboe.data, oboeData);
     assert.equal(measuredHeldInstruments.harmonica.data, harmonicaData);
+    assert.equal(measuredHeldInstruments.accordion.data, harmonicaData);
     assert.equal(measuredHeldInstruments.pipeOrgan.data, pipeOrganData);
     assert.equal(measuredHeldInstruments.saxophone.data, saxophoneData);
     assert.equal(measuredHeldInstruments.trombone.data, tromboneData);
@@ -352,6 +353,15 @@ test('measuredSamples, held', () => {
     assert.equal(organC3(organPP) < -40, true);
     assert.equal(organC3(organFF) > -40, true);
     assert.equal(organC3(organFF) < -10, true);
+
+    // An accordion's note is three of the harmonica's reeds, musette-tuned - they beat, so its level swings
+    const accordion = measuredSamples('accordion', 69, 1, 44100, {'seconds': 2});
+    const accordionLevels = [];
+    for (let start = 22050; start < 88200; start += 2205) {
+        accordionLevels.push(levelDB(accordion, start, 2205));
+    }
+    assert.equal(Math.max(...accordionLevels) - Math.min(...accordionLevels) > 2, true);
+    assert.equal(Math.abs(levelDB(accordion, 22050, 66150) - levelDB(samples, 22050, 22050)) < 6, true);
 
     // A choir's note is its singers', each starting a little later - the same each time, and louder brighter
     const choir = measuredSamples('choir', 57, 1, 44100, {'seconds': 1});

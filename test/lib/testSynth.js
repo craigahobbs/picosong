@@ -98,7 +98,7 @@ test('Synth, output', () => {
     synth.playSound('drumKick', 0, 1);
     synth.playSound('drumHihat', 0, 1, -0.3);
     synth.playSound('drumHihat', 0.5, 1, -0.3);
-    synth.playNote(60, 'accordion', 0, 0.5, 1, 0.31);
+    synth.playNote(60, 'synthPad', 0, 0.5, 1, 0.31);
     assert.equal(context.compressors.length, 1);
     assert.equal(context.buffers.length, 3);
     const {panners} = context;
@@ -123,20 +123,17 @@ test('Synth.playNote', () => {
     const {synth, context, output} = testSynth();
     const {oscillators, filters, gains, waves} = context;
 
-    assert.equal(synth.playNote(60, 'accordion', 10, 0.5, 1), undefined);
+    assert.equal(synth.playNote(60, 'synthPad', 10, 0.5, 1), undefined);
 
-    // The "accordion" is two detuned oscillators that share a periodic wave of the reeds' harmonics
-    const harmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
-    assert.deepEqual(waves, [
-        {'real': [0, 0, 0, 0, 0, 0, 0, 0, 0], 'imag': Array.from(new Float32Array([0, ...harmonics]))}
-    ]);
+    // The "synthPad" is two detuned sawtooth oscillators
+    assert.deepEqual(waves, []);
     assert.equal(oscillators.length, 2);
     const [envelope, oscillatorGain1, oscillatorGain2] = gains;
     const [filter] = filters;
     assert.deepEqual(
         oscillators.map((oscillator) => ({
             'type': oscillator.type,
-            'wave': oscillator.wave === waves[0],
+            'wave': oscillator.wave,
             'frequency': oscillator.frequency.events,
             'detune': oscillator.detune.events,
             'start': oscillator.startTime,
@@ -144,12 +141,12 @@ test('Synth.playNote', () => {
         })),
         [
             {
-                'type': 'custom', 'wave': true, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', -9, 10]],
-                'start': 10, 'stop': 10.6
+                'type': 'sawtooth', 'wave': null, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', -11, 10]],
+                'start': 10, 'stop': 11.3
             },
             {
-                'type': 'custom', 'wave': true, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', 9, 10]],
-                'start': 10, 'stop': 10.6
+                'type': 'sawtooth', 'wave': null, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', 11, 10]],
+                'start': 10, 'stop': 11.3
             }
         ]
     );
@@ -159,13 +156,13 @@ test('Synth.playNote', () => {
     assert.deepEqual(oscillatorGain1.connections, [filter]);
     assert.deepEqual(oscillatorGain2.connections, [filter]);
 
-    // The low-pass filter's cutoff follows the note's frequency
+    // The low-pass filter's cutoff follows the note's frequency, and moves as the note sounds
     assert.equal(filters.length, 1);
     assert.equal(filter.type, 'lowpass');
     assert.equal(filter.Q.value, 0.7);
     assert.deepEqual(filter.frequency.events, [
-        ['set', 8 * noteFrequency(60), 10],
-        ['target', 8 * noteFrequency(60), 10, 0.1]
+        ['set', 3 * noteFrequency(60), 10],
+        ['target', 4 * noteFrequency(60), 10, 0.5]
     ]);
     assert.deepEqual(filter.connections, [envelope]);
 
@@ -173,23 +170,28 @@ test('Synth.playNote', () => {
     assert.equal(gains.length, 3);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.44, 10.05],
-        ['target', 0.44 * 0.95, 10.05, 0.2],
-        ['target', 0, 10.5, 0.1 / 6]
+        ['linear', 0.47, 10.35],
+        ['target', 0.47 * 0.9, 10.35, 0.5],
+        ['target', 0, 10.5, 0.8 / 6]
     ]);
     assert.deepEqual(envelope.connections, [output]);
 
-    // The periodic wave is created once for the synthesizer...
-    synth.playNote(64, 'accordion', 10, 0.5, 1);
+    // An instrument's periodic wave (its harmonic amplitudes) is created once for the synthesizer...
+    synth.playNote(64, 'steelDrum', 10, 0.5, 1);
+    synth.playNote(67, 'steelDrum', 10, 0.5, 1);
     assert.equal(oscillators.length, 4);
-    assert.equal(oscillators[2].wave, waves[0]);
     assert.equal(waves.length, 1);
+    assert.deepEqual(
+        oscillators.slice(2).map((oscillator) => [oscillator.type, oscillator.wave]), [['custom', waves[0]], ['custom', waves[0]]]
+    );
+    assert.deepEqual(waves[0].real, new Array(waves[0].imag.length).fill(0));
+    assert.equal(waves[0].imag[0], 0);
 
     // ...and once for each of a synthesizer's instrument waves
-    synth.playNote(64, 'steelDrum', 10, 0.5, 1);
+    synth.playNote(64, 'mutedTrumpet', 10, 0.5, 1);
     assert.equal(waves.length, 2);
     const other = testSynth();
-    other.synth.playNote(64, 'accordion', 10, 0.5, 1);
+    other.synth.playNote(64, 'steelDrum', 10, 0.5, 1);
     assert.equal(other.context.waves.length, 1);
     assert.equal(waves.length, 2);
 });

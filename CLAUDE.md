@@ -65,7 +65,7 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
-  muted, and driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
+  muted, and driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the accordion, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
@@ -95,14 +95,16 @@ The library, `lib/`:
   subtracted - measured otherwise, a ringing tone leaks into the noise bands, and the hit hisses for as long as it
   rings - and a tone too near a louder one to be measured apart from it is the louder one's. A note rings until it fades (eight seconds at most) - its release is the
   instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
-- `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the saxophone, the
+- `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the accordion, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, and the pipe organ
   (`measuredHeldInstruments`) - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
-  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). The choir is a section - four
+  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). The accordion is a section of the harmonica's reeds -
+  three to a note, musette-tuned (one in tune, one sharp, one flat), so they beat; no accordion's recording is free.
+  The choir is a section - four
   singers of each note (`section`), each detuned, starting a little late, with its own vibrato and its own color - whose
   harmonics are summed, with one breath's noise. The string section is a section, too - four players of each note: the
   cellos' below G3, the violas' below G4, and the violins' from G4 - seated as an orchestra's (its measured `width` is
