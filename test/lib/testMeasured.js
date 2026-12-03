@@ -30,6 +30,7 @@ import {pipeOrganData} from '../../lib/pipeOrganData.js';
 import {pizzicatoData} from '../../lib/pizzicatoData.js';
 import {saxophoneData} from '../../lib/saxophoneData.js';
 import {sitarData} from '../../lib/sitarData.js';
+import {steelDrumData} from '../../lib/steelDrumData.js';
 import test from 'node:test';
 import {tromboneData} from '../../lib/tromboneData.js';
 import {trumpetData} from '../../lib/trumpetData.js';
@@ -455,12 +456,15 @@ test('measuredHitSamples', () => {
 
 
 test('measuredStruckInstruments', () => {
-    // The struck instruments are the mallets' data's - each recorded note is its note, its dynamic, its tones, and its
-    // noise bands
-    assert.deepEqual(measuredStruckInstruments, Object.keys(malletData));
-    assert.deepEqual(measuredStruckInstruments, ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani']);
+    // The struck instruments are the mallets' data's and the steel drum's (computed) - each recorded note is its note, its
+    // dynamic, its tones, and its noise bands
+    assert.deepEqual(measuredStruckInstruments, [...Object.keys(malletData), 'steelDrum']);
+    assert.deepEqual(
+        measuredStruckInstruments, ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'steelDrum']
+    );
+    const struckData = {...malletData, 'steelDrum': steelDrumData};
     for (const instrumentName of measuredStruckInstruments) {
-        for (const [noteNumber, dynamic, tones, bands] of malletData[instrumentName]) {
+        for (const [noteNumber, dynamic, tones, bands] of struckData[instrumentName]) {
             assert.equal(Number.isInteger(noteNumber), true);
             assert.equal([0, 1, 2].includes(dynamic), true);
             assert.notEqual(tones.length, 0);

@@ -176,24 +176,21 @@ test('Synth.playNote', () => {
     ]);
     assert.deepEqual(envelope.connections, [output]);
 
-    // An instrument's periodic wave (its harmonic amplitudes) is created once for the synthesizer...
-    synth.playNote(64, 'steelDrum', 10, 0.5, 1);
-    synth.playNote(67, 'steelDrum', 10, 0.5, 1);
-    assert.equal(oscillators.length, 4);
+    // An instrument's periodic wave (its harmonic amplitudes) is created once for the synthesizer
+    synth.playNote(64, 'panFlute', 10, 0.5, 1);
+    synth.playNote(67, 'panFlute', 10, 0.5, 1);
     assert.equal(waves.length, 1);
-    assert.deepEqual(
-        oscillators.slice(2).map((oscillator) => [oscillator.type, oscillator.wave]), [['custom', waves[0]], ['custom', waves[0]]]
-    );
+    const custom = oscillators.filter((oscillator) => oscillator.type === 'custom');
+    assert.deepEqual(custom.map((oscillator) => oscillator.wave), [waves[0], waves[0]]);
     assert.deepEqual(waves[0].real, new Array(waves[0].imag.length).fill(0));
     assert.equal(waves[0].imag[0], 0);
 
-    // ...and once for each of a synthesizer's instrument waves
-    synth.playNote(64, 'panFlute', 10, 0.5, 1);
-    assert.equal(waves.length, 2);
+    // Another synthesizer has its own
     const other = testSynth();
-    other.synth.playNote(64, 'steelDrum', 10, 0.5, 1);
+    other.synth.playNote(64, 'panFlute', 10, 0.5, 1);
     assert.equal(other.context.waves.length, 1);
-    assert.equal(waves.length, 2);
+    assert.notEqual(other.context.waves[0], waves[0]);
+    assert.equal(waves.length, 1);
 });
 
 

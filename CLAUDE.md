@@ -162,6 +162,11 @@ The library, `lib/`:
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
   partial; a kalimba's tones are its tine's own (the other tines ring in sympathy); and a timpano's note is its principal
   tone (the five drums are tuned between notes - each is retuned).
+- `lib/steelDrumData.js` - the steel drum's data, which isn't measured but computed (generated -
+  `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck instrument -
+  `measuredStruckInstruments`): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
+  lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading faster, and a
+  harder strike brighter - a little of its neighbors' ringing, and the stick's rubber tip's thump.
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
