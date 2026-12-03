@@ -78,8 +78,8 @@ The library, `lib/`:
   dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic (steel-string) guitar
   is the measured guitar, brighter - and its decay makes it fade faster: the mandolin is the measured guitar, brighter,
   fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds, `detune`); the ukulele is
-  the measured guitar, a little brighter, fading faster, with a softer attack (the measured partials start together, and
-  a bright note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
+  the measured guitar, a little brighter, fading faster. The mandolin and the ukulele have a softer attack (the measured
+  partials start together, and a bright note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
   much of it as is played. The measured drums' hits (`measuredDrums`, `measuredHitSamples`) are their tones (each a
   sinusoid with two fades) and their noise (each third-octave band's, with its rise and its two fades), at soft,
   medium, and hard (`measuredHitDynamic` - the nearest to a hit's volume, as a sampled drum kit's layers are; its
