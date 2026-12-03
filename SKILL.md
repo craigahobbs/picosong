@@ -537,8 +537,8 @@ held (or fade as they're held), and what it is:
 | marimba | Mallets and bells | C2 - C7 | fade | a woody marimba \- bubbling patterns and Latin and African melodies |
 | xylophone | Mallets and bells | F3 - C8 | fade | a dry, bright xylophone \- quick, playful melodies |
 | vibraphone | Mallets and bells | F3 - F6 | fade | a ringing vibraphone \- cool jazz chords and melodies |
-| glockenspiel | Mallets and bells | C4 - C8 | fade | a sparkling glockenspiel \- high melody doubling and twinkling figures |
-| bell | Mallets and bells | C3 - C7 | fade | a chiming bell \- slow, ringing notes |
+| glockenspiel | Mallets and bells | G5 - C8 | fade | a sparkling glockenspiel \- high melody doubling and twinkling figures |
+| bell | Mallets and bells | C4 - F5 | fade | a chiming bell \- slow, ringing notes |
 | steelDrum | Mallets and bells | C3 - E6 | fade | a Caribbean steel pan \- calypso and soca melodies |
 | kalimba | Mallets and bells | C3 - E6 | fade | a plucked thumb piano \- gentle, interlocking African patterns |
 | timpani | Mallets and bells | C2 - C4 | fade | orchestral kettle drums \- tuned low hits and rolls on the chord\'s root and fifth |

@@ -28,7 +28,7 @@ const replyBraces = 3;
 
 
 // The tokens of a reply's JSON structure - its strings, and its punctuation
-const rToken = /"(?:[^"\\]|\\.)*"|[{}[\]:]/g;
+const rToken = /"(?:[^"\\]|\\.)*"|[{}[\]:,]/g;
 
 
 // The most of a reply's objects that aren't closed that an error names
@@ -70,7 +70,7 @@ export function replyError(text) {
         } else if (token === ':') {
             key = lastString;
             lastString = null;
-        } else {
+        } else if (token !== ',') {
             lastString = token;
         }
     }
@@ -93,10 +93,6 @@ export function replyError(text) {
 }
 
 
-// The tokens of a reply's JSON structure, with its commas - its strings, and its punctuation
-const rTokenComma = /"(?:[^"\\]|\\.)*"|[{}[\]:,]/g;
-
-
 /**
  * Balance the brackets of a reply's JSON text - a model that isn't held to a schema writes a song's thousands of
  * brackets by hand, and miscounts them where its arrays end: it closes an object with its arrays still open, or closes
@@ -113,7 +109,7 @@ const rTokenComma = /"(?:[^"\\]|\\.)*"|[{}[\]:,]/g;
  * @returns {string} The text, with brackets that match - the same text, if they do already
  */
 export function replyBalance(text) {
-    const tokens = [...text.matchAll(rTokenComma)];
+    const tokens = [...text.matchAll(rToken)];
     const isString = (token) => token !== null && token.startsWith('"');
     const tokenAt = (ixToken) => (ixToken < tokens.length ? tokens[ixToken][0] : null);
 
