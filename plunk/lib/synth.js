@@ -1003,13 +1003,11 @@ const synthInstrumentSettings = {
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.49
     },
     'frenchHorn': {
-        'oscillators': [
-            {'wave': [1, 0.6, 0.35, 0.15, 0.08, 0.03], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 1.5, 'ratioEnd': 4, 'min': 300, 'max': 2500, 'time': 0.08, 'q': 0.7},
-        'attack': 0.07, 'decay': 0.4, 'sustain': 0.9, 'release': 0.18, 'vibrato': null, 'gain': 0.27
+        'measured': {'name': 'frenchHorn', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.56
     },
     'tuba': {
         'oscillators': [],
@@ -1060,23 +1058,18 @@ const synthInstrumentSettings = {
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.74
     },
     'oboe': {
-        'oscillators': [
-            {'wave': [0.45, 1, 0.85, 0.7, 0.5, 0.35, 0.22, 0.12, 0.06], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'oboe', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.03, 'decay': 0.3, 'sustain': 0.9, 'release': 0.08,
-        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.25}, 'gain': 0.33
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.67
     },
     'bassoon': {
-        'oscillators': [
-            {'wave': [1, 0.9, 0.65, 0.4, 0.5, 0.3, 0.15, 0.08], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 8, 'ratioEnd': 8, 'min': 500, 'max': 2500, 'time': 0.1, 'q': 1},
-        'attack': 0.04, 'decay': 0.3, 'sustain': 0.9, 'release': 0.1, 'vibrato': null, 'gain': 0.34
+        'measured': {'name': 'bassoon', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.73
     },
     'harmonica': {
         'oscillators': [],
