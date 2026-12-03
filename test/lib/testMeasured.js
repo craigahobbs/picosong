@@ -3,7 +3,7 @@
 
 import {
     measuredDrums, measuredDynamic, measuredHeldInstruments, measuredHitDynamic, measuredHitSamples, measuredHitSeconds,
-    measuredInstruments, measuredSamples
+    measuredInstruments, measuredSamples, measuredStruckInstruments
 } from '../../lib/measured.js';
 import {strict as assert} from 'node:assert';
 import {banjoData} from '../../lib/banjoData.js';
@@ -21,6 +21,7 @@ import {guitarData} from '../../lib/guitarData.js';
 import {harmonicaData} from '../../lib/harmonicaData.js';
 import {harpData} from '../../lib/harpData.js';
 import {harpsichordData} from '../../lib/harpsichordData.js';
+import {malletData} from '../../lib/malletData.js';
 import {oboeData} from '../../lib/oboeData.js';
 import {pianoData} from '../../lib/pianoData.js';
 import {saxophoneData} from '../../lib/saxophoneData.js';
@@ -387,4 +388,48 @@ test('measuredHitSamples', () => {
     assert.equal(measuredHitSamples('crash', 1, 44100).length > measuredHitSamples('hihat', 1, 44100).length, true);
     const low = measuredHitSamples('hihat', 1, 8000);
     assert.equal(low.every((value) => Number.isFinite(value)), true);
+});
+
+
+test('measuredStruckInstruments', () => {
+    // The struck instruments are the mallets' data's - each recorded note is its note, its dynamic, its tones, and its
+    // noise bands
+    assert.deepEqual(measuredStruckInstruments, Object.keys(malletData));
+    assert.deepEqual(measuredStruckInstruments, ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani']);
+    for (const instrumentName of measuredStruckInstruments) {
+        for (const [noteNumber, dynamic, tones, bands] of malletData[instrumentName]) {
+            assert.equal(Number.isInteger(noteNumber), true);
+            assert.equal([0, 1, 2].includes(dynamic), true);
+            assert.notEqual(tones.length, 0);
+            assert.equal(tones.length % 5, 0);
+            assert.equal(bands.length % 6, 0);
+        }
+
+        // A note's samples - finite, sounding, and no longer than asked
+        for (const dynamic of [0, 1, 2]) {
+            const samples = measuredSamples(instrumentName, 60, dynamic, 44100, {'seconds': 1});
+            assert.equal(samples.length <= 44100, true);
+            assert.equal(samples.every((sample) => Number.isFinite(sample)), true);
+            assert.equal(samples.some((sample) => Math.abs(sample) > 1e-3), true);
+        }
+    }
+
+    // A note is its nearest recorded note's, transposed - a soft vibraphone note is nearly a sine, at the note's frequency
+    const samples = measuredSamples('vibraphone', 69, 0, 44100, {'seconds': 1});
+    let crossings = 0;
+    for (let ix = 4410; ix < 4410 + 22050; ix++) {
+        if (samples[ix - 1] < 0 && samples[ix] >= 0) {
+            crossings += 1;
+        }
+    }
+    assert.equal(Math.abs(crossings / 0.5 - 440) <= 4, true);
+
+    // A dynamic that an instrument wasn't recorded at is its nearest's - the kalimba was recorded at one
+    const short = {'seconds': 0.5};
+    assert.deepEqual(measuredSamples('kalimba', 60, 0, 44100, short), measuredSamples('kalimba', 60, 1, 44100, short));
+    assert.notDeepEqual(measuredSamples('bell', 60, 0, 44100, short), measuredSamples('bell', 60, 2, 44100, short));
+
+    // A note rings until it fades, for eight seconds at the most
+    assert.equal(measuredSamples('xylophone', 90, 2, 44100).length <= 8 * 44100, true);
+    assert.equal(measuredSamples('bell', 60, 2, 44100).length, 8 * 44100);
 });

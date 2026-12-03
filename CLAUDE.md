@@ -67,7 +67,8 @@ The library, `lib/`:
   what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
   muted, and driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
-  the choir, and the organ
+  the choir, the organ, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
+  kalimba, and the timpani)
   (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
@@ -87,6 +88,11 @@ The library, `lib/`:
   loudness is its gain's). A hit is two seconds at most (the synthesizer's tail is it and the reverb's), and a closed
   hi-hat chokes the open hi-hat's ring. A drum sound's gain matches the old synthesized sound's loudness, so the songs'
   drum mixes are as they were.
+- `lib/measured.js`'s struck instruments - the mallets (`measuredStruckInstruments`) - are measured as the drums' hits
+  are (`hitComponentsSamples` synthesizes both), from recordings every few notes: a note is its nearest recorded note's
+  hit, its tones transposed (each is a ratio to its note's frequency) and its noise bands moved with it, at the nearest
+  of the dynamics it was recorded at. A note rings until it fades (eight seconds at most) - its release is the
+  instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
 - `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   and the choir
@@ -129,6 +135,11 @@ The library, `lib/`:
   hit's close and overhead microphones mixed, and measured), and the shaker's, the tambourine's, the triangle's, the
   clap's, the cowbell's, the claves', the woodblock's, the congas', and the bongos' (the Versilian Community Sample
   Library's, which is CC0, too); only the measurements are here
+- `lib/malletData.js` - the mallets' measurements (generated - the Versilian Community Sample Library's marimba,
+  xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0). Most of the
+  recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
+  partial; a kalimba's tones are its tine's own (the other tines ring in sympathy); and a timpano's note is its principal
+  tone (the five drums are tuned between notes - each is retuned).
 - `lib/pianoData.js`, `lib/guitarData.js`, `lib/bassData.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's

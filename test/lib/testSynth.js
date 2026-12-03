@@ -374,21 +374,19 @@ test('Synth.playNote, no filter', () => {
         ['target', 0, 11, 0.08 / 6]
     ]);
 
-    // The "bell" has neither a vibrato nor a filter - its oscillators are not harmonic
+    // The "celesta" has neither a vibrato nor a filter - its oscillators are sines
     tones.length = 0;
-    synth.playNote(69, 'bell', 10, 1, 1);
+    synth.playNote(69, 'celesta', 10, 1, 1);
     assert.deepEqual(filters, []);
     assert.deepEqual(tones, [
-        {'type': 'sine', 'frequency': 440, 'frequencyEnd': null, 'start': 10, 'stop': 11.5},
-        {'type': 'sine', 'frequency': 440 * 2.76, 'frequencyEnd': null, 'start': 10, 'stop': 11.5},
-        {'type': 'sine', 'frequency': 440 * 5.4, 'frequencyEnd': null, 'start': 10, 'stop': 11.5},
-        {'type': 'sine', 'frequency': 440 * 8.93, 'frequencyEnd': null, 'start': 10, 'stop': 11.5}
+        {'type': 'sine', 'frequency': 440, 'frequencyEnd': null, 'start': 10, 'stop': 11.3},
+        {'type': 'sine', 'frequency': 440 * 2, 'frequencyEnd': null, 'start': 10, 'stop': 11.3},
+        {'type': 'sine', 'frequency': 440 * 4, 'frequencyEnd': null, 'start': 10, 'stop': 11.3}
     ]);
     assert.deepEqual(gains.slice(4).map((gain) => gain.gain.events), [
         [['set', 1, 10]],
-        [['set', 0.45, 10]],
-        [['set', 0.25, 10]],
-        [['set', 0.1, 10]]
+        [['set', 0.2, 10]],
+        [['set', 0.12, 10]]
     ]);
 });
 
@@ -563,7 +561,7 @@ test('Synth.playNote, note number', () => {
     const {tones} = context;
     for (const noteNumber of [0, 42, 59, 60, 60.5, 69, 82, 127]) {
         tones.length = 0;
-        synth.playNote(noteNumber, 'marimba', 10, 0.5, 1);
+        synth.playNote(noteNumber, 'celesta', 10, 0.5, 1);
         assert.equal(tones[0].frequency, noteFrequency(noteNumber), `${noteNumber}`);
     }
     assert.equal(noteFrequency(69), 440);
