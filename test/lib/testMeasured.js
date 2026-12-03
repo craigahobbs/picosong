@@ -124,6 +124,17 @@ test('measuredSamples, guitar', () => {
     assert.equal(mf.at(-1), 0);
     assert.equal(levelDB(mf, 44100, 4410) < levelDB(mf, 0, 4410) - 6, true);
 
+    // A guitar's note has partials besides its fundamental at every dynamic - none is a pure tone, a beep
+    for (const [, , mfPartials, ffPartials] of guitarData.notes) {
+        for (const flat of [mfPartials, ffPartials]) {
+            let othersPower = 0;
+            for (let ix = 5; ix < flat.length; ix += 5) {
+                othersPower += 10 ** (flat[ix + 1] / 10);
+            }
+            assert.equal(flat[0] === 1 && flat[1] - 10 * Math.log10(othersPower) < 25, true);
+        }
+    }
+
     // A guitar's high note fades sooner than a piano's
     assert.equal(measuredSamples('guitar', 84, 1, 44100).length < measuredSamples('piano', 84, 1, 44100).length, true);
 
