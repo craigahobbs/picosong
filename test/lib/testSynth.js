@@ -438,8 +438,9 @@ test('Synth.playNote, string', () => {
     assert.equal(buffers[2].length, 4 * 8000);
     filters.length = 0;
 
-    // The notes of a driven string instrument are distorted together, by the amplifier of the instrument's notes of
-    // their volume - the notes are as loud as each other where they are distorted, and the amplifier has their volume
+    // The notes of a driven instrument (the distortion guitar - the measured electric guitar) are distorted together,
+    // by the amplifier of the instrument's notes of their volume - the notes are as loud as each other where they are
+    // distorted, and the amplifier has their volume
     synth.playNote(40, 'distortionGuitar', 10, 0.5, 0.5);
     synth.playNote(52, 'distortionGuitar', 10, 0.5, 0.5);
     assert.equal(buffers.length, 5);
@@ -453,7 +454,7 @@ test('Synth.playNote, string', () => {
         ['highpass', 90], ['lowpass', 3200], ['peaking', 700], ['peaking', 2500]
     ]);
     assert.deepEqual([filters[2].gain.value, filters[2].Q.value, filters[3].gain.value, filters[3].Q.value], [-6, 1, 9, 1]);
-    assert.deepEqual(gains[5].gain.events[1], ['linear', 0.9, 10.002]);
+    assert.deepEqual(gains[5].gain.events[1], ['linear', 0.37, 10.002]);
     assert.deepEqual(gains[5].connections, [gains[6]]);
     assert.deepEqual(gains[8].connections, [gains[6]]);
     assert.deepEqual(gains[6].connections, [shapers[0]]);
@@ -477,9 +478,9 @@ test('Synth.playNote, string', () => {
     assert.equal(shapers.length, 1);
     assert.equal(buffers.length, 5);
 
-    // The instrument's notes of another volume have another amplifier
+    // The instrument's notes of another volume have another amplifier (and, at another dynamic, another buffer)
     synth.playNote(40, 'distortionGuitar', 10, 0.5, 0.25);
-    assert.equal(buffers.length, 5);
+    assert.equal(buffers.length, 6);
     assert.equal(shapers.length, 2);
     assert.equal(gains[gains.length - 1].gain.value, 0.1 * 0.25);
     assert.deepEqual(gains[gains.length - 1].connections, [output]);
@@ -488,11 +489,11 @@ test('Synth.playNote, string', () => {
     for (let noteNumber = 0; noteNumber < 100; noteNumber++) {
         synth.playNote(noteNumber, 'ukulele', 10, 0.5, 1);
     }
-    assert.equal(buffers.length, 105);
+    assert.equal(buffers.length, 106);
     synth.playNote(0, 'ukulele', 10, 0.5, 1);
-    assert.equal(buffers.length, 106);
+    assert.equal(buffers.length, 107);
     synth.playNote(99, 'ukulele', 10, 0.5, 1);
-    assert.equal(buffers.length, 106);
+    assert.equal(buffers.length, 107);
 });
 
 
