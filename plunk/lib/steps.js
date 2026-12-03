@@ -35,9 +35,9 @@ const drumPans = {
 
 
 /**
- * Get a valid song's voices' places in the stereo mix - each voice's pan, from -1 (left) to 1 (right), by voice name.
- * The basses (and the drum voices) are in the middle, and the other voices are spread evenly across the middle of the
- * stereo field, in their order.
+ * Get a valid song's instrument voices' places in the stereo mix - each voice's pan, from -1 (left) to 1 (right), by
+ * voice name. The basses are in the middle, and the other voices are spread evenly across the middle of the stereo
+ * field, in their order. (The drum voices are in the middle - their drums are placed as a drum kit's.)
  *
  * @param {Object} song - The song model
  * @returns {Object} The voices' pans, by voice name
@@ -54,9 +54,6 @@ export function songPans(song) {
     const width = Math.min(panWidthBase + panWidthVoice * spread.length, panWidthMax);
     for (const [ixVoice, voiceName] of spread.entries()) {
         pans[voiceName] = spread.length === 1 ? 0 : -width + 2 * width * ixVoice / (spread.length - 1);
-    }
-    for (const voiceName of Object.keys(song.drums)) {
-        pans[voiceName] = 0;
     }
     return pans;
 }
@@ -136,7 +133,7 @@ function sectionSteps(song, entry, pans) {
             if (!rest.includes(voiceName)) {
                 const voice = (isDrums ? song.drums : song.voices)[voiceName];
                 const bars = partBars(song, entry.section, partKind, voiceName);
-                partSteps(song, steps, bars, isDrums ? null : voice.instrument, voice.volume * level, pans[voiceName]);
+                partSteps(song, steps, bars, isDrums ? null : voice.instrument, voice.volume * level, isDrums ? 0 : pans[voiceName]);
             }
         }
     }

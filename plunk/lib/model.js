@@ -652,7 +652,7 @@ export function validateArtwork(artwork) {
         return [schemaError];
     }
     const background = colorLuminance(artwork.background);
-    const contrast = Math.max(...artwork.shapes.map((shape) => Math.abs(colorLuminance(artworkShape(shape).color) - background)));
+    const contrast = Math.max(...artwork.shapes.map((shape) => Math.abs(colorLuminance(Object.values(shape)[0].color) - background)));
     if (contrast < artworkContrast) {
         return [
             "The artwork has little contrast - none of its shapes' colors stands out from its background. Use bright colors on a " +
@@ -660,17 +660,6 @@ export function validateArtwork(artwork) {
         ];
     }
     return [];
-}
-
-
-/**
- * Get an artwork shape's kind's values - the shape's color, its opacity, and its kind's numbers
- *
- * @param {Object} shape - The artwork shape
- * @returns {Object}
- */
-export function artworkShape(shape) {
-    return Object.values(shape)[0];
 }
 
 

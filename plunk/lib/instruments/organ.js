@@ -3,7 +3,7 @@
 
 /** @module lib/instruments/organ */
 
-import {noteDynamic, noteSecondsMax} from './util.js';
+import {noteSecondsMax} from './util.js';
 
 
 // The tonewheels' gears - each note of the scale's (C to B) ratio: a tonewheel turns at the motor's 20 revolutions per
@@ -160,7 +160,7 @@ export function organSamples(noteNumber, sampleRate, seconds) {
 
 /**
  * The organ - a tonewheel organ's notes, computed (see [organSamples]{@link module:lib/instruments/organ.organSamples}):
- * held, and the same at any dynamic
+ * held, and the same at any dynamic (a tonewheel's note is as bright however its key is pressed - its dynamic is mf)
  *
  * @type {module:lib/instruments/index~Instrument}
  */
@@ -168,6 +168,6 @@ export const organ = {
     'settings': null,
     'data': null,
     'held': true,
-    'dynamic': noteDynamic,
+    'dynamic': () => 1,
     'samples': (noteNumber, dynamic, sampleRate, {seconds = null} = {}) => organSamples(noteNumber, sampleRate, seconds ?? noteSecondsMax)
 };

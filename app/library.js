@@ -81,14 +81,15 @@ export class Library {
      */
     load() {
         this.albums = this.originals !== null ? [{'album': this.originals, 'builtin': true}] : [];
+        const storedText = this.storage.getItem(storageAlbums);
         let stored = null;
         try {
-            stored = JSON.parse(this.storage.getItem(storageAlbums));
+            stored = JSON.parse(storedText);
         } catch {
             // What's stored isn't JSON
         }
         if (Array.isArray(stored)) {
-            const isChecked = this.storage.getItem(storageCheck) === albumsCheck(this.storage.getItem(storageAlbums));
+            const isChecked = this.storage.getItem(storageCheck) === albumsCheck(storedText);
             for (const album of stored) {
                 if (isChecked || !validateAlbum(album).length) {
                     this.albums.push({album, 'builtin': false});

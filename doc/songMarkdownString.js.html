@@ -32,7 +32,8 @@
 /** @module lib/songMarkdownString */
 
 import {
-    headingArtwork, headingDrums, headingForm, headingVoices, headingsReserved, keysJSON, rHeading, rKey, rName, shapeMembers
+    albumKeys, headingArtwork, headingDrums, headingForm, headingVoices, headingsReserved, keysJSON, rHeading, rKey, rName, shapeMembers,
+    songKeys
 } from './songMarkdownParser.js';
 import {chordQualities} from './music.js';
 
@@ -58,10 +59,13 @@ function stepText(step) {
  * Get a bar's Song Markdown text - its steps' tokens, with two spaces between its beats (e.g. "kick hihat  snare hihat")
  *
  * @param {string[][][]} bar - The bar - its beats, each its steps
+ * @param {number[]} [widths = []] - The steps' column widths - a step's token is padded to its width, so that bars' steps
+ *     line up
  * @returns {string}
  */
-export function barMarkdownString(bar) {
-    return bar.map((beat) => beat.map(stepText).join(' ')).join('  ');
+export function barMarkdownString(bar, widths = []) {
+    let ixStep = 0;
+    return bar.map((beat) => beat.map((step) => stepText(step).padEnd(widths[ixStep++] ?? 0)).join(' ')).join('  ').trimEnd();
 }
 
 
@@ -88,7 +92,7 @@ function proseLines(text) {
     const paragraphs = text.split('\n\n');
     const isProse = text !== '' &amp;&amp; paragraphs.every((paragraph) => (
         paragraph !== '' &amp;&amp; paragraph === paragraph.trim() &amp;&amp; !paragraph.includes('\n') &amp;&amp;
-            !rHeading.test(paragraph)
+            !rHeading.test(paragraph) &amp;&amp; !paragraph.startsWith('```')
     )) &amp;&amp; !rKey.test(paragraphs[0]);
     return isProse ? paragraphs.flatMap((paragraph, ix) => (ix ? ['', paragraph] : [paragraph])) : null;
 }
@@ -131,7 +135,7 @@ export function albumMarkdownString(album) {
     checkTitle(album.title);
     const lines = [`# Album: ${album.title}`];
     const keyLines = [];
-    for (const key of ['prompt', 'model', 'unwritten']) {
+    for (const key of albumKeys.filter((albumKey) => albumKey !== 'notes')) {
         if (key in album) {
             keyLines.push(keyLine(key, album[key]));
         }
@@ -157,7 +161,7 @@ export function albumMarkdownString(album) {
 function songLines(song) {
     checkTitle(song.title);
     const lines = [`# Song: ${song.title}`];
-    for (const key of ['genre', 'bpm', 'beatsPerBar', 'stepsPerBeat', 'prompt', 'model']) {
+    for (const key of songKeys.filter((songKey) => songKey !== 'description')) {
         if (key in song) {
             lines.push(keyLine(key, song[key]));
         }
@@ -189,7 +193,7 @@ function songLines(song) {
     // The sections
     for (const [sectionName, section] of Object.entries(song.sections)) {
         checkName(sectionName, 'section', rName.test(sectionName) &amp;&amp; !headingsReserved.has(sectionName));
-        lines.push('', `## ${sectionName}`, ...sectionLines(song, section));
+        lines.push('', `## ${sectionName}`, ...sectionLines(section));
     }
 
     // The form
@@ -218,7 +222,7 @@ function songLines(song) {
 
 
 // A section's lines - its chords, and its parts' bars, as a grid: a bar on each line, its steps in aligned columns
-function sectionLines(song, section) {
+function sectionLines(section) {
     const chordBars = section.chords.map((barChords) => (barChords.length ? barChords.map(chordSymbol).join(' ') : '.'));
     const rows = [];
     for (const partKind of ['parts', 'drums']) {
@@ -244,12 +248,6 @@ function sectionLines(song, section) {
             }
         }
     }
-    const barLine = (bar, widths) => {
-        const beatTexts = bar.map((beat, ixBeat) => beat.map(
-            (step, ixStep) => stepText(step).padEnd(widths[(ixBeat * song.stepsPerBeat) + ixStep])
-        ).join(' '));
-        return beatTexts.join('  ').trimEnd();
-    };
 
     // The lines
     const labelWidth = Math.max('chords:'.length, ...rows.map((row) => row.label.length)) + 1;
@@ -257,7 +255,7 @@ function sectionLines(song, section) {
     for (const row of rows) {
         for (const [ixBar, bar] of row.bars.entries()) {
             const prefix = ixBar === 0 ? row.label.padEnd(labelWidth) : `${' '.repeat(labelWidth - 2)}| `;
-            lines.push(`${prefix}${barLine(bar, row.widths)}`);
+            lines.push(`${prefix}${barMarkdownString(bar, row.widths)}`);
         }
     }
     return lines;

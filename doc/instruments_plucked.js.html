@@ -31,7 +31,9 @@
 
 /** @module lib/instruments/plucked */
 
-import {noteDynamic, noteEndFade, noteEndLevel, noteSecondsMax} from './util.js';
+import {
+    bandResonator, dynamicBetween, fadeEnd, frequencyMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
+} from './util.js';
 
 
 // The knock (a piano's hammer's, a guitar's pluck's) - its longest time (seconds), its attack (seconds), and its
@@ -52,18 +54,21 @@ const tiltFrequency = 1000;
 
 
 
+// A flat array's entries ("width" values each), by their first value - a partial's number
+function byNumber(flat, width) {
+    const map = new Map();
+    for (let ix = 0; ix &lt; flat.length; ix += width) {
+        map.set(flat[ix], flat.slice(ix, ix + width));
+    }
+    return map;
+}
+
+
 // A note's partials at a dynamic - for each partial, [its number, its level (dB), its first fade (dB per second), its knee
 // (seconds), its second fade], between the note's tables of the two dynamics around it (in dB, by partial number). A
 // partial that one of the two hasn't is 20 dB quieter in it.
 function notePartials(noteData, dynamic) {
     const [, , mf, ff, ppLevels] = noteData;
-    const byNumber = (flat, width) => {
-        const map = new Map();
-        for (let ix = 0; ix &lt; flat.length; ix += width) {
-            map.set(flat[ix], flat.slice(ix, ix + width));
-        }
-        return map;
-    };
     const mfMap = byNumber(mf, 5);
     const ffMap = byNumber(ff, 5);
 
@@ -118,15 +123,8 @@ function modelNote(recordedNotes, noteNumber) {
     const span = above[0] - below[0];
     const fraction = span ? (noteNumber - below[0]) / span : 0;
     const between = (belowValue, aboveValue) => belowValue + (aboveValue - belowValue) * fraction;
-    const byNumber = (flat) => {
-        const map = new Map();
-        for (let ix = 0; ix &lt; flat.length; ix += 5) {
-            map.set(flat[ix], flat.slice(ix, ix + 5));
-        }
-        return map;
-    };
-    const belowMap = byNumber(below[2]);
-    const aboveMap = byNumber(above[2]);
+    const belowMap = byNumber(below[2], 5);
+    const aboveMap = byNumber(above[2], 5);
     const missing = (partial) => [partial[0], partial[1] - 15, partial[2], partial[3], partial[4]];
     const partials = new Map();
     for (const partialNumber of [...new Set([...belowMap.keys(), ...aboveMap.keys()])].sort((n1, n2) => n1 - n2)) {
@@ -247,7 +245,7 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     const dataNote = Math.min(Math.max(noteNumber, low), low + data.notes.length - 1);
     const noteData = data.notes[dataNote - low];
     const [cents, inharmonicity] = noteData;
-    const frequency = 440 * 2 ** ((noteNumber - 69) / 12 + cents / 1200);
+    const frequency = noteFrequency(noteNumber, cents);
     const partialFrequency = (partialNumber) => partialNumber * frequency * Math.sqrt(1 + inharmonicity * partialNumber * partialNumber);
     // A partial that grows after its knee is a measurement's error (its recording's noise, or a string that rang in
     // sympathy) - it fades at its first fade throughout, so that it doesn't ring on, a buzz, after the note fades
@@ -278,7 +276,7 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     const samples = new Float32Array(length);
 
     // The partials
-    const nyquist = 0.45 * sampleRate;
+    const nyquist = frequencyMax * sampleRate;
     const stringsCents = settings.detune + settings.detuneRange * ((noteNumber * 0.618034) % 1);
     const endLevel = 10 ** ((peakLevel + noteEndLevel) / 20);
     for (const [partialNumber, level, fadeFirst, knee, fadeSecond] of partials) {
@@ -318,10 +316,7 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     addKnock(samples, settings, data, dataNote, dynamic, sampleRate, scale);
 
     // The note's end fades
-    const fadeLength = Math.min(length, Math.ceil(noteEndFade * sampleRate));
-    for (let ix = 0; ix &lt; fadeLength; ix++) {
-        samples[length - 1 - ix] *= ix / fadeLength;
-    }
+    fadeEnd(samples, Math.min(length, Math.ceil(noteEndFade * sampleRate)));
     return samples;
 }
 
@@ -331,8 +326,7 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
 function addKnock(samples, settings, data, noteNumber, dynamic, sampleRate, scale) {
     let state = 0x9e3779b9 ^ (noteNumber * 0x85ebca6b);
     const {knocks} = data;
-    const ixLow = Math.min(Math.floor(dynamic), 1);
-    const fraction = dynamic - ixLow;
+    const [ixLow, fraction] = dynamicBetween(dynamic);
     const [low, high] = [knocks[ixLow], knocks[ixLow + 1]];
     const knockLevel = (knock) => knock.level[0] + knock.level[1] * (Math.max(noteNumber, settings.knockLow) - 60);
     const levelLow = knockLevel(low);
@@ -352,16 +346,13 @@ function addKnock(samples, settings, data, noteNumber, dynamic, sampleRate, scal
         fadeGain *= shrink;
     }
     knockBands.forEach((center, ix) => {
-        if (center >= 0.45 * sampleRate) {
+        if (center >= frequencyMax * sampleRate) {
             return;
         }
         const level = levelLow + low.shape[ix] + (levelHigh + high.shape[ix] - levelLow - low.shape[ix]) * fraction;
 
         // The band's noise, normalized to an RMS of 1
-        const width = center * (2 ** (1 / 6) - 2 ** (-1 / 6));
-        const radius = Math.exp(-Math.PI * width / sampleRate);
-        const a1 = 2 * radius * Math.cos(2 * Math.PI * center / sampleRate);
-        const a2 = -radius * radius;
+        const {a1, a2} = bandResonator(center, sampleRate);
         let y1 = 0;
         let y2 = 0;
         let power = 0;

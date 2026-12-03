@@ -3,6 +3,7 @@
 
 /** @module app/genres */
 
+import {barMarkdownString} from '../plunk/lib/songMarkdownString.js';
 import {formatTime} from '../plunk/lib/model.js';
 
 
@@ -47,18 +48,18 @@ export class Genres {
     }
 
     /**
-     * Get a style's guide - the text lines of what a song-writer needs to know to write a song in the style
+     * Get a style's guide - the Markdown text lines of what a song-writer needs to know to write a song in the style (its
+     * drum bar is Song Markdown)
      *
      * @param {string} styleId - The style's ID
-     * @param {function} [barText = JSON.stringify] - The function that gets the text of the style's drum bar
      * @returns {string[]}
      */
-    guide(styleId, barText = JSON.stringify) {
+    guide(styleId) {
         const style = this.stylesById[styleId];
         const family = this.familiesById[style.family];
         const meter = `${style.beats} beats of ${style.steps} steps`;
         return [
-            `# The style: ${style.title}`,
+            `## ${style.title}`,
             '',
             family.guide,
             '',
@@ -69,7 +70,7 @@ export class Genres {
             `- Form (the sections' bars are in parentheses): ${style.form}`,
             `- Instruments: ${style.parts}`,
             `- Typical voices: ${style.voices.join(', ')}. Alternatives: ${style.alternates.join(', ')}.`,
-            `- Groove: ${style.groove}${style.drums !== null ? ` A drum bar of ${meter}: ${barText(style.drums)}` : ''}`,
+            `- Groove: ${style.groove}${style.drums !== null ? ` A drum bar of ${meter}: \`${barMarkdownString(style.drums)}\`` : ''}`,
             `- To stand out: ${style.twists}`
         ];
     }

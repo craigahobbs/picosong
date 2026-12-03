@@ -32,6 +32,7 @@
 /** @module lib/synth */
 
 import {instrumentGet, instrumentHitSeconds, instrumentsLoad} from './instruments/index.js';
+import {noteFrequency} from './instruments/util.js';
 
 
 // The output's limiter - its threshold (decibels) and its ratio - and the gain that undoes its make-up gain
@@ -225,7 +226,7 @@ export class Synth {
         // The note's times (seconds) - the note is held from its start to its release, and is silent by its stop. A
         // piano's highest notes have no dampers - they ring on after their release.
         const {filter, vibrato, source} = instrument;
-        const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
+        const frequency = noteFrequency(noteNumber);
         const releaseTime = startTime + duration;
         const attackTime = Math.min(startTime + instrument.attack, releaseTime);
         const isUndamped = source !== null &amp;&amp; source.undamped !== null &amp;&amp; noteNumber >= source.undamped;
@@ -248,13 +249,13 @@ export class Synth {
         // A driven instrument's notes are distorted together, by the instrument's amplifier - an organ's notes play through
         // its rotary speaker
         const notePan = source === null ? pan : pan + source.width * (Math.min(Math.max(noteNumber, 21), 108) - 64.5) / 43.5;
-        let destination = this.panner(notePan);
         if (Object.hasOwn(synthRotaries, instrumentName)) {
-            destination = this.rotary(instrumentName, synthRotaries[instrumentName], pan);
+            envelope.connect(this.rotary(instrumentName, synthRotaries[instrumentName], pan));
         } else if (drive !== null) {
-            destination = this.amp(instrumentName, drive, volume, pan);
+            envelope.connect(this.amp(instrumentName, drive, volume, pan));
+        } else {
+            envelope.connect(this.panner(notePan));
         }
-        envelope.connect(destination);
 
         // The optional low-pass filter - its cutoff follows the note's frequency and moves as the note sounds
         let output = envelope;
@@ -286,7 +287,7 @@ export class Synth {
         // The note of the instrument's source, if it has one
         if (source !== null) {
             const noteSource = audioContext.createBufferSource();
-            noteSource.buffer = this.noteBuffer(instrumentName, source, noteNumber, volume, stopTime - startTime);
+            noteSource.buffer = this.noteBuffer(source, noteNumber, volume, stopTime - startTime);
             if (vibratoGain !== null) {
                 slideDetune(noteSource.detune, 0, vibrato.slide, startTime);
                 vibratoGain.connect(noteSource.detune);
@@ -406,7 +407,7 @@ export class Synth {
             this.syntheses += 1;
             const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
             buffer.copyToChannel(samples, 0);
-            entry = {buffer, 'seconds': Infinity};
+            entry = {buffer};
             this.buffers.set(key, entry);
         }
         return entry.buffer;
@@ -439,18 +440,19 @@ export class Synth {
 
 
     // Get the buffer of an instrument's source's note (a piano's, a guitar's - see lib/instruments/) at its volume's
-    // dynamic, synthesizing it when it's first played - or when it's played longer than its buffer. The note's dynamic is
+    // dynamic, synthesizing it when it's first played (the instruments that have the same source - the driven guitars and
+    // the electric guitar - share its notes) - or when it's played longer than its buffer. The note's dynamic is
     // its tone, not its loudness - its volume is its envelope's. Only as much of the note as is played is synthesized
     // (twice that, so that a longer note may use it), since most notes are released long before they fade away - a whole
     // note is synthesized once.
-    noteBuffer(instrumentName, source, noteNumber, volume, seconds) {
+    noteBuffer(source, noteNumber, volume, seconds) {
         // The buffers of the notes that were played are forgotten when there are many
         if (this.buffers.size >= bufferMax) {
             this.buffers = new Map();
         }
         const instrument = instrumentGet(source.name);
         const dynamic = instrument.dynamic(volume);
-        const key = `${instrumentName}:${noteNumber}:${dynamic}`;
+        const key = `${source.name}:${noteNumber}:${dynamic}`;
         let entry = this.buffers.get(key) ?? null;
         if (entry === null || entry.seconds &lt; seconds) {
             const {sampleRate} = this.audioContext;

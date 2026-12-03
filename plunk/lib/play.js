@@ -67,14 +67,17 @@ export class SongAudio {
     }
 
     /**
-     * End the audio - all of it is rendered, or it can't be
+     * End the audio - all of it is rendered, or it can't be. Audio that's ended (or stopped) stays as it ended - a
+     * rendering that's stopped as it finishes ends after it.
      *
      * @param {?Error} [error = null] - The error of audio that can't be rendered - null if it's rendered
      */
     end(error = null) {
-        this.done = error === null;
-        this.error = error;
-        this.changed();
+        if (!this.done && this.error === null) {
+            this.done = error === null;
+            this.error = error;
+            this.changed();
+        }
     }
 
     /**

@@ -32,7 +32,7 @@
 /** @module lib/songMarkdownParser */
 
 import {chordQualities, drums, instrumentsByName, levels, pitchClasses, pitchNumbers} from './music.js';
-import {validateAlbum, validateSong} from './model.js';
+import {songTypes, validateAlbum, validateSong} from './model.js';
 
 
 //
@@ -73,21 +73,19 @@ export const headingForm = 'Form';
 export const headingsReserved = new Set([headingVoices, headingDrums, headingArtwork, headingForm]);
 
 
-// The metadata keys of a song and of an album - the keys whose values are integers, and the keys whose values are
-// JSON text
-const songKeys = ['genre', 'bpm', 'beatsPerBar', 'stepsPerBeat', 'description', 'prompt', 'model'];
-const albumKeys = ['notes', 'prompt', 'model', 'unwritten'];
+// The metadata keys of a song and of an album, in the order they're written (its prose's key is its text, if it can be),
+// the keys whose values are integers, and the keys whose values are JSON text
+export const songKeys = ['genre', 'bpm', 'beatsPerBar', 'stepsPerBeat', 'description', 'prompt', 'model'];
+export const albumKeys = ['notes', 'prompt', 'model', 'unwritten'];
 const keysInteger = new Set(['bpm', 'beatsPerBar', 'stepsPerBeat']);
 export const keysJSON = new Set(['unwritten']);
 
 
-// The notes of a chord that a part can play (besides pitches and "-")
-const chordNotes = new Set([
-    'root', 'third', 'fifth', 'sixth', 'seventh', 'octave', 'bass', 'chord', 'chord1', 'chord2', 'chord3', 'chord4'
-]);
+// The notes of a chord that a part can play (besides pitches and "-") - the model's
+const chordNotes = songTypes.Note.enum.values.map(({name}) => name).filter((name) => name !== '-');
 
 
-// The chord qualities by symbol (e.g. "m7" is "minor7"), longest symbol first
+// The chord qualities by symbol (e.g. "m7" is "minor7")
 const qualitiesBySymbol = Object.fromEntries(
     Object.entries(chordQualities).map(([quality, {symbol}]) => [symbol, quality])
 );
@@ -101,7 +99,7 @@ export const rKey = /^([A-Za-z][A-Za-z0-9]*):(?:\s+(.*?))?\s*$/;
 export const rName = /^[^\s:|@.+#]+$/;
 const rPart = /^([^\s:|@.+#]+)(?:\.(first|last))?\s*(?:@\s*(\S+))?\s*:(.*)$/;
 const rColor = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/;
-const rPoint = /^(-?[0-9.]+),(-?[0-9.]+)$/;
+const rPoint = /^([^,]+),([^,]+)$/;
 const rKeyValue = /^([A-Za-z][A-Za-z0-9]*)=(.*)$/;
 
 
@@ -322,7 +320,7 @@ class Parser {
                     this.error(this.ixLine - 1, 'The album has two "## Artwork" sections');
                 }
                 album.artwork = this.parseArtwork(this.ixLine - 1);
-            } else if (heading.level === 1 &amp;&amp; rTopHeading.test(heading.text) &amp;&amp; heading.text.startsWith('Song:')) {
+            } else if (heading.level === 1 &amp;&amp; heading.text.startsWith('Song:')) {
                 album.songs.push(this.parseSong());
             } else {
                 this.error(this.ixLine, `Expected an album's "## Artwork" or a "# Song: &lt;title>" heading, not "${line.trim()}"`);
@@ -393,18 +391,7 @@ class Parser {
         if (!hasForm) {
             this.error(ixSong, `The song "${song.title}" has no "## ${headingForm}" - the sections to play, in order`);
         }
-
-        // The model's member order
-        const ordered = {};
-        for (const key of [
-            'title', 'genre', 'bpm', 'beatsPerBar', 'stepsPerBeat', 'voices', 'drums', 'sections', 'form', 'description', 'prompt',
-            'model', 'artwork'
-        ]) {
-            if (Object.hasOwn(song, key)) {
-                ordered[key] = song[key];
-            }
-        }
-        return ordered;
+        return song;
     }
 
     // Parse the "## Voices" (name: instrument volume) or the "## Drums" (name: volume)
@@ -424,6 +411,10 @@ class Parser {
             const [, name] = match;
             if (!rName.test(name)) {
                 this.error(this.ixLine, `The voice name "${name}" can't have spaces or any of : | @ . + #`);
+                continue;
+            }
+            if (name === 'chords') {
+                this.error(this.ixLine, 'A voice can\'t be named "chords" - a section\'s "chords:" line is its chords');
                 continue;
             }
             if (Object.hasOwn(this.song.voices, name) || Object.hasOwn(this.song.drums, name)) {
@@ -519,15 +510,12 @@ class Parser {
             this.error(ixHeading, `The section "${sectionName}" has no "chords:" line - its chords set how many bars it is`);
         }
 
-        // Every part has bars, and its members are in the model's order
+        // Every part has bars
         for (const partKind of ['parts', 'drums']) {
             for (const [name, part] of Object.entries(section[partKind])) {
                 if (!Object.hasOwn(part, 'bars')) {
                     this.error(ixHeading, `The section "${sectionName}" has "${name}.first" or "${name}.last" but no "${name}:" line`);
                 }
-                section[partKind][name] = Object.fromEntries(
-                    ['low', 'bars', 'first', 'last'].filter((key) => Object.hasOwn(part, key)).map((key) => [key, part[key]])
-                );
             }
         }
         return section;
@@ -588,10 +576,14 @@ class Parser {
     parseBars(ixLine, partTitle, text, isDrums) {
         const {beatsPerBar, stepsPerBeat} = this.song;
         const barSteps = beatsPerBar * stepsPerBeat;
+
+        // A bar's steps are its beats' only if a beat is some steps, and a bar some beats - if not, the song's model
+        // says what's wrong
+        const isBeats = Number.isInteger(beatsPerBar) &amp;&amp; beatsPerBar >= 1 &amp;&amp; Number.isInteger(stepsPerBeat) &amp;&amp; stepsPerBeat >= 1;
         const bars = [];
         for (const [ixBar, barText] of Parser.splitBars(text).entries()) {
             const tokens = barText.split(/\s+/).filter((token) => token !== '');
-            if (Number.isInteger(barSteps) &amp;&amp; tokens.length !== barSteps) {
+            if (isBeats &amp;&amp; tokens.length !== barSteps) {
                 this.error(ixLine, `${partTitle} bar ${ixBar + 1} has ${tokens.length} steps - a bar is ${barSteps} ` +
                     `(${beatsPerBar} beats of ${stepsPerBeat} steps)`);
                 continue;
@@ -602,21 +594,22 @@ class Parser {
                 for (const note of step) {
                     const isNote = isDrums
                         ? Object.hasOwn(drums, note)
-                        : (note === '-' || chordNotes.has(note) || Object.hasOwn(pitchNumbers, note));
+                        : (note === '-' || chordNotes.includes(note) || Object.hasOwn(pitchNumbers, note));
                     if (!isNote) {
                         const where = `${partTitle} bar ${ixBar + 1} beat ${Math.floor(ixToken / stepsPerBeat) + 1}`;
                         const what = isDrums
                             ? `a drum sound${nearest(note, Object.keys(drums))}`
-                            : 'a note - a pitch (e.g. "C4", "F#3"), a chord note (root, third, fifth, sixth, seventh, octave, ' +
-                                'bass, chord, chord1-chord4), or "-" (hold)';
+                            : `a note - a pitch (e.g. "C4", "F#3"), a chord note (${chordNotes.join(', ')}), or "-" (hold)`;
                         this.error(ixLine, `${where}: "${note}" is not ${what}`);
                     }
                 }
                 steps.push(step);
             }
             const beats = [];
-            for (let ixStep = 0; ixStep &lt; steps.length; ixStep += stepsPerBeat) {
-                beats.push(steps.slice(ixStep, ixStep + stepsPerBeat));
+            if (isBeats) {
+                for (let ixStep = 0; ixStep &lt; steps.length; ixStep += stepsPerBeat) {
+                    beats.push(steps.slice(ixStep, ixStep + stepsPerBeat));
+                }
             }
             bars.push(beats);
         }
@@ -676,9 +669,10 @@ class Parser {
             const points = [];
             for (const arg of args) {
                 const matchPoint = kind === 'polygon' ? arg.match(rPoint) : null;
+                const point = matchPoint !== null ? {'x': Number(matchPoint[1]), 'y': Number(matchPoint[2])} : null;
                 const matchValue = arg.match(rKeyValue);
-                if (matchPoint !== null) {
-                    points.push({'x': Number(matchPoint[1]), 'y': Number(matchPoint[2])});
+                if (point !== null &amp;&amp; Number.isFinite(point.x) &amp;&amp; Number.isFinite(point.y)) {
+                    points.push(point);
                 } else if (matchValue !== null &amp;&amp; matchValue[1] === 'color') {
                     shape.color = this.parseColor(matchValue[2]);
                 } else if (matchValue !== null &amp;&amp; (matchValue[1] === 'opacity' || shapeMembers[kind].includes(matchValue[1]))) {
@@ -697,13 +691,7 @@ class Parser {
                     this.error(this.ixLine, `The ${kind} has no "${member}="`);
                 }
             }
-            const ordered = {};
-            for (const member of ['color', 'opacity', ...shapeMembers[kind], 'points']) {
-                if (Object.hasOwn(shape, member)) {
-                    ordered[member] = shape[member];
-                }
-            }
-            artwork.shapes.push({[kind]: ordered});
+            artwork.shapes.push({[kind]: shape});
         }
         if (!hasBackground) {
             this.error(ixHeading, 'The artwork has no "background #rrggbb" line');

@@ -71,6 +71,10 @@ export class Output {
         this.element = null;
         this.holds = new Set();
         this.isDucked = false;
+
+        // The function that's called when the audio context is created again (the browser broke it) - what plays in the
+        // broken context plays on in the new one (see Player)
+        this.onRestart = null;
     }
 
     /**
@@ -102,6 +106,7 @@ export class Output {
 
         // An output that the browser broke is created again - an iPhone may close or interrupt the audio context, or end
         // the media element (or the stream that it plays), while the output is paused for long
+        let isRestart = false;
         if (this.context !== null) {
             const {state} = this.context;
             const track = this.element.srcObject?.getAudioTracks()[0] ?? null;
@@ -113,6 +118,7 @@ export class Output {
                     window.URL.revokeObjectURL(this.element.src);
                 }
                 this.context = null;
+                isRestart = true;
             }
         }
 
@@ -164,6 +170,9 @@ export class Output {
         // Play - a browser that doesn't let the media element play (the page wasn't clicked) still plays the audio context
         this.context.resume().catch(() => null);
         this.element.play().catch(() => null);
+        if (isRestart && this.onRestart !== null) {
+            this.onRestart();
+        }
     }
 
     /**

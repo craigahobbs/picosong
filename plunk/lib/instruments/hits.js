@@ -3,14 +3,31 @@
 
 /** @module lib/instruments/hits */
 
-import {hitDynamic, hitSecondsMax, noteDynamic, noteEndFade, noteSecondsMax} from './util.js';
+import {
+    bandResonator, frequencyMax, hitDynamic, hitSecondsMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
+} from './util.js';
 
 
-// A hit - the level below its loudest that it ends at (dB), the longest time that a drum hit's end fades over (seconds),
-// and its noise bands' lowest center (Hz)
-const hitEndLevel = -60;
+// A hit - the longest time that a drum hit's end fades over (seconds), and its noise bands' lowest center (Hz)
 const hitEndFade = 1;
 const hitBandLow = 25;
+
+
+// A hit's components - [kind, frequency, level, rise (seconds), first fade, knee, second fade] - from its tones (each its
+// frequency, times "toneScale" - a struck note's tones are ratios to its frequency) and its noise bands (each moved by
+// "bandShift" bands)
+function hitComponents(tones, bands, toneScale, bandShift) {
+    const components = [];
+    for (let ix = 0; ix < tones.length; ix += 5) {
+        const [frequency, level, fadeFirst, knee, fadeSecond] = tones.slice(ix, ix + 5);
+        components.push(['tone', frequency * toneScale, level, 0, fadeFirst, knee, fadeSecond]);
+    }
+    for (let ix = 0; ix < bands.length; ix += 6) {
+        const [band, level, rise, fadeFirst, knee, fadeSecond] = bands.slice(ix, ix + 6);
+        components.push(['noise', hitBandLow * 2 ** ((band + bandShift) / 3), level, rise, fadeFirst, knee, fadeSecond]);
+    }
+    return components;
+}
 
 
 // Synthesize a hit's components - each [kind ("tone" or "noise"), frequency (Hz), level (dB), rise (seconds), first fade
@@ -18,9 +35,9 @@ const hitBandLow = 25;
 // "endFade" seconds fading. The noise is the hit's own, the same each time (a xorshift generator, seeded).
 function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade) {
     // The hit's length - until its slowest component fades to its end level, or its longest
-    const nyquist = 0.45 * sampleRate;
+    const nyquist = frequencyMax * sampleRate;
     const audible = components.filter(([, frequency]) => frequency < nyquist);
-    const endLevel = Math.max(...audible.map(([, , level]) => level)) + hitEndLevel;
+    const endLevel = Math.max(...audible.map(([, , level]) => level)) + noteEndLevel;
     let hitSeconds = 0;
     for (const [, , level, rise, fadeFirst, knee, fadeSecond] of audible) {
         const toEnd = level - endLevel;
@@ -57,11 +74,7 @@ function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade)
         } else {
             // The band's noise - a two-pole resonator's, normalized to an RMS of 1 (its variance, for uniform noise of
             // variance 1/3)
-            const width = frequency * (2 ** (1 / 6) - 2 ** (-1 / 6));
-            const radius = Math.exp(-Math.PI * width / sampleRate);
-            const a1 = 2 * radius * Math.cos(2 * Math.PI * frequency / sampleRate);
-            const a2 = -radius * radius;
-            const variance = (1 - a2) / ((1 + a2) * ((1 - a2) ** 2 - a1 * a1)) / 3;
+            const {a1, a2, variance} = bandResonator(frequency, sampleRate);
             let gain = amplitude / Math.sqrt(variance);
             let y1 = 0;
             let y2 = 0;
@@ -114,18 +127,7 @@ export function drumKit(data) {
         'dynamic': hitDynamic,
         'samples': (drumName, dynamic, sampleRate) => {
             const [tones, bands] = data[drumName][dynamic];
-
-            // The hit's components - [kind, frequency, level, rise (seconds), first fade, knee, second fade]
-            const components = [];
-            for (let ix = 0; ix < tones.length; ix += 5) {
-                const [frequency, level, fadeFirst, knee, fadeSecond] = tones.slice(ix, ix + 5);
-                components.push(['tone', frequency, level, 0, fadeFirst, knee, fadeSecond]);
-            }
-            for (let ix = 0; ix < bands.length; ix += 6) {
-                const [band, level, rise, fadeFirst, knee, fadeSecond] = bands.slice(ix, ix + 6);
-                components.push(['noise', hitBandLow * 2 ** (band / 3), level, rise, fadeFirst, knee, fadeSecond]);
-            }
-
+            const components = hitComponents(tones, bands, 1, 0);
             const seed = (drumNames.indexOf(drumName) * 3 + dynamic + 1) * 0x85ebca6b;
             return hitComponentsSamples(components, seed, sampleRate, hitSecondsMax, hitEndFade);
         }
@@ -148,11 +150,20 @@ export function struckInstrument(settings, data) {
         settings,
         data,
         'held': false,
-        'dynamic': noteDynamic,
+        'dynamic': (volume) => struckDynamic(data, noteDynamic(volume)),
         'samples': (noteNumber, dynamic, sampleRate, {seconds = null} = {}) => (
             struckSamples(settings, data, noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax)
         )
     };
+}
+
+
+// The nearest of the dynamics that a struck instrument's notes were recorded at
+function struckDynamic(data, dynamic) {
+    return data.reduce(
+        (nearest, [, recordedDynamic]) => (Math.abs(recordedDynamic - dynamic) < Math.abs(nearest - dynamic) ? recordedDynamic : nearest),
+        data[0][1]
+    );
 }
 
 
@@ -161,29 +172,12 @@ export function struckInstrument(settings, data) {
 // it, a band (a third of an octave) for each four semitones. A note's hits are as loud as each other (a note's volume is
 // its envelope's).
 function struckSamples(settings, data, noteNumber, dynamic, sampleRate, seconds) {
-    const recordedHits = data;
-    const nearestDynamic = recordedHits.reduce(
-        (nearest, [, recordedDynamic]) => (Math.abs(recordedDynamic - dynamic) < Math.abs(nearest - dynamic) ? recordedDynamic : nearest),
-        recordedHits[0][1]
-    );
-    const hits = recordedHits.filter(([, recordedDynamic]) => recordedDynamic === nearestDynamic);
+    const nearestDynamic = struckDynamic(data, dynamic);
+    const hits = data.filter(([, recordedDynamic]) => recordedDynamic === nearestDynamic);
     const [recorded, , tones, bands] = hits.reduce(
         (nearest, hit) => (Math.abs(hit[0] - noteNumber) < Math.abs(nearest[0] - noteNumber) ? hit : nearest)
     );
-    const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
-    const bandShift = Math.round((noteNumber - recorded) / 4);
-
-    // The note's components - [kind, frequency, level, rise (seconds), first fade, knee, second fade]
-    const components = [];
-    for (let ix = 0; ix < tones.length; ix += 5) {
-        const [ratio, level, fadeFirst, knee, fadeSecond] = tones.slice(ix, ix + 5);
-        components.push(['tone', ratio * frequency, level, 0, fadeFirst, knee, fadeSecond]);
-    }
-    for (let ix = 0; ix < bands.length; ix += 6) {
-        const [band, level, rise, fadeFirst, knee, fadeSecond] = bands.slice(ix, ix + 6);
-        components.push(['noise', hitBandLow * 2 ** ((band + bandShift) / 3), level, rise, fadeFirst, knee, fadeSecond]);
-    }
-
+    const components = hitComponents(tones, bands, noteFrequency(noteNumber), Math.round((noteNumber - recorded) / 4));
     const seed = ((settings.seed * 128 + noteNumber) * 3 + nearestDynamic + 1) * 0x9e3779b1;
     return hitComponentsSamples(components, seed, sampleRate, Math.min(seconds, noteSecondsMax), noteEndFade);
 }

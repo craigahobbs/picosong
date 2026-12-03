@@ -3,7 +3,7 @@
 
 /** @module lib/instruments/electricPiano */
 
-import {noteDynamic, noteSecondsMax} from './util.js';
+import {frequencyMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax} from './util.js';
 
 
 // The tine's fundamental fades by 60 dB in this many seconds at E2 (note 40), half as long each "epianoFadeOctave"
@@ -48,10 +48,6 @@ const epianoLevelSeconds = 0.1;
 const epianoLevel = 0.25;
 
 
-// The tine's fade, and the note's fade at its end (seconds)
-const epianoEndLevel = -60;
-const epianoEndFade = 0.2;
-
 
 /**
  * Synthesize an electric piano's note - a Rhodes's tine, struck by its hammer, swinging past its pickup. The tine's
@@ -66,7 +62,7 @@ const epianoEndFade = 0.2;
  * @returns {Float32Array} The samples - until the tine fades away, or as many as the seconds', whichever is fewer
  */
 export function electricPianoSamples(noteNumber, dynamic, sampleRate, seconds) {
-    const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
+    const frequency = noteFrequency(noteNumber);
     const fadeSeconds = epianoFadeSeconds * 2 ** ((epianoFadeNote - noteNumber) / epianoFadeOctave);
     const noteSeconds = Math.min(seconds, fadeSeconds);
     const length = Math.ceil(noteSeconds * sampleRate);
@@ -83,8 +79,8 @@ export function electricPianoSamples(noteNumber, dynamic, sampleRate, seconds) {
     // strikes the tine at rest). Its displacement is the number's imaginary part, and its velocity (divided by the
     // fundamental's angular frequency) is the imaginary part of the number times its rate, (-decay + i*omega).
     const rate = sampleRate * epianoOversample;
-    const modes = [[1, swing, -epianoEndLevel * Math.LN10 / 20 / fadeSeconds], [epianoBellRatio, bell, 1 / epianoBellTime]]
-        .filter(([ratio]) => ratio * frequency < 0.45 * rate)
+    const modes = [[1, swing, -noteEndLevel * Math.LN10 / 20 / fadeSeconds], [epianoBellRatio, bell, 1 / epianoBellTime]]
+        .filter(([ratio]) => ratio * frequency < frequencyMax * rate)
         .map(([ratio, amplitude, decay]) => {
             const omega = 2 * Math.PI * ratio * frequency;
             const shrink = Math.exp(-decay / rate);
@@ -131,7 +127,7 @@ export function electricPianoSamples(noteNumber, dynamic, sampleRate, seconds) {
         power += samples[ix] * samples[ix];
     }
     const scale = epianoLevel / Math.sqrt(power / levelLength);
-    const fadeLength = Math.min(length, Math.ceil(epianoEndFade * sampleRate));
+    const fadeLength = Math.min(length, Math.ceil(noteEndFade * sampleRate));
     for (let ix = 0; ix < length; ix++) {
         samples[ix] *= scale * Math.min(1, (length - ix) / fadeLength);
     }

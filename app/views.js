@@ -94,6 +94,16 @@ export function writtenElements(app, written) {
 }
 
 
+// A delete's confirmation - its question, and its "Yes" and "No" buttons
+function confirmElements(app, question) {
+    return [
+        {'html': 'span', 'elem': {'text': question}},
+        buttonElements('Yes', 'button button-small', () => app.onDelete(true)),
+        buttonElements('No', 'button button-small', () => app.onDelete(false))
+    ];
+}
+
+
 // Create a read-aloud button's element model - a speaker. It reads a title and its text aloud, or stops reading them.
 function speakElements(app, key, title, text) {
     const isReading = app.voice.key === key;
@@ -289,11 +299,7 @@ function songDetailElements(app, entry) {
             buttonElements('Cancel', 'button button-small', () => app.setState({'songRename': false}))
         ];
     } else if (state.confirm === song) {
-        buttons = [
-            {'html': 'span', 'elem': {'text': 'Delete the song?'}},
-            buttonElements('Yes', 'button button-small', () => app.onDelete(true)),
-            buttonElements('No', 'button button-small', () => app.onDelete(false))
-        ];
+        buttons = confirmElements(app, 'Delete the song?');
     } else {
         buttons = [
             buttonElements('Rename', 'button button-small', () => app.setState({'songRename': true})),
@@ -402,11 +408,7 @@ export function albumElements(app, ixAlbum) {
             ] : []),
             app.isSite ? buttonElements('Download album', 'button button-small', () => app.onSave(album))
                 : buttonElements('Download website', 'button button-small', () => app.onSite(album)),
-            ...(isUser && state.confirm === album ? [
-                {'html': 'span', 'elem': {'text': 'Delete the album and its songs?'}},
-                buttonElements('Yes', 'button button-small', () => app.onDelete(true)),
-                buttonElements('No', 'button button-small', () => app.onDelete(false))
-            ] : []),
+            ...(isUser && state.confirm === album ? confirmElements(app, 'Delete the album and its songs?') : []),
             ...(isUser && state.confirm !== album ? [
                 buttonElements('Delete', 'button button-small', () => app.setState({'confirm': album}))
             ] : [])
