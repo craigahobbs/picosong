@@ -511,6 +511,11 @@ export const measuredHeldInstruments = {
 // A held note's harmonics are computed in blocks of samples - each harmonic's level is ramped across a block
 const heldBlock = 32;
 
+
+// The natural logarithm of an amplitude's ratio, per decibel
+const heldDecibelScale = Math.LN10 / 20;
+
+
 // A held note's harmonics' fluctuation - its time constant (seconds) and its scale (of the measured fluctuation)
 const heldFluctuationTime = 0.05;
 const heldFluctuationScale = 0.4;
@@ -623,21 +628,82 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
         const vibratoLevel = vibratoAmount * Math.sin(vibratoPhase + vibratoTurn * (blockEnd - blockStart));
         for (let ix = 0; ix &lt; count; ix++) {
             fluctuations[ix] = fluctuations[ix] * fluctuationRho + fluctuationKick * random.normal();
-            const rise = Math.sin(0.5 * Math.PI * Math.min(1, time / rises[ix])) ** 2;
+            const rise = time >= rises[ix] ? 1 : Math.sin(0.5 * Math.PI * time / rises[ix]) ** 2;
             const level = sigmas[ix] * fluctuations[ix] + slopes[ix] * vibratoLevel;
-            steps[ix] = (amplitudes[ix] * rise * 10 ** (level / 20) - current[ix]) / (blockEnd - blockStart);
+            steps[ix] = (amplitudes[ix] * rise * Math.exp(heldDecibelScale * level) - current[ix]) / (blockEnd - blockStart);
         }
         wander = wander * wanderRho + wanderKick * random.normal();
-        for (let ixSample = blockStart; ixSample &lt; blockEnd; ixSample++) {
-            vibratoPhase += vibratoTurn;
-            const cents = vibrato.depth * vibratoAmount * Math.sin(vibratoPhase) + heldWander * wander;
-            phase += 2 * Math.PI * frequency * 2 ** (cents / 1200) / sampleRate;
-            if (phase > 2 * Math.PI) {
-                phase -= 2 * Math.PI;
+
+        // The block's pitch - the vibrato's and the wander's at its middle - turns the phase by a rotation each sample
+        // (its sine and its cosine, set exactly at the block's start)
+        const blockLength = blockEnd - blockStart;
+        const cents = vibrato.depth * vibratoAmount * Math.sin(vibratoPhase + vibratoTurn * 0.5 * blockLength) + heldWander * wander;
+        const turn = 2 * Math.PI * frequency * 2 ** (cents / 1200) / sampleRate;
+        const [cosTurn, sinTurn] = [Math.cos(turn), Math.sin(turn)];
+        vibratoPhase += vibratoTurn * blockLength;
+        let sine = Math.sin(phase + turn);
+        let cosine = Math.cos(phase + turn);
+        phase = (phase + turn * blockLength) % (2 * Math.PI);
+
+        // Four samples at a time - their recurrences are independent, so they're computed together, and quickly
+        let ixSample = blockStart;
+        for (; ixSample + 4 &lt;= blockEnd; ixSample += 4) {
+            const sine1 = sine * cosTurn + cosine * sinTurn;
+            const cosine1 = cosine * cosTurn - sine * sinTurn;
+            const sine2 = sine1 * cosTurn + cosine1 * sinTurn;
+            const cosine2 = cosine1 * cosTurn - sine1 * sinTurn;
+            const sine3 = sine2 * cosTurn + cosine2 * sinTurn;
+            const cosine3 = cosine2 * cosTurn - sine2 * sinTurn;
+            const twice0 = 2 * cosine;
+            const twice1 = 2 * cosine1;
+            const twice2 = 2 * cosine2;
+            const twice3 = 2 * cosine3;
+            let previous0 = 0;
+            let previous1 = 0;
+            let previous2 = 0;
+            let previous3 = 0;
+            let current0 = sine;
+            let current1 = sine1;
+            let current2 = sine2;
+            let current3 = sine3;
+            let sum0 = 0;
+            let sum1 = 0;
+            let sum2 = 0;
+            let sum3 = 0;
+            for (let ix = 0; ix &lt; count; ix++) {
+                const step = steps[ix];
+                const amplitude = current[ix];
+                sum0 += (amplitude + step) * current0;
+                sum1 += (amplitude + 2 * step) * current1;
+                sum2 += (amplitude + 3 * step) * current2;
+                sum3 += (amplitude + 4 * step) * current3;
+                current[ix] = amplitude + 4 * step;
+                const next0 = twice0 * current0 - previous0;
+                const next1 = twice1 * current1 - previous1;
+                const next2 = twice2 * current2 - previous2;
+                const next3 = twice3 * current3 - previous3;
+                previous0 = current0;
+                previous1 = current1;
+                previous2 = current2;
+                previous3 = current3;
+                current0 = next0;
+                current1 = next1;
+                current2 = next2;
+                current3 = next3;
             }
-            const twiceCos = 2 * Math.cos(phase);
+            samples[offset + ixSample] += sum0;
+            samples[offset + ixSample + 1] += sum1;
+            samples[offset + ixSample + 2] += sum2;
+            samples[offset + ixSample + 3] += sum3;
+            sine = sine3 * cosTurn + cosine3 * sinTurn;
+            cosine = cosine3 * cosTurn - sine3 * sinTurn;
+        }
+
+        // The block's last samples, one at a time
+        for (; ixSample &lt; blockEnd; ixSample++) {
+            const twiceCos = 2 * cosine;
             let sinPrevious = 0;
-            let sinCurrent = Math.sin(phase);
+            let sinCurrent = sine;
             let sum = 0;
             for (let ix = 0; ix &lt; count; ix++) {
                 current[ix] += steps[ix];
@@ -647,6 +713,9 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
                 sinCurrent = sinNext;
             }
             samples[offset + ixSample] += sum;
+            const sineNext = sine * cosTurn + cosine * sinTurn;
+            cosine = cosine * cosTurn - sine * sinTurn;
+            sine = sineNext;
         }
     }
 }

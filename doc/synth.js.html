@@ -173,6 +173,10 @@ export class Synth {
         this.strings = new Map();
         this.measured = new Map();
         this.chokes = new Map();
+
+        // How many measured buffers have been synthesized - a rendering lets the page respond after each (it takes a
+        // while)
+        this.syntheses = 0;
         this.amps = new Map();
         this.bodies = new Map();
         this.rotaries = new Map();
@@ -414,6 +418,7 @@ export class Synth {
         if (entry === null) {
             const {sampleRate} = this.audioContext;
             const samples = measuredHitSamples(drumName, dynamic, sampleRate);
+            this.syntheses += 1;
             const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
             buffer.copyToChannel(samples, 0);
             entry = {buffer, 'seconds': Infinity};
@@ -562,6 +567,7 @@ export class Synth {
             const synthSeconds = Math.max(ahead * seconds, measuredSecondsMin);
             const options = {'decay': measured.decay, 'detune': measured.detune, 'seconds': synthSeconds, 'tilt': measured.tilt};
             const samples = measuredSamples(measured.name, noteNumber, dynamic, sampleRate, options);
+            this.syntheses += 1;
             const buffer = this.audioContext.createBuffer(1, samples.length, sampleRate);
             buffer.copyToChannel(samples, 0);
 

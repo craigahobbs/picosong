@@ -62,6 +62,21 @@ const renderPart = 8;
 const renderFirstPart = 2;
 
 
+// Let the page respond - a part's measured notes are synthesized as they're scheduled, and a note takes tens of
+// milliseconds, so the page has its turn after each (a message is its next task - a timeout may wait longer). A window
+// that has no message channels doesn't wait.
+function renderYield(window) {
+    return new Promise((resolve) => {
+        const channel = new window.MessageChannel();
+        channel.port1.onmessage = () => {
+            channel.port1.close();
+            resolve();
+        };
+        channel.port2.postMessage(null);
+    });
+}
+
+
 /**
  * Get the length of a valid song's rendered audio, in seconds - its steps, a little silence before them, and the time
  * its last sounds ring out
@@ -88,18 +103,21 @@ export function renderLength(song) {
 // Render a song in an offline audio context - "destination" is the node that its synthesizer plays into (null for the
 // context's destination), and "isStopped" is called at each part's end: the rendering stops there if it returns true
 // (its promise is never settled). Returns the promise of the rendered audio buffer.
-function renderParts(song, context, destination, onProgress, isStopped) {
+async function renderParts(song, window, context, destination, onProgress, isStopped) {
+    const canYield = typeof window.MessageChannel === 'function';
     const steps = songSteps(song);
     const stepSeconds = stepMs(song) / 1000;
     const seconds = renderSeconds(song);
     const synth = new Synth(context, destination);
 
-    // Schedule the steps of a part of the song - returns the first step of the next part
-    const schedule = (ixStepStart, endSeconds) => {
-        let ixStep = ixStepStart;
+    // Schedule the steps of the song's next part - the steps that start before its end. The page has its turn after each
+    // note that's synthesized.
+    let ixStep = 0;
+    const schedule = async (endSeconds) => {
         while (ixStep &lt; steps.length &amp;&amp; renderLead + ixStep * stepSeconds &lt; endSeconds) {
             const stepTime = renderLead + ixStep * stepSeconds;
             for (const event of steps[ixStep]) {
+                const {syntheses} = synth;
                 const startTime = stepTime + event.offset / 1000;
                 if (event.instrument !== null) {
                     synth.playNote(
@@ -108,10 +126,12 @@ function renderParts(song, context, destination, onProgress, isStopped) {
                 } else {
                     synth.playSound(event.sound, startTime, event.volume, event.pan);
                 }
+                if (canYield &amp;&amp; synth.syntheses !== syntheses) {
+                    await renderYield(window);
+                }
             }
             ixStep += 1;
         }
-        return ixStep;
     };
 
     // The parts' ends - the first part's, and then each part's after it
@@ -123,19 +143,19 @@ function renderParts(song, context, destination, onProgress, isStopped) {
     // Schedule the song's first part - the rendering is suspended at each part's end, where the next part is scheduled.
     // A part is scheduled a second before it starts: the rendering is suspended a little after the time that's asked for
     // (at a block of samples' start), and a sound can't be scheduled in the past.
-    let ixStepNext = schedule(0, (partEnds[0] ?? seconds) + 1);
     partEnds.forEach((partSeconds, ixPart) => {
-        context.suspend(partSeconds).then(() => {
+        context.suspend(partSeconds).then(async () => {
             if (isStopped()) {
                 return;
             }
-            ixStepNext = schedule(ixStepNext, (partEnds[ixPart + 1] ?? seconds) + 1);
+            await schedule((partEnds[ixPart + 1] ?? seconds) + 1);
             if (onProgress !== null) {
                 onProgress(partSeconds / seconds);
             }
             context.resume();
         });
     });
+    await schedule((partEnds[0] ?? seconds) + 1);
     return context.startRendering();
 }
 
@@ -151,7 +171,7 @@ function renderParts(song, context, destination, onProgress, isStopped) {
  */
 export async function renderSong(song, window, onProgress = null) {
     const context = new window.OfflineAudioContext(renderChannels, renderLength(song), renderSampleRate);
-    const buffer = await renderParts(song, context, null, onProgress, () => false);
+    const buffer = await renderParts(song, window, context, null, onProgress, () => false);
     return bufferChannels(buffer, 0);
 }
 
@@ -215,7 +235,7 @@ export function renderStream(song, window, onBlock, onProgress = null) {
         }
 
         // The song is rendered - the samples that weren't posted (or whose blocks haven't come) are the last block
-        const buffer = await renderParts(song, context, tap, onProgress, () => isStopped);
+        const buffer = await renderParts(song, window, context, tap, onProgress, () => isStopped);
         isRendered = true;
         if (!isStopped &amp;&amp; frames &lt; length) {
             onBlock(bufferChannels(buffer, frames));
