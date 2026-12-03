@@ -3,6 +3,7 @@
 
 /** @module lib/measured */
 
+import {banjoData} from './banjoData.js';
 import {bassData} from './bassData.js';
 import {bassoonData} from './bassoonData.js';
 import {celloData} from './celloData.js';
@@ -28,11 +29,11 @@ import {violinData} from './violinData.js';
 
 /**
  * The measured instruments - each is synthesized from measurements of a real instrument's notes (its "data" - see
- * lib/pianoData.js, lib/guitarData.js, lib/bassData.js, lib/electricBassData.js, and lib/electricGuitarData.js): its
- * lowest note's number ("low" - its data has a note for each note from it),
- * the note below which its knock (a piano's hammer's, a string's pluck's) is no quieter ("knockLow"), and how far its
- * note's two sounds (its prompt sound and its aftersound) are detuned from each other - at least "detune" cents, and up
- * to "detuneRange" more (each note's is its own)
+ * lib/pianoData.js, lib/guitarData.js, lib/bassData.js, lib/electricBassData.js, lib/electricGuitarData.js, and
+ * lib/banjoData.js): its lowest note's number ("low" - its data has a note for each note from it), the note below which
+ * its knock (a piano's hammer's, a string's pluck's) is no quieter ("knockLow"), and how far its note's two sounds (its
+ * prompt sound and its aftersound) are detuned from each other - at least "detune" cents, and up to "detuneRange" more
+ * (each note's is its own)
  *
  * @type {Object}
  */
@@ -41,7 +42,8 @@ export const measuredInstruments = {
     'guitar': {'data': guitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3},
     'bass': {'data': bassData, 'low': 24, 'knockLow': 24, 'detune': 0.1, 'detuneRange': 0.3},
     'electricBass': {'data': electricBassData, 'low': 23, 'knockLow': 23, 'detune': 0.1, 'detuneRange': 0.3},
-    'electricGuitar': {'data': electricGuitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3}
+    'electricGuitar': {'data': electricGuitarData, 'low': 38, 'knockLow': 38, 'detune': 0.1, 'detuneRange': 0.3},
+    'banjo': {'data': banjoData, 'low': 48, 'knockLow': 48, 'detune': 0.1, 'detuneRange': 0.3}
 };
 
 

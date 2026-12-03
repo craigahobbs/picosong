@@ -106,20 +106,21 @@ The rendering stops if the blocks stop being taken. A browser that can't run an 
 of its stereo channels. <code>options.onProgress</code> is called with the rendering's progress, from 0 to 1.</p>
 <p>A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle, the
 drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's played
-in a room - a reverb. The pianos, the guitars, the mandolin, the upright bass, the electric bass, and the electric
-guitars are synthesized from measurements of real instruments' notes (the University of Iowa's recordings of a Steinway,
-a guitar, and a plucked double bass, and Karoryfer Samples' Growlybass, a Jazz bass, and Black And Green Guitars, a
-Gretsch - a mandolin is a guitar's shorter, brighter strings, in pairs, a muted guitar is an electric guitar's strings,
-palm-muted, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its
-fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin,
-and the string section's cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level,
-attack, and waver, and the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the
-trombone, the French horn, and the tuba (the University of Iowa's, blown), the brass section's trombones and trumpets,
-three players to a note, the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit
-(Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample
-Library's): each hit's resonances, and its noise in third-octave bands. The choir is synthesized from a voice's
-acoustics - its harmonics through the formants of voices singing &quot;ah&quot; - four singers to a note. The organ is a tonewheel
-organ's drawbars, tuned as its gears tune them, with its key click, played through a rotating speaker.</p>
+in a room - a reverb. The pianos, the guitars, the mandolin, the ukulele, the banjo, the upright bass, the electric
+bass, and the electric guitars are synthesized from measurements of real instruments' notes (the University of Iowa's
+recordings of a Steinway, a guitar, and a plucked double bass, Karoryfer Samples' Growlybass, a Jazz bass, and Black And
+Green Guitars, a Gretsch, and itsclipping's guitar banjo - a mandolin is a guitar's shorter, brighter strings, in pairs,
+a ukulele a guitar's shorter strings, a muted guitar is an electric guitar's strings, palm-muted, and an overdriven
+guitar is an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity,
+and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin, and the string section's
+cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and
+the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French
+horn, and the tuba (the University of Iowa's, blown), the brass section's trombones and trumpets, three players to a
+note, the harmonica (the Versilian Community Sample Library's Hohner Special 20s), and the drum kit (Karoryfer Samples'
+Big Rusty Drums - and the shaker, the tambourine, and the triangle, the Versilian Community Sample Library's): each
+hit's resonances, and its noise in third-octave bands. The choir is synthesized from a voice's acoustics - its harmonics
+through the formants of voices singing &quot;ah&quot; - four singers to a note. The organ is a tonewheel organ's drawbars, tuned
+as its gears tune them, with its key click, played through a rotating speaker.</p>
 <h3><code>toWav(channels, sampleRate)</code></h3>
 <p>Encode audio as a 16-bit PCM WAV file - a <code>Uint8Array</code> of the file's bytes. <code>channels</code> is <code>[left, right]</code> (stereo, as
 <code>render</code>'s are) or <code>[samples]</code> (mono) - each a <code>Float32Array</code>, or an array of numbers, -1 to 1 (values beyond are
@@ -182,7 +183,7 @@ links back to Plunk, and its &quot;Download album&quot; saves the album's file, 
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

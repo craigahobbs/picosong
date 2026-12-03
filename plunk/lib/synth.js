@@ -848,13 +848,10 @@ const synthInstrumentSettings = {
     },
     'banjo': {
         'oscillators': [],
-        'string': {
-            'ring': 0.9, 'ringSlope': 24, 'tone': 30, 'pick': 0.07, 'loss': 370,
-            'body': null
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'banjo', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.79
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.18
     },
     'mandolin': {
         'oscillators': [],
@@ -865,13 +862,10 @@ const synthInstrumentSettings = {
     },
     'ukulele': {
         'oscillators': [],
-        'string': {
-            'ring': 1, 'ringSlope': 24, 'tone': 10, 'pick': 0.25, 'loss': 440,
-            'body': null
-        },
-        'measured': null,
+        'string': null,
+        'measured': {'name': 'guitar', 'detune': null, 'tilt': 3, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 2},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.8
+        'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.5
     },
     'harp': {
         'oscillators': [],
