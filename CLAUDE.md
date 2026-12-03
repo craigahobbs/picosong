@@ -64,8 +64,8 @@ The library, `lib/`:
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's Plunk's own: the measured instruments - the pianos, the guitars, the mandolin, the upright bass, the electric
-  bass, the strings, the harmonica, the choir, and the organ (`lib/measured.js`,
+  what's Plunk's own: the measured instruments - the pianos, the guitars (the electric and the muted, too), the
+  mandolin, the upright bass, the electric bass, the strings, the harmonica, the choir, and the organ (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
   (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the limiter.
@@ -114,6 +114,10 @@ The library, `lib/`:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
   off (its `tilt`) - the recordings are of both pickups, with the tone knob open.
+- `lib/electricGuitarData.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
+  Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
+  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar is the electric guitar
+  palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`).
 - `lib/organ.js` - the organ, a tonewheel organ's notes, computed (no recording): its drawbars' tonewheels (tuned by
   their gears, so a harmonic drawbar is a tempered interval), at the drawbars' registration (888800000), and the key
   click (each drawbar's contact closing, and bouncing, at its own time). Its rotary speaker (a Leslie, turning slowly)
