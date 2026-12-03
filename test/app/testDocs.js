@@ -11,7 +11,7 @@ import test from 'node:test';
 
 test('docsExample', () => {
     // The example song is a valid song, in the song model's order
-    const song = JSON.parse(docsExample);
+    const song = docsExample;
     assert.deepEqual(validateSong(song), []);
     assert.equal(song.title, 'First Light');
     assert.deepEqual(Object.keys(JSON.parse(typeJSON(songTypes, 'Song', song))), Object.keys(song));
@@ -36,7 +36,7 @@ test('docsMarkdown', () => {
     const ixExample = lines.indexOf('# Song: First Light');
     const {song, errors} = parseSongMarkdown(lines.slice(ixExample, lines.indexOf('```', ixExample)).join('\n'));
     assert.deepEqual(errors, []);
-    assert.deepEqual(song, JSON.parse(docsExample));
+    assert.deepEqual(song, docsExample);
     assert.equal(lines.some((line) => line.includes('[["') || line.startsWith('~~~')), false);
     assert.equal(lines.join('\n').includes('\n## Artwork\nbackground #fabe6e\ncircle x=50 y=46 radius=20 color=#fff0c8\n'), true);
 
@@ -108,5 +108,5 @@ test('songMarkdownFormat', () => {
     const ixExample = lines.indexOf('# Song: First Light');
     const {song, errors} = parseSongMarkdown(lines.slice(ixExample, lines.indexOf('```', ixExample)).join('\n'));
     assert.deepEqual(errors, []);
-    assert.deepEqual(song, JSON.parse(docsExample));
+    assert.deepEqual(song, docsExample);
 });

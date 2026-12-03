@@ -5,9 +5,10 @@
 
 
 //
-// A model's reply - a song file or an album file, which may have text around its JSON (a code fence), and whose
-// brackets a model may have miscounted. A reply is parsed leniently (see replyParse) and validated strictly - and a
-// reply that still isn't JSON has an error that says what's wrong, and where (see replyError).
+// A model's reply of JSON - a model is asked for Song Markdown, but it may still write a song or an album as JSON, with
+// text around it (a code fence), and with brackets that it miscounted. A reply of JSON is parsed leniently (see
+// replyParse) and validated strictly - and a reply that still isn't JSON has an error that says what's wrong, and where
+// (see replyError).
 //
 
 
@@ -16,7 +17,6 @@
  * saves a model a correction.
  */
 export const repairs = {
-    'text': 'text around the JSON',
     'brackets': 'brackets that do not match',
     'braces': 'missing closing braces'
 };
@@ -90,12 +90,6 @@ export function replyError(text) {
         return `The reply is not JSON - ${message}`;
     }
     return 'The reply is not a JSON object';
-}
-
-
-// Is a value an object?
-function isObject(value) {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 
@@ -183,10 +177,9 @@ export function replyBalance(text) {
 
 
 /**
- * Parse a model's reply - its JSON object. The repairs that are made:
+ * Parse a model's reply - its JSON object, the text from its first "{" through its last "}" (a reply may have text
+ * around it - a code fence, say). The repairs that are made:
  *
- * - "text" - the reply has text around its JSON object (e.g. a code fence) - the JSON object is the text from the first
- *   "{" through the last "}"
  * - "brackets" - the JSON object's brackets don't match - they're balanced (see
  *   [replyBalance]{@link module:app/reply.replyBalance})
  * - "braces" - the last closing braces of the reply's JSON object are missing - they're added (the braces of the JSON
@@ -203,9 +196,6 @@ export function replyParse(text) {
         return {'reply': null, 'text': ixStart === -1 ? text : text.slice(ixStart), 'repairs': replyRepairs};
     }
     const replyText = text.slice(ixStart, ixEnd + 1);
-    if (text.slice(0, ixStart).trim() !== '' || text.slice(ixEnd + 1).trim() !== '') {
-        replyRepairs.push('text');
-    }
     const balancedText = replyBalance(replyText);
     if (balancedText !== replyText) {
         replyRepairs.push('brackets');
@@ -218,12 +208,10 @@ export function replyParse(text) {
         completeText = `${balancedText}${'}'.repeat(opens - closes)}`;
         replyRepairs.push('braces');
     }
-    let reply = null;
+    // The text starts with "{" (balancing never leaves it out), so it's a JSON object if it's JSON
     try {
-        reply = JSON.parse(completeText);
+        return {'reply': JSON.parse(completeText), 'text': replyText, 'repairs': replyRepairs};
     } catch {
-        // The reply isn't JSON
+        return {'reply': null, 'text': replyText, 'repairs': []};
     }
-    const isReply = isObject(reply);
-    return {'reply': isReply ? reply : null, 'text': replyText, 'repairs': isReply ? replyRepairs : []};
 }

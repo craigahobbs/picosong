@@ -1,6 +1,6 @@
 // Mix each hit's mics to mono - the close mics and the overheads (their channels averaged), at the mix's levels
 import {readFileSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs';
-import {writeWav} from './dsp.mjs';
+import {writeWav} from '../dsp.mjs';
 
 export function readChannels(path) {
     const data = readFileSync(path);

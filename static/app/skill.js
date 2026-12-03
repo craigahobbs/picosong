@@ -8,7 +8,7 @@
 // The song-writing and album-writing skills - the defined processes by which an AI model writes a song or an album.
 // A skill is its steps, in order. Each step has a "title" and its "instructions" - a step decides one thing, and what
 // it decides is settled for the steps that follow. The steps are the song-writing skill's text (see app/prompt.js),
-// which a model follows to write a song file or an album file in one reply (see app/reply.js).
+// which a model follows to write a song file or an album file, in Song Markdown, in one reply (see lib/songMarkdownParser.js).
 //
 // A song is written in a style - its concept names the one of Plunk's styles (see app/genres.js) that is closest to
 // it, and the steps that follow are written from the style's guide.

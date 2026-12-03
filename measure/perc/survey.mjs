@@ -1,7 +1,7 @@
 // Each percussion hit's peak, its loudness (the RMS of its loudest 50 ms), its brightness (spectral centroid), its
 // length (to 50 dB below its loudest), and how many onsets it has
 import {readFileSync, readdirSync, mkdirSync, writeFileSync} from 'node:fs';
-import {SR, spectrum} from '../drums/dsp.mjs';
+import {SR, spectrum} from '../dsp.mjs';
 
 export function readMono(path) {
     const data = readFileSync(path);

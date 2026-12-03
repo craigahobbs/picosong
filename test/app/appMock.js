@@ -35,7 +35,7 @@ export function settled() {
  *     that's written is added. A window that has none has no clipboard.
  * @returns {Window}
  */
-export function mockAppWindow({
+function mockAppWindow({
     hash = '', albums = null, resources = {}, originals = testAlbum('Originals', 'One', 'Two'), clipboard = null
 } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><head><title>Loading</title></head><body></body></html>', {

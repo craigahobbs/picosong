@@ -1,6 +1,6 @@
 // A held (bowed) note's measurements: its pitch track (vibrato), each harmonic's level, attack, and movement with the
 // vibrato, its noise between the harmonics, and its release.
-import {SR, dB, noteFrequency, peakNear, spectrum} from './dsp.mjs';
+import {SR, dB, noteFrequency, peakNear, spectrum} from '../dsp.mjs';
 
 export const HOP = 256;
 const NOISE_BANDS = 30; // third-octave bands from 50 Hz

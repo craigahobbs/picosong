@@ -1,6 +1,6 @@
 // Prototype a Rhodes-like note: a tine (a decaying sinusoid, and its bell mode) swinging across a pickup whose flux is a
 // Lorentzian of the tine's offset from the pole - the output is the flux's change
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 const SR = 44100;
 export function note(n, amp, q, {bellRatio = 6.27, bell = 0.02, bellTime = 0.06, seconds = 2} = {}) {
     const f = 440 * 2 ** ((n - 69) / 12), w = 2 * Math.PI * f;

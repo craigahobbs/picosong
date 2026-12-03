@@ -1,6 +1,6 @@
 // Measure a drum hit - its tones (spectral peaks that ring: each a decaying sinusoid, with two fades) and its noise (each
 // third-octave band's level - less the tones' - with its rise and its two fades)
-import {SR, dB, findOnset, spectrum} from './dsp.mjs';
+import {SR, dB, findOnset, spectrum} from '../dsp.mjs';
 import {readFileSync} from 'node:fs';
 
 export const BANDS = Array.from({"length": 31}, (unused, ix) => 25 * 2 ** (ix / 3));

@@ -2,7 +2,7 @@
 // its first 0.3 seconds at -20 dB -> shifts.json (dlib.mjs applies them)
 import {measuredHitSamples} from '../lib.mjs';
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 const SR = 44100;
 const aWeight = (f) => { const f2 = f * f; return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589; };
 export function loudness(samples) {

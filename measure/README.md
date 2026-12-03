@@ -7,8 +7,11 @@ its instrument's data. The intermediate measurements (`*.json`) are kept, so tha
 the recordings.
 
 Every instrument's data is written again, byte for byte, from what's here - a folder has one script that writes its
-instrument's data (or a `gen.sh` that runs it), and the copies of other folders' scripts that it was made from are
-gone. After changing a pipeline, run it, and check what changed in its module.
+instrument's data (or a `gen.sh` that runs it). The steps before it are the folder's, too: the plucked instruments'
+recordings are measured (`analyzeAll.mjs`, or `analyze.mjs`) into `raw.json` and fitted (`gmodel.mjs build`) into
+`model.json`, and the winds' are found and surveyed into each one's `notes.json` (`winds/all.sh`). A step that reads its
+folder's files is a copy in each folder that has it; the DSP helpers (`dsp.mjs`) and the ear model (`ear.mjs`) are
+shared. After changing a pipeline, run it, and check what changed in its module.
 
 An instrument's module (`lib/instruments/piano.js`) is written by hand, but for its data - a function between the
 markers `// <generated pianoData>` and `// </generated pianoData>`, which its pipeline replaces (`splice.mjs`'s
@@ -25,15 +28,18 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 - `cello/`, `viola/` (the string section's violas), `violin/` (`cdata.mjs`), `sax/` (`sdata.mjs`), `winds/` (`gen.sh` -
   the winds and the brass), `harmonica/` (`hdata.mjs`), `whistle/` (`wdata.mjs`), `mutedTrumpet/` (`mdata.mjs`),
   `porgan/` (`pdata.mjs`) - the held instruments (harmonics, attacks, waver, and noise)
-- `drums/`, `perc/`, `latin/` (`dlib.mjs` writes the drum kit - all three's hits), `mallets/` (`mlib.mjs`), `hitfix/` -
-  the hits (tones and noise bands) and their checks; `guiro/` and
+- `drums/`, `perc/`, `latin/` (`latin/dlib.mjs` writes the drum kit - all three's hits), `mallets/` (`mlib.mjs`) - the
+  hits (tones and noise bands); `hitfix/` - their checks (`check.mjs` - a hit's lasting noise against its recording's,
+  `ghosts.mjs` - a tone too near a louder one); `guiro/` and
   `timbale/` - their recordings' URLs (`latin/run.mjs` measures them), and the guiro's grain check (`grain.mjs` - its
   scrape's fine envelope, which the measured hit matches without a grain of its own)
 - `epiano/` - the electric piano's prototypes (it's computed)
 - `steelDrum/` - the steel drum's data, computed (`pdata.mjs` writes `lib/instruments/steelDrum.js`)
 - `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.mjs`), rendered in headless Chrome
-  (`render.sh`, `timing2.sh`), and compared (`aweight.mjs` - the A-weighted loudness against the old sound, `pops.mjs` -
-  clicks); `setgain.py` and `drumgain.py` set a gain in `lib/synth.js`
+  (`render.sh`, `timing.sh` - a stream's first block, served by `server.mjs` with the builds to compare laid out beside
+  it), and compared (`aweight.mjs` - the A-weighted loudness against the old sound, `pops.mjs` - clicks, `rough.mjs` -
+  flutter); `setgain.py` and `drumgain.py` (here) set a gain in `lib/synth.js`, and `partTimes.mjs` times each built-in
+  song's parts
 
 The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
 Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales on Freesound (CC0). Only measurements of them are in `lib/instruments/`.

@@ -77,6 +77,10 @@ test('SongAudio', () => {
     stopped.stop();
     assert.deepEqual(stops, ['stop']);
     assert.equal(stopped.error.message, 'The song is not rendered');
+
+    // A rendering that's stopped as it finishes ends after it - the audio is still stopped
+    stopped.end();
+    assert.deepEqual([stopped.done, stopped.error.message], [false, 'The song is not rendered']);
     const plain = new SongAudio(10, 5);
     plain.stop();
     assert.equal(plain.error.message, 'The song is not rendered');

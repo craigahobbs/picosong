@@ -42,6 +42,13 @@ test('fileName', () => {
     assert.equal(fileName('Sea Songs'), 'sea-songs');
     assert.equal(fileName('  Brine & Boardwalk! (2) '), 'brine-boardwalk-2');
     assert.equal(fileName('???'), 'album');
+    assert.equal(fileName('???', 'song'), 'song');
+    assert.equal(fileName('Ça va, Zoë'), 'ca-va-zoe');
+
+    // A long title's file name is short enough for a tar header's name - and its website's file names are, too
+    const long = fileName(`${'a'.repeat(63)} b ${'c'.repeat(30)}`);
+    assert.equal(long, 'a'.repeat(63));
+    assert.equal(siteFiles(testAlbum('A'.repeat(100), 'One')).every((file) => new TextEncoder().encode(file.name).length < 100), true);
 });
 
 

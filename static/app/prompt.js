@@ -5,7 +5,6 @@
 
 import {albumSkill, artworkLines, songSkill} from './skill.js';
 import {artworkMarkdownFormat, docsInstruments, songMarkdownFormat} from './docs.js';
-import {barMarkdownString} from 'plunk/lib/songMarkdownString.js';
 import {instrumentsSingle} from 'plunk/lib/music.js';
 import {siteURL} from './site.js';
 
@@ -85,6 +84,7 @@ function stepLines(step, number) {
 export function skillMarkdown(genres, kind = null) {
     const isAlbum = kind !== 'song';
     const single = [...instrumentsSingle].map((group) => group.toLowerCase()).join(', ');
+    const songFormat = songMarkdownFormat();
     return [
         '# Writing songs and albums for Plunk',
         '',
@@ -188,7 +188,7 @@ export function skillMarkdown(genres, kind = null) {
         '',
         '# The song file',
         '',
-        ...songMarkdownFormat().filter((line, ixLine, lines) => isAlbum || ixLine < lines.indexOf('## An album') - 1),
+        ...(isAlbum ? songFormat : songFormat.slice(0, songFormat.indexOf('## An album') - 1)),
         '',
         ...docsInstruments()
     ];
@@ -259,7 +259,7 @@ export function promptText(genres, kind, description) {
                 ''
             ] : []),
             ...styles.flatMap((style) => [
-                ...genres.guide(style.id, (bar) => `\`${barMarkdownString(bar)}\``).map((line) => line.replace(/^# The style: /, '## ')),
+                ...genres.guide(style.id),
                 ''
             ]),
             ...skillMarkdown(genres, kind),

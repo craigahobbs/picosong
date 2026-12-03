@@ -1,7 +1,7 @@
 // Each recorded take against its synthesized note - brightness (centroid over 50 ms), and the times to fall 20 and 40 dB
 import {readFileSync} from 'node:fs';
 import {measuredSamples} from '../lib.mjs';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 import {readMono} from '../perc/survey.mjs';
 const SR = 44100;
 const measured = JSON.parse(readFileSync('measured.json', 'utf-8'));

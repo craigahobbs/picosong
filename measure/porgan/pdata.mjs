@@ -5,7 +5,7 @@
 // notes are left out (two are 15-25 dB quieter than the others, and the third is its third harmonic's) - its lowest
 // recorded note below them is its lowest.
 import {readFileSync, writeFileSync} from 'node:fs';
-import {noteName} from './dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 // a harmonic's fluctuation is at most a decibel - the loud registration's harmonics waver 1 to 5 dB in their recordings,

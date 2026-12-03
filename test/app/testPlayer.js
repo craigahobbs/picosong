@@ -371,6 +371,25 @@ test('Player, audio', async () => {
     assert.equal(player.status, 'paused');
     player.resume();
     assert.equal(player.status, 'loading');
+
+    // The browser broke the audio context, and the voice starts the output again - the song plays on in the new one
+    feedAll(test_);
+    await settled();
+    assert.equal(player.status, 'playing');
+    const brokenPlayback = player.playback;
+    test_.output.context.state = 'closed';
+    test_.output.hold('voice');
+    assert.notEqual(player.playback, brokenPlayback);
+    assert.equal(player.playback.context, test_.output.context);
+    assert.equal(player.song, songs[3]);
+    await settled();
+    assert.equal(player.status, 'playing');
+
+    // ... a paused song isn't played - it plays in the new one when it's resumed
+    player.pause();
+    test_.output.context.state = 'closed';
+    test_.output.hold('voice');
+    assert.equal(player.status, 'paused');
 });
 
 

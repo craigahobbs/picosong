@@ -1,4 +1,4 @@
-// Shared DSP helpers for the piano analysis
+// Shared DSP helpers for the measuring scripts
 
 import {readFileSync, writeFileSync} from 'node:fs';
 

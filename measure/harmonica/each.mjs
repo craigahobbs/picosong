@@ -1,6 +1,6 @@
 // Each recording's note - its pitch, level, attack, length, and vibrato (pitch and loudness)
 import {writeFileSync} from 'node:fs';
-import {SR, dB, noteName, readWav} from './dsp.mjs';
+import {SR, dB, noteName, readWav} from '../dsp.mjs';
 import {f0Of} from './pitches.mjs';
 import {analyzeNote, HOP} from './analyze.mjs';
 

@@ -2,7 +2,7 @@
 // measurements of the recorded note nearest in tune and long enough
 // usage: node wdata.mjs <dir> <name> <low> <high> <what it is - e.g. "a flute"> <how it's played - e.g. "blown, without vibrato">
 import {readFileSync, writeFileSync} from 'node:fs';
-import {noteName} from './dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const [DIR, NAME, LOW_TEXT, HIGH_TEXT, WHAT, HOW] = process.argv.slice(2);

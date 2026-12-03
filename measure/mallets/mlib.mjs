@@ -2,7 +2,7 @@
 // note's frequency) and its noise bands, rounded, its tones more than 60 dB and its bands more than 40 dB below the hit's loudest dropped, and each hit
 // shifted to the same loudness (shifts.json - see normalize in this file: node mlib.mjs normalize)
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const measured = JSON.parse(readFileSync(new URL('measured.json', import.meta.url), 'utf-8'));

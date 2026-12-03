@@ -2,7 +2,7 @@
 // Hohner Special 20s' (C and F) held notes - soft (pp), normal (mf), and accented (ff) - interpolated by pitch between the
 // recorded notes around it (a note below the lowest recorded note is the lowest's, transposed)
 import {readFileSync, writeFileSync} from 'node:fs';
-import {noteName} from './dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const LOW = 48, HIGH = 96, NOISE_BIAS = 4, BANDS = 30;

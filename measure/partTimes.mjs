@@ -1,6 +1,6 @@
 // For each built-in song: each 8-second part's scheduling time (ms, the main thread blocked) - its worst and its total
 import {readFileSync} from 'node:fs';
-const root = process.argv[2] ?? '/Users/craighobbs/src/plunk';
+const root = process.argv[2] ?? new URL('..', import.meta.url).pathname;
 const {MockAudioContext} = await import(`${root}/test/lib/audioMock.js`);
 const {Synth} = await import(`${root}/lib/synth.js`);
 const {songSteps, stepMs} = await import(`${root}/lib/steps.js`);

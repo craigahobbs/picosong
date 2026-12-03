@@ -3,7 +3,7 @@
 // loud (v3), as pp and ff - its mf is between them. Each note from E3 to C6 is interpolated by pitch between the recorded
 // notes around it (a note beyond them is the nearest's).
 import {readFileSync, writeFileSync} from 'node:fs';
-import {noteName} from '../harmonica/dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const LOW = 52, HIGH = 84, NOISE_BIAS = 4, BANDS = 30;

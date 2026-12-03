@@ -1,7 +1,7 @@
 // Roughness by second - how much a render's loudness flutters at 20-150 Hz (its 2 ms envelope's modulation, dB of its
 // mean) - for the worst seconds
 import {readFileSync} from 'node:fs';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 const b = readFileSync(process.argv[2]);
 const n = (b.length - 44) / 4;
 const x = new Float32Array(n);

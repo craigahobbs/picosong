@@ -1,9 +1,9 @@
 // Score the library's drum hits against the recordings, and write a listening file
 import {measuredDrums, measuredHitSamples} from '../lib.mjs';
-import {distance, profile} from './ear.mjs';
+import {distance, profile} from '../ear.mjs';
 import {original} from './synth.mjs';
 import {readFileSync} from 'node:fs';
-import {writeWav} from './dsp.mjs';
+import {writeWav} from '../dsp.mjs';
 const measured = JSON.parse(readFileSync('measured.json', 'utf-8'));
 const pairs = [];
 for (const name of measuredDrums) {

@@ -1,6 +1,6 @@
 // Each pipe organ recording's note - its pitch, level, attack, length, and harmonics -> notes.json
 import {writeFileSync} from 'node:fs';
-import {SR, dB, noteName, readWav} from './dsp.mjs';
+import {SR, dB, noteName, readWav} from '../dsp.mjs';
 import {analyzeNote, HOP} from './analyze.mjs';
 
 const all = [];

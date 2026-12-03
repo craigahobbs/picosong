@@ -9,76 +9,74 @@ import {markdownElements, markdownEscape, markdownParse, schemaDocMarkdown} from
 import {songTypes} from 'plunk/lib/model.js';
 
 
-/** An example song - a valid song, in the song model's order, as JSON text */
-export const docsExample = `\
-{
-    "title": "First Light",
-    "genre": "Folk",
-    "bpm": 96,
-    "beatsPerBar": 4,
-    "stepsPerBeat": 2,
-    "voices": {
-        "bass": {"instrument": "uprightBass", "volume": 0.6},
-        "guitar": {"instrument": "acousticGuitar", "volume": 0.5},
-        "lead": {"instrument": "flute", "volume": 0.8}
+/** An example song - a valid song model, in the song model's order */
+export const docsExample = {
+    'title': 'First Light',
+    'genre': 'Folk',
+    'bpm': 96,
+    'beatsPerBar': 4,
+    'stepsPerBeat': 2,
+    'voices': {
+        'bass': {'instrument': 'uprightBass', 'volume': 0.6},
+        'guitar': {'instrument': 'acousticGuitar', 'volume': 0.5},
+        'lead': {'instrument': 'flute', 'volume': 0.8}
     },
-    "drums": {
-        "drums": {"volume": 0.7}
+    'drums': {
+        'drums': {'volume': 0.7}
     },
-    "sections": {
-        "verse": {
-            "chords": [
-                [{"root": "C", "quality": "major"}],
-                [{"root": "G", "quality": "major"}],
-                [{"root": "A", "quality": "minor"}],
-                [{"root": "F", "quality": "major"}, {"root": "G", "quality": "major"}]
+    'sections': {
+        'verse': {
+            'chords': [
+                [{'root': 'C', 'quality': 'major'}],
+                [{'root': 'G', 'quality': 'major'}],
+                [{'root': 'A', 'quality': 'minor'}],
+                [{'root': 'F', 'quality': 'major'}, {'root': 'G', 'quality': 'major'}]
             ],
-            "parts": {
-                "bass": {
-                    "low": "E1",
-                    "bars": [[[["root"], ["-"]], [["-"], []], [["fifth"], ["-"]], [["root"], []]]]
+            'parts': {
+                'bass': {
+                    'low': 'E1',
+                    'bars': [[[['root'], ['-']], [['-'], []], [['fifth'], ['-']], [['root'], []]]]
                 },
-                "guitar": {
-                    "low": "C3",
-                    "bars": [[[["chord"], []], [["chord"], ["chord"]], [[], ["chord"]], [["chord"], ["chord"]]]]
+                'guitar': {
+                    'low': 'C3',
+                    'bars': [[[['chord'], []], [['chord'], ['chord']], [[], ['chord']], [['chord'], ['chord']]]]
                 },
-                "lead": {"bars": [
-                    [[["E5"], ["-"]], [["G5"], ["-"]], [["E5"], ["D5"]], [["C5"], ["-"]]],
-                    [[["D5"], ["-"]], [["-"], ["B4"]], [["D5"], ["-"]], [["-"], []]],
-                    [[["C5"], ["-"]], [["E5"], ["-"]], [["C5"], ["B4"]], [["A4"], ["-"]]],
-                    [[["A4"], ["-"]], [["-"], ["C5"]], [["B4"], ["-"]], [["-"], []]]
+                'lead': {'bars': [
+                    [[['E5'], ['-']], [['G5'], ['-']], [['E5'], ['D5']], [['C5'], ['-']]],
+                    [[['D5'], ['-']], [['-'], ['B4']], [['D5'], ['-']], [['-'], []]],
+                    [[['C5'], ['-']], [['E5'], ['-']], [['C5'], ['B4']], [['A4'], ['-']]],
+                    [[['A4'], ['-']], [['-'], ['C5']], [['B4'], ['-']], [['-'], []]]
                 ]}
             },
-            "drums": {
-                "drums": {
-                    "bars": [[[["kick"], ["hihat"]], [["snare"], ["hihat"]], [["kick"], ["hihat"]], [["snare"], ["hihat"]]]],
-                    "last": [[["kick"], ["hihat"]], [["snare"], ["hihat"]], [["snare"], ["snare"]], [["lowTom"], ["lowTom"]]]
+            'drums': {
+                'drums': {
+                    'bars': [[[['kick'], ['hihat']], [['snare'], ['hihat']], [['kick'], ['hihat']], [['snare'], ['hihat']]]],
+                    'last': [[['kick'], ['hihat']], [['snare'], ['hihat']], [['snare'], ['snare']], [['lowTom'], ['lowTom']]]
                 }
             }
         },
-        "ending": {
-            "chords": [
-                [{"root": "C", "quality": "major"}]
+        'ending': {
+            'chords': [
+                [{'root': 'C', 'quality': 'major'}]
             ],
-            "parts": {
-                "bass": {"bars": [[[["C2"], ["-"]], [["-"], ["-"]], [["-"], ["-"]], [["-"], ["-"]]]]},
-                "guitar": {"low": "C3", "bars": [[[["chord", "octave"], ["-"]], [["-"], ["-"]], [["-"], ["-"]], [["-"], ["-"]]]]},
-                "lead": {"bars": [[[["C5"], ["-"]], [["-"], ["-"]], [["-"], ["-"]], [["-"], []]]]}
+            'parts': {
+                'bass': {'bars': [[[['C2'], ['-']], [['-'], ['-']], [['-'], ['-']], [['-'], ['-']]]]},
+                'guitar': {'low': 'C3', 'bars': [[[['chord', 'octave'], ['-']], [['-'], ['-']], [['-'], ['-']], [['-'], ['-']]]]},
+                'lead': {'bars': [[[['C5'], ['-']], [['-'], ['-']], [['-'], ['-']], [['-'], []]]]}
             },
-            "drums": {
-                "drums": {"bars": [[[["kick", "crash"], []], [[], []], [[], []], [[], []]]]}
+            'drums': {
+                'drums': {'bars': [[[['kick', 'crash'], []], [[], []], [[], []], [[], []]]]}
             }
         }
     },
-    "form": [
-        {"section": "verse", "level": "soft", "rest": ["lead", "drums"]},
-        {"section": "verse", "level": "medium"},
-        {"section": "verse", "level": "loud"},
-        {"section": "ending"}
+    'form': [
+        {'section': 'verse', 'level': 'soft', 'rest': ['lead', 'drums']},
+        {'section': 'verse', 'level': 'medium'},
+        {'section': 'verse', 'level': 'loud'},
+        {'section': 'ending'}
     ],
-    "description": "A quiet folk tune for the first light of the day - it starts soft, and builds."
-}
-`;
+    'description': 'A quiet folk tune for the first light of the day - it starts soft, and builds.'
+};
 
 
 // The example song's description - its sections, and how its parts play
@@ -259,7 +257,7 @@ export function songMarkdownFormat(isDocs = false) {
         ...docsExampleAbout,
         '',
         '```',
-        ...songMarkdownString(JSON.parse(docsExample)).trimEnd().split('\n'),
+        ...songMarkdownString(docsExample).trimEnd().split('\n'),
         '```',
         '',
         '## An album',
@@ -358,14 +356,9 @@ export function docsMarkdown() {
 }
 
 
-/**
- * Get the Markdown text lines of the models' reference - the song model (and the types it references), and the album
- * model. The album's "unwritten" is left out - it's the old writing engine's, and nothing reads it (see the album
- * model).
- *
- * @returns {string[]}
- */
-export function docsReference() {
+// Get the Markdown text lines of the models' reference - the song model (and the types it references), and the album
+// model. The album's "unwritten" is left out - it's the old writing engine's, and nothing reads it (see the album model).
+function docsReference() {
     return [
         ...schemaDocMarkdown(songTypes, 'Song', {'headerPrefix': '###'}),
         '',

@@ -1,6 +1,6 @@
 // A-weighted and flat loudness of new vs pub renders of each named song (stereo 16-bit)
 import {readFileSync} from 'node:fs';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 const SR = 44100;
 const aW = (f) => { const f2 = f * f; return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589; };
 for (const n of process.argv.slice(2)) {

@@ -1,7 +1,7 @@
 // Resynthesize analyzed notes from their partials' measurements, next to the originals, for listening and comparing.
 // usage: node resynth.mjs Piano.mf.C4 [...]  -> out/<name>.compare.wav (original, then resynthesis)
 
-import {SR, findOnset, readWav, writeWav} from './dsp.mjs';
+import {SR, findOnset, readWav, writeWav} from '../dsp.mjs';
 import {analyzeNote} from './analyze.mjs';
 import {mkdirSync} from 'node:fs';
 

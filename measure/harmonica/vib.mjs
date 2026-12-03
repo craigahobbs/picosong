@@ -1,6 +1,6 @@
 // A vibrato recording's modulation - the total level's (dB) at its rate, and each harmonic's (depth in dB, phase from the
 // total's), over the note's middle
-import {SR, dB, noteName, readWav} from './dsp.mjs';
+import {SR, dB, noteName, readWav} from '../dsp.mjs';
 import {track, HOP} from './analyze.mjs';
 import {readFileSync} from 'node:fs';
 

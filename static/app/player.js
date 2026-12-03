@@ -57,6 +57,7 @@ export class Player {
         this.library = library;
         this.output = output;
         this.render = render ?? ((song, onProgress) => renderAudio(song, {window, onProgress}));
+        output.onRestart = () => this.onRestart();
         this.artworkImage = artworkImage;
         this.onChange = onChange;
         this.onTime = onTime;
@@ -254,6 +255,14 @@ export class Player {
             this.updatePosition();
         }
         this.timeChanged();
+    }
+
+    // The output's audio context was created again (the browser broke it, and something else started it - the voice, say)
+    // - the playing song plays on in the new one
+    onRestart() {
+        if (this.playback !== null && this.playback.context !== this.output.context) {
+            this.playFrom(this.time);
+        }
     }
 
     // Play the song from a time

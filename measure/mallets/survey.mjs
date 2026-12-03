@@ -2,7 +2,7 @@
 // usage: node survey.mjs <instrument dir>
 import {readdirSync} from 'node:fs';
 import {readMono} from '../perc/survey.mjs';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 const SR = 44100;
 const PC = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11};
 export const named = (file) => { const m = file.match(/_([A-G]#?)(\d)_/); return m ? 12 * (Number(m[2]) + 1) + PC[m[1]] : null; };

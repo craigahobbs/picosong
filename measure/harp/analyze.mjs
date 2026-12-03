@@ -1,7 +1,7 @@
 // Analyze each note's recording (ref/<named note>_<dynamic>.wav - see convert.mjs) - its pitch, inharmonicity, partials'
 // levels and fades, and its pluck's noise -> raw.mf.json
 // usage: OFFSET=<semitones that the names are low> DYNS=<recorded:as,...> node analyze.mjs
-import {SR, findOnset, readWav} from './dsp.mjs';
+import {SR, findOnset, readWav} from '../dsp.mjs';
 import {fitPitch, highPass, truePitch} from './prep.mjs';
 import {readdirSync, writeFileSync} from 'node:fs';
 import {analyzeNote} from './analyzePiano.mjs';

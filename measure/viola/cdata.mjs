@@ -1,7 +1,7 @@
 // The cello's data (lib/instruments/cello.js) - for each note from C2 to A5, at pp, mf, and ff, the measurements of the recorded
 // note that a cellist plays it as: on the string of the first position, nearest in tune, and long enough
 import {readFileSync, writeFileSync} from 'node:fs';
-import {noteName} from './dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const LOW = 48, HIGH = 84, NOISE_BIAS = 4;

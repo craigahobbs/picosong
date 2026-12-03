@@ -1,7 +1,7 @@
 // Analyze the real piano notes: each note's tuning and inharmonicity, and each partial's level and decay.
 // usage: node analyze.mjs  -> analysis.json
 
-import {SR, dB, findOnset, lineFit, noteFrequency, peakNear, readWav, spectrum} from './dsp.mjs';
+import {SR, dB, findOnset, lineFit, noteFrequency, peakNear, readWav, spectrum} from '../dsp.mjs';
 import {readdirSync, writeFileSync} from 'node:fs';
 
 const REF = new URL('ref/', import.meta.url).pathname;

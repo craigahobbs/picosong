@@ -1,5 +1,5 @@
 import {electricPianoSamples} from '../../lib/instruments/electricPiano.js';
-import {spectrum} from '../drums/dsp.mjs';
+import {spectrum} from '../dsp.mjs';
 const SR = 44100;
 const harm = (x, f, at) => { const size = 8192, m = spectrum(x, Math.round(at * SR), size), bin = SR / size;
     return [1, 2, 3, 4, 5, 6, 7, 8].map((h) => { let p = 0; for (let k = Math.floor(h * f / bin) - 2; k <= Math.ceil(h * f / bin) + 2 && k < m.length; k++) p = Math.max(p, m[k]); return 20 * Math.log10(p + 1e-12); }); };

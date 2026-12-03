@@ -1,5 +1,5 @@
 // Each stretch's note - the note in its string's range whose first harmonics are strongest in the stretch's middle
-import {SR, noteName, peakNear, readWav, spectrum} from './dsp.mjs';
+import {SR, noteName, peakNear, readWav, spectrum} from '../dsp.mjs';
 
 import {segments} from './segments.mjs';
 

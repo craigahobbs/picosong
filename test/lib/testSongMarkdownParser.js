@@ -119,7 +119,7 @@ test('parseSongMarkdown, errors', () => {
             '"aug", "sus2", "sus4", "5", "6", "m6", "9", "maj9", "m9", "add9"), and maybe a bass note (e.g. "C", "Am7", "D/F#", ' +
             '"Bbmaj7")',
         'Line 22: "lead" bar 1 beat 2: "X9" is not a note - a pitch (e.g. "C4", "F#3"), a chord note (root, third, fifth, ' +
-            'sixth, seventh, octave, bass, chord, chord1-chord4), or "-" (hold)',
+            'sixth, seventh, octave, bass, chord, chord1, chord2, chord3, chord4), or "-" (hold)',
         'Line 22: "lead" bar 2 has 7 steps - a bar is 8 (4 beats of 2 steps)',
         'Line 26: "kit".first bar 1 beat 1: "crsh" is not a drum sound - did you mean "crash"?'
     ]);
@@ -264,6 +264,9 @@ polygon color=#ff0000 1,2 3,4 5,6
         'Line 35: The polygon has no "color="',
         'Line 34: The artwork has no "background #rrggbb" line'
     ]);
+    assert.deepEqual(parseSongMarkdown(`${songText}\n## Artwork\nbackground #000000\npolygon color=#ffffff a,2\n`).errors, [
+        'Line 36: "a,2" is not one of the polygon\'s values (color=, opacity=, and its points "x,y")'
+    ]);
 });
 
 
@@ -291,10 +294,25 @@ test('parseSongMarkdown, voice errors', () => {
     assert.deepEqual(parseSongMarkdown(`${header}## Voices\nx: zzzzzzzzzzzz 0.5\n`).errors[0],
         'Line 7: "zzzzzzzzzzzz" is not an instrument');
 
+    // A voice can't be named "chords" - a section's "chords:" line is its chords
+    assert.deepEqual(parseSongMarkdown(`${header}## Voices\nchords: piano 0.5\n## Drums\nchords: 0.5\n`).errors.slice(0, 2), [
+        'Line 7: A voice can\'t be named "chords" - a section\'s "chords:" line is its chords',
+        'Line 9: A voice can\'t be named "chords" - a section\'s "chords:" line is its chords'
+    ]);
+
     // A song with no description
     const {song} = parseSongMarkdown(songText);
     delete song.description;
     assert.deepEqual(parseSongMarkdown(songMarkdownString(song)).song, song);
+});
+
+
+test('parseSongMarkdown, beats that aren\'t steps', () => {
+    // A bar's steps aren't split into beats unless a beat is some steps, and a bar some beats - the model says what's wrong
+    const text = songText.replace('beatsPerBar: 4', 'beatsPerBar: -2').replace('stepsPerBeat: 2', 'stepsPerBeat: -2');
+    const {song, errors} = parseSongMarkdown(text);
+    assert.equal(song, null);
+    assert.equal(errors.some((error) => error.includes('beatsPerBar')), true);
 });
 
 

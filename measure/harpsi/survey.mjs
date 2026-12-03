@@ -1,6 +1,6 @@
 // Each sample's pitch (YIN), its length, and its level at its end (dB of its peak's 50 ms)
 import {readdirSync} from 'node:fs';
-import {SR, readWav} from './dsp.mjs';
+import {SR, readWav} from '../dsp.mjs';
 import {f0Of} from '../winds/pitches.mjs';
 const NAMES = {'C': 0, 'Cs': 1, 'D': 2, 'Ds': 3, 'E': 4, 'F': 5, 'Fs': 6, 'G': 7, 'Gs': 8, 'A': 9, 'As': 10, 'B': 11};
 const db = (x) => 20 * Math.log10(x + 1e-12);

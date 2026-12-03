@@ -1,6 +1,6 @@
 // Analyze every note of every run - its pitch, its inharmonicity, its partials' levels and fades, and its pluck's noise
 // (the knock's measurement) -> raw.json
-import {SR, findOnset, readWav} from './dsp.mjs';
+import {SR, findOnset, readWav} from '../../dsp.mjs';
 import {findOnsetNotes} from '../onsets.mjs';
 import {runOf} from './notes.mjs';
 import {fitPitch, highPass, truePitch} from './prep.mjs';

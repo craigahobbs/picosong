@@ -108,9 +108,9 @@ test('songSteps, strummed chords and accents', () => {
 
 
 test('songPans', () => {
-    // A song of one voice and drums - every voice is in the middle
+    // A song of one voice - it's in the middle
     const song = testSong('Song');
-    assert.deepEqual(songPans(song), {'lead': 0, 'drums': 0});
+    assert.deepEqual(songPans(song), {'lead': 0});
 
     // The basses are in the middle, and the other voices are spread evenly, in their order - wider the more there are
     const round = (pans) => Object.fromEntries(Object.entries(pans).map(([name, pan]) => [name, Math.round(pan * 1000) / 1000]));
@@ -119,9 +119,9 @@ test('songPans', () => {
         'piano': {'instrument': 'piano', 'volume': 1},
         'sax': {'instrument': 'saxophone', 'volume': 1}
     };
-    assert.deepEqual(round(songPans(song)), {'bass': 0, 'piano': -0.35, 'sax': 0.35, 'drums': 0});
+    assert.deepEqual(round(songPans(song)), {'bass': 0, 'piano': -0.35, 'sax': 0.35});
     song.voices.vibes = {'instrument': 'vibraphone', 'volume': 1};
-    assert.deepEqual(round(songPans(song)), {'bass': 0, 'piano': -0.45, 'sax': 0, 'vibes': 0.45, 'drums': 0});
+    assert.deepEqual(round(songPans(song)), {'bass': 0, 'piano': -0.45, 'sax': 0, 'vibes': 0.45});
     for (const name of ['a', 'b', 'c', 'd']) {
         song.voices[name] = {'instrument': 'flute', 'volume': 1};
     }
@@ -133,6 +133,14 @@ test('songPans', () => {
     kit.voices = {'guitar': {'instrument': 'guitar', 'volume': 1}, 'keys': {'instrument': 'organ', 'volume': 1}};
     kit.sections.verse.parts = {'guitar': {'bars': [[[['C4']], [['E4']]]]}, 'keys': {'bars': [[[['G4']], [[]]]]}};
     kit.form = [{'section': 'verse'}];
+    assert.deepEqual(
+        songSteps(kit).map((events) => events.map((event) => [event.sound, event.pan])),
+        [[['C4', -0.35], ['G4', 0.35], ['drumKick', 0]], [['E4', -0.35], ['drumHihat', -0.3]]]
+    );
+
+    // A drum voice that has an instrument voice's name doesn't move it
+    kit.drums = {'keys': kit.drums.drums};
+    kit.sections.verse.drums = {'keys': kit.sections.verse.drums.drums};
     assert.deepEqual(
         songSteps(kit).map((events) => events.map((event) => [event.sound, event.pan])),
         [[['C4', -0.35], ['G4', 0.35], ['drumKick', 0]], [['E4', -0.35], ['drumHihat', -0.3]]]

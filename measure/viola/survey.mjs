@@ -1,6 +1,6 @@
 // Every in-range note's analysis, saved - and the spread of its attacks, levels, and pitch wander
 import {writeFileSync} from 'node:fs';
-import {noteName} from './dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {runNotes} from './pitches.mjs';
 import {analyzeNote} from './analyze.mjs';
 

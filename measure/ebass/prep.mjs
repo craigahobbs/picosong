@@ -1,6 +1,6 @@
 // Prepare a note's segment for analysis - a high-pass filter (two poles at 50 Hz) removes the room's rumble - and find
 // its true pitch (the guitar is tuned flat), as a fractional note number
-import {SR, spectrum} from './dsp.mjs';
+import {SR, spectrum} from '../dsp.mjs';
 
 export function highPass(samples, cutoff = 20) {
     const out = new Float32Array(samples.length);
@@ -38,7 +38,7 @@ export function truePitch(samples, note, start) {
 }
 
 // The tuning and the inharmonicity - the first twelve harmonics' peaks near the pitch's, fitted: (f_n / n)^2 = f0^2 (1 + B n^2)
-import {lineFit, peakNear} from './dsp.mjs';
+import {lineFit, peakNear} from '../dsp.mjs';
 export function fitPitch(samples, pitch, start) {
     const size = 32768;
     const mag = spectrum(samples, start, Math.min(size, 2 ** Math.floor(Math.log2(samples.length - start))), 2);

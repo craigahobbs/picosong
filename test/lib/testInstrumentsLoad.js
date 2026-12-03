@@ -50,6 +50,11 @@ test('instrumentsLoad', async () => {
     await instrumentsLoad(['drums']);
     assert.equal(instrumentGet('drums').samples('kick', 1, 44100).length > 0, true);
 
+    // An instrument whose module can't be imported isn't loaded - it's imported again when it's next loaded
+    await assert.rejects(instrumentsLoad(['unknown']), TypeError);
+    await assert.rejects(instrumentsLoad(['unknown']), TypeError);
+    assert.throws(() => instrumentGet('unknown'), {'message': 'The "unknown" instrument isn\'t loaded - see instrumentsLoad'});
+
     // Load them all
     await instrumentsLoad();
     assert.equal(instrumentNames.every(isLoaded), true);

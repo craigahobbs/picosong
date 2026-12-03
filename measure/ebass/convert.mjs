@@ -1,7 +1,7 @@
 // Convert the recordings to float WAVs in ref/, and print each one's pitch (from its spectrum's strongest low peak)
 import {mkdirSync, readdirSync} from 'node:fs';
 import {readMono} from '../perc/survey.mjs';
-import {SR, spectrum} from './dsp.mjs';
+import {SR, spectrum} from '../dsp.mjs';
 import {writeFileSync} from 'node:fs';
 // A float WAV (as ../bass/ref's - dsp.mjs's readWav reads them)
 const writeWav = (path, samples) => {

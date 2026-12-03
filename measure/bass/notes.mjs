@@ -1,7 +1,7 @@
 // Find the notes of a run by pitch - the run's notes are known (its file's name: a string, and a range of notes). Each
 // 50 ms frame that's loud enough is the expected note whose harmonics are strongest; a note's onset is the first frame of
 // its longest stretch of frames, moved back to where its level rises.
-import {SR, dB, readWav, spectrum} from './dsp.mjs';
+import {SR, dB, readWav, spectrum} from '../dsp.mjs';
 
 const NAMES = {'C': 0, 'Db': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'Gb': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11};
 export const STRINGS = {'sulE': 28, 'sulA': 33, 'sulD': 38, 'sulG': 43};

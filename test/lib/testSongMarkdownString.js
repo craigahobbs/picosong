@@ -2,8 +2,8 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {albumMarkdownString, artworkMarkdownString, barMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
+import {findSongMarkdown, parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 import {strict as assert} from 'node:assert';
-import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
@@ -86,7 +86,7 @@ test('albumMarkdownString, values that are JSON text', () => {
                 {'line': {'color': {'red': 9, 'green': 9, 'blue': 9}, 'x1': 0, 'y1': 1, 'x2': 2.5, 'y2': 3, 'width': 2}},
                 {'polygon': {
                     'color': {'red': 200, 'green': 0, 'blue': 0},
-                    'points': [{'x': 1, 'y': 2}, {'x': -3, 'y': 4}, {'x': 5, 'y': 6}]
+                    'points': [{'x': 1, 'y': 2}, {'x': -3, 'y': 4}, {'x': 5, 'y': 6}, {'x': 0.0000001, 'y': 0}]
                 }}
             ]
         },
@@ -104,10 +104,16 @@ test('albumMarkdownString, values that are JSON text', () => {
     assert.match(text, /^prompt: Write "it"$/m);
     assert.match(text, /^prompt: " spaced "$/m);
     assert.match(text, /^description: genre: a description that looks like a key$/m);
-    assert.match(text, /^polygon color=#c80000 1,2 -3,4 5,6$/m);
+    assert.match(text, /^polygon color=#c80000 1,2 -3,4 5,6 1e-7,0$/m);
     const {'album': albumAgain, errors} = parseSongMarkdown(text);
     assert.deepEqual(errors, []);
     assert.equal(jsonSorted(albumAgain), jsonSorted(album));
+
+    // A paragraph that starts as a code block's fence is a key's - a code block's fence ends the Song Markdown
+    const fenceSong = {...album.songs[0], 'description': 'Intro\n\n```not a fence'};
+    const fenceText = songMarkdownString(fenceSong);
+    assert.match(fenceText, /^description: "Intro\\n\\n```not a fence"$/m);
+    assert.equal(jsonSorted(parseSongMarkdown(findSongMarkdown(fenceText)).song), jsonSorted(fenceSong));
 
     // An album with no notes
     assert.deepEqual(parseSongMarkdown('# Album: Empty\n').album, {'title': 'Empty', 'songs': [], 'notes': ''});

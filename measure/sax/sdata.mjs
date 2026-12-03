@@ -1,7 +1,7 @@
 // The saxophone's data (lib/instruments/saxophone.js) - for each note from Db3 to Ab5, at pp, mf, and ff, the measurements of
 // the recorded note nearest in tune and long enough
 import {readFileSync, writeFileSync} from 'node:fs';
-import {noteName} from './dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const LOW = 49, HIGH = 80, NOISE_BIAS = 4;

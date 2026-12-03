@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {artworkShape, barsChordNote, chordCounts, chordsErrors, formatTime, songTypes, typeError, typeJSON, validateAlbum,
+import {barsChordNote, chordCounts, chordsErrors, formatTime, songTypes, typeError, typeJSON, validateAlbum,
     validateArtwork, validateSong} from '../../lib/model.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
@@ -145,7 +145,6 @@ test('barsChordNote', () => {
 test('validateArtwork', () => {
     assert.deepEqual(validateArtwork(testArtwork()), []);
     assert.deepEqual(validateArtwork({}), ['Required member "background" missing']);
-    assert.deepEqual(artworkShape({'circle': {'x': 1}}), {'x': 1});
 });
 
 

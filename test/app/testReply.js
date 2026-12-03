@@ -55,8 +55,8 @@ test('replyParse', () => {
     assert.deepEqual(replyParse('{"a": {"b": "}"}}'), {'reply': {'a': {'b': '}'}}, 'text': '{"a": {"b": "}"}}', 'repairs': []});
 
     // A reply that has text around its JSON object
-    assert.deepEqual(replyParse('```json\n{"a": 1}\n```'), {'reply': {'a': 1}, 'text': '{"a": 1}', 'repairs': ['text']});
-    assert.deepEqual(replyParse('{"a": 1} Done.'), {'reply': {'a': 1}, 'text': '{"a": 1}', 'repairs': ['text']});
+    assert.deepEqual(replyParse('```json\n{"a": 1}\n```'), {'reply': {'a': 1}, 'text': '{"a": 1}', 'repairs': []});
+    assert.deepEqual(replyParse('{"a": 1} Done.'), {'reply': {'a': 1}, 'text': '{"a": 1}', 'repairs': []});
     assert.deepEqual(replyParse(' \n{"a": 1}\n'), {'reply': {'a': 1}, 'text': '{"a": 1}', 'repairs': []});
 
     // The closing braces that a reply left out - the braces of its strings aren't counted
@@ -64,7 +64,7 @@ test('replyParse', () => {
         'reply': {'a': {'b': '{ " {'}}, 'text': '{"a": {"b": "{ \\" {"}', 'repairs': ['braces']
     });
     assert.deepEqual(replyParse('Here: {"a": {"b": {"c": 1}'), {
-        'reply': {'a': {'b': {'c': 1}}}, 'text': '{"a": {"b": {"c": 1}', 'repairs': ['text', 'braces']
+        'reply': {'a': {'b': {'c': 1}}}, 'text': '{"a": {"b": {"c": 1}', 'repairs': ['braces']
     });
 
     // A reply that has no JSON object, that isn't JSON, and that's cut off
@@ -84,7 +84,7 @@ test('replyParse', () => {
     });
 
     // Each repair has a title
-    assert.deepEqual(Object.keys(repairs), ['text', 'brackets', 'braces']);
+    assert.deepEqual(Object.keys(repairs), ['brackets', 'braces']);
 });
 
 

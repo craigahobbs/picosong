@@ -1,8 +1,8 @@
 // Synthesize a measured drum hit - its tones (decaying sinusoids, starting at zero) and its noise bands (noise in each
 // third-octave band, rising to its peak and fading twice)
-import {SR, findOnset, writeWav} from './dsp.mjs';
+import {SR, findOnset, writeWav} from '../dsp.mjs';
 import {BANDS, readMix} from './analyze.mjs';
-import {distance, profile} from './ear.mjs';
+import {distance, profile} from '../ear.mjs';
 import {readFileSync} from 'node:fs';
 
 const clampSlope = (s) => Math.min(Math.max(s, -30000), -0.5);

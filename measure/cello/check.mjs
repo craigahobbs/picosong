@@ -1,6 +1,6 @@
 // Synthesize recorded notes from their measurements, measure the synthesized notes the same way, and compare - and write
 // an A/B file of each: the recording, then the synthesized note
-import {SR, dB, noteName, writeWav} from './dsp.mjs';
+import {SR, dB, noteName, writeWav} from '../dsp.mjs';
 import {runNotes} from './pitches.mjs';
 import {analyzeNote} from './analyze.mjs';
 import {synthHeld} from './proto.mjs';

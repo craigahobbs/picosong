@@ -3,7 +3,8 @@
 // 0.3, and 1 second after the hit. A synthesized hit whose noise is much more of it than its recording's is a measurement
 // that took a tone for noise.  node check.mjs [names...]
 import {readFileSync} from 'node:fs';
-const S = '/private/tmp/claude-501/-Users-craighobbs-src-plunk/2ad1daac-b55d-4de3-ac39-c03516e9f460/scratchpad';
+// The measuring folders - their measurements, and their recordings (which aren't kept here - see measure/README.md)
+const S = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const only = process.argv.slice(2);
 const {measuredHitSamples, measuredSamples} = await import('../lib.mjs');
 const {readMono} = await import(`${S}/perc/survey.mjs`);

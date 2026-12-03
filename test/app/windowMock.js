@@ -2,17 +2,14 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 
-/**
- * A mock audio element - it records its "calls" ("play" and "pause"). Its "play" method's promise rejects with its
- * "playError", if it has one.
- */
-export class MockAudio {
+// A mock audio element - it records its "calls" ("play" and "pause"). Its "play" method's promise rejects with its
+// "playError", if it has one.
+class MockAudio {
     constructor() {
         this.calls = [];
         this.src = '';
         this.srcObject = null;
         this.loop = false;
-        this.paused = true;
         this.ended = false;
         this.playError = null;
     }
@@ -22,13 +19,11 @@ export class MockAudio {
         if (this.playError !== null) {
             return Promise.reject(this.playError);
         }
-        this.paused = false;
         return Promise.resolve();
     }
 
     pause() {
         this.calls.push('pause');
-        this.paused = true;
     }
 }
 
@@ -89,6 +84,10 @@ export function mockWindow({mediaSession = true, unsupported = [], 'window': bas
 
             postMessage(message) {
                 this.posted.push(message);
+            }
+
+            terminate() {
+                this.terminated = true;
             }
         },
         'MediaMetadata': class {

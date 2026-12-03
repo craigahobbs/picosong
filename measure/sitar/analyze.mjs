@@ -1,7 +1,7 @@
 // Analyze the sitar's note - a Freesound recording (CC0) of a sitar's main string, Ma, open (F3), with some of its
 // sympathetic strings ringing - as the banjo's notes are (see ../banjo/analyze.mjs): its pitch, inharmonicity, partials'
 // levels and fades -> raw.mf.json. usage: node analyze.mjs <the note's 44.1 kHz mono WAV>
-import {SR, readWav} from '../banjo/dsp.mjs';
+import {SR, readWav} from '../dsp.mjs';
 import {fitPitch, highPass, truePitch} from '../banjo/prep.mjs';
 import {analyzeNote} from '../banjo/analyzePiano.mjs';
 import {writeFileSync} from 'node:fs';

@@ -14,14 +14,21 @@ export const siteURL = 'https://craigahobbs.github.io/plunk/';
 const rFileName = /[^a-z0-9]+/g;
 
 
+// A file name's most characters - so that an album website's file names fit a tar header's (a hundred bytes)
+const fileNameMax = 64;
+
+
 /**
- * Get the file name of a song or an album - its title's letters and digits, in lower case (e.g. "sea-songs")
+ * Get the file name of a song or an album - its title's letters and digits, in lower case, without their accents (e.g.
+ * "sea-songs"), and at most 64 characters
  *
  * @param {string} title - The title
+ * @param {string} [fallback = 'album'] - The file name of a title that has no letters or digits
  * @returns {string}
  */
-export function fileName(title) {
-    return title.toLowerCase().replace(rFileName, '-').replace(/^-+|-+$/g, '') || 'album';
+export function fileName(title, fallback = 'album') {
+    const letters = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(rFileName, '-');
+    return letters.slice(0, fileNameMax).replace(/^-+|-+$/g, '') || fallback;
 }
 
 

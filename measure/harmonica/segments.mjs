@@ -1,6 +1,6 @@
 // A run's notes by level - each note is a stretch louder than the run's floor, between silences. The notes are in order,
 // so a run whose stretches are as many as its notes has them all.
-import {SR, dB, readWav} from './dsp.mjs';
+import {SR, dB, readWav} from '../dsp.mjs';
 
 
 export function segments(samples) {

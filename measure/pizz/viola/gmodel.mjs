@@ -1,13 +1,13 @@
-// The piano model - tables built from the analyzed recordings, and a note's synthesis from them, for any note and
+// A plucked instrument's model - tables built from its analyzed recordings (raw.json), and a note's synthesis from them, for any note and
 // dynamic.
 //
-// usage: node model.mjs build   -> model.json (from the recordings)
-//        node model.mjs score   -> the ear model's distance of each recording's note from the model's (leave-one-out)
+// usage: node gmodel.mjs build   -> model.json (from the recordings)
+//        node gmodel.mjs score   -> the ear model's distance of each recording's note from the model's (leave-one-out)
 
-import {SR, dB, findOnset, readWav, writeWav} from './dsp.mjs';
+import {SR, dB, findOnset, readWav, writeWav} from '../../dsp.mjs';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {KNOCK_BANDS, measureKnock} from './knock.mjs';
-import {distance, profile} from './ear.mjs';
+import {distance, profile} from '../../ear.mjs';
 
 const NAMES = {'C': 0, 'Db': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'Gb': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11};
 const DYNS = ['pp', 'mf', 'ff'];

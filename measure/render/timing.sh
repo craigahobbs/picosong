@@ -1,4 +1,4 @@
-# Render page/carnation.json's songs with a build (pub or new) - into out/carnation-<build>-<song>-stream.wav
+# Time page/carnation.json's songs' streams with a build (pub or new) - each one's first block, and its long tasks
 R=$(dirname $0); B=$1; cd $R
 pkill -f "node server.mjs"; (node server.mjs > server.log 2>&1 &); sleep 1
 P=$(mktemp -d $R/chrome.XXXX)

@@ -6,7 +6,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 import {flute} from '../../lib/instruments/flute.js';
 const fluteData = flute.data;
-import {noteName} from '../harmonica/dsp.mjs';
+import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const LOW = 60, HIGH = 98, NOISE_BIAS = 4, BANDS = 30, NEAR = 3;

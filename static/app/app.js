@@ -39,13 +39,13 @@ function textModel(text) {
         return {'value': parsed[kind], kind, 'errors': parsed.errors, 'repaired': []};
     }
     const {reply, 'text': replyText, 'repairs': replyRepairs} = replyParse(text);
-    const repaired = replyRepairs.filter((repair) => repair !== 'text').map((repair) => repairs[repair]);
     if (reply !== null) {
         const kind = 'songs' in reply ? 'album' : 'song';
-        return {'value': reply, kind, 'errors': kind === 'album' ? validateAlbum(reply) : validateSong(reply), repaired};
+        const errors = kind === 'album' ? validateAlbum(reply) : validateSong(reply);
+        return {'value': reply, kind, errors, 'repaired': replyRepairs.map((repair) => repairs[repair])};
     }
     if (replyText.startsWith('{')) {
-        return {'value': null, 'kind': null, 'errors': [replyError(replyText)], repaired};
+        return {'value': null, 'kind': null, 'errors': [replyError(replyText)], 'repaired': []};
     }
     return null;
 }
@@ -57,11 +57,12 @@ const appTitle = 'Plunk';
 
 // Create a view's new state - nothing is being confirmed or edited, there's no notice, and the create view creates a
 // song. Its "errors" are the text of the errors of what wasn't loaded (to copy), "loaded" is the song or the album that
-// was loaded (its notice says where it is), and "paste" is true if a model's reply is pasted by hand.
+// was loaded (its notice says where it is), "paste" is true if a model's reply is pasted by hand, "prompt" is the song
+// or the album whose prompt is shown, and "notesOpen" is the album whose notes are shown whole.
 function stateNew() {
     return {
         'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, 'kind': 'song', 'loaded': null,
-        'paste': false
+        'paste': false, 'prompt': null, 'notesOpen': null
     };
 }
 
@@ -130,14 +131,12 @@ export class Plunk {
         // The albums - an album's website has just its album, and the application has the built-in album and the
         // user's albums
         if (this.isSite) {
-            this.library = new Library({'getItem': () => null, 'setItem': () => null});
             const album = await this.fetchJSON(this.albumURL);
             const errors = album !== null ? validateAlbum(album) : ['The album could not be loaded'];
             if (errors.length) {
                 this.state.notice = `The album is not valid: ${errors[0]}`;
-            } else {
-                this.library.albums.push({album, 'builtin': true});
             }
+            this.library = new Library({'getItem': () => null, 'setItem': () => null}, errors.length ? null : album);
         } else {
             const originals = await this.fetchJSON(new URL('../data/originals.json', import.meta.url).href);
             this.library = new Library(window.localStorage, originals);
@@ -184,7 +183,8 @@ export class Plunk {
         this.navigate();
 
         // The instruments' data is loaded in the background, now that the page is shown - a song that's played before
-        // it's all loaded waits only for its own instruments', and every song after starts at once
+        // it's all loaded waits only for its own instruments', and every song after starts at once (an instrument that
+        // can't be loaded is loaded again when a song needs it)
         this.loading = Promise.allSettled([synthLoad()]);
     }
 
@@ -238,6 +238,11 @@ export class Plunk {
             this.inputs = {};
         }
         this.render();
+    }
+
+    // Show a notice (null for none) in place of the errors, and the notice of what was loaded, that were shown before it
+    notify(notice, changes = {}) {
+        this.setState({...changes, notice, 'errors': null, 'loaded': null});
     }
 
     /**
@@ -407,7 +412,7 @@ export class Plunk {
      * @param {string} kind - "song" or "album"
      */
     onKind(kind) {
-        this.setState({kind, 'notice': null, 'errors': null, 'loaded': null});
+        this.notify(null, {kind});
     }
 
     // Copy text - false if it can't be copied
@@ -432,7 +437,7 @@ export class Plunk {
         const {kind} = this.state;
         const description = this.input('plunk-prompt', '').trim();
         if (description === '') {
-            this.setState({'notice': `Describe the ${kind} first.`, 'errors': null, 'loaded': null});
+            this.notify(`Describe the ${kind} first.`);
             return;
         }
         const text = isFull ? promptText(this.genres, kind, description) : promptLinkText(kind, description);
@@ -443,7 +448,7 @@ export class Plunk {
             this.download('plunk-prompt.md', new this.window.Blob([text], {'type': 'text/markdown'}));
             notice = `The prompt could not be copied, so it is saved to a file ("plunk-prompt.md") - ${then}`;
         }
-        this.setState({notice, 'errors': null, 'loaded': null});
+        this.notify(notice);
     }
 
     /**
@@ -455,11 +460,8 @@ export class Plunk {
     async onErrors() {
         const {errors} = this.state;
         const copied = await this.copy(errors);
-        this.setState({
-            'notice': copied ? 'The errors are copied - paste them into the chat with the model, and load its corrected reply.'
-                : `The errors could not be copied: ${errors}`,
-            'errors': null
-        });
+        this.notify(copied ? 'The errors are copied - paste them into the chat with the model, and load its corrected reply.'
+            : `The errors could not be copied: ${errors}`);
     }
 
     /**
@@ -473,10 +475,7 @@ export class Plunk {
         try {
             text = await this.window.navigator.clipboard.readText();
         } catch {
-            this.setState({
-                'notice': 'The clipboard can\'t be read here - paste the model\'s reply below, and load it.', 'errors': null,
-                'loaded': null, 'paste': true
-            });
+            this.notify('The clipboard can\'t be read here - paste the model\'s reply below, and load it.', {'paste': true});
             return;
         }
         this.loadText('The reply', text);
@@ -510,7 +509,7 @@ export class Plunk {
     loadText(name, text) {
         const model = textModel(text);
         if (model === null) {
-            this.setState({'notice': `${name} is not an album or a song.`, 'errors': null, 'loaded': null});
+            this.notify(`${name} is not an album or a song.`);
             return;
         }
 
@@ -610,8 +609,10 @@ export class Plunk {
      * @param {Object} value - The song model or the album model
      */
     onSave(value) {
-        const json = typeJSON(songTypes, 'songs' in value ? 'Album' : 'Song', value);
-        this.download(`${fileName(value.title)}.json`, new this.window.Blob([`${json}\n`], {'type': 'application/json'}));
+        const isAlbum = 'songs' in value;
+        const json = typeJSON(songTypes, isAlbum ? 'Album' : 'Song', value);
+        const blob = new this.window.Blob([`${json}\n`], {'type': 'application/json'});
+        this.download(`${fileName(value.title, isAlbum ? 'album' : 'song')}.json`, blob);
     }
 
     /**

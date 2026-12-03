@@ -289,7 +289,7 @@ test('Genres.guide', () => {
     const genres = new Genres(stylesData);
     let guide = genres.guide('folkRock');
     assert.equal(guide.length, 12);
-    assert.equal(guide[0], '# The style: Folk Rock');
+    assert.equal(guide[0], '## Folk Rock');
     assert.equal(guide[1], '');
     assert.equal(guide[2].startsWith('Rock is guitars, bass, and drums, played loud, simple, and together.'), true);
     assert.equal(
@@ -307,8 +307,7 @@ test('Genres.guide', () => {
     assert.equal(
         guide[10],
         '- Groove: An easy, steady backbeat, with a tambourine on 2 and 4 or on every beat. A drum bar of 4 beats ' +
-            'of 2 steps: [[["kick","tambourine"],["hihat"]],[["snare","tambourine"],["hihat"]],[["kick","tambourine"],["kick","hihat"]],' +
-            '[["snare","tambourine"],["hihat"]]]'
+            'of 2 steps: `kick+tambourine hihat  snare+tambourine hihat  kick+tambourine kick+hihat  snare+tambourine hihat`'
     );
     assert.equal(guide[11].startsWith('- To stand out: Start with the acoustic guitar alone and add a voice each section.'), true);
 
@@ -318,7 +317,7 @@ test('Genres.guide', () => {
 
     // The guide of a style of the test styles
     assert.deepEqual(new Genres(testStyles()).guide('march'), [
-        '# The style: March',
+        '## March',
         '',
         'Bands march.',
         '',
@@ -328,7 +327,7 @@ test('Genres.guide', () => {
         "- Form (the sections' bars are in parentheses): The form",
         '- Instruments: The parts',
         '- Typical voices: tuba, drums. Alternatives: trumpet.',
-        '- Groove: The groove. A drum bar of 2 beats of 2 steps: [[["kick"],[]],[["snare"],["snare"]]]',
+        '- Groove: The groove. A drum bar of 2 beats of 2 steps: `kick .  snare snare`',
         '- To stand out: The twists'
     ]);
 });

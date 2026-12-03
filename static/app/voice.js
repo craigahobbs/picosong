@@ -61,12 +61,20 @@ export class Voice {
         this.changed();
 
         // The worker is created when the voice first reads. It's a module that a small module imports, so that it
-        // can be another origin's (an album's website's worker is the Plunk application's).
+        // can be another origin's (an album's website's worker is the Plunk application's). A worker that fails (its
+        // module can't be loaded) is created again when the voice next reads.
         if (this.worker === null) {
             const source = new this.window.Blob([`import ${JSON.stringify(this.workerURL)};`], {'type': 'text/javascript'});
-            this.worker = new this.window.Worker(this.window.URL.createObjectURL(source), {'type': 'module'});
-            this.worker.addEventListener('message', (event) => this.onMessage(event.data));
-            this.worker.addEventListener('error', () => this.stop());
+            const worker = new this.window.Worker(this.window.URL.createObjectURL(source), {'type': 'module'});
+            worker.addEventListener('message', (event) => this.onMessage(event.data));
+            worker.addEventListener('error', () => {
+                this.stop();
+                worker.terminate();
+                if (this.worker === worker) {
+                    this.worker = null;
+                }
+            });
+            this.worker = worker;
         }
         this.worker.postMessage({'id': this.speechCount, text, 'sampleRate': this.output.sampleRate});
     }

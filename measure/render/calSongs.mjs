@@ -13,7 +13,7 @@ const number = (name) => {
 };
 const pitch = (n) => `${NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
 const major = [0, 2, 4, 5, 7, 9, 11];
-const base = JSON.parse(readFileSync('/Users/craighobbs/src/plunk/static/data/originals.json', 'utf-8')).songs[0];
+const base = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url).pathname, 'utf-8')).songs[0];
 
 const songs = {};
 for (const name of process.argv.slice(2)) {
@@ -49,7 +49,7 @@ for (const name of process.argv.slice(2)) {
     songs[`cal-${name}`] = song;
 }
 if (process.env.EXTRA) {
-    const album = JSON.parse(readFileSync('/Users/craighobbs/src/plunk/static/data/originals.json', 'utf-8'));
+    const album = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url).pathname, 'utf-8'));
     for (const spec of process.env.EXTRA.split(',')) {
         const [title, instrument] = spec.split(':');
         const song = structuredClone(album.songs.find((s) => s.title === title));

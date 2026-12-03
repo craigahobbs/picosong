@@ -1,7 +1,7 @@
 // Analyze each banjo note's best take (the longest that fades out - not cut off, and of its named pitch) as mf - its
 // pitch, inharmonicity, partials' levels and fades, and its pluck's noise -> raw.mf.json. The files' names are an octave
 // high ("E3" is E2).
-import {SR, findOnset, readWav} from './dsp.mjs';
+import {SR, findOnset, readWav} from '../dsp.mjs';
 import {fitPitch, highPass, truePitch} from './prep.mjs';
 import {readdirSync, writeFileSync} from 'node:fs';
 import {analyzeNote} from './analyzePiano.mjs';

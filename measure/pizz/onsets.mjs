@@ -1,7 +1,7 @@
 // Find a run's short plucked notes by their onsets - each is a rise of the level (5 ms frames) at least 20 dB above its
 // last 150 ms's quietest, within 30 dB of the run's loudest, at least 150 ms after the last; its note is the expected
 // note whose first five harmonics are strongest just after it. A note found at more than one onset keeps its loudest.
-import {SR, dB, spectrum} from './violin/dsp.mjs';
+import {SR, dB, spectrum} from '../dsp.mjs';
 
 export function findOnsetNotes(samples, expected) {
     const hop = Math.round(0.005 * SR);

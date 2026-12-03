@@ -120,10 +120,23 @@ test('instrumentNames', () => {
         const instrument = instrumentGet(name);
         assert.deepEqual(Object.keys(instrument), ['settings', 'data', 'held', 'dynamic', 'samples'], name);
         assert.equal(instrument.held, heldNames.includes(name) || name === 'organ', name);
-        assert.equal(instrument.dynamic(0.4), 1, name);
-        assert.equal(instrument.dynamic(1), 2, name);
-        assert.equal(instrument.dynamic(0.3), name === 'drums' ? 1 : 0.5, name);
+
+        // A note's volume chooses its dynamic - an organ's is always mf, and a struck note's is the nearest that it was
+        // recorded at (it's that dynamic's hit)
+        const dynamics = [0.3, 0.4, 1].map((volume) => instrument.dynamic(volume));
+        if (name === 'organ') {
+            assert.deepEqual(dynamics, [1, 1, 1], name);
+        } else if (struckNames.includes(name)) {
+            const recorded = new Set(instrument.data.map(([, recordedDynamic]) => recordedDynamic));
+            assert.equal(dynamics.every((dynamic) => recorded.has(dynamic)), true, name);
+        } else {
+            assert.deepEqual(dynamics, [name === 'drums' ? 1 : 0.5, 1, 2], name);
+        }
     }
+    assert.deepEqual([0.3, 0.4, 1].map((volume) => instrumentGet('marimba').dynamic(volume)), [0, 1, 2]);
+    assert.deepEqual([0.3, 0.4, 1].map((volume) => instrumentGet('kalimba').dynamic(volume)), [1, 1, 1]);
+    const marimba = instrumentGet('marimba');
+    assert.deepEqual(marimba.samples(60, 0.75, 44100, {'seconds': 0.1}), marimba.samples(60, 1, 44100, {'seconds': 0.1}));
     assert.equal(instrumentGet('drums').settings, null);
     assert.deepEqual(instrumentGet('piano').settings, {'knockLow': 48, 'detune': 0.4, 'detuneRange': 0.8, 'tilt': 0, 'decay': 1});
     assert.deepEqual(instrumentGet('marimba').settings, {'seed': 0});

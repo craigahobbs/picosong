@@ -1,6 +1,6 @@
 // Recorded harmonica notes, each followed by the library's synthesized note at the same RMS
 import {readFileSync} from 'node:fs';
-import {SR, noteName, readWav, writeWav} from './dsp.mjs';
+import {SR, noteName, readWav, writeWav} from '../dsp.mjs';
 import {measuredSamples} from '../lib.mjs';
 
 const notes = JSON.parse(readFileSync('notes.json', 'utf8'));

@@ -1,5 +1,5 @@
 // The recorded notes, each followed by the library's synthesized note - each pair at the same RMS
-import {SR, noteName, writeWav} from './dsp.mjs';
+import {SR, noteName, writeWav} from '../dsp.mjs';
 import {runNotes} from './pitches.mjs';
 import {measuredSamples} from '../lib.mjs';
 

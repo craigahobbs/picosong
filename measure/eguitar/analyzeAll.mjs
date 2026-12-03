@@ -1,6 +1,6 @@
 // Analyze every recorded note - its pitch, its inharmonicity, its partials' levels and fades, and its pluck's noise (the
 // knock's measurement) -> raw.json. The files' names are an octave high ("a2" is A1).
-import {SR, findOnset, readWav} from './dsp.mjs';
+import {SR, findOnset, readWav} from '../dsp.mjs';
 import {fitPitch, highPass, truePitch} from './prep.mjs';
 import {readdirSync, writeFileSync} from 'node:fs';
 import {analyzeNote} from './analyzePiano.mjs';

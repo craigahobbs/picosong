@@ -166,6 +166,15 @@ test('Voice', async () => {
     worker.listeners.message({'data': {'id': voice.speechCount, 'samples': new Float32Array(10)}});
     assert.equal(voice.status, 'idle');
 
+    // A worker that failed is created again when the voice next reads
+    assert.equal(worker.terminated, true);
+    voice.speak('song-5', 'A song.');
+    const [, nextWorker] = window.workers;
+    assert.deepEqual(nextWorker.posted, [{'id': voice.speechCount, 'text': 'A song.', 'sampleRate': output.sampleRate}]);
+    nextWorker.listeners.error();
+    worker.listeners.error();
+    assert.equal(voice.worker, null);
+
     // A speech that's synthesized before it plays - and a voice that has no change function
     voice.speak('song-6', 'A song.');
     worker.listeners.message({'data': {'id': voice.speechCount, 'done': true}});
