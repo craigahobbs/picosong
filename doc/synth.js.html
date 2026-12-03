@@ -680,10 +680,6 @@ export class Synth {
 }
 
 
-// The instrument harmonic amplitudes that are shared by more than one oscillator
-const reedHarmonics = [1, 0.55, 0.8, 0.4, 0.5, 0.22, 0.25, 0.1];
-
-
 // The instruments. An instrument's note is the sum of its "oscillators" - each a "wave" (an oscillator type or an array
 // of harmonic amplitudes), a frequency "ratio" to the note's, a "detune" (cents), and a "gain" - of its plucked
 // "string", if it is not null (see Synth.stringBuffer), and of its "measured" note, if it is not null (see
@@ -753,14 +749,11 @@ const synthInstrumentSettings = {
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.1
     },
     'accordion': {
-        'oscillators': [
-            {'wave': reedHarmonics, 'ratio': 1, 'detune': -9, 'gain': 0.5},
-            {'wave': reedHarmonics, 'ratio': 1, 'detune': 9, 'gain': 0.5}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 8, 'ratioEnd': 8, 'min': 1500, 'max': 6000, 'time': 0.1, 'q': 0.7},
-        'attack': 0.05, 'decay': 0.2, 'sustain': 0.95, 'release': 0.1, 'vibrato': null, 'gain': 0.44
+        'measured': {'name': 'accordion', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.68
     },
     'celesta': {
         'oscillators': [

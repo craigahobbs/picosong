@@ -391,7 +391,8 @@ const brassData = {'low': tromboneData.low, 'notes': Array.from({'length': brass
  * saxophone's - its recordings have none - is a player's jaw's, a flute's is its player's breath's (louder and
  * brighter, with a little pitch), a trumpet's, a trombone's, and a tuba's are slight and late, a clarinet, a French
  * horn, and a pipe organ have none, and an oboe's and a bassoon's are a player's breath's. A pipe organ's pp is its
- * quiet registration (a stopped flute), and its mf and ff its loud (a principal chorus). A section (a choir) is several
+ * quiet registration (a stopped flute), and its mf and ff its loud (a principal chorus). An accordion is the
+ * harmonica's reeds, three to a note, musette-tuned (a section, whose reeds beat). A section (a choir) is several
  * players of the same notes (its "singers"), each detuned (cents), starting late (its "delay", seconds), with its own
  * vibrato's rate (a fraction of the instrument's) and phase (turns), and its own "color" (its harmonics' levels vary
  * from the note's, dB RMS) - an instrument that's one player has no section (null). The choir's data isn't measured,
@@ -401,6 +402,18 @@ const brassData = {'low': tromboneData.low, 'notes': Array.from({'length': brass
  * @type {Object}
  */
 export const measuredHeldInstruments = {
+    'accordion': {
+        'data': harmonicaData, 'attacks': [0.06, 0.04, 0.025], 'ratio': 1,
+        'vibrato': {'rate': 5, 'depth': 0, 'delay': 0, 'fade': 0.4, 'pulse': [0, 0], 'resonance': 0},
+        'section': {
+            'singers': [
+                {'detune': 0, 'delay': 0, 'rate': 1, 'phase': 0},
+                {'detune': 14, 'delay': 0.004, 'rate': 1, 'phase': 0},
+                {'detune': -12, 'delay': 0.007, 'rate': 1, 'phase': 0}
+            ],
+            'color': 1
+        }
+    },
     'bassoon': {
         'data': bassoonData, 'attacks': [0.07, 0.045, 0.03], 'ratio': 1,
         'vibrato': {'rate': 5, 'depth': 6, 'delay': 0.35, 'fade': 0.4, 'pulse': [0.3, 0.5], 'resonance': 1},
