@@ -49,6 +49,20 @@ const soundAttack = 0.005;
 const chokeTime = 0.015;
 
 
+// The time constant of a note's slide up to its pitch (seconds)
+const slideTime = 0.03;
+
+
+// Slide a note's detune (cents) up to its pitch from "slide" cents flat, at its start - a note without a slide is at its
+// pitch from its start
+function slideDetune(detuneParam, detune, slide, startTime) {
+    if (slide !== 0) {
+        detuneParam.setValueAtTime(detune - slide, startTime);
+        detuneParam.setTargetAtTime(detune, startTime, slideTime);
+    }
+}
+
+
 // The measured instruments - the most buffers of their notes that are kept, the fewest seconds of a note that are
 // synthesized, and how many times a note's seconds are synthesized, so that a longer note may use it (a held note's are
 // fewer - its every sample is its harmonics', and it's held for as long as it's played)
@@ -239,6 +253,10 @@ export class Synth {
         if (measured !== null) {
             const source = audioContext.createBufferSource();
             source.buffer = this.measuredBuffer(instrumentName, measured, noteNumber, volume, stopTime - startTime);
+            if (vibratoGain !== null) {
+                slideDetune(source.detune, 0, vibrato.slide, startTime);
+                vibratoGain.connect(source.detune);
+            }
             source.connect(output);
             source.start(startTime);
             source.stop(stopTime);
@@ -264,6 +282,7 @@ export class Synth {
             oscillator.frequency.setValueAtTime(frequency * ratio, startTime);
             oscillator.detune.setValueAtTime(detune, startTime);
             if (vibratoGain !== null) {
+                slideDetune(oscillator.detune, detune, vibrato.slide, startTime);
                 vibratoGain.connect(oscillator.detune);
             }
             const oscillatorGain = audioContext.createGain();
@@ -621,7 +640,8 @@ export class Synth {
 // constant "time" (seconds), and "q" is its resonance. The envelope rises to the instrument's "gain" over "attack"
 // (seconds), falls to the "sustain" level with the time constant "decay" (seconds, at middle C) while the note is held,
 // and then to silence over "release" (seconds). The optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a
-// "delay" (seconds) before it fades in.
+// "delay" (seconds) before it fades in, and its note starts "slide" cents flat and slides up to its pitch (a steel
+// guitar's bar).
 const synthInstrumentSettings = {
     // Keyboards
     'piano': {
@@ -750,14 +770,12 @@ const synthInstrumentSettings = {
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.37
     },
     'steelGuitar': {
-        'oscillators': [
-            {'wave': [1, 0.45, 0.25, 0.12, 0.06], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 8, 'ratioEnd': 4, 'min': 500, 'max': 8000, 'time': 0.4, 'q': 0.7},
-        'attack': 0.03, 'decay': 2.2, 'sustain': 0.35, 'release': 0.35,
-        'vibrato': {'rate': 5, 'depth': 12, 'delay': 0.15}, 'gain': 0.25
+        'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 0.5},
+        'filter': null,
+        'attack': 0.03, 'decay': 1, 'sustain': 1, 'release': 0.3,
+        'vibrato': {'rate': 5.5, 'depth': 8, 'delay': 0.25, 'slide': 30}, 'gain': 0.13
     },
     'banjo': {
         'oscillators': [],
@@ -939,7 +957,7 @@ const synthInstrumentSettings = {
         'measured': null,
         'filter': null,
         'attack': 0.05, 'decay': 0.5, 'sustain': 0.75, 'release': 0.15,
-        'vibrato': {'rate': 4.5, 'depth': 6, 'delay': 0.3}, 'gain': 0.21
+        'vibrato': {'rate': 4.5, 'depth': 6, 'delay': 0.3, 'slide': 0}, 'gain': 0.21
     },
     'whistle': {
         'oscillators': [
@@ -949,7 +967,7 @@ const synthInstrumentSettings = {
         'measured': null,
         'filter': null,
         'attack': 0.03, 'decay': 0.3, 'sustain': 0.9, 'release': 0.08,
-        'vibrato': {'rate': 5.5, 'depth': 5, 'delay': 0.25}, 'gain': 0.21
+        'vibrato': {'rate': 5.5, 'depth': 5, 'delay': 0.25, 'slide': 0}, 'gain': 0.21
     },
     'clarinet': {
         'oscillators': [],
@@ -1059,7 +1077,7 @@ const synthInstrumentSettings = {
         'measured': null,
         'filter': {'ratio': 8, 'ratioEnd': 5, 'min': 800, 'max': 9000, 'time': 0.15, 'q': 2},
         'attack': 0.008, 'decay': 0.3, 'sustain': 0.8, 'release': 0.1,
-        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.3}, 'gain': 0.42
+        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.3, 'slide': 0}, 'gain': 0.42
     },
     'synthSquare': {
         'oscillators': [
@@ -1079,7 +1097,7 @@ const synthInstrumentSettings = {
         'measured': null,
         'filter': null,
         'attack': 0.012, 'decay': 0.3, 'sustain': 0.95, 'release': 0.1,
-        'vibrato': {'rate': 5.5, 'depth': 8, 'delay': 0.3}, 'gain': 0.21
+        'vibrato': {'rate': 5.5, 'depth': 8, 'delay': 0.3, 'slide': 0}, 'gain': 0.21
     },
     'superSaw': {
         'oscillators': [
