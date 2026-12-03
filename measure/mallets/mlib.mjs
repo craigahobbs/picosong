@@ -39,13 +39,14 @@ const write = () => {
 /**
  * The mallets' data - measurements of real struck instruments' notes (the Versilian Community Sample Library's, which is
  * in the public domain - CC0: a marimba, a xylophone, a vibraphone, a glockenspiel, tubular bells, a Tanzanian kalimba, and
- * timpani, each recorded every few notes, at two or three dynamics), from which lib/measured.js synthesizes their notes.
- * Only the measurements are here - not the recordings.
+ * timpani, each recorded every few notes, at two or three dynamics - and a music box's single notes, on Freesound, CC0
+ * too, at one dynamic), from which lib/measured.js synthesizes their notes. Only the measurements are here - not the
+ * recordings.
  *
  * Each instrument's recorded notes - for each, its note's number, its dynamic (0, soft - 1, medium - 2, hard), its tones,
  * and its noise, as a drum hit's (see lib/drumData.js), but that a tone's frequency is its ratio to the note's (a note is
  * tuned to equal temperament - a tubular bell's note is its strike note, an octave below its partial that's nearest, and a
- * kalimba's tones are its tine's own, not the other tines' that ring with it). A note's hits are as loud as each other,
+ * kalimba's and a music box's tones are its tine's or its tooth's own, not the others' that ring with it). A note's hits are as loud as each other,
  * and every note is as loud as every other.
  *
  * @type {Object}

@@ -68,7 +68,7 @@ The library, `lib/`:
   muted, driven, and steel, too), the sitar, the mandolin, the ukulele, the banjo, the upright bass, the electric bass (the slap bass, too), the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
   flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
-  kalimba, and the timpani)
+  kalimba, the timpani, and the music box), the steel drum
   (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
@@ -158,9 +158,10 @@ The library, `lib/`:
   synthesized grain measures as its recording's. Only the 808 kick is synthesized - an oscillator's sweep (the drum
   sounds' tones are oscillators only).
 - `lib/malletData.js` - the mallets' measurements (generated - the Versilian Community Sample Library's marimba,
-  xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0). Most of the
+  xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0, and a music box's
+  single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews). Most of the
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
-  partial; a kalimba's tones are its tine's own (the other tines ring in sympathy); and a timpano's note is its principal
+  partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a timpano's note is its principal
   tone (the five drums are tuned between notes - each is retuned).
 - `lib/steelDrumData.js` - the steel drum's data, which isn't measured but computed (generated -
   `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck instrument -

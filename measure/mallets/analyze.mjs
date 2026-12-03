@@ -2,7 +2,7 @@
 // ../drums/analyze.mjs), its fundamental (the strongest tone near its expected pitch), its note (the fundamental's nearest
 // semitone, or an octave below it for a chime, whose strike note is an octave below the partial), and its tones as ratios to
 // the note's frequency -> measured.json
-import {readdirSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {analyzeHit} from '../drums/analyze.mjs';
 import {highPass} from '../banjo/prep.mjs';
 import {readMono} from '../perc/survey.mjs';
@@ -21,13 +21,16 @@ export const SPECS = {
     'bell': {'takes': [[/_v2_/, [1]], [/_v4_/, [2]]], 'offset': 12, 'octave': 1, 'skip': []},
     // the kalimba's other tines ring in sympathy - only the tine's own tones are kept, its fundamental and its overtones
     'kalimba': {'takes': [[/pluck/, [1]]], 'offset': 11, 'octave': 0, 'skip': [], 'window': 1.5, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 4},
-    'timpani': {'takes': [[/_v2_rr1/, [0]], [/_v3_rr1/, [1]], [/_v4_rr1/, [2]]], 'offset': 0, 'octave': 0, 'skip': [], 'prominence': 4}
+    'timpani': {'takes': [[/_v2_rr1/, [0]], [/_v3_rr1/, [1]], [/_v4_rr1/, [2]]], 'offset': 0, 'octave': 0, 'skip': [], 'prominence': 4},
+    // the music box's other teeth ring in sympathy, as the kalimba's tines do
+    'musicBox': {'takes': [[/MusicBox/, [1]]], 'offset': 0, 'octave': 0, 'skip': [], 'window': 1.5, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 4}
 };
 // The timpani's principal tones (fractional MIDI notes - each drum's, steady from take to take, at 50 ms - see survey.mjs)
 const TIMPANI = {'Timpani1': 41.5, 'Timpani2': 46.8, 'Timpani3': 49.5, 'Timpani4': 52.43, 'Timpani5': 54.55};
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const result = {};
+    // the instruments named are measured again - the others' measurements are kept
+    const result = existsSync('measured.json') ? JSON.parse(readFileSync('measured.json', 'utf-8')) : {};
     for (const name of process.argv.slice(2)) {
         const spec = SPECS[name];
         result[name] = [];

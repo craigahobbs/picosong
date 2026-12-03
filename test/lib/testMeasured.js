@@ -459,9 +459,9 @@ test('measuredStruckInstruments', () => {
     // The struck instruments are the mallets' data's and the steel drum's (computed) - each recorded note is its note, its
     // dynamic, its tones, and its noise bands
     assert.deepEqual(measuredStruckInstruments, [...Object.keys(malletData), 'steelDrum']);
-    assert.deepEqual(
-        measuredStruckInstruments, ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'steelDrum']
-    );
+    assert.deepEqual(measuredStruckInstruments, [
+        'marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'steelDrum'
+    ]);
     const struckData = {...malletData, 'steelDrum': steelDrumData};
     for (const instrumentName of measuredStruckInstruments) {
         for (const [noteNumber, dynamic, tones, bands] of struckData[instrumentName]) {
