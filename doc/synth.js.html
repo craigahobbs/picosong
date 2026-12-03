@@ -100,15 +100,6 @@ const measuredAhead = 2;
 const measuredHeldAhead = 1.25;
 
 
-// The plucked strings - the most buffers that are kept, the longest buffer (seconds), the samples that a buffer's end
-// fades over, the brightest pluck (a part of the sample rate), and the most damping stages
-const stringsMax = 96;
-const stringSecondsMax = 4;
-const stringFade = 256;
-const stringToneMax = 0.45;
-const stringStagesMax = 32;
-
-
 // The amplifiers - the length of the distortion's curve, and the speaker cabinet's low cut (Hz)
 const ampCurveLength = 1025;
 const ampLowCut = 90;
@@ -121,7 +112,7 @@ const rotaryDelay = 0.002;
 
 
 /**
- * A synthesizer for one audio context - it owns the context's output chain and its caches (waves, strings, amplifiers,
+ * A synthesizer for one audio context - it owns the context's output chain and its caches (waves, measured notes, amplifiers,
  * rotary speakers). It is a port of MarkdownUp's note and drum synthesizer (windowPlayNote and windowPlaySound) - its notes and
  * drum sounds are scheduled at times of the audio context, so a song can be played as it sounds (an AudioContext) or
  * rendered (an OfflineAudioContext). The audio context is never resumed or started - that is its owner's to do.
@@ -178,11 +169,10 @@ export class Synth {
         lowCut.connect(reverb);
         reverb.connect(limiter);
 
-        // The caches - the periodic waves (by their arrays of harmonic amplitudes), the plucked strings' buffers (by
-        // instrument and note), and the driven instruments' amplifiers (by instrument and volume)
+        // The caches - the periodic waves (by their arrays of harmonic amplitudes), the measured notes' buffers, and the
+        // driven instruments' amplifiers (by instrument and volume)
         this.panners = new Map();
         this.waves = new Map();
-        this.strings = new Map();
         this.measured = new Map();
         this.chokes = new Map();
 
@@ -218,7 +208,7 @@ export class Synth {
 
         // The note's times (seconds) - the note is held from its start to its release, and is silent by its stop. A
         // piano's highest notes have no dampers - they ring on after their release.
-        const {filter, vibrato, string, measured} = instrument;
+        const {filter, vibrato, measured} = instrument;
         const frequency = 440 * 2 ** ((noteNumber - 69) / 12);
         const releaseTime = startTime + duration;
         const attackTime = Math.min(startTime + instrument.attack, releaseTime);
@@ -285,15 +275,6 @@ export class Synth {
                 slideDetune(source.detune, 0, vibrato.slide, startTime);
                 vibratoGain.connect(source.detune);
             }
-            source.connect(output);
-            source.start(startTime);
-            source.stop(stopTime);
-        }
-
-        // The plucked string, if the instrument is one
-        if (string !== null) {
-            const source = audioContext.createBufferSource();
-            source.buffer = this.stringBuffer(instrumentName, string, noteNumber, frequency);
             source.connect(output);
             source.start(startTime);
             source.stop(stopTime);
@@ -437,88 +418,6 @@ export class Synth {
         return wave;
     }
 
-    // Get the buffer of a plucked string's note, generating it on first use. The note is generated with the
-    // Karplus-Strong algorithm - a pluck (a burst of noise) is put in a delay line that is as long as the note's period,
-    // and the delay line's output is filtered and fed back to it, so the pluck rings, and decays, as a string does. The
-    // string's settings:
-    //
-    // - "ring" is the time that it rings (seconds, at middle C), which doubles each "ringSlope" semitones lower
-    // - "tone" is the number of the note's harmonics that its pluck has
-    // - "pick" is the position along its length that it is plucked at (above 0, to 0.5), which takes harmonics out of the
-    //   pluck
-    // - "loss" is how fast its high harmonics fade - the frequency (Hz) of the string that loses them as an averaging of
-    //   each period does. Every string loses its harmonics at the same rate.
-    stringBuffer(instrumentName, string, noteNumber, frequency) {
-        // The buffers of the notes that were played are forgotten when there are many
-        if (this.strings.size >= stringsMax) {
-            this.strings = new Map();
-        }
-        const key = `${instrumentName}:${noteNumber}`;
-        let buffer = this.strings.get(key) ?? null;
-        if (buffer === null) {
-            const {sampleRate} = this.audioContext;
-            const ringSeconds = string.ring * 2 ** ((60 - noteNumber) / string.ringSlope);
-            const seconds = Math.min(ringSeconds, stringSecondsMax);
-            const length = Math.ceil(seconds * sampleRate);
-            buffer = this.audioContext.createBuffer(1, length, sampleRate);
-            const samples = buffer.getChannelData(0);
-
-            // The loop is a period long - the delay line, the damping filters, and the all-pass filter that tunes it. A low
-            // string is damped more than once each period, and a high string by less than a whole averaging, so that every
-            // string's high harmonics fade at the same rate - otherwise a low string's ring on (it buzzes), and a high
-            // string's are gone at once (it is dull).
-            const period = sampleRate / frequency;
-            const loss = string.loss / frequency;
-            const stages = Math.min(Math.ceil(loss), stringStagesMax);
-            const damp = (1 - Math.sqrt(1 - Math.min(loss / stages, 1))) / 2;
-            const delayLength = Math.max(2, Math.floor(period - stages * damp - 0.1));
-            const tune = period - stages * damp - delayLength;
-            const allpass = (1 - tune) / (1 + tune);
-            const feedback = 0.001 ** (1 / (frequency * ringSeconds));
-
-            // The pluck - noise, low-pass filtered (twice) above the string's brightest harmonic, less its echo from the pick
-            // position, at full volume
-            const pluck = new Float32Array(delayLength);
-            const tone = 1 - Math.exp(-2 * Math.PI * Math.min(string.tone * frequency / sampleRate, stringToneMax));
-            let noise = 0;
-            let noise2 = 0;
-            for (let ix = 0; ix &lt; delayLength; ix++) {
-                noise += tone * (Math.random() * 2 - 1 - noise);
-                noise2 += tone * (noise - noise2);
-                pluck[ix] = noise2;
-            }
-            const delay = new Float32Array(delayLength);
-            const pick = Math.max(1, Math.round(string.pick * delayLength));
-            let peak = 0.001;
-            for (let ix = 0; ix &lt; delayLength; ix++) {
-                delay[ix] = pluck[ix] - pluck[(ix + delayLength - pick) % delayLength];
-                peak = Math.max(peak, Math.abs(delay[ix]));
-            }
-
-            // The string rings, and its last samples fade
-            const fade = Math.min(stringFade, length);
-            const previous = new Float32Array(stages);
-            let ixDelay = 0;
-            let allpassIn = 0;
-            let allpassOut = 0;
-            for (let ix = 0; ix &lt; length; ix++) {
-                const current = delay[ixDelay];
-                samples[ix] = current / peak * Math.min(1, (length - ix) / fade);
-                let damped = feedback * current;
-                for (let ixStage = 0; ixStage &lt; stages; ixStage++) {
-                    const undamped = damped;
-                    damped = (1 - damp) * undamped + damp * previous[ixStage];
-                    previous[ixStage] = undamped;
-                }
-                allpassOut = allpass * damped + allpassIn - allpass * allpassOut;
-                allpassIn = damped;
-                delay[ixDelay] = allpassOut;
-                ixDelay = (ixDelay + 1) % delayLength;
-            }
-            this.strings.set(key, buffer);
-        }
-        return buffer;
-    }
 
     // Get the buffer of a measured instrument's note (a piano's, a guitar's) at its volume's dynamic, synthesizing it when
     // it's first played (see lib/measured.js) - or when it's played longer than its buffer. The note's dynamic is its
@@ -656,74 +555,65 @@ export class Synth {
 
 
 // The instruments. An instrument's note is the sum of its "oscillators" - each a "wave" (an oscillator type or an array
-// of harmonic amplitudes), a frequency "ratio" to the note's, a "detune" (cents), and a "gain" - of its plucked
-// "string", if it is not null (see Synth.stringBuffer), and of its "measured" note, if it is not null (see
-// Synth.measuredBuffer), through an optional low-pass "filter" and a gain envelope. A measured instrument's note is its
-// "name"'s (see lib/measured.js), its "detune" is its strings' (cents - null for a tuned instrument's), its "tilt"
-// brightens it (dB per octave above 1 kHz), its "decay" is how much faster it fades than the measured instrument's (a
-// shorter string's note fades faster), "width" is how far its lowest and highest notes are from its pan (a piano is
-// heard from the player's seat: its low notes on the left, its high notes on the right), and its notes from "undamped"
-// up (null for none) have no dampers, so they fade over "undampedRelease" (seconds) when they're released. The filter's
-// cutoff moves from "ratio" to "ratioEnd" times the note's frequency (clamped to "min" and "max" Hz) with the time
-// constant "time" (seconds), and "q" is its resonance. The envelope rises to the instrument's "gain" over "attack"
-// (seconds), falls to the "sustain" level with the time constant "decay" (seconds, at middle C) while the note is held,
-// and then to silence over "release" (seconds). The optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a
-// "delay" (seconds) before it fades in, and its note starts "slide" cents flat and slides up to its pitch (a steel
-// guitar's bar).
+// of harmonic amplitudes), a frequency "ratio" to the note's, a "detune" (cents), and a "gain" - and of its "measured"
+// note, if it is not null (see Synth.measuredBuffer), through an optional low-pass "filter" and a gain envelope. A
+// measured instrument's note is its "name"'s (see lib/measured.js), its "detune" is its strings' (cents - null for a
+// tuned instrument's), its "tilt" brightens it (dB per octave above 1 kHz), its "decay" is how much faster it fades
+// than the measured instrument's (a shorter string's note fades faster), "width" is how far its lowest and highest
+// notes are from its pan (a piano is heard from the player's seat: its low notes on the left, its high notes on the
+// right), and its notes from "undamped" up (null for none) have no dampers, so they fade over "undampedRelease"
+// (seconds) when they're released. The filter's cutoff moves from "ratio" to "ratioEnd" times the note's frequency
+// (clamped to "min" and "max" Hz) with the time constant "time" (seconds), and "q" is its resonance. The envelope rises
+// to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with the time constant "decay"
+// (seconds, at middle C) while the note is held, and then to silence over "release" (seconds). The optional "vibrato"
+// has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in, and its note starts "slide" cents
+// flat and slides up to its pitch (a steel guitar's bar).
 const synthInstrumentSettings = {
     // Keyboards
     'piano': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'piano', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8, 'decay': 1},
         'filter': null,
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.68
     },
     'honkyTonkPiano': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'piano', 'detune': 14, 'tilt': 0, 'width': 0.25, 'undamped': 89, 'undampedRelease': 0.8, 'decay': 1},
         'filter': null,
         'attack': 0.003, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.8
     },
     'electricPiano': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricPiano', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.73
     },
     'clavinet': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'clavinet', 'detune': null, 'tilt': 0, 'width': 0.15, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.1
     },
     'organ': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'organ', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.01, 'vibrato': null, 'gain': 0.5
     },
     'pipeOrgan': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'pipeOrgan', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.77
     },
     'harpsichord': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'harpsichord', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.1
     },
     'accordion': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'accordion', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.68
@@ -734,7 +624,6 @@ const synthInstrumentSettings = {
             {'wave': 'sine', 'ratio': 2, 'detune': 0, 'gain': 0.2},
             {'wave': 'sine', 'ratio': 4, 'detune': 0, 'gain': 0.12}
         ],
-        'string': null,
         'measured': null,
         'filter': null,
         'attack': 0.002, 'decay': 0.7, 'sustain': 0, 'release': 0.3, 'vibrato': null, 'gain': 0.27
@@ -745,7 +634,6 @@ const synthInstrumentSettings = {
             {'wave': 'sine', 'ratio': 3, 'detune': 0, 'gain': 0.3},
             {'wave': 'sine', 'ratio': 6.3, 'detune': 0, 'gain': 0.1}
         ],
-        'string': null,
         'measured': null,
         'filter': null,
         'attack': 0.001, 'decay': 0.9, 'sustain': 0, 'release': 0.5, 'vibrato': null, 'gain': 0.24
@@ -754,49 +642,42 @@ const synthInstrumentSettings = {
     // Guitars, plucked strings, and basses
     'guitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'guitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.33
     },
     'acousticGuitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'guitar', 'detune': null, 'tilt': 4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.2, 'vibrato': null, 'gain': 0.29
     },
     'electricGuitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.17
     },
     'mutedGuitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': -4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 15},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.26
     },
     'overdriveGuitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 0.37
     },
     'distortionGuitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.37
     },
     'steelGuitar': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricGuitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 0.5},
         'filter': null,
         'attack': 0.03, 'decay': 1, 'sustain': 1, 'release': 0.3,
@@ -804,56 +685,48 @@ const synthInstrumentSettings = {
     },
     'banjo': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'banjo', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.18
     },
     'mandolin': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'guitar', 'detune': 4, 'tilt': 7, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 2.5},
         'filter': null,
         'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.17
     },
     'ukulele': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'guitar', 'detune': null, 'tilt': 3, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 2},
         'filter': null,
         'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.5
     },
     'harp': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'harp', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 0.63
     },
     'sitar': {
         'oscillators': [],
-        'string': {'ring': 3.5, 'ringSlope': 24, 'tone': 40, 'pick': 0.04, 'loss': 330},
-        'measured': null,
+        'measured': {'name': 'sitar', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.79
+        'attack': 0.01, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.09
     },
     'bass': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricBass', 'detune': null, 'tilt': -8, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.43
     },
     'uprightBass': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'bass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.17
     },
     'slapBass': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'electricBass', 'detune': null, 'tilt': 4, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1.5},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.06, 'vibrato': null, 'gain': 1.04
@@ -862,7 +735,6 @@ const synthInstrumentSettings = {
         'oscillators': [
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 12, 'ratioEnd': 2, 'min': 120, 'max': 6000, 'time': 0.07, 'q': 5},
         'attack': 0.004, 'decay': 0.25, 'sustain': 0.55, 'release': 0.08, 'vibrato': null, 'gain': 0.43
@@ -871,7 +743,6 @@ const synthInstrumentSettings = {
         'oscillators': [
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 10, 'ratioEnd': 1.5, 'min': 100, 'max': 8000, 'time': 0.11, 'q': 12},
         'attack': 0.003, 'decay': 0.2, 'sustain': 0.5, 'release': 0.05, 'vibrato': null, 'gain': 0.36
@@ -881,7 +752,6 @@ const synthInstrumentSettings = {
             {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
             {'wave': 'sine', 'ratio': 2, 'detune': 0, 'gain': 0.12}
         ],
-        'string': null,
         'measured': null,
         'filter': null,
         'attack': 0.006, 'decay': 1.4, 'sustain': 0.25, 'release': 0.15, 'vibrato': null, 'gain': 0.35
@@ -890,84 +760,72 @@ const synthInstrumentSettings = {
     // Strings, brass, woodwinds, and reeds
     'strings': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'strings', 'detune': null, 'tilt': 0, 'width': -0.3, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.35, 'vibrato': null, 'gain': 0.5
     },
     'violin': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'violin', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.25, 'vibrato': null, 'gain': 0.72
     },
     'cello': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'cello', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.75
     },
     'pizzicato': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'pizzicato', 'detune': null, 'tilt': 0, 'width': -0.3, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.4
     },
     'brass': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'brass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.57
     },
     'trumpet': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'trumpet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.63
     },
     'mutedTrumpet': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'mutedTrumpet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.87
     },
     'trombone': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'trombone', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.49
     },
     'frenchHorn': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'frenchHorn', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.56
     },
     'tuba': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'tuba', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.55
     },
     'saxophone': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'saxophone', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.97
     },
     'flute': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'flute', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.77
@@ -976,7 +834,6 @@ const synthInstrumentSettings = {
         'oscillators': [
             {'wave': [1, 0.12, 0.22, 0.03, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
         ],
-        'string': null,
         'measured': null,
         'filter': null,
         'attack': 0.05, 'decay': 0.5, 'sustain': 0.75, 'release': 0.15,
@@ -984,35 +841,30 @@ const synthInstrumentSettings = {
     },
     'whistle': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'whistle', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.78
     },
     'clarinet': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'clarinet', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.74
     },
     'oboe': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'oboe', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.08, 'vibrato': null, 'gain': 0.67
     },
     'bassoon': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'bassoon', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.73
     },
     'harmonica': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'harmonica', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.76
@@ -1021,7 +873,6 @@ const synthInstrumentSettings = {
     // Voices
     'choir': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'choir', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.4, 'vibrato': null, 'gain': 0.65
@@ -1030,35 +881,30 @@ const synthInstrumentSettings = {
     // Mallets and bells
     'marimba': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'marimba', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 6.38
     },
     'xylophone': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'xylophone', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.4, 'vibrato': null, 'gain': 7.5
     },
     'vibraphone': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'vibraphone', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.5, 'vibrato': null, 'gain': 7.5
     },
     'glockenspiel': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'glockenspiel', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 1, 'vibrato': null, 'gain': 7.59
     },
     'bell': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'bell', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 1.5, 'vibrato': null, 'gain': 7.16
@@ -1067,21 +913,18 @@ const synthInstrumentSettings = {
         'oscillators': [
             {'wave': [1, 0.55, 0.12, 0.2], 'ratio': 1, 'detune': 0, 'gain': 1}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 10, 'ratioEnd': 3, 'min': 400, 'max': 16000, 'time': 0.08, 'q': 0.7},
         'attack': 0.003, 'decay': 0.5, 'sustain': 0, 'release': 0.15, 'vibrato': null, 'gain': 0.34
     },
     'kalimba': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'kalimba', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.6, 'vibrato': null, 'gain': 6.16
     },
     'timpani': {
         'oscillators': [],
-        'string': null,
         'measured': {'name': 'timpani', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
         'attack': 0.003, 'decay': 1, 'sustain': 1, 'release': 0.8, 'vibrato': null, 'gain': 2.51
@@ -1093,7 +936,6 @@ const synthInstrumentSettings = {
             {'wave': 'sawtooth', 'ratio': 1, 'detune': -9, 'gain': 0.5},
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 9, 'gain': 0.5}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 8, 'ratioEnd': 5, 'min': 800, 'max': 9000, 'time': 0.15, 'q': 2},
         'attack': 0.008, 'decay': 0.3, 'sustain': 0.8, 'release': 0.1,
@@ -1103,7 +945,6 @@ const synthInstrumentSettings = {
         'oscillators': [
             {'wave': 'square', 'ratio': 1, 'detune': 0, 'gain': 1}
         ],
-        'string': null,
         'measured': null,
         'filter': null,
         'attack': 0.004, 'decay': 0.2, 'sustain': 0.8, 'release': 0.05, 'vibrato': null, 'gain': 0.19
@@ -1113,7 +954,6 @@ const synthInstrumentSettings = {
             {'wave': 'sine', 'ratio': 1, 'detune': 0, 'gain': 1},
             {'wave': 'sine', 'ratio': 2, 'detune': 0, 'gain': 0.08}
         ],
-        'string': null,
         'measured': null,
         'filter': null,
         'attack': 0.012, 'decay': 0.3, 'sustain': 0.95, 'release': 0.1,
@@ -1127,7 +967,6 @@ const synthInstrumentSettings = {
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 11, 'gain': 0.2},
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 22, 'gain': 0.2}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 12, 'ratioEnd': 8, 'min': 1500, 'max': 12000, 'time': 0.2, 'q': 1},
         'attack': 0.006, 'decay': 0.3, 'sustain': 0.85, 'release': 0.15, 'vibrato': null, 'gain': 0.66
@@ -1136,7 +975,6 @@ const synthInstrumentSettings = {
         'oscillators': [
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 12, 'ratioEnd': 1.5, 'min': 250, 'max': 12000, 'time': 0.06, 'q': 3},
         'attack': 0.003, 'decay': 0.35, 'sustain': 0, 'release': 0.12, 'vibrato': null, 'gain': 0.46
@@ -1146,7 +984,6 @@ const synthInstrumentSettings = {
             {'wave': 'sawtooth', 'ratio': 1, 'detune': -11, 'gain': 0.5},
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 11, 'gain': 0.5}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 3, 'ratioEnd': 4, 'min': 500, 'max': 3000, 'time': 0.5, 'q': 0.7},
         'attack': 0.35, 'decay': 0.5, 'sustain': 0.9, 'release': 0.8, 'vibrato': null, 'gain': 0.47
@@ -1157,7 +994,6 @@ const synthInstrumentSettings = {
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 0.33},
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 14, 'gain': 0.33}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 4, 'ratioEnd': 4, 'min': 900, 'max': 4000, 'time': 0.3, 'q': 0.7},
         'attack': 0.22, 'decay': 0.4, 'sustain': 0.9, 'release': 0.6, 'vibrato': null, 'gain': 0.57
@@ -1167,7 +1003,6 @@ const synthInstrumentSettings = {
             {'wave': 'sawtooth', 'ratio': 1, 'detune': -7, 'gain': 0.5},
             {'wave': 'sawtooth', 'ratio': 1, 'detune': 7, 'gain': 0.5}
         ],
-        'string': null,
         'measured': null,
         'filter': {'ratio': 1.5, 'ratioEnd': 7, 'min': 400, 'max': 7000, 'time': 0.07, 'q': 2},
         'attack': 0.02, 'decay': 0.35, 'sustain': 0.8, 'release': 0.1, 'vibrato': null, 'gain': 0.45
@@ -1352,7 +1187,7 @@ export function reverbChannels(sampleRate) {
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_clavinetData.html">lib/clavinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_electricPiano.html">lib/electricPiano</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpData.html">lib/harpData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_malletData.html">lib/malletData</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_mutedTrumpetData.html">lib/mutedTrumpetData</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_pipeOrganData.html">lib/pipeOrganData</a></li><li><a href="module-lib_pizzicatoData.html">lib/pizzicatoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li><li><a href="module-lib_whistleData.html">lib/whistleData</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_clavinetData.html">lib/clavinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_electricPiano.html">lib/electricPiano</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpData.html">lib/harpData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_malletData.html">lib/malletData</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_mutedTrumpetData.html">lib/mutedTrumpetData</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_pipeOrganData.html">lib/pipeOrganData</a></li><li><a href="module-lib_pizzicatoData.html">lib/pizzicatoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_sitarData.html">lib/sitarData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li><li><a href="module-lib_whistleData.html">lib/whistleData</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

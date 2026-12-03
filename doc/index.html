@@ -107,30 +107,31 @@ of its stereo channels. <code>options.onProgress</code> is called with the rende
 <p>A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle, the
 drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's played
 in a room - a reverb. The pianos, the harpsichord, the harp, the guitars, the mandolin, the ukulele, the banjo, the
-upright bass, the electric bass, the slap bass, the electric guitars, the steel guitar, and the pizzicato strings are
-synthesized from measurements of real instruments' notes (the University of Iowa's recordings of a Steinway, a guitar, a
-plucked double bass, and a plucked cello, viola, and violin, Karoryfer Samples' Growlybass, a Jazz bass, and Black And
-Green Guitars, a Gretsch, itsclipping's guitar banjo, and the Versilian Community Sample Library's harpsichord and
-concert harp - a mandolin is a guitar's shorter, brighter strings, in pairs, a ukulele a guitar's shorter strings, a
-muted guitar is an electric guitar's strings, palm-muted, a steel guitar an electric guitar's strings under a bar,
-sliding into its notes, a slap bass an electric bass's strings, its tone open and brighter, and an overdriven guitar is
-an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity, and the
-hammer's or the pluck's noise, at three dynamics. So are the cello and the violin, and the string section's cellos,
-violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and the bow's
-noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, and
-the tuba (the University of Iowa's, blown), the muted trumpet (VSCO 2's, with a Harmon mute), the brass section's
-trombones and trumpets, three players to a note, the harmonica (the Versilian Community Sample Library's Hohner Special
-20s), the whistle (its baroque soprano recorder), the accordion (the harmonica's reeds, three to a note, musette-tuned),
-the pipe organ (the Versilian Community Sample Library's, a stopped flute softly and a principal chorus loudly), and the
-drum kit (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, the triangle, the clap, the cowbell, the
-claves, the woodblock, the congas, the bongos, and the guiro, the Versilian Community Sample Library's, and the
-timbales, Sassaby's): each hit's resonances, and its noise in third-octave bands. So are the mallets - the marimba, the
-xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, and the timpani (the Versilian Community
-Sample Library's), recorded every few notes, each note the nearest recording's, transposed. The choir is synthesized
-from a voice's acoustics - its harmonics through the formants of voices singing &quot;ah&quot; - four singers to a note. The organ
-is a tonewheel organ's drawbars, tuned as its gears tune them, with its key click, played through a rotating speaker.
-The electric piano is a Rhodes's tine, swinging past its pickup - a harder strike is brighter, and barks. The clavinet
-is a Hohner D6's string, struck and held by its key's tangent, heard by its pickups near the bridge.</p>
+upright bass, the electric bass, the slap bass, the electric guitars, the steel guitar, the sitar, and the pizzicato
+strings are synthesized from measurements of real instruments' notes (the University of Iowa's recordings of a Steinway,
+a guitar, a plucked double bass, and a plucked cello, viola, and violin, Karoryfer Samples' Growlybass, a Jazz bass, and
+Black And Green Guitars, a Gretsch, itsclipping's guitar banjo, and the Versilian Community Sample Library's harpsichord
+and concert harp, and a sitar's main string - a mandolin is a guitar's shorter, brighter strings, in pairs, a ukulele a
+guitar's shorter strings, a muted guitar is an electric guitar's strings, palm-muted, a steel guitar an electric
+guitar's strings under a bar, sliding into its notes, a slap bass an electric bass's strings, its tone open and
+brighter, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its
+fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin,
+and the string section's cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level,
+attack, and waver, and the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the
+trombone, the French horn, and the tuba (the University of Iowa's, blown), the muted trumpet (VSCO 2's, with a Harmon
+mute), the brass section's trombones and trumpets, three players to a note, the harmonica (the Versilian Community
+Sample Library's Hohner Special 20s), the whistle (its baroque soprano recorder), the accordion (the harmonica's reeds,
+three to a note, musette-tuned), the pipe organ (the Versilian Community Sample Library's, a stopped flute softly and a
+principal chorus loudly), and the drum kit (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, the
+triangle, the clap, the cowbell, the claves, the woodblock, the congas, the bongos, and the guiro, the Versilian
+Community Sample Library's, and the timbales, Sassaby's): each hit's resonances, and its noise in third-octave bands. So
+are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, and the
+timpani (the Versilian Community Sample Library's), recorded every few notes, each note the nearest recording's,
+transposed. The choir is synthesized from a voice's acoustics - its harmonics through the formants of voices singing
+&quot;ah&quot; - four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them, with its key
+click, played through a rotating speaker. The electric piano is a Rhodes's tine, swinging past its pickup - a harder
+strike is brighter, and barks. The clavinet is a Hohner D6's string, struck and held by its key's tangent, heard by its
+pickups near the bridge.</p>
 <h3><code>toWav(channels, sampleRate)</code></h3>
 <p>Encode audio as a 16-bit PCM WAV file - a <code>Uint8Array</code> of the file's bytes. <code>channels</code> is <code>[left, right]</code> (stereo, as
 <code>render</code>'s are) or <code>[samples]</code> (mono) - each a <code>Float32Array</code>, or an array of numbers, -1 to 1 (values beyond are
@@ -193,7 +194,7 @@ links back to Plunk, and its &quot;Download album&quot; saves the album's file, 
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_clavinetData.html">lib/clavinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_electricPiano.html">lib/electricPiano</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpData.html">lib/harpData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_malletData.html">lib/malletData</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_mutedTrumpetData.html">lib/mutedTrumpetData</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_pipeOrganData.html">lib/pipeOrganData</a></li><li><a href="module-lib_pizzicatoData.html">lib/pizzicatoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li><li><a href="module-lib_whistleData.html">lib/whistleData</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_banjoData.html">lib/banjoData</a></li><li><a href="module-lib_bassData.html">lib/bassData</a></li><li><a href="module-lib_bassoonData.html">lib/bassoonData</a></li><li><a href="module-lib_celloData.html">lib/celloData</a></li><li><a href="module-lib_choirData.html">lib/choirData</a></li><li><a href="module-lib_clarinetData.html">lib/clarinetData</a></li><li><a href="module-lib_clavinetData.html">lib/clavinetData</a></li><li><a href="module-lib_drumData.html">lib/drumData</a></li><li><a href="module-lib_electricBassData.html">lib/electricBassData</a></li><li><a href="module-lib_electricGuitarData.html">lib/electricGuitarData</a></li><li><a href="module-lib_electricPiano.html">lib/electricPiano</a></li><li><a href="module-lib_fluteData.html">lib/fluteData</a></li><li><a href="module-lib_frenchHornData.html">lib/frenchHornData</a></li><li><a href="module-lib_guitarData.html">lib/guitarData</a></li><li><a href="module-lib_harmonicaData.html">lib/harmonicaData</a></li><li><a href="module-lib_harpData.html">lib/harpData</a></li><li><a href="module-lib_harpsichordData.html">lib/harpsichordData</a></li><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_malletData.html">lib/malletData</a></li><li><a href="module-lib_measured.html">lib/measured</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_mutedTrumpetData.html">lib/mutedTrumpetData</a></li><li><a href="module-lib_oboeData.html">lib/oboeData</a></li><li><a href="module-lib_organ.html">lib/organ</a></li><li><a href="module-lib_pianoData.html">lib/pianoData</a></li><li><a href="module-lib_pipeOrganData.html">lib/pipeOrganData</a></li><li><a href="module-lib_pizzicatoData.html">lib/pizzicatoData</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_saxophoneData.html">lib/saxophoneData</a></li><li><a href="module-lib_sitarData.html">lib/sitarData</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_tromboneData.html">lib/tromboneData</a></li><li><a href="module-lib_trumpetData.html">lib/trumpetData</a></li><li><a href="module-lib_tubaData.html">lib/tubaData</a></li><li><a href="module-lib_violaData.html">lib/violaData</a></li><li><a href="module-lib_violinData.html">lib/violinData</a></li><li><a href="module-lib_wav.html">lib/wav</a></li><li><a href="module-lib_whistleData.html">lib/whistleData</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">
