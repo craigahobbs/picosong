@@ -3,9 +3,9 @@
 
 /** @module app/docs */
 
+import {artworkMarkdownString, songMarkdownString} from 'plunk/lib/songMarkdownString.js';
 import {drums, instruments} from 'plunk/lib/music.js';
 import {markdownElements, markdownEscape, markdownParse, schemaDocMarkdown} from 'bare-script/lib/include.js';
-import {songMarkdownString} from 'plunk/lib/songMarkdownString.js';
 import {songTypes} from 'plunk/lib/model.js';
 
 
@@ -81,82 +81,33 @@ export const docsExample = `\
 `;
 
 
-// The documentation's introduction - how a song plays, and the example song's
-const docsIntro = [
-    '# Song and album files',
-    '',
-    'A song file is a JSON object - a song model (see [Song](#struct-song) below). An album file is a JSON object',
-    'with the album\'s title, its notes, and its songs - an album model (see [Album](#struct-album) below). A song or an',
-    'album can be written in [Song Markdown](#song-markdown), too - a shorter text form of the same models, which AI',
-    'models write more reliably. A song\'s or an album\'s **Save** button saves its file, and the library\'s **Load**',
-    'button loads a song file (the song is added to the album of your songs, "My Songs") or an album file - JSON or Song',
-    'Markdown. A file is checked before it\'s loaded - if it isn\'t valid, its errors are shown. A song\'s description,',
-    'and an album\'s notes, are shown with it, and can be read aloud.',
-    '',
-    '## How a song plays',
-    '',
-    'A song is a step sequence. A beat is "stepsPerBeat" steps, and a bar is "beatsPerBar" beats - at "bpm" beats',
-    'per minute. A song has instrument voices ("voices"), each with its instrument and its volume, and drum voices',
-    '("drums"), each with its volume.',
-    '',
-    '- A **section** has its chords, bar by bar - it\'s as many bars long as it has bars of chords - and the part that',
-    '  each voice plays in it: its instrument voices\' parts ("parts") and its drum voices\' parts ("drums"), by voice',
-    '  name. A voice that has no part in a section rests for the section.',
-    '- A bar\'s **chords** are a list - one chord for the whole bar, two for its halves, or one for each beat: they',
-    '  split the bar evenly. A bar that has no chords (a bar of drums alone) is an empty list.',
-    '- A **part** is its bars ("bars"). If it has fewer bars than its section, they repeat, in order, to fill the',
-    '  section - so a bass line, a strum, a riff, or a drum groove is written once, and a melody has a bar for each of',
-    '  the section\'s bars. A part can have a "first" bar and a "last" bar - the section\'s first and last bar, where',
-    '  they aren\'t the bars that repeat (a crash, a fill, a chord that\'s held). They are played in place of the',
-    '  section\'s first and last bar each time the section is played.',
-    '- A **bar** is an array of its beats, a **beat** is an array of its steps, and a **step** is an array of what',
-    '  sounds at it - the notes that start at it, or a drum voice\'s drum sounds that are hit at it (e.g.',
-    '  `["kick", "hihat"]`). `["-"]` holds the notes of the step before it for another step, and `[]` rests. A hold',
-    '  carries over a bar line - a bar that starts with `["-"]` holds the notes that the bar before ended with - but',
-    '  not from one section into the next.',
-    '- A **note** is a pitch - e.g. `["C4"]` (C4 is middle C), or the chord `["C4", "E4", "G4"]` - or a note of the',
-    '  chord that\'s played at its beat: "root", "third", "fifth", "sixth", "seventh", "octave", "bass", "chord" (all of the',
-    '  chord\'s notes), and "chord1" to "chord4" (the notes of "chord", one at a time). A bar of notes of the chord',
-    '  follows the section\'s chords by itself, so it\'s in harmony with every one of them. A part that has notes of',
-    '  the chord has its register ("low") - the lowest note that a chord\'s root is played at. E.g. with the chord A',
-    '  minor (A, C, E) and the "low" C3, "root" is A3, "chord" is C3, E3, and A3, and "chord1" is C3. A step can have',
-    '  both - e.g. `["chord", "E5"]`.',
-    '- The **form** is the sections to play, in order - a section is played again each time it\'s named. An entry of',
-    '  the form can have how loud the section is played ("level" - "soft", "medium", or "loud" - it\'s loud, if it has',
-    '  none) and the voices that rest in it ("rest") - so a section can be played quietly by a few voices, and then',
-    '  loudly by them all. A song is as long as its form - there\'s no shortest or longest song.',
-    '- A voice plays its instrument\'s notes - see the instruments below. A note that\'s far outside of an',
-    '  instrument\'s range sounds poor.',
-    '- Plunk plays with a little expression - a guitar\'s chord is strummed (down on the beat, and up off it),',
-    '  and a hi-hat, a ride, a shaker, and a tambourine are louder on the beat than between the beats.',
-    '',
-    '## An example song',
-    '',
+// The example song's description - its sections, and how its parts play
+const docsExampleAbout = [
     'A song of a bass, a guitar, a flute, and the drums - a four-bar verse that plays three times, and a one-bar',
     'ending. The bass, the guitar, and the drums each have one bar, which repeats - the bass\'s and the guitar\'s are',
     'notes of the chord, so they follow the verse\'s chords (its last bar has two), under the flute\'s tune, and the',
     'drums\' last bar is a fill. The verse is played softly by the bass and the guitar alone, then by everyone, and',
-    'then loudly.',
-    ''
+    'then loudly.'
 ];
 
 
 /**
- * Get the Markdown text lines of the song file's guide - how a song plays, an example song, the instruments, and the
- * drums. It's a part of the documentation.
+ * The artwork that's the documentation's and the skill's example - a sun over the sea
  *
- * @returns {string[]}
+ * @type {Object}
  */
-export function docsFormat() {
-    return [
-        ...docsIntro.slice(docsIntro.indexOf('## How a song plays')),
-        '~~~ json',
-        ...docsExample.trimEnd().split('\n'),
-        '~~~',
-        '',
-        ...docsInstruments()
-    ];
-}
+export const artworkExample = {
+    'background': {'red': 250, 'green': 190, 'blue': 110},
+    'shapes': [
+        {'circle': {'color': {'red': 255, 'green': 240, 'blue': 200}, 'x': 50, 'y': 46, 'radius': 20}},
+        {'rect': {'color': {'red': 30, 'green': 70, 'blue': 120}, 'x': 0, 'y': 58, 'width': 100, 'height': 42}},
+        {'line': {'color': {'red': 255, 'green': 240, 'blue': 200}, 'x1': 38, 'y1': 68, 'x2': 62, 'y2': 68, 'width': 2}},
+        {'polygon': {
+            'color': {'red': 20, 'green': 30, 'blue': 60},
+            'points': [{'x': 0, 'y': 100}, {'x': 22, 'y': 74}, {'x': 44, 'y': 100}]
+        }}
+    ]
+};
 
 
 /**
@@ -222,13 +173,23 @@ const songMarkdownSyntax = [
 ];
 
 
+// Get a link's text - in the documentation, a link to a type of the models' reference (e.g. "struct-voice"), and
+// in the skill, which has no reference, the text alone
+function typeLink(isDocs, text, typeId) {
+    return isDocs ? `[${text}](#${typeId})` : text;
+}
+
+
 /**
- * Get the Markdown text lines of the Song Markdown guide - its syntax, how a song plays, an example song, the artwork,
- * and an album. It's the song-writing skill's song file (see app/prompt.js).
+ * Get the Markdown text lines of the Song Markdown guide - its syntax, how a song plays, an example song, and an
+ * album. It's the documentation's, and the song-writing skill's song file (see app/prompt.js).
  *
+ * @param {boolean} [isDocs = false] - If true, the guide is the documentation's - its words that are the models' types
+ *     link to the types' reference
  * @returns {string[]}
  */
-export function songMarkdownFormat() {
+export function songMarkdownFormat(isDocs = false) {
+    const link = (text, typeId) => typeLink(isDocs, text, typeId);
     return [
         'A song file is written in Song Markdown - a "# Song:" heading, a few "key: value" lines, its description, and',
         'then its subsections, each a "##" heading. A name (of a voice, or of a section) has no spaces, and none of',
@@ -241,29 +202,37 @@ export function songMarkdownFormat() {
         '## How a song plays',
         '',
         'A song is a step sequence. A beat is "stepsPerBeat" steps, and a bar is "beatsPerBar" beats - at "bpm" beats',
-        'per minute. Its instrument voices ("## Voices") each have an instrument and a volume, and its drum voices',
+        `per minute. Its ${link('instrument voices', 'struct-voice')} ("## Voices") each have an ` +
+            `${link('instrument', 'enum-instrument')} and a volume, and its ${link('drum voices', 'struct-drumvoice')}`,
         '("## Drums") each have a volume.',
         '',
-        '- A **section** ("## verse") has its chords, bar by bar - it\'s as many bars long as it has bars of chords - and',
+        `- A **${link('section', 'struct-section')}** ("## verse") has its chords, bar by bar - it's as many bars long ` +
+            'as it has bars of chords - and',
         '  a line for each voice that plays in it. A voice that has no line in a section rests for the section. The',
         '  "## Voices" and the "## Drums" come before the sections.',
-        '- The **chords** line is a chord chart - its bars are separated by "|", and a bar\'s chords by spaces: one chord',
+        `- The **${link('chords', 'typedef-barchords')}** line is a chord chart - its bars are separated by "|", and a ` +
+            'bar\'s chords by spaces: one chord',
         '  for the whole bar, two for its halves, or one for each beat. A bar that has no chords (a bar of drums alone) is',
-        '  ".". A chord is its root, its quality, and maybe a bass note - `C`, `Cm`, `C7`, `Cmaj7`, `Cm7`, `Cm7b5`, `Cdim`,',
+        `  ".". A ${link('chord', 'struct-chord')} is its root, its ${link('quality', 'enum-chordquality')}, and maybe ` +
+            'a bass note - `C`, `Cm`, `C7`, `Cmaj7`, `Cm7`, `Cm7b5`, `Cdim`,',
         '  `Cdim7`, `Caug`, `Csus2`, `Csus4`, `C5` (a power chord), `C6`, `Cm6`, `C9`, `Cmaj9`, `Cm9`, `Cadd9`, and',
         '  `D/F#`. E.g. `chords: Am | F | C G | E7`.',
-        '- A **part** is a voice\'s line - its bars, separated by "|". If it has fewer bars than its section, they repeat,',
+        `- A **${link('part', 'struct-part')}** is a voice's line - its bars, separated by "|". If it has fewer bars ` +
+            'than its section, they repeat,',
         '  in order, to fill the section - so a bass line, a strum, a riff, or a drum groove is written once, and a melody',
         '  has a bar for each of the section\'s bars. A part\'s next bars go on the lines after it, each starting with "|" -',
         '  write a bar on each line. A part can have a first bar and a last bar (e.g. `drums.last:`) - the section\'s first',
         '  and last bar, where they aren\'t the bars that repeat (a crash, a fill, a chord that\'s held). They are played in',
         '  place of the section\'s first and last bar each time the section is played.',
-        '- A **bar** is its steps - beatsPerBar x stepsPerBeat tokens, separated by spaces (two spaces between its beats',
-        '  make them easy to count). A **step** is `.` (a rest), `-` (hold the notes of the step before it for another',
+        `- A **${link('bar', 'typedef-bar')}** is its steps - beatsPerBar x stepsPerBeat tokens, separated by spaces ` +
+            '(two spaces between its beats',
+        `  make them easy to count). A **${link('step', 'typedef-step')}** is \`.\` (a rest), \`-\` (hold the notes ` +
+            'of the step before it for another',
         '  step), or what sounds at it - the notes that start at it, or a drum voice\'s drum sounds that are hit at it -',
         '  joined with "+" (e.g. `kick+hihat`). A hold carries over a bar line - a bar that starts with `-` holds the',
         '  notes that the bar before ended with - but not from one section into the next.',
-        '- A **note** is a pitch - a note name, a sharp ("#") or a flat ("b") if it has one, and an octave from 0 to 8,',
+        `- A **${link('note', 'enum-note')}** is a ${link('pitch', 'enum-pitch')} - a note name, a sharp ("#") or a ` +
+            'flat ("b") if it has one, and an octave from 0 to 8,',
         '  e.g. `C4` (middle C), `F#3`, `Bb2`, or the chord `C4+E4+G4` - or a note of the chord that\'s played at its',
         '  beat: `root`, `third`, `fifth`, `sixth`, `seventh`, `octave`, `bass`, `chord` (all of the chord\'s notes), and',
         '  `chord1` to `chord4` (the notes of `chord`, one at a time). A bar of notes of the chord follows the section\'s',
@@ -271,8 +240,10 @@ export function songMarkdownFormat() {
         '  register - its "low", after "@" (e.g. `guitar @C3:`) - the lowest note that a chord\'s root is played at. E.g.',
         '  with the chord A minor (A, C, E) and the low C3, `root` is A3, `chord` is C3, E3, and A3, and `chord1` is C3.',
         '  A step can have both - e.g. `chord+E5`.',
-        '- The **form** ("## Form") is the sections to play, in order, a line for each - a section is played again each',
-        '  time it\'s named. A line can have how loud the section is played (`soft`, `medium`, or `loud` - it\'s loud, if',
+        `- The **${link('form', 'struct-formentry')}** ("## Form") is the sections to play, in order, a line for each - ` +
+            'a section is played again each',
+        `  time it's named. A line can have how ${link('loud', 'enum-level')} the section is played (\`soft\`, ` +
+            '`medium`, or `loud` - it\'s loud, if',
         '  it has none) and, after "rest", the voices that rest in it - so a section can be played quietly by a few',
         '  voices, and then loudly by them all. A song is as long as its form.',
         '- A voice plays its instrument\'s notes - see the instruments below. A note that\'s far outside of an',
@@ -283,14 +254,18 @@ export function songMarkdownFormat() {
         '  most 32 bars, a step at most 8 notes (4 drum sounds), and an artwork at most 40 shapes. A title is at most 100',
         '  characters, a genre 50, a description 3000, and an album\'s notes 4000 - and an album has at most 16 songs.',
         '',
-        ...docsIntro.slice(docsIntro.indexOf('## An example song')),
+        '## An example song',
+        '',
+        ...docsExampleAbout,
+        '',
         '```',
         ...songMarkdownString(JSON.parse(docsExample)).trimEnd().split('\n'),
         '```',
         '',
         '## An album',
         '',
-        'An album file is its "# Album:" heading, its "prompt:" and "model:", its notes (the text under its heading), its',
+        `An ${link('album', 'struct-album')} file is its "# Album:" heading, its "prompt:" and "model:", its notes (the ` +
+            'text under its heading), its',
         '"## Artwork", and then its songs, each starting with its own "# Song:" heading:',
         '',
         '```',
@@ -314,37 +289,69 @@ export function songMarkdownFormat() {
 
 
 /**
- * Get the documentation's Markdown text lines - the song and album files, how a song plays, an example song, the
- * instruments and the drums, and the models' reference (which is generated from the models)
+ * Get the Markdown text lines of the artwork's Song Markdown - its picture's shapes and colors, and an example. It's
+ * the documentation's, and the song-writing skill's (see app/prompt.js).
+ *
+ * @param {boolean} [isDocs = false] - If true, the lines are the documentation's - its words that are the models'
+ *     types link to the types' reference
+ * @returns {string[]}
+ */
+export function artworkMarkdownFormat(isDocs = false) {
+    const link = (text, typeId) => typeLink(isDocs, text, typeId);
+    return [
+        'The picture is 100 units wide and 100 high - (0, 0) is its top-left corner. The "## Artwork" has a background',
+        `line, and then a line for each ${link('shape', 'union-artworkshape')}, in the order they're drawn (a shape ` +
+            'covers the shapes before it): a',
+        `"${link('circle', 'struct-artworkcircle')}" (x=, y=, radius=), a "${link('rect', 'struct-artworkrect')}" (x=, ` +
+            `y=, width=, height=), a "${link('line', 'struct-artworkline')}" (x1=, y1=, x2=, y2=, width=), or a`,
+        `"${link('polygon', 'struct-artworkpolygon')}" (its 3 to 12 corners, each "x,y"). A ${link('color', 'struct-color')} ` +
+            'is "#rrggbb", and every shape has its color= and can have',
+        'an opacity= (from 0 to 1). For example - a sun over the sea:',
+        '',
+        '```',
+        '## Artwork',
+        artworkMarkdownString(artworkExample),
+        '```'
+    ];
+}
+
+
+/**
+ * Get the documentation's Markdown text lines - Song Markdown: its syntax, how a song plays, an example song, an album,
+ * the artwork, the instruments and the drums - and the reference of the song model, which Song Markdown is a text of
+ * (it's generated from the models)
  *
  * @returns {string[]}
  */
 export function docsMarkdown() {
     return [
-        ...docsIntro.slice(0, docsIntro.indexOf('## How a song plays')),
-        ...docsFormat(),
+        '# Song Markdown',
+        '',
+        'A song is written in Song Markdown - its chords bar by bar, the parts that its instruments and its drums play,',
+        'and its arrangement, as a songwriter thinks of it. It\'s what an AI model writes for Plunk, and what the',
+        'library\'s **Load** button and the create view\'s **Paste and Load** load - a song is added to the album of your',
+        'songs, "My Songs". A file is checked before it\'s loaded - if it isn\'t valid, its errors are shown, each with its',
+        'line. A song\'s description, and an album\'s notes, are shown with it, and can be read aloud.',
+        '',
+        'Song Markdown is a text of Plunk\'s song model ([Song](#struct-song) - see the [Reference](#reference) below).',
+        'A song\'s or an album\'s **Save** button saves its model as JSON, and **Load** loads JSON, too.',
+        '',
+        ...songMarkdownFormat(true),
+        '',
+        '## The artwork',
+        '',
+        'A song\'s artwork, and an album\'s, is a square picture made of a few simple, flat-colored shapes - its',
+        '"## Artwork" ([Artwork](#struct-artwork)):',
+        '',
+        ...artworkMarkdownFormat(true),
+        '',
+        ...docsInstruments(),
 
-        // Song Markdown - its syntax, and the example song
-        '',
-        '## Song Markdown',
-        '',
-        'Song Markdown is a text form of the song and album models - a song\'s bars are lines of step tokens, its chords',
-        'are a chord chart, and its form is a line for each section played. The song-writing skill has its guide. A song',
-        'file in Song Markdown:',
-        '',
-        '~~~',
-        ...songMarkdownSyntax,
-        '~~~',
-        '',
-        'The example song, in Song Markdown:',
-        '',
-        '~~~',
-        ...songMarkdownString(JSON.parse(docsExample)).trimEnd().split('\n'),
-        '~~~',
-
-        // The models' reference - the song model (and the types it references), and the album model
+        // The models' reference
         '',
         '## Reference',
+        '',
+        'The song and album models - Song Markdown is read as them, and a JSON song file is one:',
         '',
         ...docsReference()
     ];

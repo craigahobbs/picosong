@@ -93,7 +93,7 @@ test('Plunk, views', async () => {
     assert.equal(selectText(document, '.heading'), 'Sound check');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Sound check']);
     await setHash(window, '#view=docs');
-    assert.equal(selectText(document, '.markdown h1'), 'Song and album files');
+    assert.equal(selectText(document, '.markdown h1'), 'Song Markdown');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Song format']);
     assert.deepEqual(window.scrolled, []);
     const link = [...document.querySelectorAll('.markdown a')].find((element) => element.textContent === 'Voice');

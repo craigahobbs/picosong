@@ -20,25 +20,41 @@ test('docsExample', () => {
 
 test('docsMarkdown', () => {
     const lines = docsMarkdown();
-    assert.equal(lines[0], '# Song and album files');
+    assert.equal(lines[0], '# Song Markdown');
     let isCode = false;
     const headings = lines.filter((line) => {
-        isCode = line.startsWith('~~~') ? !isCode : isCode;
+        isCode = line.startsWith('```') ? !isCode : isCode;
         return !isCode && line.startsWith('## ');
     });
     assert.deepEqual(headings, [
-        '## How a song plays', '## An example song', '## The instruments', '## The drums', '## Song Markdown', '## Reference'
+        '## How a song plays', '## An example song', '## An album', '## The artwork', '## The instruments', '## The drums',
+        '## Reference'
     ]);
 
-    // Song Markdown - its example song is the example song
-    const ixMarkdown = lines.indexOf('The example song, in Song Markdown:') + 3;
-    const {song} = parseSongMarkdown(lines.slice(ixMarkdown, lines.indexOf('~~~', ixMarkdown)).join('\n'));
+    // It's about Song Markdown - its example song is the example song, in Song Markdown, and it has no JSON but the
+    // models' reference
+    const ixExample = lines.indexOf('# Song: First Light');
+    const {song, errors} = parseSongMarkdown(lines.slice(ixExample, lines.indexOf('```', ixExample)).join('\n'));
+    assert.deepEqual(errors, []);
     assert.deepEqual(song, JSON.parse(docsExample));
-    assert.equal(lines.some((line) => line.includes('[Song Markdown](#song-markdown)')), true);
+    assert.equal(lines.some((line) => line.includes('[["') || line.startsWith('~~~')), false);
+    assert.equal(lines.join('\n').includes('\n## Artwork\nbackground #fabe6e\ncircle x=50 y=46 radius=20 color=#fff0c8\n'), true);
 
-    // The example song, the instruments, and the drums
-    const ixExample = lines.indexOf('~~~ json');
-    assert.equal(lines.slice(ixExample + 1, lines.indexOf('~~~')).join('\n'), docsExample.trimEnd());
+    // Its words that are the models' types link to the types' reference - the song model is said in passing
+    assert.equal(
+        lines.includes('Song Markdown is a text of Plunk\'s song model ([Song](#struct-song) - see the [Reference](#reference) below).'),
+        true
+    );
+    assert.equal(lines.some((line) => line.startsWith('- A **[section](#struct-section)** ("## verse") has its chords')), true);
+    assert.equal(lines.some((line) => line.includes('A **[note](#enum-note)** is a [pitch](#enum-pitch)')), true);
+    const headerIds = lines.filter((line) => line.startsWith('#')).map(
+        (line) => line.replace(/^#+ /, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    );
+    const linkIds = [...lines.join('\n').matchAll(/\]\(#([^)]+)\)/g)].map(([, id]) => id);
+    assert.equal(linkIds.length > 20, true);
+    assert.deepEqual(linkIds.filter((id) => !headerIds.includes(id)), []);
+
+    // The instruments, and the drums
     assert.equal(lines.includes('| piano | Keyboards | A0 - C8 | fade | a grand piano \\- chords, bass lines, and melodies |'), true);
     assert.equal(lines.includes(
         '| organ | Keyboards | C2 - C7 | sound | a drawbar organ \\- held chords, stabs, and gospel and rock leads |'
@@ -62,7 +78,7 @@ test('docsElements', () => {
     assert.equal(elements.html, 'div');
     assert.deepEqual(elements.attr, {'class': 'markdown'});
     assert.equal(elementsText(elements).startsWith(
-        'Song and album filesA song file is a JSON object - a song model (see Song below).'
+        'Song MarkdownA song is written in Song Markdown - its chords bar by bar'
     ), true);
 
     // The documentation's links to its headers are the application's URLs - a header's ID is its URL's hash
@@ -82,6 +98,11 @@ test('songMarkdownFormat', () => {
     const lines = songMarkdownFormat();
     assert.equal(lines.includes('## How a song plays'), true);
     assert.equal(lines.includes('## An album'), true);
+
+    // The skill's guide has no reference to link to - the documentation's guide is the same text, with its links
+    const text = lines.join('\n');
+    assert.equal(text.includes(']('), false);
+    assert.equal(songMarkdownFormat(true).join('\n').replace(/\[([^\]]+)\]\(#[^)]+\)/g, '$1'), text);
 
     // The example song is valid Song Markdown - it's the example song
     const ixExample = lines.indexOf('# Song: First Light');

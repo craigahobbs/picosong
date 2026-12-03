@@ -1,11 +1,10 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {
-    artworkExample, promptLinkText, promptStyles, promptText, skillFile, skillMarkdown, skillText, unwrapMarkdown
-} from '../../static/app/prompt.js';
+import {promptLinkText, promptStyles, promptText, skillFile, skillMarkdown, skillText, unwrapMarkdown} from '../../static/app/prompt.js';
 import {skillTexts, stylesData} from './util.js';
 import {Genres} from '../../static/app/genres.js';
+import {artworkExample} from '../../static/app/docs.js';
 import {strict as assert} from 'node:assert';
 import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 import {readFileSync} from 'node:fs';

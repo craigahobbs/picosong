@@ -289,8 +289,10 @@ The application, `static/app/`:
 - `static/app/prompt.js` - the song-writing skill as one text: the published skill (`SKILL.md`), and a request's
   prompts to paste into a chat with a model. The model writes Song Markdown.
 - `static/app/sounds.js` - the sound check: hear one instrument at a time
-- `static/app/docs.js` - the documentation of the song and album models (Markdown, with the models' generated
-  reference), and the Song Markdown guide (`songMarkdownFormat` - the song-writing skill's song file)
+- `static/app/docs.js` - the documentation - the "Song format" tab: Song Markdown (`docsMarkdown` - its guide,
+  `songMarkdownFormat` and `artworkMarkdownFormat`, which are the song-writing skill's song file, too), the instruments,
+  and the models' generated reference, which the guide's words that are the models' types link to (the skill's guide is
+  the same text, without the links)
 - `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
   models
 - `static/app/params.js` - the URL parameters
