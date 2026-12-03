@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><script type="module">
+const which = new URL(location.href).searchParams.get('build');
+const index = await import(`/${which}/plunk/lib/index.js`);
+try {
+    const songs = await (await fetch('/page/carnation.json')).json();
+    const log = [];
+    for (const [name, song] of Object.entries(songs)) {
+        let start = performance.now();
+        let first = null;
+        const blocks = [];
+        for await (const block of index.stream(song)) { first ??= performance.now() - start; blocks.push(block); }
+        const joined = [0, 1].map((c) => { const total = blocks.reduce((n, b) => n + b[c].length, 0); const out = new Float32Array(total); let at = 0; for (const b of blocks) { out.set(b[c], at); at += b[c].length; } return out; });
+        await fetch(`/save/carnation-${which}-${name}-stream.wav`, {'method': 'POST', 'body': index.toWav(joined, 44100)});
+        const streamed = performance.now() - start;
+        const {channels, sampleRate} = await index.render(song);
+        let peak = 0;
+        for (const samples of channels) { for (const value of samples) { peak = Math.max(peak, Math.abs(value)); } }
+        log.push(`${name}: first block ${first.toFixed(0)} ms, streamed ${streamed.toFixed(0)} ms, ${(channels[0].length / sampleRate).toFixed(1)} s, peak ${peak.toFixed(2)}`);
+        await fetch(`/save/carnation-${which}-${name}.wav`, {'method': 'POST', 'body': index.toWav(channels, sampleRate)});
+    }
+    await fetch('/done', {'method': 'POST', 'body': log.join('\n')});
+} catch (error) {
+    await fetch('/done', {'method': 'POST', 'body': `ERROR ${error.stack}`});
+}
+</script></body></html>

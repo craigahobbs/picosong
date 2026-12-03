@@ -1,0 +1,20 @@
+# measure
+
+The pipelines that generate the measured instruments' data in `lib/` - not part of the library or the application, and
+not linted or tested. Each folder downloads its recordings (`urls.txt`, with `fetchall.py`, or its own script) into a
+`dl/` folder that isn't kept here, converts them to 44.1 kHz mono float WAVs, measures them, and writes its
+`lib/*Data.js` file. The intermediate measurements (`*.json`) are kept, so that a data file can be written again without
+the recordings.
+
+- `piano/`, `guitar/`, `bass/`, `banjo/`, `ebass/`, `eguitar/`, `harpsi/`, `harp/`, `pizz/` - the plucked and struck
+  strings (partials and their fades, and the knock)
+- `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `porgan/` - the held instruments (harmonics, attacks,
+  waver, and noise)
+- `drums/`, `perc/`, `latin/`, `mallets/`, `hitfix/` - the hits (tones and noise bands) and their checks
+- `epiano/` - the electric piano's prototypes (it's computed)
+- `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.mjs`), rendered in headless Chrome
+  (`render.sh`, `timing2.sh`), and compared (`aweight.mjs` - the A-weighted loudness against the old sound, `pops.mjs` -
+  clicks); `setgain.py` and `drumgain.py` set a gain in `lib/synth.js`
+
+The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
+Versilian Community Sample Library's and Karoryfer Samples' (CC0). Only measurements of them are in `lib/`.

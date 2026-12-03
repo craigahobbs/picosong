@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body><script type="module">
+const which = new URL(location.href).searchParams.get('build');
+const index = await import(`/${which}/plunk/lib/index.js`);
+let tasks = [];
+new PerformanceObserver((list) => { for (const e of list.getEntries()) tasks.push(e.duration); }).observe({'type': 'longtask', 'buffered': true});
+try {
+    const songs = await (await fetch('/page/carnation.json')).json();
+    const log = [];
+    for (const [name, song] of Object.entries(songs)) {
+        await new Promise((r) => setTimeout(r, 300));
+        tasks = [];
+        const start = performance.now();
+        let first = null;
+        for await (const block of index.stream(song)) { first ??= performance.now() - start; }
+        const streamed = performance.now() - start;
+        await new Promise((r) => setTimeout(r, 100));
+        const worst = Math.max(0, ...tasks), total = tasks.reduce((a, b) => a + b, 0);
+        log.push(`${name.padEnd(20)} first ${first.toFixed(0).padStart(4)} ms, streamed ${streamed.toFixed(0).padStart(5)} ms, long tasks ${String(tasks.length).padStart(3)} worst ${worst.toFixed(0).padStart(4)} total ${total.toFixed(0).padStart(5)} ms`);
+    }
+    await fetch('/done', {'method': 'POST', 'body': log.join('\n')});
+} catch (error) {
+    await fetch('/done', {'method': 'POST', 'body': `ERROR ${error.stack}`});
+}
+</script></body></html>
