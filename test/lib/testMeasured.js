@@ -34,6 +34,7 @@ import {trumpetData} from '../../lib/trumpetData.js';
 import {tubaData} from '../../lib/tubaData.js';
 import {violaData} from '../../lib/violaData.js';
 import {violinData} from '../../lib/violinData.js';
+import {whistleData} from '../../lib/whistleData.js';
 
 
 // The RMS of samples, in dB
@@ -237,8 +238,9 @@ test('measuredHeldInstruments', () => {
     // the violin's from G3 to E7, at pp, mf, and ff - a note's three dynamics have the same harmonics
     assert.deepEqual(Object.keys(measuredHeldInstruments), [
         'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica', 'oboe', 'pipeOrgan',
-        'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin'
+        'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
     ]);
+    assert.equal(measuredHeldInstruments.whistle.data, whistleData);
     assert.equal(measuredHeldInstruments.cello.data, celloData);
     assert.equal(measuredHeldInstruments.choir.data, choirData);
     assert.equal(measuredHeldInstruments.bassoon.data, bassoonData);

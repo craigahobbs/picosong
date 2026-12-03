@@ -381,8 +381,8 @@ test('Synth.playNote, no filter', () => {
     const {synth, context} = testSynth();
     const {tones, oscillators, filters, gains, waves} = context;
 
-    // The "whistle" has a vibrato and no filter
-    synth.playNote(36, 'whistle', 10, 1, 1);
+    // The "panFlute" has a vibrato and no filter
+    synth.playNote(36, 'panFlute', 10, 1, 1);
     assert.deepEqual(filters, []);
     assert.equal(waves.length, 1);
     assert.equal(oscillators.length, 2);
@@ -391,9 +391,9 @@ test('Synth.playNote, no filter', () => {
     assert.deepEqual(oscillatorGain.connections, [envelope]);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.21, 10.03],
-        ['target', 0.21 * 0.9, 10.03, 0.3 * 2 ** (24 / 36)],
-        ['target', 0, 11, 0.08 / 6]
+        ['linear', 0.21, 10.05],
+        ['target', 0.21 * 0.75, 10.05, 0.5 * 2 ** (24 / 36)],
+        ['target', 0, 11, 0.15 / 6]
     ]);
 
     // The "celesta" has neither a vibrato nor a filter - its oscillators are sines

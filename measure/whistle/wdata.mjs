@@ -1,0 +1,110 @@
+// The whistle's data (lib/whistleData.js) - the Versilian Community Sample Library's baroque soprano recorder's held
+// notes (measured by ../harmonica/each.mjs into notes.json - run it in this folder), at one dynamic, as mf: each note from
+// C4 to D7, interpolated by pitch between the recorded notes around it (a note below the lowest recorded note, C5, is the
+// lowest's). Its pp and ff are its mf with each harmonic's level, and its noise, moved by the measured flute's
+// difference between the dynamics (averaged over the flute's notes near it).
+import {readFileSync, writeFileSync} from 'node:fs';
+import {fluteData} from '../../lib/fluteData.js';
+import {noteName} from '../harmonica/dsp.mjs';
+
+const LOW = 60, HIGH = 98, NOISE_BIAS = 4, BANDS = 30, NEAR = 3;
+const notes = JSON.parse(readFileSync('notes.json', 'utf8')).toSorted((a, b) => a.note - b.note);
+const round = (value) => Math.round(value);
+
+// A recorded note's measurements in the data's form, unrounded - the noise as all the bands (null for none)
+const measure = (m) => {
+    const levels = m.harmonics.map(([level]) => level);
+    const attacks = m.harmonics.map(([, attack]) => 10 * Math.min(attack, 1.5 * m.attack) / Math.max(m.attack, 0.02));
+    const fasts = m.harmonics.map(([, , , fast]) => Math.min(fast, 8));
+    const noise = m.noise.map((v) => v === null ? null : v + NOISE_BIAS);
+    const attackNoise = m.attackNoise.map((v, ix) => v === null ? noise[ix] : v + NOISE_BIAS);
+    return {levels, attacks, fasts, noise, attackNoise};
+};
+const between = (a, b, fraction) => {
+    const lerp = (x, y) => (x === null || x === undefined ? y : y === null || y === undefined ? x : x + (y - x) * fraction);
+    const count = Math.max(a.levels.length, b.levels.length);
+    const values = (key, pad) => Array.from({'length': count}, (unused, ix) => lerp(a[key][ix] ?? pad, b[key][ix] ?? pad));
+    return {
+        'levels': values('levels', -99), 'attacks': values('attacks', 10), 'fasts': values('fasts', 0),
+        'noise': Array.from({'length': BANDS}, (unused, ix) => lerp(a.noise[ix], b.noise[ix])),
+        'attackNoise': Array.from({'length': BANDS}, (unused, ix) => lerp(a.attackNoise[ix], b.attackNoise[ix]))
+    };
+};
+
+// The flute's difference between a dynamic and mf, near a note - each harmonic's (dB), and its noise's (dB, all bands)
+const fluteLow = fluteData.low, fluteHigh = fluteData.low + fluteData.notes.length - 1;
+function fluteDifference(note, dynamic) {
+    const harmonics = [], noise = [];
+    for (let near = note - NEAR; near <= note + NEAR; near++) {
+        const row = fluteData.notes[Math.min(Math.max(near, fluteLow), fluteHigh) - fluteLow];
+        const [levels, , , first, bands] = row[dynamic];
+        const [mfLevels, , , mfFirst, mfBands] = row[1];
+        levels.forEach((level, ix) => {
+            if (level > -99 && mfLevels[ix] > -99) { (harmonics[ix] ??= []).push(level - mfLevels[ix]); }
+        });
+        bands.forEach((level, ix) => {
+            const mfLevel = mfBands[ix + first - mfFirst];
+            if (level > -99 && mfLevel !== undefined && mfLevel > -99) { noise.push(level - mfLevel); }
+        });
+    }
+    const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const levels = harmonics.map((values) => (values === undefined ? 0 : mean(values)));
+    return {levels, 'noise': noise.length === 0 ? 0 : mean(noise)};
+}
+
+const table = [];
+const report = [];
+for (let note = LOW; note <= HIGH; note++) {
+    const below = notes.findLast((n) => n.note <= note) ?? notes[0];
+    const above = notes.find((n) => n.note >= note) ?? notes.at(-1);
+    const fraction = above.note === below.note ? 0 : (note - below.note) / (above.note - below.note);
+    const m = between(measure(below), measure(above), fraction);
+    const count = Math.max(1, Math.min(48, Math.floor(12000 / (440 * 2 ** ((note - 69) / 12))), m.levels.length));
+    const first = m.noise.findIndex((v, ix) => v !== null || m.attackNoise[ix] !== null);
+    const band = (v) => v === null ? -99 : round(v);
+    const row = [0, 1, 2].map((dynamic) => {
+        const {levels, noise} = dynamic === 1 ? {'levels': [], 'noise': 0} : fluteDifference(note, dynamic);
+        const moved = (v) => (v === null ? null : v + noise);
+        return [
+            m.levels.slice(0, count).map((level, ix) => round(level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1) ?? 0))),
+            m.attacks.slice(0, count).map(round), m.fasts.slice(0, count).map(round),
+            first, m.noise.slice(first).map(moved).map(band), m.attackNoise.slice(first).map(moved).map(band)
+        ];
+    });
+    table.push(row);
+    report.push(`${noteName(note)}:${noteName(below.note)}${below.note === above.note ? '' : `-${noteName(above.note)}`}`);
+}
+console.log(report.join(' '));
+
+const body = table.map((row) => `        ${JSON.stringify(row)}`).join(',\n');
+const text = `// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/whistleData */
+
+/* eslint-disable max-len */
+
+
+/**
+ * The whistle's data - measurements of a real fipple flute's held notes (the Versilian Community Sample Library's
+ * recordings of a baroque soprano recorder, which are in the public domain - CC0: its notes from C5 to C7, at one
+ * dynamic, as mf), from which lib/measured.js synthesizes its notes. Only the measurements are here - not the
+ * recordings. A note between the recorded notes is interpolated by pitch between the recorded notes around it, and a note
+ * below the lowest recorded note (C5) is the lowest's. Its pp and ff are its mf with each harmonic's level, and its
+ * noise, moved by the measured flute's difference between the dynamics.
+ *
+ * - "low" - the lowest note's number (C4)
+ * - "notes" - each note's, from the lowest: its measurements at pp, mf, and ff (see
+ *   [harmonicaData]{@link module:lib/harmonicaData.harmonicaData})
+ *
+ * @type {Object}
+ */
+export const whistleData = {
+    'low': ${LOW},
+    'notes': [
+${body}
+    ]
+};
+`;
+writeFileSync(new URL('../../lib/whistleData.js', import.meta.url), text);
+console.log('bytes', text.length);

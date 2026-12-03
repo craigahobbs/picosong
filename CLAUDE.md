@@ -66,7 +66,7 @@ The library, `lib/`:
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the clavinet, the harpsichord, the harp, the guitars (the electric,
   muted, driven, and steel, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass (the slap bass, too), the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
-  flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
+  flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
   (`lib/measured.js`,
@@ -96,8 +96,8 @@ The library, `lib/`:
   rings - and a tone too near a louder one to be measured apart from it is the louder one's. A note rings until it fades (eight seconds at most) - its release is the
   instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
 - `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the accordion, the saxophone, the
-  flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
-  the choir, and the pipe organ
+  flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass
+  section, the choir, and the pipe organ
   (`measuredHeldInstruments`) - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the harmonics' levels move with it each its own way - its "resonance" - as a
@@ -131,6 +131,10 @@ The library, `lib/`:
 - `lib/harmonicaData.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
   of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
   pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
+- `lib/whistleData.js` - the whistle's measurements (generated - the Versilian Community Sample Library's baroque
+  soprano recorder, which is CC0 - a fipple flute, as a tin whistle is: its notes from C5 to C7, at one dynamic, as mf,
+  measured as the harmonica's are; a note below C5 is C5's). Its pp and ff are its mf with each harmonic's level, and
+  its noise, moved by the measured flute's difference between the dynamics.
 - `lib/pipeOrganData.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
   organ, sampled by Simon Dalzell of Ivy Audio, which is CC0: its third manual's quiet registration, a stopped flute, as
   pp, and its loud, a principal chorus with a 16' from middle C, as mf and ff - every minor third from C2 to C7). Its

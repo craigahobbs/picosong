@@ -8,7 +8,7 @@ the recordings.
 
 - `piano/`, `guitar/`, `bass/`, `banjo/`, `ebass/`, `eguitar/`, `harpsi/`, `harp/`, `pizz/` - the plucked and struck
   strings (partials and their fades, and the knock)
-- `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `porgan/` - the held instruments (harmonics, attacks,
+- `cello/`, `viola/`, `violin/`, `sax/`, `winds/`, `harmonica/`, `whistle/`, `porgan/` - the held instruments (harmonics, attacks,
   waver, and noise)
 - `drums/`, `perc/`, `latin/`, `mallets/`, `hitfix/` - the hits (tones and noise bands) and their checks; `guiro/` and
   `timbale/` - their recordings' URLs (`latin/run.mjs` measures them), and the guiro's grain check (`grain.mjs` - its
