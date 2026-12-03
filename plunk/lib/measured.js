@@ -15,6 +15,7 @@ import {harmonicaData} from './harmonicaData.js';
 import {organSamples} from './organ.js';
 import {pianoData} from './pianoData.js';
 import {saxophoneData} from './saxophoneData.js';
+import {tromboneData} from './tromboneData.js';
 import {trumpetData} from './trumpetData.js';
 import {violaData} from './violaData.js';
 import {violinData} from './violinData.js';
@@ -339,27 +340,50 @@ const stringsData = {
 };
 
 
+// The brass section's notes - its trombones' below Bb3, and its trumpets' from Bb3 to Eb6
+const brassTrumpets = 58;
+const brassHigh = 87;
+const brassData = {'low': tromboneData.low, 'notes': Array.from({'length': brassHigh - tromboneData.low + 1}, (unused, ix) => {
+    const noteNumber = tromboneData.low + ix;
+    const data = noteNumber < brassTrumpets ? tromboneData : trumpetData;
+    return data.notes[noteNumber - data.low];
+})};
+
+
 /**
  * The measured held instruments - each is synthesized from measurements of a real instrument's held (bowed or blown)
  * notes (its "data" - see lib/celloData.js, lib/violinData.js, lib/harmonicaData.js, lib/saxophoneData.js,
- * lib/fluteData.js, and lib/trumpetData.js): its notes' attacks at pp, mf, and ff (seconds - each harmonic's attack is
- * measured relative to its note's, and a note's is shorter than its recording's, whose player swelled into it), and its
- * vibrato - its "rate" (Hz), its pitch's "depth" (cents), the "delay" (seconds) before it starts, the time that it
- * fades in over ("fade", seconds), its "pulse" (how much louder and brighter it makes the note, together - the
- * fundamental's and the other harmonics' levels, dB, as a harmonica player's throat does), and its "resonance" (how
- * much it moves the harmonics' levels each its own way, at 2 kHz and above - dB RMS, as a string instrument's body's
- * resonances do). A bowed instrument's recordings have no vibrato, so its vibrato is its own; a harmonica's is
- * measured, and a saxophone's - its recordings have none - is a player's jaw's, a flute's is its player's breath's
- * (louder and brighter, with a little pitch), and a trumpet's is slight and late. A section (a choir) is several
- * players of the same notes (its "singers"), each detuned (cents), starting late (its "delay", seconds), with its own
- * vibrato's rate (a fraction of the instrument's) and phase (turns), and its own "color" (its harmonics' levels vary
- * from the note's, dB RMS) - an instrument that's one player has no section (null). The choir's data isn't measured,
- * but computed (see lib/choirData.js). The string section's data is its cellos' (below G3), its violas' (see
- * lib/violaData.js - below G4), and its violins'.
+ * lib/fluteData.js, lib/trumpetData.js, and lib/tromboneData.js): its notes' attacks at pp, mf, and ff (seconds - each
+ * harmonic's attack is measured relative to its note's, and a note's is shorter than its recording's, whose player
+ * swelled into it), and its vibrato - its "rate" (Hz), its pitch's "depth" (cents), the "delay" (seconds) before it
+ * starts, the time that it fades in over ("fade", seconds), its "pulse" (how much louder and brighter it makes the
+ * note, together - the fundamental's and the other harmonics' levels, dB, as a harmonica player's throat does), and its
+ * "resonance" (how much it moves the harmonics' levels each its own way, at 2 kHz and above - dB RMS, as a string
+ * instrument's body's resonances do). A bowed instrument's recordings have no vibrato, so its vibrato is its own; a
+ * harmonica's is measured, and a saxophone's - its recordings have none - is a player's jaw's, a flute's is its
+ * player's breath's (louder and brighter, with a little pitch), and a trumpet's and a trombone's are slight and late. A
+ * section (a choir) is several players of the same notes (its "singers"), each detuned (cents), starting late (its
+ * "delay", seconds), with its own vibrato's rate (a fraction of the instrument's) and phase (turns), and its own
+ * "color" (its harmonics' levels vary from the note's, dB RMS) - an instrument that's one player has no section (null).
+ * The choir's data isn't measured, but computed (see lib/choirData.js). The string section's data is its cellos' (below
+ * G3), its violas' (see lib/violaData.js - below G4), and its violins'; the brass section's is its trombones' (below
+ * Bb3) and its trumpets'.
  *
  * @type {Object}
  */
 export const measuredHeldInstruments = {
+    'brass': {
+        'data': brassData, 'attacks': [0.07, 0.04, 0.025],
+        'vibrato': {'rate': 5, 'depth': 4, 'delay': 0.4, 'fade': 0.5, 'pulse': [0.3, 0.5], 'resonance': 1},
+        'section': {
+            'singers': [
+                {'detune': -5, 'delay': 0, 'rate': 0.96, 'phase': 0},
+                {'detune': 4, 'delay': 0.015, 'rate': 1.05, 'phase': 0.4},
+                {'detune': 8, 'delay': 0.008, 'rate': 1, 'phase': 0.75}
+            ],
+            'color': 1.5
+        }
+    },
     'cello': {
         'data': celloData, 'attacks': [0.12, 0.08, 0.05],
         'vibrato': {'rate': 5.3, 'depth': 14, 'delay': 0.2, 'fade': 0.4, 'pulse': [0, 0], 'resonance': 5},
@@ -405,6 +429,11 @@ export const measuredHeldInstruments = {
             ],
             'color': 2
         }
+    },
+    'trombone': {
+        'data': tromboneData, 'attacks': [0.08, 0.05, 0.03],
+        'vibrato': {'rate': 5, 'depth': 6, 'delay': 0.4, 'fade': 0.5, 'pulse': [0.3, 0.5], 'resonance': 1},
+        'section': null
     },
     'trumpet': {
         'data': trumpetData, 'attacks': [0.06, 0.035, 0.02],

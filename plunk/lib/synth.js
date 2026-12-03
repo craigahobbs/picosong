@@ -973,14 +973,11 @@ const synthInstrumentSettings = {
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.8
     },
     'brass': {
-        'oscillators': [
-            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 1.5, 'ratioEnd': 6, 'min': 400, 'max': 6000, 'time': 0.05, 'q': 1},
-        'attack': 0.035, 'decay': 0.4, 'sustain': 0.8, 'release': 0.1,
-        'vibrato': {'rate': 5, 'depth': 4, 'delay': 0.3}, 'gain': 0.32
+        'measured': {'name': 'brass', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.57
     },
     'trumpet': {
         'oscillators': [],
@@ -999,14 +996,11 @@ const synthInstrumentSettings = {
         'attack': 0.015, 'decay': 0.3, 'sustain': 0.8, 'release': 0.06, 'vibrato': null, 'gain': 0.41
     },
     'trombone': {
-        'oscillators': [
-            {'wave': 'sawtooth', 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
-        'filter': {'ratio': 1.2, 'ratioEnd': 5, 'min': 300, 'max': 3500, 'time': 0.06, 'q': 1},
-        'attack': 0.05, 'decay': 0.4, 'sustain': 0.85, 'release': 0.12,
-        'vibrato': {'rate': 4.5, 'depth': 4, 'delay': 0.4}, 'gain': 0.33
+        'measured': {'name': 'trombone', 'detune': null, 'tilt': 0, 'width': 0, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
+        'filter': null,
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.49
     },
     'frenchHorn': {
         'oscillators': [
