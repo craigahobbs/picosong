@@ -133,7 +133,7 @@ export class MockAudioContext {
     }
 
     createBufferSource() {
-        const source = mockNode('bufferSource', {'buffer': null, 'loop': false, 'onended': null});
+        const source = mockNode('bufferSource', {'buffer': null, 'loop': false, 'onended': null, 'detune': mockParam(0)});
         return this.created(this.sources, this.scheduled(source, () => ({'type': 'buffer'})));
     }
 

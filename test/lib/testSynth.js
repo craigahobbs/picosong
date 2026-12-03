@@ -322,38 +322,58 @@ test('Synth.playNote, cello', () => {
 
 test('Synth.playNote, duration, volume, and start time', () => {
     const {synth, context, output} = testSynth();
-    const {tones, oscillators, filters, gains, waves} = context;
+    const {tones, oscillators, filters, gains} = context;
 
-    // A "steelGuitar" note, held for less time than the instrument's attack, at half volume, that starts at eleven
-    // seconds
-    synth.playNote(69, 'steelGuitar', 11, 0.02, 0.5);
+    // A "synthLead" note, held for less time than the instrument's attack, at half volume, that starts at eleven seconds
+    synth.playNote(69, 'synthLead', 11, 0.005, 0.5);
 
-    // The vibrato oscillator and the instrument's oscillator (its harmonics' wave)
-    assert.equal(waves.length, 1);
+    // The vibrato oscillator and the instrument's oscillators (two detuned sawtooths)
     assert.deepEqual(tones, [
-        {'type': 'sine', 'frequency': 5, 'frequencyEnd': null, 'start': 11, 'stop': 11.37},
-        {'type': 'custom', 'frequency': 440, 'frequencyEnd': null, 'start': 11, 'stop': 11.37}
+        {'type': 'sine', 'frequency': 5.5, 'frequencyEnd': null, 'start': 11, 'stop': 11.105},
+        {'type': 'sawtooth', 'frequency': 440, 'frequencyEnd': null, 'start': 11, 'stop': 11.105},
+        {'type': 'sawtooth', 'frequency': 440, 'frequencyEnd': null, 'start': 11, 'stop': 11.105}
     ]);
-    const [vibratoOscillator, oscillator] = oscillators;
+    const [vibratoOscillator, oscillator, oscillator2] = oscillators;
     const [envelope, vibratoGain] = gains;
-    assert.deepEqual(oscillator.detune.events, [['set', 0, 11]]);
+    assert.deepEqual(oscillator.detune.events, [['set', -9, 11]]);
+    assert.deepEqual(oscillator2.detune.events, [['set', 9, 11]]);
 
-    // The vibrato fades in after its delay and modulates the oscillator's pitch
+    // The vibrato fades in after its delay and modulates the oscillators' pitch
     assert.deepEqual(vibratoOscillator.connections, [vibratoGain]);
-    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 12, 11.15, 0.1]]);
-    assert.deepEqual(vibratoGain.connections, [oscillator.detune]);
+    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 6, 11.3, 0.1]]);
+    assert.deepEqual(vibratoGain.connections, [oscillator.detune, oscillator2.detune]);
 
     // The filter's cutoff moves from its ratio to its end ratio of the note's frequency
-    assert.deepEqual(filters[0].frequency.events, [['set', 3520, 11], ['target', 1760, 11, 0.4]]);
+    assert.deepEqual(filters[0].frequency.events, [['set', 3520, 11], ['target', 2200, 11, 0.15]]);
 
     // The attack ends when the note is released
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 11],
-        ['linear', 0.125, 11.02],
-        ['target', 0.125 * 0.35, 11.02, 2.2 * 2 ** (-9 / 36)],
-        ['target', 0, 11.02, 0.35 / 6]
+        ['linear', 0.21, 11.005],
+        ['target', 0.21 * 0.8, 11.005, 0.3 * 2 ** (-9 / 36)],
+        ['target', 0, 11.005, 0.1 / 6]
     ]);
     assert.deepEqual(envelope.connections, [output]);
+});
+
+
+test('Synth.playNote, slide', () => {
+    const {synth, context, output} = testSynth();
+    const {sources, gains} = context;
+
+    // A "steelGuitar" note starts flat and slides up to its pitch - the bar's - and then its vibrato fades in
+    synth.playNote(69, 'steelGuitar', 11, 1, 1);
+    assert.equal(sources.length, 1);
+    assert.deepEqual(sources[0].detune.events, [['set', -30, 11], ['target', 0, 11, 0.03]]);
+    const [envelope, vibratoGain] = gains;
+    assert.deepEqual(vibratoGain.gain.events, [['set', 0, 11], ['target', 8, 11.25, 0.1]]);
+    assert.deepEqual(vibratoGain.connections, [sources[0].detune]);
+    assert.deepEqual(sources[0].connections, [envelope]);
+    assert.deepEqual(envelope.connections, [output]);
+
+    // A measured note without a vibrato isn't detuned
+    synth.playNote(69, 'electricGuitar', 12, 1, 1);
+    assert.deepEqual(sources[1].detune.events, []);
 });
 
 

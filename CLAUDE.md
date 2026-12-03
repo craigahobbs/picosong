@@ -65,7 +65,7 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the harpsichord, the harp, the guitars (the electric,
-  muted, and driven, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
+  muted, driven, and steel, too), the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the pizzicato strings, the strings, the harmonica, the accordion, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
   the choir, the pipe organ, the organ, the electric piano, and the mallets (the marimba, the xylophone, the vibraphone, the glockenspiel, the bell, the
   kalimba, and the timpani)
@@ -184,7 +184,9 @@ The library, `lib/`:
   its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
-  of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier.
+  of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel
+  guitar is the electric guitar under a bar (no free steel guitar is recorded): its partials fade half as fast, and its
+  note starts a little flat and slides up to its pitch (its vibrato's `slide`), and wavers with the bar's vibrato.
 - `lib/electricPiano.js` - the electric piano, a Rhodes's notes, computed (no recording): its tine (its fundamental,
   which rings for seconds in the bass and a second or two in the treble, and its second mode, the attack's bell) swinging
   past its pickup, whose magnetic field isn't even - so a harder strike is brighter, and barks (its swing's harmonics) -
