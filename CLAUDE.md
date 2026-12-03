@@ -91,7 +91,9 @@ The library, `lib/`:
 - `lib/measured.js`'s struck instruments - the mallets (`measuredStruckInstruments`) - are measured as the drums' hits
   are (`hitComponentsSamples` synthesizes both), from recordings every few notes: a note is its nearest recorded note's
   hit, its tones transposed (each is a ratio to its note's frequency) and its noise bands moved with it, at the nearest
-  of the dynamics it was recorded at. A note rings until it fades (eight seconds at most) - its release is the
+  of the dynamics it was recorded at. A hit's noise (a drum's, too) is what's left of its recording when its tones are
+  subtracted - measured otherwise, a ringing tone leaks into the noise bands, and the hit hisses for as long as it
+  rings - and a tone too near a louder one to be measured apart from it is the louder one's. A note rings until it fades (eight seconds at most) - its release is the
   instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
 - `lib/measured.js`'s held instruments - the cello, the violin, the string section, the harmonica, the saxophone, the
   flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,

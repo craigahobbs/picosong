@@ -752,7 +752,7 @@ test('Synth.playSound, measured', () => {
     assert.deepEqual(tones, [{'type': 'buffer', 'start': 10, 'stop': 10 + buffer.length / buffer.sampleRate}]);
     assert.equal(sources[0].buffer, buffer);
     assert.deepEqual(sources[0].connections, [gains[0]]);
-    assert.equal(gains[0].gain.value, 4.22 * 0.4);
+    assert.equal(gains[0].gain.value, 3.72 * 0.4);
     assert.deepEqual(gains[0].gain.events, []);
     assert.deepEqual(gains[0].connections, [output]);
 
