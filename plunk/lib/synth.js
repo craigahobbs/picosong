@@ -711,15 +711,11 @@ const synthInstrumentSettings = {
         'attack': 0.001, 'decay': 1, 'sustain': 1, 'release': 0.01, 'vibrato': null, 'gain': 0.5
     },
     'pipeOrgan': {
-        'oscillators': [
-            {'wave': [1, 0.5, 0.35, 0.3, 0.1, 0.2, 0, 0.15], 'ratio': 1, 'detune': 0, 'gain': 0.7},
-            {'wave': 'sine', 'ratio': 0.5, 'detune': 0, 'gain': 0.35},
-            {'wave': 'sine', 'ratio': 2, 'detune': 3, 'gain': 0.25}
-        ],
+        'oscillators': [],
         'string': null,
-        'measured': null,
+        'measured': {'name': 'pipeOrgan', 'detune': null, 'tilt': 0, 'width': 0.25, 'undamped': null, 'undampedRelease': 0, 'decay': 1},
         'filter': null,
-        'attack': 0.06, 'decay': 0.1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.33
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.3, 'vibrato': null, 'gain': 0.77
     },
     'harpsichord': {
         'oscillators': [],
