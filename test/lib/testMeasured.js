@@ -6,6 +6,7 @@ import {
     measuredInstruments, measuredSamples
 } from '../../lib/measured.js';
 import {strict as assert} from 'node:assert';
+import {banjoData} from '../../lib/banjoData.js';
 import {bassData} from '../../lib/bassData.js';
 import {bassoonData} from '../../lib/bassoonData.js';
 import {celloData} from '../../lib/celloData.js';
@@ -63,19 +64,21 @@ test('measuredDynamic', () => {
 
 test('measuredInstruments', () => {
     // The piano's data has a note for each key, A0 to C8, the guitar's a note for each from D2 to C6, the double bass's a
-    // note for each from C1 to C4, the electric bass's a note for each from B0 to C4, and the electric guitar's a note for
-    // each from D2 to E6
-    assert.deepEqual(Object.keys(measuredInstruments), ['piano', 'guitar', 'bass', 'electricBass', 'electricGuitar']);
+    // note for each from C1 to C4, the electric bass's a note for each from B0 to C4, the electric guitar's a note for each
+    // from D2 to E6, and the banjo's a note for each from C3 to D6
+    assert.deepEqual(Object.keys(measuredInstruments), ['piano', 'guitar', 'bass', 'electricBass', 'electricGuitar', 'banjo']);
     assert.equal(measuredInstruments.piano.data, pianoData);
     assert.equal(measuredInstruments.guitar.data, guitarData);
     assert.equal(measuredInstruments.bass.data, bassData);
     assert.equal(measuredInstruments.electricBass.data, electricBassData);
     assert.equal(measuredInstruments.electricGuitar.data, electricGuitarData);
+    assert.equal(measuredInstruments.banjo.data, banjoData);
     assert.equal(pianoData.notes.length, 88);
     assert.equal(guitarData.notes.length, 47);
     assert.equal(bassData.notes.length, 37);
     assert.equal(electricBassData.notes.length, 38);
     assert.equal(electricGuitarData.notes.length, 51);
+    assert.equal(banjoData.notes.length, 86 - 48 + 1);
 
     // Each note has its tuning, its inharmonicity, and its partials
     for (const {data} of Object.values(measuredInstruments)) {

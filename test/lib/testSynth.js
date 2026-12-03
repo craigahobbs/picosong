@@ -431,7 +431,7 @@ test('Synth.playNote, string', () => {
     assert.equal(sources[1].buffer, buffers[0]);
     assert.equal(filters.length, 1);
     assert.deepEqual(gains[2].connections, [gains[1]]);
-    synth.playNote(69, 'banjo', 10, 0.5, 1);
+    synth.playNote(69, 'sitar', 10, 0.5, 1);
     assert.equal(buffers.length, 2);
     assert.deepEqual(gains[3].connections, [output]);
     synth.playNote(45, 'harp', 10, 0.5, 1);
@@ -488,12 +488,12 @@ test('Synth.playNote, string', () => {
 
     // The buffers of the notes that were played are forgotten when there are many
     for (let noteNumber = 0; noteNumber < 100; noteNumber++) {
-        synth.playNote(noteNumber, 'ukulele', 10, 0.5, 1);
+        synth.playNote(noteNumber, 'harpsichord', 10, 0.5, 1);
     }
     assert.equal(buffers.length, 106);
-    synth.playNote(0, 'ukulele', 10, 0.5, 1);
+    synth.playNote(0, 'harpsichord', 10, 0.5, 1);
     assert.equal(buffers.length, 107);
-    synth.playNote(99, 'ukulele', 10, 0.5, 1);
+    synth.playNote(99, 'harpsichord', 10, 0.5, 1);
     assert.equal(buffers.length, 107);
 });
 

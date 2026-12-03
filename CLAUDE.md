@@ -65,8 +65,9 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the measured instruments - the pianos, the guitars (the electric, muted, and driven, too), the
-  mandolin, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the flute, the clarinet, the
-  oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section, the choir, and the organ
+  mandolin, the ukulele, the banjo, the upright bass, the electric bass, the strings, the harmonica, the saxophone, the
+  flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, the tuba, the brass section,
+  the choir, and the organ
   (`lib/measured.js`,
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
@@ -76,7 +77,9 @@ The library, `lib/`:
   knock (a piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`measuredDynamic` - a note's volume chooses its
   dynamic, its tone; its loudness is its envelope's). A note's tilt brightens it - the acoustic (steel-string) guitar
   is the measured guitar, brighter - and its decay makes it fade faster: the mandolin is the measured guitar, brighter,
-  fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds, `detune`). The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
+  fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds, `detune`); the ukulele is
+  the measured guitar, a little brighter, fading faster, with a softer attack (the measured partials start together, and
+  a bright note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.measuredBuffer`), as
   much of it as is played. The measured drums' hits (`measuredDrums`, `measuredHitSamples`) are their tones (each a
   sinusoid with two fades) and their noise (each third-octave band's, with its rise and its two fades), at soft,
   medium, and hard (`measuredHitDynamic` - the nearest to a hit's volume, as a sampled drum kit's layers are; its
@@ -129,6 +132,10 @@ The library, `lib/`:
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
   played on in the first position, and tuned to equal temperament. A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
+- `lib/banjoData.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
+  banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
+  are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
+  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange.
 - `lib/electricBassData.js` - the electric bass's measurements (generated - Karoryfer Samples' Growlybass, which is CC0:
   a Squier Jazz bass played with the fingers, recorded direct, every minor third from C#1 to D#4 - its pp, p, and ff
   takes as pp, mf, and ff; a note between them is between them; only the measurements are here). Its treble is rolled
