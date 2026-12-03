@@ -1,7 +1,8 @@
 // Ghost tones - a tone within one and a half bins of its fit window of a louder tone, and within 10 dB of
 // it: its fit measured the louder one's. node ghosts.mjs [lib path]
 const LIB = process.argv[2] ?? '/Users/craighobbs/src/plunk/lib';
-const {malletData} = await import(`${LIB}/malletData.js`);
+const malletData = {};
+for (const name of ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox']) { malletData[name] = (await import(`${LIB}/${name}Data.js`))[`${name}Data`]; }
 const {drumData} = await import(`${LIB}/drumData.js`);
 const SR = 44100;
 const lobe = (f) => 1.5 * SR / Math.min(8192, Math.max(1024, 2 ** Math.ceil(Math.log2(4 * SR / f))));

@@ -54,8 +54,8 @@ downloaded then imports it from there. The package isn't published to npm (`plun
 
 The library, `lib/`:
 
-- `lib/index.js` - the library's API: `play`, `stream`, `render`, `toWav`, `instruments`, `drums`, and the models'
-  validation, with their arguments checked (a `TypeError` that says what's wrong)
+- `lib/index.js` - the library's API: `play`, `stream`, `render`, `load`, `toWav`, `instruments`, `drums`, and the
+  models' validation, with their arguments checked (a `TypeError` that says what's wrong)
 - `lib/music.js` - the instruments, the drums, the pitches, the chord qualities, and the levels - the song model's
   enumerations
 - `lib/model.js` - the song and album models (`songTypes`, Schema Markdown) and their validation (`validateSong`,
@@ -73,6 +73,15 @@ The library, `lib/`:
   an instrument's `measured` setting) - the organ's rotary speaker (`Synth.rotary`, `synthRotaries`) - the measured drums (the drum kit's sounds, `synthMeasuredSounds`), the stereo
   mix (a note's or a drum sound's pan - its panner), the room's reverb
   (a convolver of a generated impulse response, `reverbChannels`), and the soft clipper after the limiter.
+- `lib/measured.js`'s data is loaded when it's needed (`measuredLoad`) - an instrument's measurements are a module of
+  tens of kilobytes (`lib/pianoData.js`, and so on), a song plays a few instruments, and all of them are two megabytes.
+  A data module is imported (a dynamic `import`) when an instrument of its is first loaded - nothing imports one
+  statically, or the page would wait for it. A note of an instrument that isn't loaded can't be synthesized (it throws):
+  a rendering loads its song's instruments' and drums' data before it schedules them (`renderLoad`, `synthLoad`), the
+  sound check loads its instrument's at the click, and the application loads all of them in the background once its
+  page is shown (`Plunk.loading`), so that a song starts at once. The tests' mock audio loads them all
+  (`test/lib/audioMock.js`); the loading's own tests are in files of their own (`testMeasuredLoad.js`, `testLoad.js` - a
+  test file is its own process).
 - `lib/measured.js` - the measured instruments' notes, synthesized from measurements of a real instrument's
   (`measuredInstruments`, `measuredSamples`): each partial's level, its two fades, and its inharmonicity, and the
   knock (a piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`measuredDynamic` - a note's volume chooses its
@@ -157,12 +166,14 @@ The library, `lib/`:
   are here. A guiro's scrape needs nothing of its own: its ridges' clicks are a tone of its hit (about 300 Hz), and its
   synthesized grain measures as its recording's. Only the 808 kick is synthesized - an oscillator's sweep (the drum
   sounds' tones are oscillators only).
-- `lib/malletData.js` - the mallets' measurements (generated - the Versilian Community Sample Library's marimba,
-  xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0, and a music box's
-  single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews). Most of the
+- `lib/marimbaData.js`, `lib/xylophoneData.js`, `lib/vibraphoneData.js`, `lib/glockenspielData.js`, `lib/bellData.js`,
+  `lib/kalimbaData.js`, `lib/timpaniData.js`, `lib/musicBoxData.js` - the mallets' measurements, a module for each, so
+  that a song loads only its own (generated - `measure/mallets/mlib.mjs` writes them all: the Versilian Community Sample
+  Library's marimba, xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0,
+  and a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews). Most of the
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
-  partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a timpano's note is its principal
-  tone (the five drums are tuned between notes - each is retuned).
+  partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a
+  timpano's note is its principal tone (the five drums are tuned between notes - each is retuned).
 - `lib/steelDrumData.js` - the steel drum's data, which isn't measured but computed (generated -
   `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck instrument -
   `measuredStruckInstruments`): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
@@ -287,6 +298,10 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
 - A song is stereo: its rendering, its blocks (each `[left, right]`), and its WAV. Its voices are placed across the
   stereo field as a band is mixed (`songPans`), and it's played in a room (the synthesizer's reverb, whose tail is
   `synthTail`'s - so a song's audio rings out about two and a half seconds past its last step).
+- A song's instruments' data is loaded before it's rendered (see `lib/measured.js`'s loading) - it's fetched once, and
+  the application fetches all of it in the background when it starts, so only a song that's played in the page's first
+  moments waits for its own. A change to what's loaded, or when, is checked in a browser: the page's first requests have
+  no data module, and a song's first block comes as soon as it did.
 - A song is rendered to audio and streamed as it's rendered - never synthesized live, a note at a time. Its rendering
   (an `OfflineAudioContext`, at 44,100 Hz) schedules its sounds a part at a time (`renderParts` suspends the context -
   a song has thousands of notes - and its first part is short, so that its first block comes soon; the page has its turn

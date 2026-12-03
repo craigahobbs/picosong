@@ -3,8 +3,8 @@
 
 import {MockAudioContext, MockOfflineAudioContext, mockStreamWindow} from './audioMock.js';
 import {
-    SongAudio, SongPlayback, drums, instruments, play, render, renderAudio, renderLength, renderSeconds, sampleRate, songSeconds,
-    songTypes, stream, toWav, validateAlbum, validateSong
+    SongAudio, SongPlayback, drums, instruments, load, play, render, renderAudio, renderLength, renderSeconds, sampleRate,
+    songSeconds, songTypes, stream, toWav, validateAlbum, validateSong
 } from '../../lib/index.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
@@ -54,6 +54,7 @@ test('library exports', () => {
     assert.equal(typeof SongAudio, 'function');
     assert.equal(typeof SongPlayback, 'function');
     assert.equal(typeof renderAudio, 'function');
+    assert.equal(typeof load, 'function');
     const song = testSong('Song');
     assert.deepEqual(validateSong(song), []);
     assert.deepEqual(validateAlbum({'title': 'Album', 'notes': '', 'songs': [song]}), []);

@@ -23,6 +23,9 @@ test('Plunk, the library', async () => {
     assert.equal(window.fetched.length, 2);
     assert.equal(window.fetched[0].endsWith('/data/originals.json'), true);
     assert.equal(window.fetched[1].endsWith('/data/styles.json'), true);
+
+    // The instruments' data is loaded in the background
+    assert.deepEqual(await app.loading, [{'status': 'fulfilled', 'value': undefined}]);
     assert.equal(app.appURL, new URL('../../static/', import.meta.url).href);
     assert.equal(document.title, 'Plunk');
     assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
@@ -262,14 +265,16 @@ test('Plunk, read aloud and the sound check', async () => {
     assert.equal(app.player.status, 'playing');
     await setHash(window, '#view=sounds');
     clickText(document, '.sounds-button', 'Melody');
-    assert.equal(context.tones.length > 0, true);
     assert.equal(app.player.status, 'paused');
     assert.deepEqual([...app.output.holds], ['sounds']);
+    await settled();
+    assert.equal(context.tones.length > 0, true);
     context.tones.length = 0;
     app.player.resume();
     clickText(document, '.button', 'snare');
-    assert.equal(context.tones.length > 0, true);
     assert.equal(app.player.status, 'paused');
+    await settled();
+    assert.equal(context.tones.length > 0, true);
 
     // The stored instrument is the sound check's when the application is loaded again - if it's an instrument
     for (const [stored, instrument] of [['flute', 'flute'], ['kazoo', 'acousticGuitar']]) {

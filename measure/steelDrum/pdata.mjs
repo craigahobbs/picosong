@@ -1,5 +1,5 @@
 // The steel drum's data - computed, not measured (no free steel pan is recorded): a lead (tenor) pan's notes, in the
-// mallets' form (see lib/malletData.js), written to lib/steelDrumData.js.
+// mallets' form (see lib/marimbaData.js), written to lib/steelDrumData.js.
 //
 // A pan's note is a tuned area of its hammered steel - its modes are tuned to the note, its octave, and its twelfth (the
 // lower notes) or its double octave (the higher). The octave rings nearly as loud as the note, and fades faster; a harder
@@ -67,7 +67,7 @@ const text = `// Licensed under the MIT License
 
 /**
  * The steel drum's data - computed, not measured (no free steel pan is recorded; see measure/steelDrum/pdata.mjs), in the
- * mallets' form (see [malletData]{@link module:lib/malletData.malletData}), from which lib/measured.js synthesizes its
+ * mallets' form (see [marimbaData]{@link module:lib/marimbaData.marimbaData}), from which lib/measured.js synthesizes its
  * notes. A lead pan's note is a tuned area of its hammered steel: its modes are tuned to the note, its octave, and its
  * twelfth (the lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading
  * faster, and a harder strike brings out the upper modes. A little of the neighboring notes' areas rings with it, and the

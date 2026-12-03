@@ -74,7 +74,7 @@ test('soundsNotes', () => {
 });
 
 
-test('Sounds', () => {
+test('Sounds', async () => {
     // The sounds play in the application's audio output
     const window = mockWindow();
     window.AudioContext = MockAudioContext;
@@ -83,11 +83,15 @@ test('Sounds', () => {
     sounds.stop();
     assert.equal(output.context, null);
 
-    // Play a test - the output starts, and is held while its notes play a little after now
-    sounds.playTest('piano', 'scale');
+    // Play a test - the output starts at the click, and is held while the instrument's data is loaded, and while its
+    // notes play, a little after now
+    const played = sounds.playTest('piano', 'scale');
     const {context} = output;
     assert.deepEqual(context.calls, ['resume']);
     assert.deepEqual([...output.holds], ['sounds']);
+    assert.equal(sounds.synth, null);
+    assert.deepEqual(window.timeouts, []);
+    await played;
     const starts = [...new Set(context.tones.map((tone) => Math.round(tone.start * 1000)))].sort((time1, time2) => time1 - time2);
     assert.deepEqual(starts, [50, 330, 610, 890, 1170, 1450, 1730, 2010]);
     assert.equal(context.gains.some((gain) => gain.connections.includes(output.main)), true);
@@ -100,8 +104,10 @@ test('Sounds', () => {
     const synthOutput = sounds.synth.output;
     context.currentTime = 3;
     context.tones.length = 0;
-    sounds.playDrum('kick');
+    const drummed = sounds.playDrum('kick');
     assert.deepEqual(synthOutput.gain.events.at(-1), ['target', 0, 3, 0.01]);
+    assert.equal(sounds.synth, null);
+    await drummed;
     assert.notEqual(sounds.synth.output, synthOutput);
     assert.equal(context.tones.length > 0, true);
     assert.equal(context.tones.every((tone) => tone.start >= 3.05), true);
@@ -112,6 +118,29 @@ test('Sounds', () => {
     assert.deepEqual([...output.holds], []);
     sounds.stop();
     assert.equal(sounds.synth, null);
+
+    // A test that's started while another's data is loaded - only it plays, and the output is held for it
+    context.tones.length = 0;
+    const first = sounds.playTest('piano', 'scale');
+    const second = sounds.playDrum('kick');
+    await Promise.all([first, second]);
+    assert.equal(context.tones.length > 0, true);
+    assert.equal(context.tones.length < 8, true);
+    assert.equal(window.timeouts.length, 3);
+    assert.deepEqual([...output.holds], ['sounds']);
+    window.timeouts[2][0]();
+    assert.deepEqual([...output.holds], []);
+
+    // Sounds whose data can't be loaded don't play, and the output is let go - unless another test holds it
+    assert.equal(await sounds.start(1, ['kazoo'], []), null);
+    assert.deepEqual([...output.holds], []);
+    assert.equal(window.timeouts.length, 3);
+    const failed = sounds.start(1, ['kazoo'], []);
+    const third = sounds.playDrum('kick');
+    assert.equal(await failed, null);
+    assert.deepEqual([...output.holds], ['sounds']);
+    await third;
+    assert.equal(window.timeouts.length, 4);
 });
 
 

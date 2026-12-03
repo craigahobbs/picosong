@@ -121,6 +121,14 @@ with its key click, played through a rotating speaker. The electric piano is a R
 a harder strike is brighter, and barks. The steel drum is a lead pan's note, its modes tuned to the note, its octave,
 and its twelfth or double octave.
 
+### `load(song)`
+
+Load a song's instruments' data - or, with no song, all of the instruments'. A measured instrument's notes are
+synthesized from measurements of a real instrument's, which are fetched when a song that plays it is first played or
+rendered - tens of kilobytes an instrument, and a song plays a few. `play`, `stream`, and `render` load what their song
+needs, so `load` is only to have it ahead: load a song when it's shown, and it starts at once when it's played. Returns
+a Promise.
+
 ### `toWav(channels, sampleRate)`
 
 Encode audio as a 16-bit PCM WAV file - a `Uint8Array` of the file's bytes. `channels` is `[left, right]` (stereo, as

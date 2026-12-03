@@ -3,12 +3,13 @@
 
 import {
     measuredDrums, measuredDynamic, measuredHeldInstruments, measuredHitDynamic, measuredHitSamples, measuredHitSeconds,
-    measuredInstruments, measuredSamples, measuredStruckInstruments
+    measuredInstruments, measuredLoad, measuredNames, measuredSamples, measuredStruckInstruments
 } from '../../lib/measured.js';
 import {strict as assert} from 'node:assert';
 import {banjoData} from '../../lib/banjoData.js';
 import {bassData} from '../../lib/bassData.js';
 import {bassoonData} from '../../lib/bassoonData.js';
+import {bellData} from '../../lib/bellData.js';
 import {celloData} from '../../lib/celloData.js';
 import {choirData} from '../../lib/choirData.js';
 import {clarinetData} from '../../lib/clarinetData.js';
@@ -17,11 +18,14 @@ import {electricBassData} from '../../lib/electricBassData.js';
 import {electricGuitarData} from '../../lib/electricGuitarData.js';
 import {fluteData} from '../../lib/fluteData.js';
 import {frenchHornData} from '../../lib/frenchHornData.js';
+import {glockenspielData} from '../../lib/glockenspielData.js';
 import {guitarData} from '../../lib/guitarData.js';
 import {harmonicaData} from '../../lib/harmonicaData.js';
 import {harpData} from '../../lib/harpData.js';
 import {harpsichordData} from '../../lib/harpsichordData.js';
-import {malletData} from '../../lib/malletData.js';
+import {kalimbaData} from '../../lib/kalimbaData.js';
+import {marimbaData} from '../../lib/marimbaData.js';
+import {musicBoxData} from '../../lib/musicBoxData.js';
 import {mutedTrumpetData} from '../../lib/mutedTrumpetData.js';
 import {oboeData} from '../../lib/oboeData.js';
 import {pianoData} from '../../lib/pianoData.js';
@@ -31,12 +35,26 @@ import {saxophoneData} from '../../lib/saxophoneData.js';
 import {sitarData} from '../../lib/sitarData.js';
 import {steelDrumData} from '../../lib/steelDrumData.js';
 import test from 'node:test';
+import {timpaniData} from '../../lib/timpaniData.js';
 import {tromboneData} from '../../lib/tromboneData.js';
 import {trumpetData} from '../../lib/trumpetData.js';
 import {tubaData} from '../../lib/tubaData.js';
+import {vibraphoneData} from '../../lib/vibraphoneData.js';
 import {violaData} from '../../lib/violaData.js';
 import {violinData} from '../../lib/violinData.js';
 import {whistleData} from '../../lib/whistleData.js';
+import {xylophoneData} from '../../lib/xylophoneData.js';
+
+
+// The instruments' data is loaded - see testMeasuredLoad.js
+await measuredLoad();
+
+
+// The mallets' data, by name
+const malletData = {
+    'marimba': marimbaData, 'xylophone': xylophoneData, 'vibraphone': vibraphoneData, 'glockenspiel': glockenspielData, 'bell': bellData,
+    'kalimba': kalimbaData, 'timpani': timpaniData, 'musicBox': musicBoxData
+};
 
 
 // The RMS of samples, in dB
@@ -80,6 +98,16 @@ test('measuredDynamic', () => {
     // The softest dynamic is above pp - a song's quietest notes are its mix, not pianissimo
     assert.equal(measuredDynamic(0.05), 0.25);
     assert.equal(measuredDynamic(0), 0.25);
+});
+
+
+test('measuredNames', () => {
+    // All that's loaded - the plucked instruments, the held, the struck, and the drums, and the computed instruments
+    assert.deepEqual(measuredNames, [
+        ...Object.keys(measuredInstruments), ...Object.keys(measuredHeldInstruments), ...measuredStruckInstruments,
+        'drums', 'electricPiano', 'organ'
+    ]);
+    assert.equal(measuredNames.length, new Set(measuredNames).size);
 });
 
 
