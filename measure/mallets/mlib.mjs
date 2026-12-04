@@ -1,6 +1,7 @@
 // Write the mallets' data - lib/instruments/marimba.js, and so on, a file for each - each mallet's recorded notes: for each note and dynamic, its hit's tones (as ratios to the
 // note's frequency) and its noise bands, rounded, its tones more than 60 dB and its bands more than 40 dB below the hit's loudest dropped, and each hit
-// shifted to the same loudness (shifts.json - see normalize in this file: node mlib.mjs normalize)
+// shifted to the same loudness (shifts.json - see normalize in this file: node mlib.mjs normalize [instrument ...] - the
+// instruments named, or all of them)
 import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {spectrum} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
@@ -23,7 +24,8 @@ const SOURCES = {
     'bell': ["The bell's", `real tubular bells' notes (${VCSL} - ${STEPS})`, " - a tubular bell's note is its strike note, an octave below its partial that's nearest"],
     'kalimba': ["The kalimba's", `a real Tanzanian kalimba's notes (${VCSL} - ${STEPS})`, " - a kalimba's tones are its tine's own, not the others' that ring with it"],
     'timpani': ["The timpani's", `real timpani's notes (${VCSL} - ${STEPS})`, " - a timpano's note is its principal tone"],
-    'musicBox': ["The music box's", "a real music box's single notes (on Freesound, in the public domain - CC0 - at one dynamic)", " - a music box's tones are its tooth's own, not the others' that ring with it"]
+    'musicBox': ["The music box's", "a real music box's single notes (on Freesound, in the public domain - CC0 - at one dynamic)", " - a music box's tones are its tooth's own, not the others' that ring with it"],
+    'celesta': ["The celesta's", "a real celesta's notes (Macsat-Rd's on Freesound, in the public domain - CC0 - one octave, A4 to G#5, at one dynamic)", " - a celesta's tones are its bar's own, not the notes' that ring on before it, and its notes are tuned to equal temperament"]
 };
 
 const write = () => {
@@ -76,9 +78,9 @@ ${notes.map((n) => `    ${json(n)}`).join(',\n')}
 };
 
 // The A-weighted loudness of each hit's first half second, synthesized - and the shift that brings it to -20 dB
-const normalize = async () => {
+const normalize = async (names) => {
     const {instrumentData, measuredSamples} = await import('../lib.mjs');
-    const malletData = Object.fromEntries(Object.keys(measured).map((name) => [name, instrumentData(name)]));
+    const malletData = Object.fromEntries((names.length ? names : Object.keys(measured)).map((name) => [name, instrumentData(name)]));
     const SR = 44100;
     const aWeight = (f) => { const f2 = f * f; return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589; };
     const next = {...shifts};
@@ -100,4 +102,4 @@ const normalize = async () => {
     writeFileSync(SHIFTS, JSON.stringify(next));
 };
 
-if (process.argv[2] === 'normalize') { await normalize(); } else { write(); }
+if (process.argv[2] === 'normalize') { await normalize(process.argv.slice(3)); } else { write(); }

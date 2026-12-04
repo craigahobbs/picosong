@@ -78,7 +78,7 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
-  see `lib/instruments/`: all but the synthesizers, the clavinet, the celesta, the pan flute, and the like, whose notes
+  see `lib/instruments/`: all but the synthesizers, the clavinet, the pan flute, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
   panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), the soft clipper after
@@ -240,13 +240,18 @@ The library, `lib/`:
   synthesized grain measures as its recording's. Only the 808 kick is synthesized - an oscillator's sweep (the drum
   sounds' tones are oscillators only).
 - `lib/instruments/marimba.js`, `lib/instruments/xylophone.js`, `lib/instruments/vibraphone.js`, `lib/instruments/glockenspiel.js`, `lib/instruments/bell.js`,
-  `lib/instruments/kalimba.js`, `lib/instruments/timpani.js`, `lib/instruments/musicBox.js` - the mallets' measurements, a module for each, so
+  `lib/instruments/kalimba.js`, `lib/instruments/timpani.js`, `lib/instruments/musicBox.js`, `lib/instruments/celesta.js` - the mallets' measurements, a module for each, so
   that a song loads only its own (generated - `measure/mallets/mlib.mjs` writes them all: the Versilian Community Sample
   Library's marimba, xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0,
-  and a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews). Most of the
+  a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews - and a celesta's, one
+  octave, A4 to G#5, on Freesound, CC0, at one dynamic - its MP3 previews, too: `measure/mallets/celesta/fetch.sh`). Most of the
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
   partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a
-  timpano's note is its principal tone (the five drums are tuned between notes - each is retuned).
+  timpano's note is its principal tone (the five drums are tuned between notes - each is retuned). The celesta's takes
+  were cut from a run of notes, so the notes before them ring on in them - only its bar's tones are kept (its
+  fundamental, and those from nearly its octave up); its C5 and G5, cut after their hits, are left out; and it was tuned
+  sharp, so its notes are tuned to equal temperament (its spec's `tune`) - the other mallets keep their recordings'
+  tuning.
 - `lib/instruments/steelDrum.js` - the steel drum's data, which isn't measured but computed (generated -
   `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck
   instrument): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the

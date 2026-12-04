@@ -23,7 +23,12 @@ export const SPECS = {
     'kalimba': {'takes': [[/pluck/, [1]]], 'offset': 11, 'octave': 0, 'skip': [], 'window': 1.5, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 4},
     'timpani': {'takes': [[/_v2_rr1/, [0]], [/_v3_rr1/, [1]], [/_v4_rr1/, [2]]], 'offset': 0, 'octave': 0, 'skip': [], 'prominence': 4},
     // the music box's other teeth ring in sympathy, as the kalimba's tines do
-    'musicBox': {'takes': [[/MusicBox/, [1]]], 'offset': 0, 'octave': 0, 'skip': [], 'window': 1.5, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 4}
+    'musicBox': {'takes': [[/MusicBox/, [1]]], 'offset': 0, 'octave': 0, 'skip': [], 'window': 1.5, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 4},
+    // the celesta's takes were cut from a run of notes - the notes before them ring on in them, between a note's
+    // fundamental and its octave, where a bar has no tone, and the room hums below them - only its bar's tones are kept,
+    // its fundamental and those from nearly its octave up. Its C5 and G5 were cut after their hits - they're left out. Its
+    // celesta was tuned sharp (A = 442.5) - its notes are tuned to equal temperament.
+    'celesta': {'takes': [[/Celesta/, [1]]], 'offset': 0, 'octave': 0, 'skip': [/_C5_/, /_G5_/], 'tune': true, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 1.9}
 };
 // The timpani's principal tones (fractional MIDI notes - each drum's, steady from take to take, at 50 ms - see survey.mjs)
 const TIMPANI = {'Timpani1': 41.5, 'Timpani2': 46.8, 'Timpani3': 49.5, 'Timpani4': 52.43, 'Timpani5': 54.55};
@@ -50,7 +55,9 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
             if (name !== 'timpani' && near.length === 0) { console.log(name, file, 'no fundamental near', expect); continue; }
             const fundamental = name === 'timpani' ? 440 * 2 ** ((expect - 69) / 12) : near.reduce((best, t) => (t[1] > best[1] ? t : best))[0] / 2 ** spec.octave;
             const note = Math.round(midi(fundamental));
-            const reference = 440 * 2 ** ((note - 69) / 12) * fundamental / (440 * 2 ** ((midi(fundamental) - 69) / 12));
+            // a tuned instrument's tones are ratios to its fundamental (its note is tuned to equal temperament), the others' to
+            // the note's equal-tempered frequency
+            const reference = spec.tune ? fundamental : 440 * 2 ** ((note - 69) / 12) * fundamental / (440 * 2 ** ((midi(fundamental) - 69) / 12));
             const ratioTones = tones.filter(([f]) => f >= 40).map(([f, ...rest]) => [f / reference, ...rest]).filter(([ratio]) => (spec.keep ?? (() => true))(ratio)).sort((x, y) => x[0] - y[0]);
             for (const dynamic of take[1]) {
                 result[name].push({file, note, dynamic, 'cents': Math.round(100 * (midi(fundamental) - note)), 'tones': ratioTones, bands});

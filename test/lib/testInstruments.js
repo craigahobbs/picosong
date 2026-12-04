@@ -22,7 +22,7 @@ const heldNames = [
     'mutedTrumpet', 'oboe', 'pipeOrgan', 'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
 ];
 const struckNames = [
-    'marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'steelDrum'
+    'marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'steelDrum', 'celesta'
 ];
 
 

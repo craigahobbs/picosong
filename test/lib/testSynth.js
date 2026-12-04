@@ -472,19 +472,19 @@ test('Synth.playNote, no filter', () => {
         ['target', 0, 11, 0.15 / 6]
     ]);
 
-    // The "celesta" has neither a vibrato nor a filter - its oscillators are sines
+    // The "synthSine" has no filter - its oscillators are sines (and its vibrato's)
     tones.length = 0;
-    synth.playNote(69, 'celesta', 10, 1, 1);
+    synth.playNote(69, 'synthSine', 10, 1, 1);
     assert.deepEqual(filters, []);
     assert.deepEqual(tones, [
-        {'type': 'sine', 'frequency': 440, 'frequencyEnd': null, 'start': 10, 'stop': 11.3},
-        {'type': 'sine', 'frequency': 440 * 2, 'frequencyEnd': null, 'start': 10, 'stop': 11.3},
-        {'type': 'sine', 'frequency': 440 * 4, 'frequencyEnd': null, 'start': 10, 'stop': 11.3}
+        {'type': 'sine', 'frequency': 5.5, 'frequencyEnd': null, 'start': 10, 'stop': 11.1},
+        {'type': 'sine', 'frequency': 440, 'frequencyEnd': null, 'start': 10, 'stop': 11.1},
+        {'type': 'sine', 'frequency': 440 * 2, 'frequencyEnd': null, 'start': 10, 'stop': 11.1}
     ]);
     assert.deepEqual(gains.slice(4).map((gain) => gain.gain.events), [
+        [['set', 0, 10], ['target', 8, 10.3, 0.1]],
         [['set', 1, 10]],
-        [['set', 0.2, 10]],
-        [['set', 0.12, 10]]
+        [['set', 0.08, 10]]
     ]);
 });
 
@@ -578,7 +578,7 @@ test('Synth.playNote, instruments', () => {
     assert.deepEqual(Object.keys(synthSources), synthInstruments);
     const sourced = synthInstruments.filter((name) => synthSources[name] !== null);
     assert.deepEqual(synthInstruments.filter((name) => synthSources[name] === null), [
-        'clavinet', 'celesta', 'synthBass', 'acidBass', 'subBass', 'panFlute', 'synthLead', 'synthSquare', 'synthSine', 'superSaw',
+        'clavinet', 'synthBass', 'acidBass', 'subBass', 'panFlute', 'synthLead', 'synthSquare', 'synthSine', 'superSaw',
         'synthPluck', 'synthPad', 'synthStrings', 'synthBrass'
     ]);
     assert.deepEqual(
@@ -663,7 +663,7 @@ test('Synth.playNote, note number', () => {
     const {tones} = context;
     for (const noteNumber of [0, 42, 59, 60, 60.5, 69, 82, 127]) {
         tones.length = 0;
-        synth.playNote(noteNumber, 'celesta', 10, 0.5, 1);
+        synth.playNote(noteNumber, 'synthPluck', 10, 0.5, 1);
         assert.equal(tones[0].frequency, noteFrequency(noteNumber), `${noteNumber}`);
     }
     assert.equal(noteFrequency(69), 440);

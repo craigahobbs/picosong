@@ -4,6 +4,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 import {instruments} from '../../lib/music.js';
 import {validateSong} from '../../lib/model.js';
+import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const LETTERS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
@@ -13,7 +14,8 @@ const number = (name) => {
 };
 const pitch = (n) => `${NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
 const major = [0, 2, 4, 5, 7, 9, 11];
-const base = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url).pathname, 'utf-8')).songs[0];
+const originals = parseSongMarkdown(readFileSync(new URL('../../static/data/originals/jukebox-originals.md', import.meta.url).pathname, 'utf-8'), {'validate': false}).album;
+const base = originals.songs[0];
 
 const songs = {};
 for (const name of process.argv.slice(2)) {
@@ -49,7 +51,7 @@ for (const name of process.argv.slice(2)) {
     songs[`cal-${name}`] = song;
 }
 if (process.env.EXTRA) {
-    const album = JSON.parse(readFileSync(new URL('../../static/data/originals.json', import.meta.url).pathname, 'utf-8'));
+    const album = originals;
     for (const spec of process.env.EXTRA.split(',')) {
         const [title, instrument] = spec.split(':');
         const song = structuredClone(album.songs.find((s) => s.title === title));
