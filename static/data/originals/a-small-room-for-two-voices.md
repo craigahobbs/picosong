@@ -26,8 +26,8 @@ train beat, and a mandolin that shimmers in the bridge.
 The Lantern in the Pines, where that road ends, is the dark heart of the record, a slow twelve-eight
 ballad whose fiddle refrain climbs harder every time.
 
-The Rain Crow Calls Late is smoke season and no rain: a loping fiddle tune over a low drone, darker
-in the chorus.
+The Rain Crow is smoke season and no rain: a loping fiddle tune over a low drone, darker in the
+chorus.
 
 Candle for the Last Bus walks everyone home - the opening figure returns on cello, and the two
 voices settle, at last, on G.
@@ -747,7 +747,7 @@ rect x=47 y=65 width=10 height=2 color=#3c3228
 circle x=82 y=16 radius=1.2 color=#dce6f0
 
 
-# Song: The Rain Crow Calls Late
+# Song: The Rain Crow
 genre: Country Grunge
 bpm: 92
 beatsPerBar: 4
