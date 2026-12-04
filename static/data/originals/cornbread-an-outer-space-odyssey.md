@@ -204,7 +204,7 @@ drums:      0.7
 
 ## intro
 chords:     Dm | G | Dm | G | Dm | G | Dm | G
-organ @C3:  chord - -  - - -  - - -  - - -
+organ @C4:  chord - -  - - -  - - -  - - -
 bass @E1:   root - -  . . fifth  root - -  octave . fifth
 sitar:      D4 - F4  A4 - G4  F4 - E4  D4 - -
           | G4 - B4  D5 - C5  B4 - A4  G4 - -
@@ -213,7 +213,7 @@ drums.last: kick . hihat  . . hihat  snare . snare  snare midTom lowTom
 
 ## verse
 chords:      Dm | G | Dm | G | Bb | C | Dm | Dm
-organ @C3:   chord - -  - - -  - - -  - - -
+organ @C4:   chord - -  - - -  - - -  - - -
 bass @E1:    root - -  . . fifth  root - -  octave . fifth
 guitar @D3:  chord1 chord2 chord3  octave chord3 chord2  chord1 chord2 chord3  octave chord3 chord2
 sitar:       A4 - -  -   - G4  F4 - -   D4 - -
@@ -230,7 +230,7 @@ drums.last:  kick       . hihat  . . hihat  snare . snare  midTom midTom lowTom
 
 ## chorus
 chords:      F | C | G | Dm | F | C | A | A
-organ @C3:   chord - -  - - -  - - -  - - -
+organ @C4:   chord - -  - - -  - - -  - - -
 bass @E1:    root - -  . . fifth  root - -  octave . fifth
 guitar @D3:  chord1 chord2 chord3  octave chord3 chord2  chord1 chord2 chord3  octave chord3 chord2
 sitar:       C5 - -  F5 - -   A5  - -  G5 - F5
@@ -251,7 +251,7 @@ chords:      Dm | G | Dm | G
            | Dm | G | Dm | G
            | Dm | G | Dm | G
            | Dm | G | Dm | G
-organ @C3:   chord - -  - - -  - - -  - - -
+organ @C4:   chord - -  - - -  - - -  - - -
 bass @E1:    root - -  . . fifth  root - -  octave . fifth
 guitar @D3:  chord1 chord2 chord3  octave chord3 chord2  chord1 chord2 chord3  octave chord3 chord2
 sitar:       D4 - F4  A4 - G4  F4 - E4  D4 - -
@@ -281,7 +281,7 @@ drums.last:  snare      . snare  snare . snare  midTom . midTom  lowTom lowTom l
 chords:     Dm | Dm
 sitar:      D4 - -  - - -  - - -  - - -
           | -  - -  - - -  - - -  - - -
-organ @C3:  chord - -  - - -  - - -  - - -
+organ @C4:  chord - -  - - -  - - -  - - -
           | -     - -  - - -  - - -  - - -
 bass:       D2 - -  - - -  - - -  - - -
           | -  - -  - - -  - - -  - - .
@@ -339,7 +339,7 @@ drums.last:  kick       hihat  snare hihat  snare snare  highTom+snare midTom+sn
 chords:      Em | Em | G | A | Em | Em | C | D
 rhythm @E2:  root+fifth root+fifth  . root+fifth  root+fifth root+fifth  . root+fifth
 bass @E1:    root root  root root  root root  root root
-organ @C3:   chord -  - -  - -  - -
+organ @C4:   chord -  - -  - -  - -
 leadGuitar:  E4 -  G4 -   B4 -  A4  G4
            | E4 -  -  -   .  .  D4  E4
            | G4 -  B4 -   D5 -  B4  G4
@@ -356,7 +356,7 @@ drums.last:  kick       hihat  snare hihat  snare snare  lowTom lowTom
 chords:      C | D | G | Em | C | D | B | B
 rhythm @E3:  chord -  chord -  chord chord  - chord
 bass @E1:    root root  root root  octave octave  root root
-organ @C3:   chord -  - -  - -  - -
+organ @C4:   chord -  - -  - -  - -
 leadGuitar:  E5  -  -  -  G5  -  E5  -
            | F#5 -  -  -  A5  -  F#5 -
            | G5  -  -  -  B5  -  A5  G5
@@ -391,7 +391,7 @@ chords:      Em | Em | G | A
            | Em | Em | C | D
 rhythm @E2:  root+fifth root+fifth  . root+fifth  root+fifth root+fifth  . root+fifth
 bass @E1:    root root  root root  root root  root root
-organ @C3:   chord -  - -  chord -  - -
+organ @C4:   chord -  - -  chord -  - -
 leadGuitar:  B4  -    E5 -   G5  -  E5 D5
            | E5  G5   A5 B5  -   -  .  .
            | D6  -    B5 -   G5  -  D5 -
@@ -421,7 +421,7 @@ leadGuitar: E5 -  - -  - -  - -
           | -  -  - -  - -  - -
 bass:       E1 -  - -  - -  - -
           | -  -  - -  - -  - .
-organ @C3:  chord -  - -  - -  - -
+organ @C4:  chord -  - -  - -  - -
           | -     -  - -  - -  - -
 drums:      kick+crash .  . .  . .  .          .
           | .          .  . .  . .  kick+crash .
