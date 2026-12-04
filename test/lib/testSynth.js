@@ -121,7 +121,6 @@ test('Synth, output', () => {
     assert.deepEqual(context.buffers, [reverb.buffer]);
 
     // Nothing else is generated until it's played
-    assert.deepEqual(context.waves, []);
     assert.deepEqual(context.tones, []);
 
     // Every note and drum sound is connected to the output, through the panner of its place in the stereo mix
@@ -151,19 +150,17 @@ test('Synth, output', () => {
 
 test('Synth.playNote', () => {
     const {synth, context, output} = testSynth();
-    const {oscillators, filters, gains, waves} = context;
+    const {oscillators, filters, gains} = context;
 
     assert.equal(synth.playNote(60, 'synthPad', 10, 0.5, 1), undefined);
 
     // The "synthPad" is two detuned sawtooth oscillators
-    assert.deepEqual(waves, []);
     assert.equal(oscillators.length, 2);
     const [envelope, oscillatorGain1, oscillatorGain2] = gains;
     const [filter] = filters;
     assert.deepEqual(
         oscillators.map((oscillator) => ({
             'type': oscillator.type,
-            'wave': oscillator.wave,
             'frequency': oscillator.frequency.events,
             'detune': oscillator.detune.events,
             'start': oscillator.startTime,
@@ -171,11 +168,11 @@ test('Synth.playNote', () => {
         })),
         [
             {
-                'type': 'sawtooth', 'wave': null, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', -11, 10]],
+                'type': 'sawtooth', 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', -11, 10]],
                 'start': 10, 'stop': 11.3
             },
             {
-                'type': 'sawtooth', 'wave': null, 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', 11, 10]],
+                'type': 'sawtooth', 'frequency': [['set', noteFrequency(60), 10]], 'detune': [['set', 11, 10]],
                 'start': 10, 'stop': 11.3
             }
         ]
@@ -205,22 +202,6 @@ test('Synth.playNote', () => {
         ['target', 0, 10.5, 0.8 / 6]
     ]);
     assert.deepEqual(envelope.connections, [output]);
-
-    // An instrument's periodic wave (its harmonic amplitudes) is created once for the synthesizer
-    synth.playNote(64, 'panFlute', 10, 0.5, 1);
-    synth.playNote(67, 'panFlute', 10, 0.5, 1);
-    assert.equal(waves.length, 1);
-    const custom = oscillators.filter((oscillator) => oscillator.type === 'custom');
-    assert.deepEqual(custom.map((oscillator) => oscillator.wave), [waves[0], waves[0]]);
-    assert.deepEqual(waves[0].real, new Array(waves[0].imag.length).fill(0));
-    assert.equal(waves[0].imag[0], 0);
-
-    // Another synthesizer has its own
-    const other = testSynth();
-    other.synth.playNote(64, 'panFlute', 10, 0.5, 1);
-    assert.equal(other.context.waves.length, 1);
-    assert.notEqual(other.context.waves[0], waves[0]);
-    assert.equal(waves.length, 1);
 });
 
 
@@ -455,21 +436,20 @@ test('Synth.playNote, player', (context) => {
 
 test('Synth.playNote, no filter', () => {
     const {synth, context} = testSynth();
-    const {tones, oscillators, filters, gains, waves} = context;
+    const {tones, oscillators, filters, gains} = context;
 
-    // The "panFlute" has a vibrato and no filter
-    synth.playNote(36, 'panFlute', 10, 1, 1);
+    // The "synthSine" has a vibrato and no filter
+    synth.playNote(36, 'synthSine', 10, 1, 1);
     assert.deepEqual(filters, []);
-    assert.equal(waves.length, 1);
-    assert.equal(oscillators.length, 2);
+    assert.equal(oscillators.length, 3);
     const [envelope, vibratoGain, oscillatorGain] = gains;
-    assert.deepEqual(vibratoGain.connections, [oscillators[1].detune]);
+    assert.deepEqual(vibratoGain.connections, [oscillators[1].detune, oscillators[2].detune]);
     assert.deepEqual(oscillatorGain.connections, [envelope]);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.21, 10.05],
-        ['target', 0.21 * 0.75, 10.05, 0.5 * 2 ** (24 / 36)],
-        ['target', 0, 11, 0.15 / 6]
+        ['linear', 0.21, 10.012],
+        ['target', 0.21 * 0.95, 10.012, 0.3 * 2 ** (24 / 36)],
+        ['target', 0, 11, 0.1 / 6]
     ]);
 
     // The "synthSine" has no filter - its oscillators are sines (and its vibrato's)
@@ -481,7 +461,7 @@ test('Synth.playNote, no filter', () => {
         {'type': 'sine', 'frequency': 440, 'frequencyEnd': null, 'start': 10, 'stop': 11.1},
         {'type': 'sine', 'frequency': 440 * 2, 'frequencyEnd': null, 'start': 10, 'stop': 11.1}
     ]);
-    assert.deepEqual(gains.slice(4).map((gain) => gain.gain.events), [
+    assert.deepEqual(gains.slice(5).map((gain) => gain.gain.events), [
         [['set', 0, 10], ['target', 8, 10.3, 0.1]],
         [['set', 1, 10]],
         [['set', 0.08, 10]]
@@ -578,7 +558,7 @@ test('Synth.playNote, instruments', () => {
     assert.deepEqual(Object.keys(synthSources), synthInstruments);
     const sourced = synthInstruments.filter((name) => synthSources[name] !== null);
     assert.deepEqual(synthInstruments.filter((name) => synthSources[name] === null), [
-        'clavinet', 'synthBass', 'acidBass', 'subBass', 'panFlute', 'synthLead', 'synthSquare', 'synthSine', 'superSaw',
+        'clavinet', 'synthBass', 'acidBass', 'subBass', 'synthLead', 'synthSquare', 'synthSine', 'superSaw',
         'synthPluck', 'synthPad', 'synthStrings', 'synthBrass'
     ]);
     assert.deepEqual(

@@ -78,7 +78,7 @@ The library, `lib/`:
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
   what's Plunk's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
-  see `lib/instruments/`: all but the synthesizers, the clavinet, the pan flute, and the like, whose notes
+  see `lib/instruments/`: all but the synthesizers, the clavinet, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
   panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), the soft clipper after
@@ -145,8 +145,8 @@ The library, `lib/`:
   the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
   when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
   `measure/pluckedModel.mjs` writes the model, and leaves out what changes no note). Their modules are half the size,
-  and their notes are the same. The held instruments that are recorded every few notes (the harmonica, the whistle, the
-  muted trumpet, and the pipe organ) aren't kept so - their recorded notes, written precisely enough to give the same
+  and their notes are the same. The held instruments that are recorded every few notes (the harmonica, the whistle, the pan
+  flute, the muted trumpet, and the pipe organ) aren't kept so - their recorded notes, written precisely enough to give the same
   notes, are bigger than their notes' rounded measurements.
 - `lib/instruments/hits.js` - the hits: the drum kit (`drumKit`) and the struck instruments (`struckInstrument` - the
   mallets), which `hitComponentsSamples` synthesizes both. A drum's hits are their tones (each a sinusoid with two
@@ -161,7 +161,7 @@ The library, `lib/`:
   rings - and a tone too near a louder one to be measured apart from it is the louder one's. A note rings until it fades (eight seconds at most) - its release is the
   instrument's, longer than the old synthesized one's, as a bar rings on after the mallet leaves it.
 - `lib/instruments/held.js` - the held instruments (`heldInstrument`) - the cello, the violin, the string section, the harmonica, the accordion, the saxophone, the
-  flute, the whistle, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass
+  flute, the whistle, the pan flute, the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the brass
   section, the choir, and the pipe organ
   - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
@@ -220,6 +220,13 @@ The library, `lib/`:
   soprano recorder, which is CC0 - a fipple flute, as a tin whistle is: its notes from C5 to C7, at one dynamic, as mf,
   measured as the harmonica's are; a note below C5 is C5's). Its pp and ff are its mf with each harmonic's level, and
   its noise, moved by the measured flute's difference between the dynamics.
+- `lib/instruments/panFlute.js` - the pan flute's measurements (generated - timohanes' pan pipe on Freesound, which is CC0:
+  a diatonic pan pipe's long tones, G4 to C6, at one dynamic, as mf - their MP3 previews, `measure/panFlute/fetch.sh` -
+  measured as the whistle's are, by `measure/panFlute/pdata.mjs`; a note below G4 is G4's, and above C6 is C6's). A pan
+  pipe is stopped, so its odd harmonics are its strongest. Its pp and ff are moved by the measured flute's difference
+  between the dynamics, as the whistle's are. Its recordings have vibrato - its player's breath's: 4.45 Hz, 8 cents, its
+  fundamental 1.4 dB and its odd harmonics 3.8 dB louder at its crest (measured - `measure/panFlute/vib.mjs`), and
+  its measurements are its notes' averages through it, so its vibrato is the module's, which drifts, as a player's does.
 - `lib/instruments/pipeOrgan.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
   organ, sampled by Simon Dalzell of Ivy Audio, which is CC0: its third manual's quiet registration, a stopped flute, as
   pp, and its loud, a principal chorus with a 16' from middle C, as mf and ff - every minor third from C2 to C7). Its

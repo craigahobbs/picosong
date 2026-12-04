@@ -26,7 +26,8 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
   one dynamic (`ebass/gen.sh`, `harp/gen.sh`, `harpsi/gen.sh`): the library computes each note's measurements from it
   when the instrument is loaded, so the module has only what's recorded
 - `cello/`, `viola/` (the string section's violas), `violin/` (`cdata.mjs`), `sax/` (`sdata.mjs`), `winds/` (`gen.sh` -
-  the winds and the brass), `harmonica/` (`hdata.mjs`), `whistle/` (`wdata.mjs`), `mutedTrumpet/` (`mdata.mjs`),
+  the winds and the brass), `harmonica/` (`hdata.mjs`), `whistle/` (`wdata.mjs`), `panFlute/` (`pdata.mjs` -
+  its recordings are fetched by `fetch.sh`, and its vibrato measured by `vib.mjs`), `mutedTrumpet/` (`mdata.mjs`),
   `porgan/` (`pdata.mjs`) - the held instruments (harmonics, attacks, waver, and noise)
 - `drums/`, `perc/`, `latin/` (`latin/dlib.mjs` writes the drum kit - all three's hits), `mallets/` (`mlib.mjs` - the celesta's
   recordings are fetched by `mallets/celesta/fetch.sh`) - the
@@ -43,4 +44,4 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
   song's parts
 
 The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
-Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales, a music box, and Macsat-Rd's celesta on Freesound (CC0). Only measurements of them are in `lib/instruments/`.
+Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales, a music box, Macsat-Rd's celesta, and timohanes' pan pipe on Freesound (CC0). Only measurements of them are in `lib/instruments/`.

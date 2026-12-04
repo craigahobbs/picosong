@@ -113,9 +113,9 @@ and the string section's cellos, violas, and violins, four players to a note (th
 attack, and waver, and the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the
 trombone, the French horn, and the tuba (the University of Iowa's, blown), the muted trumpet (VSCO 2's, with a Harmon
 mute), the brass section's trombones and trumpets, three players to a note, the harmonica (the Versilian Community
-Sample Library's Hohner Special 20s), the whistle (its baroque soprano recorder), the accordion (the harmonica's reeds,
-three to a note, musette-tuned), the pipe organ (the Versilian Community Sample Library's, a stopped flute softly and a
-principal chorus loudly), and the drum kit (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, the
+Sample Library's Hohner Special 20s), the whistle (its baroque soprano recorder), the pan flute (a pan pipe's, on
+Freesound), the accordion (the harmonica's reeds, three to a note, musette-tuned), the pipe organ (the Versilian
+Community Sample Library's, a stopped flute softly and a principal chorus loudly), and the drum kit (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, the
 triangle, the clap, the cowbell, the claves, the woodblock, the congas, the bongos, and the guiro, the Versilian
 Community Sample Library's, and the timbales, Sassaby's): each hit's resonances, and its noise in third-octave bands. So
 are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, and the

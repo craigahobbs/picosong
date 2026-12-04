@@ -19,7 +19,7 @@ const pluckedNames = [
 ];
 const heldNames = [
     'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica',
-    'mutedTrumpet', 'oboe', 'pipeOrgan', 'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
+    'mutedTrumpet', 'oboe', 'panFlute', 'pipeOrgan', 'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
 ];
 const struckNames = [
     'marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'steelDrum', 'celesta'

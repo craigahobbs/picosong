@@ -61,7 +61,6 @@ function mockNode(kind, members) {
  *   oscillator's "type", its "frequency" (the first that was set), its "frequencyEnd" (the first exponential ramp's -
  *   null if there's none), and its "start" and "stop" times, and a buffer source's "type" ("buffer") and its "start"
  *   and "stop" times
- * - "waves" are the periodic waves that were created - each's "real" and "imag" arrays
  * - "buffers" are the buffers that were created - each's "numberOfChannels", "length", "sampleRate", and
  *   "getChannelData" (a Float32Array of the channel's samples)
  * - a buffer source's "onended" is called by a test, as the source ends
@@ -95,7 +94,6 @@ export class MockAudioContext {
         this.delays = [];
         this.mergers = [];
         this.tones = [];
-        this.waves = [];
         this.buffers = [];
     }
 
@@ -125,11 +123,7 @@ export class MockAudioContext {
     }
 
     createOscillator() {
-        const oscillator = mockNode('oscillator', {'type': 'sine', 'frequency': mockParam(440), 'detune': mockParam(0), 'wave': null});
-        oscillator.setPeriodicWave = (wave) => {
-            oscillator.type = 'custom';
-            oscillator.wave = wave;
-        };
+        const oscillator = mockNode('oscillator', {'type': 'sine', 'frequency': mockParam(440), 'detune': mockParam(0)});
         const eventValue = (eventType) => oscillator.frequency.events.find((event) => event[0] === eventType)?.[1] ?? null;
         return this.created(this.oscillators, this.scheduled(oscillator, () => ({
             'type': oscillator.type,
@@ -176,12 +170,6 @@ export class MockAudioContext {
         return this.created(this.convolvers, mockNode('convolver', {
             'buffer': null, 'normalize': true, 'channelCount': 2, 'channelCountMode': 'clamped-max'
         }));
-    }
-
-    createPeriodicWave(real, imag) {
-        const wave = {'real': Array.from(real), 'imag': Array.from(imag)};
-        this.waves.push(wave);
-        return wave;
     }
 
     createBuffer(numberOfChannels, length, sampleRate) {
