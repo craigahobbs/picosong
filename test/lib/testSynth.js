@@ -403,6 +403,33 @@ test('Synth.playNote, slide', () => {
 });
 
 
+test('Synth.playNote, player', (context) => {
+    const {synth, context: audioContext} = testSynth();
+    const {sources, gains} = audioContext;
+
+    // A player's note (a harmonica's) is as it's written when its variations are none
+    context.mock.method(Math, 'random', () => 0.5);
+    synth.playNote(69, 'harmonica', 11, 1, 0.5);
+    assert.equal(sources[0].startTime, 11);
+    assert.deepEqual(sources[0].detune.events, []);
+    assert.deepEqual(gains[0].gain.events.slice(0, 2), [['set', 0, 11], ['linear', 0.76 * 0.5, 11.005]]);
+
+    // Its variations are at most 2.5 times their RMS - a little late, louder, and scooping more
+    context.mock.method(Math, 'random', () => 0.9999);
+    synth.playNote(69, 'harmonica', 12, 1, 0.5);
+    assert.equal(Math.abs(sources[1].startTime - 12.02) < 1e-9, true);
+    assert.deepEqual(sources[1].detune.events, [['set', -20, sources[1].startTime], ['target', 0, sources[1].startTime, 0.05]]);
+    assert.equal(Math.abs(gains[1].gain.events[1][1] - 0.76 * 0.5 * 10 ** (3.75 / 20)) < 1e-9, true);
+
+    // A little early - but never before the context's start
+    context.mock.method(Math, 'random', () => 0);
+    synth.playNote(69, 'harmonica', 13, 1, 0.5);
+    assert.equal(Math.abs(sources[2].startTime - 12.98) < 1e-9, true);
+    synth.playNote(69, 'harmonica', 0, 1, 0.5);
+    assert.equal(sources[3].startTime, 0);
+});
+
+
 test('Synth.playNote, no filter', () => {
     const {synth, context} = testSynth();
     const {tones, oscillators, filters, gains, waves} = context;

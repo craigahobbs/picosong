@@ -81,8 +81,10 @@ The library, `lib/`:
   see `lib/instruments/`: all but the synthesizers, the clavinet, the celesta, the pan flute, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
-  panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), and the soft clipper after
-  the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
+  panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), the soft clipper after
+  the limiter, and a player's variation (an instrument's `player`, the harmonica's: each of its notes a little early or
+  late, louder or softer, and scooping into its pitch more or less - a note's samples are synthesized once, and played
+  for each of its notes, so their variation is the synthesizer's). The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
   (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
 - An instrument is defined once, in three parts, each by its name: what a songwriter knows of it - its group, its range,
   what it's for, how its player plays it (`played` - the skill's "How the instruments are played"), and its player's
@@ -408,7 +410,8 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   would hold up the page), and the render tap posts its samples a block at a time; the samples that the tap
   hasn't posted when the rendering ends are the last block. A browser that has no audio worklets (or an insecure page)
   renders the song first, as one block. A song starts as soon as its first block is rendered - tens of milliseconds.
-- Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`. Compare renders with a seeded
+- Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`, and so is a player's
+  variation (`player`). Compare renders with a seeded
   random, or by their lengths and levels.
 - All of the application's sound plays in one audio context (`Output`, at the songs' sample rate, created at the first
   click - a browser lets audio start only at one): the music into its `music` node, which is quieter while a voice
