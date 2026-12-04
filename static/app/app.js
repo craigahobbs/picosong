@@ -704,7 +704,7 @@ export class Plunk {
         const repairedText = repaired.length ? ` Its JSON was repaired - ${repaired.join(', ')}.` : '';
         const partsText = isOne ? 'one of its parts' : `${unplayable.length} of its parts`;
         const unplayableText = unplayable.length
-            ? ` A player couldn't play ${partsText} as written - "Copy Errors" asks the model to revise them.` : '';
+            ? ` A player couldn't play ${partsText} as written - "Copy Errors" asks the model to revise ${isOne ? 'it' : 'them'}.` : '';
         Object.assign(this.state, {
             'notice': `Loaded the ${kind} ${value.title}.${repairedText}${unplayableText}`,
             'errors': unplayable.length ? [

@@ -516,7 +516,7 @@ test('Plunk, load and save', async () => {
     assert.equal(
         selectText(document, '.notice'),
         "Loaded the song Low Flute. A player couldn't play one of its parts as written - \"Copy Errors\" asks the model to " +
-            "revise them. Copy Errors It's in the album My Songs. Play Open album"
+            "revise it. Copy Errors It's in the album My Songs. Play Open album"
     );
     assert.equal(app.state.errors, [
         "Plunk loaded the song, but a player couldn't play this part as written - revise it as the instrument's player would " +
