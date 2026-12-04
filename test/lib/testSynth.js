@@ -291,15 +291,38 @@ test('Synth.playNote, piano', () => {
     synth.playNote(96, 'piano', 14, 0.5, 0.4);
     assert.deepEqual([sources.at(-1).startTime, sources.at(-1).stopTime], [14, 15.3]);
     assert.deepEqual(gains.at(-1).gain.events.at(-1), ['target', 0, 14.5, 0.8 / 6]);
+});
 
-    // The buffers are forgotten when there are many
-    let {size} = synth.buffers;
-    for (let noteNumber = 21; synth.buffers.size >= size; noteNumber++) {
+
+test('Synth.playNote, buffers forgotten', () => {
+    // The buffers of the notes that were played least recently are forgotten when more than 32 MB are kept
+    const context = new MockAudioContext(44100);
+    const synth = new Synth(context);
+    const {buffers} = context;
+    synth.playNote(36, 'organ', 0, 10, 0.5);
+    synth.playNote(37, 'organ', 0, 10, 0.5);
+    synth.playSound('drumKick', 0, 0.5);
+    synth.playNote(36, 'organ', 0, 10, 0.5);
+    synth.playSound('drumKick', 0, 0.5);
+    assert.equal(buffers.length, 4);
+    let noteNumber = 38;
+    for (let {size} = synth.buffers; synth.buffers.size > size || noteNumber === 38; noteNumber++) {
         ({size} = synth.buffers);
-        synth.playNote(noteNumber, 'piano', 15, 0.1, 0.4);
+        synth.playNote(noteNumber, 'organ', 0, 10, 0.5);
     }
-    assert.equal(size, 64);
-    assert.equal(synth.buffers.size, 1);
+    const kept = buffers.slice(1).filter((buffer) => [...synth.buffers.values()].some((entry) => entry.buffer === buffer));
+    assert.equal(synth.bufferBytes, kept.reduce((bytes, buffer) => bytes + 4 * buffer.length, 0));
+    assert(synth.bufferBytes <= 32 * 2 ** 20);
+    assert(synth.bufferBytes + 4 * buffers[2].length > 32 * 2 ** 20);
+
+    // The note that was played least recently (37) is forgotten - it's synthesized again - and the note that was played
+    // again (36) and the drum's hit are kept
+    const synthesized = buffers.length;
+    synth.playNote(36, 'organ', 0, 10, 0.5);
+    synth.playSound('drumKick', 0, 0.5);
+    assert.equal(buffers.length, synthesized);
+    synth.playNote(37, 'organ', 0, 10, 0.5);
+    assert.equal(buffers.length, synthesized + 1);
 });
 
 
@@ -541,17 +564,6 @@ test('Synth.playNote, buffers', () => {
     assert.equal(shapers.length, 2);
     assert.equal(gains[gains.length - 1].gain.value, 0.1 * 0.25);
     assert.deepEqual(gains[gains.length - 1].connections, [output]);
-
-    // The buffers of the notes that were played are forgotten when there are many (64)
-    const many = testSynth();
-    for (let noteNumber = 0; noteNumber < 64; noteNumber++) {
-        many.synth.playNote(noteNumber, 'sitar', 10, 0.5, 1);
-    }
-    assert.equal(many.context.buffers.length, 64);
-    many.synth.playNote(63, 'sitar', 10, 0.5, 1);
-    assert.equal(many.context.buffers.length, 65);
-    many.synth.playNote(63, 'sitar', 10, 0.5, 1);
-    assert.equal(many.context.buffers.length, 65);
 });
 
 

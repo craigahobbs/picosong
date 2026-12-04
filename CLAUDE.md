@@ -126,7 +126,11 @@ The library, `lib/`:
   song starts at once. The tests' mock audio loads them all (`test/lib/audioMock.js`); the loading's own tests are in
   files of their own (`testInstrumentsLoad.js`, `testLoad.js` - a test file is its own process).
 - An instrument's notes are seeded - the same samples each time - so a change that isn't meant to change the sound is
-  checked exactly: hash every instrument's notes before and after, and none may differ.
+  checked exactly: hash every instrument's notes before and after, and none may differ. The synthesis loops compute
+  four sinusoids or noise bands at a time (their recurrences are independent), adding them to each sample in their
+  order, rounded between adds as a Float32Array rounds (`Math.fround`), and a band's noise generator jumps ahead to its
+  place in the one sequence (`knockJump`) - so the samples are the same as one at a time. The synthesizer keeps its
+  notes' buffers up to 32 MB, forgetting the least recently played (`Synth.bufferKeep`).
 - `lib/instruments/plucked.js` - the plucked (and struck) strings (`pluckedInstrument`): a note is synthesized from
   measurements of a real instrument's - each partial's level, its two fades, and its inharmonicity, and the knock (a
   piano's hammer's, a guitar's pluck's), at pp, mf, and ff (`noteDynamic`, in `lib/instruments/util.js` - a note's
