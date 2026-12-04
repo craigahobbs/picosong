@@ -269,7 +269,7 @@ alto:       G4  - -  -   - Bb4  D5  - -  -   -   -
           | D5  - -  -   - -    .   . .  .   Bb4 C5
           | D5  - -  -   - F5   G5  - -  F5  -   D5
           | E5  - -  -   - -    C5  - -  Bb4 -   G4
-          | Ab4 - -  -   - C5   Eb5 - -  -   -   D5
+          | Ab4 - -  -   . C5   Eb5 - -  -   -   D5
           | D5  - -  -   - -    -   - .  .   .   .
 piano @C3:  chord - -  -     - -  - - -  . . chord
           | -     . .  chord - -  - - -  . . .
@@ -313,7 +313,7 @@ alto:        C5  - Eb5  G5  - -    -   - Ab5  G5 - Eb5
            | F5  - -    Eb5 - Cb5  Ab4 - -    -  - .
            | Bb4 - D5   F5  - G5   Bb5 - -    A5 - G5
            | E5  - -    -   - G5   Bb5 - G5   E5 - C5
-           | Eb5 - -    C5  - Ab4  C5  - Eb5  F5 - -
+           | Eb5 - -    C5  - Ab4  C5  - Eb5  F5 - .
            | D5  - F5   Ab5 - -    -   - G5   F5 - D5
            | Eb5 - -    G5  - Bb5  D6  - -    -  - .
            | Bb5 - -    Ab5 - F5   D5  - -    -  . .

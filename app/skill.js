@@ -144,6 +144,7 @@ export const songSkill = [
             '- Give the melody a shape - repeat and vary a short motif, let it rise and fall, and let it rest',
             "- The melody follows the section's chords - it plays chord tones on the strong beats",
             '- Keep each voice\'s notes within its instrument\'s range. Hold the notes ("-") of an instrument that sustains.',
+            "- Write each part as its instrument's player plays it - where the instruments say how one is played, follow it",
             '- A beat cannot hold more than its steps - simplify a roll, a triplet, or a fast run to the steps',
             '- The last section ends on a held note or chord'
         ]

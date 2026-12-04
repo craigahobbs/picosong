@@ -7,8 +7,10 @@
 /**
  * The instruments, in order - each instrument's "name", its "group", the lowest and the highest notes it plays ("low"
  * and "high"), whether its notes sound for as long as they are "held" (the notes of the others - the plucked and the
- * struck instruments - fade), and what it is "about". They are the instruments that a song's voices play (the
- * synthesizer's - see lib/synth.js), and what an AI model knows of the instruments when it chooses a song's voices.
+ * struck instruments - fade), what it is "about", and - for an instrument whose parts a player shapes - how it's
+ * "played": what its player does, and can't do. They are the instruments that a song's voices play (the synthesizer's -
+ * see lib/synth.js), and what an AI model knows of the instruments when it chooses a song's voices and writes their
+ * parts.
  */
 export const instruments = [
     {'name': 'piano', 'group': 'Keyboards', 'low': 'A0', 'high': 'C8', 'held': false,
@@ -68,13 +70,24 @@ export const instruments = [
     {'name': 'subBass', 'group': 'Basses', 'low': 'A0', 'high': 'G3', 'held': true,
         'about': 'a deep, booming sine bass - the long 808 bass notes of trap, hip hop, and dubstep'},
     {'name': 'strings', 'group': 'Strings', 'low': 'C2', 'high': 'C7', 'held': true,
-        'about': 'a string section - held chords, sweeping melodies, and stabs'},
+        'about': 'a string section - held chords, sweeping melodies, and stabs',
+        'played': 'by a section of bows - held chords of three or four notes whose notes move by step from chord to chord, ' +
+            'swells over a bar or two, and melodies in octaves; short stabs, but not fast repeated chords'},
     {'name': 'violin', 'group': 'Strings', 'low': 'G3', 'high': 'E7', 'held': true,
-        'about': 'a solo violin or fiddle - singing melodies, and fast folk and country tunes'},
+        'about': 'a solo violin or fiddle - singing melodies, and fast folk and country tunes',
+        'played': 'with a bow, a phrase at a time - notes held ("-") where a singer would hold them, runs that move by step ' +
+            'or by the chord\'s notes (a leap of more than an octave is rare), and a rest between phrases; a fiddle tune\'s ' +
+            'eighth notes come in pairs, its long notes on the beat. At most two notes at a step - a double stop, a third to ' +
+            'an octave apart, or a note with an open string (G3, D4, A4, E5) ringing under it.'},
     {'name': 'cello', 'group': 'Strings', 'low': 'C2', 'high': 'A5', 'held': true,
-        'about': 'a solo cello - warm low melodies and bass lines'},
+        'about': 'a solo cello - warm low melodies and bass lines',
+        'played': 'with a bow - singing lines that move by step and by small leaps, mostly from C3 to A4 (its top ' +
+            'octave strains), long notes held across the bar line, and bass lines of the chord\'s root and fifth. At most ' +
+            'two notes at a step - a double stop, a fifth or a sixth apart.'},
     {'name': 'pizzicato', 'group': 'Strings', 'low': 'C2', 'high': 'C6', 'held': false,
-        'about': 'plucked strings - short, light bass notes and playful chords'},
+        'about': 'plucked strings - short, light bass notes and playful chords',
+        'played': 'plucked - short notes that ring a moment, never held: walking or oom-pah bass notes, and light chords ' +
+            'of two to four notes off the beat'},
     {'name': 'brass', 'group': 'Brass', 'low': 'E2', 'high': 'C6', 'held': true,
         'about': 'a brass section - punchy stabs, riffs, and fanfares'},
     {'name': 'trumpet', 'group': 'Brass', 'low': 'E3', 'high': 'C6', 'held': true,

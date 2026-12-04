@@ -145,6 +145,7 @@ Write the melody:
 - Give the melody a shape - repeat and vary a short motif, let it rise and fall, and let it rest
 - The melody follows the section's chords - it plays chord tones on the strong beats
 - Keep each voice's notes within its instrument's range. Hold the notes ("-") of an instrument that sustains.
+- Write each part as its instrument's player plays it - where the instruments say how one is played, follow it
 - A beat cannot hold more than its steps - simplify a roll, a triplet, or a fast run to the steps
 - The last section ends on a held note or chord
 
@@ -159,6 +160,8 @@ what the review finds, before you reply:
 - Does the melody agree with the sections' chords - and does each bass note, and each chord that is written in
   pitches?
 - Is any part too busy, too empty, or too repetitive? Does every voice play in some section?
+- Could a player play each part, as the instruments say it is played - its phrases, its held notes, and its
+  notes at a step?
 - Does the ending resolve?
 
 ### Check the song file
@@ -551,6 +554,14 @@ held (or fade as they're held), and what it is:
 | synthPad | Synthesizers | C2 - C6 | sound | a soft, slow synthesizer pad \- held background chords |
 | synthStrings | Synthesizers | C2 - C7 | sound | a lush synthesizer string ensemble \- disco, synth\-pop, and new wave chords |
 | synthBrass | Synthesizers | C2 - C6 | sound | a punchy synthesizer brass \- 1980s stabs and fanfare riffs |
+
+Write an instrument's part as its player plays it - a part that no player could play sounds like a machine.
+How the instruments are played:
+
+- **strings** is played by a section of bows - held chords of three or four notes whose notes move by step from chord to chord, swells over a bar or two, and melodies in octaves; short stabs, but not fast repeated chords
+- **violin** is played with a bow, a phrase at a time - notes held ("-") where a singer would hold them, runs that move by step or by the chord's notes (a leap of more than an octave is rare), and a rest between phrases; a fiddle tune's eighth notes come in pairs, its long notes on the beat. At most two notes at a step - a double stop, a third to an octave apart, or a note with an open string (G3, D4, A4, E5) ringing under it.
+- **cello** is played with a bow - singing lines that move by step and by small leaps, mostly from C3 to A4 (its top octave strains), long notes held across the bar line, and bass lines of the chord's root and fifth. At most two notes at a step - a double stop, a fifth or a sixth apart.
+- **pizzicato** is played plucked - short notes that ring a moment, never held: walking or oom-pah bass notes, and light chords of two to four notes off the beat
 
 ## The drums
 
