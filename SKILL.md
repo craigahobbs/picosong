@@ -45,7 +45,8 @@ the idea or the image behind it, how it starts, where it builds, and how it ends
 title of an existing song, even if the song is a version of one, or is modeled on one.
 
 Choose the song's style - the one of the styles below that is closest to the song. The steps that follow are
-written from the style's guide - its harmony, its form, its instruments, and its groove.
+written from the style's guide - its harmony, its form, its instruments, and its groove. The song's genre has
+its style's name - the name alone ("Bebop"), or with words of its own ("Late-Night Bebop").
 
 Choose the key (its tonic and its mode), the tempo, and the meter. Use one of the style's tempos, and the
 style's bar, unless the song's description asks for something else:

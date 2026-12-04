@@ -74,7 +74,7 @@ struct Song
     # The song's title
     string(len > 0, len <= 100) title
 
-    # The song's genre (e.g. "Blues")
+    # The song's genre (e.g. "Chicago Blues") - its style's name, alone or with words of its own
     string(len > 0, len <= 50) genre
 
     # The tempo, in beats per minute

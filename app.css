@@ -335,20 +335,73 @@ body {
     margin: 0.4rem 0 0.8rem;
 }
 
-.originals {
+.list-controls {
     display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    margin: 1.2rem 0 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.2rem;
+    margin: 1rem 0 0;
 }
 
-.original {
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.chip {
+    padding: 0.15rem 0.7rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.chip:hover {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+}
+
+.chip-selected,
+.chip-selected:hover {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+button.card {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.card-genres {
+    font-size: 0.8rem;
+    color: var(--color-muted);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.details {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    margin: 1.4rem 0 0;
+}
+
+.detail {
     display: flex;
     gap: 1rem 1.4rem;
     align-items: flex-start;
 }
 
-.original-artwork {
+.detail-artwork {
     flex: 0 0 9rem;
     padding: 0;
     border: none;
@@ -356,14 +409,68 @@ body {
     cursor: pointer;
 }
 
-.original-info {
+.detail-info {
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
     min-width: 0;
+    flex: 1 1 auto;
 }
 
-.original-title {
+.detail-title {
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.detail-title:hover {
+    text-decoration: underline;
+}
+
+.detail-genres {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
+
+.detail-genres strong {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.detail-notes {
+    margin: 0.2rem 0;
+    font-size: 0.9rem;
+}
+
+.detail-songs {
+    margin: 0.4rem 0;
+    padding-left: 1.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.detail-song::marker {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.detail-song-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.8rem;
+}
+
+.detail-song-title {
     padding: 0;
     border: none;
     background: none;
@@ -371,16 +478,31 @@ body {
     font-weight: 600;
     color: inherit;
     text-align: left;
+}
+
+button.detail-song-title {
     cursor: pointer;
 }
 
-.original-title:hover {
+button.detail-song-title:hover {
     text-decoration: underline;
 }
 
-.original-notes {
-    margin: 0.2rem 0;
-    font-size: 0.9rem;
+.detail-title.playing,
+.detail-song-title.playing {
+    color: var(--color-accent);
+}
+
+.detail-song-genre,
+.detail-song-time {
+    font-size: 0.85rem;
+    color: var(--color-muted);
+}
+
+.detail-song-notes {
+    margin: 0.1rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-muted);
 }
 
 .song-markdown pre {
@@ -394,8 +516,17 @@ body {
         gap: 0.2rem 1.2rem;
     }
 
-    .original-artwork {
-        flex-basis: 6rem;
+    .detail {
+        flex-direction: column;
+    }
+
+    .detail-artwork {
+        flex-basis: auto;
+        width: 8rem;
+    }
+
+    .detail-songs {
+        padding-left: 1.2rem;
     }
 }
 

@@ -29,6 +29,63 @@ export class Genres {
         this.styles = data.styles;
         this.familiesById = Object.fromEntries(this.families.map((family) => [family.id, family]));
         this.stylesById = Object.fromEntries(this.styles.map((style) => [style.id, style]));
+
+        // A genre's family is its style's - the longest style name that it has - or the family that it names (see
+        // "family")
+        this.familyNames = [
+            ...this.styles.map((style) => [genreWords(style.title), style.family]).
+                sort(([nameA], [nameB]) => nameB.length - nameA.length),
+            ...this.families.flatMap(
+                (family) => family.title.split(/,\s*(?:and\s+)?|\s+and\s+/).map((name) => [genreWords(name), family.id])
+            )
+        ];
+        this.familyCache = new Map();
+    }
+
+    /**
+     * Get a song's genre's family - a song's genre is its own text, but it names its style (e.g. "Swing Jazz" is the
+     * Swing style's, which is a Jazz style) or its family (e.g. "Jazz")
+     *
+     * @param {string} genre - The song's genre
+     * @returns {?string} The family's ID - null if the genre names none of the styles or the families
+     */
+    family(genre) {
+        let familyId = this.familyCache.get(genre);
+        if (familyId === undefined) {
+            const words = genreWords(genre);
+            familyId = this.familyNames.find(([name]) => words.includes(name))?.[1] ?? null;
+            this.familyCache.set(genre, familyId);
+        }
+        return familyId;
+    }
+
+    /**
+     * Get an album's genres - its songs' genres by family, its most songs' family first (its primary genre). The
+     * genres that are no family's are last, with a null family.
+     *
+     * @param {Object} album - The album model
+     * @returns {Object[]} Each family's "family" (its ID, or null), its "title", and its songs' "genres", in order
+     */
+    albumGenres(album) {
+        const groups = new Map();
+        for (const {genre} of album.songs) {
+            const familyId = this.family(genre);
+            if (!groups.has(familyId)) {
+                const title = familyId !== null ? this.familiesById[familyId].title : null;
+                groups.set(familyId, {'family': familyId, title, 'genres': [], 'count': 0});
+            }
+            const group = groups.get(familyId);
+            group.count += 1;
+            if (!group.genres.includes(genre)) {
+                group.genres.push(genre);
+            }
+        }
+        // The genres that are no family's are last - so a family's order is only ever a family's
+        const familyOrder = (familyId) => this.families.indexOf(this.familiesById[familyId]);
+        return [...groups.values()].
+            sort((groupA, groupB) => (groupA.family === null) - (groupB.family === null) || groupB.count - groupA.count ||
+                familyOrder(groupA.family) - familyOrder(groupB.family)).
+            map(({family, title, genres}) => ({family, title, genres}));
     }
 
     /**
@@ -74,4 +131,11 @@ export class Genres {
             `- To stand out: ${style.twists}`
         ];
     }
+}
+
+
+// A genre's words, lowercase, each with a space before and after it (e.g. " swing jazz ") - so that a genre "has" a
+// style's name only as whole words
+function genreWords(text) {
+    return ` ${text.toLowerCase().replace(/[^a-z0-9&]+/g, ' ').trim()} `;
 }
