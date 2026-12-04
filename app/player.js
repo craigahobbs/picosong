@@ -169,6 +169,48 @@ export class Player {
     }
 
     /**
+     * Play a queued song now - the songs queued before it are skipped
+     *
+     * @param {number} ixQueue - The song's index in the queue
+     */
+    playQueued(ixQueue) {
+        const song = this.queue[ixQueue];
+        this.queue = this.queue.slice(ixQueue + 1);
+        this.play(song);
+    }
+
+    /**
+     * Remove a song from the queue
+     *
+     * @param {number} ixQueue - The song's index in the queue
+     */
+    removeQueued(ixQueue) {
+        this.queue.splice(ixQueue, 1);
+        this.queueChanged();
+    }
+
+    /**
+     * Move a queued song in the queue
+     *
+     * @param {number} ixQueue - The song's index in the queue
+     * @param {number} ixTo - The song's new index in the queue
+     */
+    moveQueued(ixQueue, ixTo) {
+        const [song] = this.queue.splice(ixQueue, 1);
+        this.queue.splice(ixTo, 0, song);
+        this.queueChanged();
+    }
+
+    // The queue changed - the next song's playback (started at the playing song's end) is the first queued song's
+    queueChanged() {
+        if (this.following !== null && this.following.song !== this.queue[0]) {
+            this.unfollow();
+        }
+        this.follow();
+        this.changed();
+    }
+
+    /**
      * Clear the queue
      */
     clearQueue() {
