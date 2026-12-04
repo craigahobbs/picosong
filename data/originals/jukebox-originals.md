@@ -167,7 +167,7 @@ drums:  0.75
 chords: C7
 bass:   C2 - -  - - -  - - -  - - -
 guitar: C5 - -  - - -  - - -  - - -
-organ:  C3+E3+G3+Bb3 - -  - - -  - - -  - - -
+organ:  C4+E4+G4+Bb4 - -  - - -  - - -  - - -
 drums:  kick+crash . .  . . .  . . .  . . .
 
 ## headA
@@ -198,7 +198,7 @@ guitar:    C5 - -  Bb4 - G4  F4  - Eb4  E4  - -
          | C5 - -  A4  - F4  Eb4 - F4   A4  - -
          | G4 - -  E4  - C4  Eb4 - E4   G4  - -
          | C5 - -  Bb4 - A4  Ab4 - -    G4  - -
-organ @C3: chord2+chord4 - -  - - -  - - -  - - -
+organ @C4: chord2+chord4 - -  - - -  - - -  - - -
 drums:     kick+hihat . hihat  snare+hihat . hihat  kick+hihat . hihat  snare+hihat . hihat
 
 ## headB
@@ -229,7 +229,7 @@ guitar:    E4 - G4   -   - A4   G4  - -    .  . .
          | A4 - -    C5  - A4   F4  - Eb4  -  - .
          | C4 - Eb4  E4  - G4   A4  - G4   E4 - C4
          | D4 - -    G4  - B4   -   - G4   -  - .
-organ @C3: chord2+chord4 - -  - - -  - - -  - - -
+organ @C4: chord2+chord4 - -  - - -  - - -  - - -
 drums:     kick+hihat . hihat  snare+hihat . hihat  kick+hihat . hihat  snare+hihat . hihat
 
 ## solo
@@ -260,7 +260,7 @@ guitar:    C6  Bb5 G5  Bb5 G5 F5   G5  F5  Eb5  F5  Eb5 C5
          | C6  -   A5  F5  -  A5   C6  -   A5   F5  -   Eb5
          | E5  G5  C6  E5  G5 C6   Bb5 -   G5   E5  -   C5
          | G5  -   B5  D5  -  F5   G5  -   -    B5  -   -
-organ @C3: chord2+chord4 - -  - - -  - - -  - - -
+organ @C4: chord2+chord4 - -  - - -  - - -  - - -
 cymbal:    ride . .  . . .  ride . .  . . .
 drums:     kick+hihat . hihat  snare+hihat . hihat  kick+hihat . hihat  snare+hihat . hihat
 
