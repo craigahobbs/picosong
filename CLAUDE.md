@@ -162,16 +162,16 @@ The library, `lib/`:
   - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the violin's a fiddler's - moderate, a little late, and drifting: its depth and
-  its rate wander through a note, as a hand's do - the vibrato's `drift`, which the violin, the saxophone, the flute,
-  and the harmonica have) (the harmonics' levels move with it each its own way - its "resonance" - as a
+  its rate wander through a note, as a hand's do - the vibrato's `drift`, which the violin, the saxophone (less - more
+  warbled its slow songs' long notes), the flute, and the harmonica have) (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
   (its "pulse" - the throat's: louder and brighter together, with little change of pitch), and it's a player's: late, on
   a held note, swelling slowly, and drifting. A harmonica's note starts flat and rises to its pitch in about a tenth of a
   second, as a reed's does as it's first blown (the vibrato's `scoop` - measured: more at a lower note, and at a harder
   breath, and varied from note to note). The saxophone's and the violin's notes start flat, too - measured from their
   recordings' onsets with a short window (23 ms - a longer one smears them), and set so that a synthesized note measures
-  as its recording does: the saxophone's when it's blown hard, the violin's at any bow. The flute's onset isn't a
-  scoop (it starts in tune, and sags a little flat at 40 to 80 ms), so it has none. A note's scoop is the same each
+  as its recording does: the saxophone's when it's blown hard, the violin's at any bow. The flute's note starts in
+  tune, and sags a little flat as its player's breath settles (most at 40 to 80 ms) - its scoop's `rise`. A note's scoop is the same each
   time it's played - a note's buffer is
   shared by its notes of any length, so it can't depend on the note's length. The accordion is a section of the harmonica's reeds -
   three to a note, musette-tuned (one in tune, one sharp, one flat), so they beat; no accordion's recording is free.
