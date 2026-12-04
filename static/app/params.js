@@ -26,8 +26,20 @@ struct PlunkParams
     # The index of the Plunk Original whose Song Markdown the originals view shows
     optional int(>= 0) original
 
+    # The layout of the library's albums, or of the originals - the albums' cards, or their details (each album's notes
+    # and its songs)
+    optional Layout layout
+
+    # The ID of the genre family whose albums the library or the originals show (e.g. "jazz" - see app/genres.js)
+    optional string(len > 0, len <= 50) genre
+
     # The ID of the view's header to show (e.g. a model type's, in the documentation)
     optional string(len > 0, len <= 100) header
+
+# A layout of albums
+enum Layout
+    cards
+    details
 
 # A view
 enum View

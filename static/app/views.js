@@ -262,39 +262,175 @@ function libraryTabsElements(selected) {
 
 
 /**
- * Create the Plunk Originals view's element model - the library's tabs, and the originals. An original is its artwork,
- * its title, what it has, and its notes' first paragraph - its artwork and its title add it to the user's albums (see
- * Plunk.onOriginal), and its "Song Markdown" link shows its file.
+ * Get the genre family whose albums the library or the originals show - the URL's, if it's a family
+ *
+ * @param {module:app/app.Plunk} app - The application
+ * @returns {?string} The family's ID - null if every album is shown
+ */
+export function listGenre(app) {
+    const {genre = null} = app.params;
+    return genre !== null && app.genres !== null && genre in app.genres.familiesById ? genre : null;
+}
+
+
+// The library's or the originals' URL parameters - its layout and its genre - that a link from it keeps, and a link
+// back to it
+function listParams(app) {
+    const {layout = null} = app.params;
+    const genre = listGenre(app);
+    return {...(layout !== null ? {layout} : {}), ...(genre !== null ? {genre} : {})};
+}
+
+
+// Create the element model of an album's artwork or title - a link to its "href", or a button of its "onClick"
+function albumLinkElements(entry, className, elem) {
+    if ('href' in entry) {
+        return {'html': 'a', 'attr': {'class': className, 'href': entry.href}, elem};
+    }
+    return {
+        'html': 'button', 'attr': {'type': 'button', 'class': className, 'aria-label': entry.album.title}, elem,
+        'on': {'click': entry.onClick}
+    };
+}
+
+
+// Create the element model of an album's genres - its songs' genres by family, its primary family first
+function genresElements(app, album) {
+    if (app.genres === null) {
+        return null;
+    }
+    const groups = app.genres.albumGenres(album);
+    return {'html': 'div', 'attr': {'class': 'detail-genres'}, 'elem': groups.map(({title, genres}, ixGroup) => ({
+        'html': 'span', 'elem': [
+            ixGroup ? {'text': ' \u00b7 '} : null,
+            title !== null ? {'html': 'strong', 'elem': {'text': title}} : null,
+            title !== null && (genres.length > 1 || genres[0] !== title) ? {'text': ': '} : null,
+            title === null || genres.length > 1 || genres[0] !== title ? {'text': genres.join(', ')} : null
+        ]
+    }))};
+}
+
+
+// Create the element models of an album's details - its artwork, its title, what it has, its genres, its notes' first
+// paragraph, and its songs (each its title, its genre, its time, and its description)
+function albumDetailElements(app, entry) {
+    const {album} = entry;
+    const isPlaying = app.player.song !== null && album.songs.includes(app.player.song);
+    const songs = album.songs.map((song) => {
+        const titleClass = app.player.song === song ? 'detail-song-title playing' : 'detail-song-title';
+        return {'html': 'li', 'attr': {'class': 'detail-song'}, 'elem': [
+            {'html': 'div', 'attr': {'class': 'detail-song-head'}, 'elem': [
+                entry.isLibrary
+                    ? {'html': 'button', 'attr': {'type': 'button', 'class': titleClass}, 'elem': {'text': song.title}, 'on': {
+                        'click': () => app.player.play(song)
+                    }}
+                    : {'html': 'span', 'attr': {'class': titleClass}, 'elem': {'text': song.title}},
+                {'html': 'span', 'attr': {'class': 'detail-song-genre'}, 'elem': {'text': song.genre}},
+                {'html': 'span', 'attr': {'class': 'detail-song-time'}, 'elem': {'text': formatTime(songSeconds(song))}}
+            ]},
+            'description' in song ? {'html': 'p', 'attr': {'class': 'detail-song-notes'}, 'elem': {'text': song.description}} : null
+        ]};
+    });
+    return {'html': 'div', 'attr': {'class': 'detail'}, 'elem': [
+        albumLinkElements(entry, 'detail-artwork', artworkElements(albumArtwork(album), 'artwork card-artwork')),
+        {'html': 'div', 'attr': {'class': 'detail-info'}, 'elem': [
+            albumLinkElements(entry, isPlaying ? 'detail-title playing' : 'detail-title', {'text': album.title}),
+            {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {'text': entry.text}},
+            genresElements(app, album),
+            album.notes ? {'html': 'p', 'attr': {'class': 'detail-notes'}, 'elem': {'text': album.notes.split('\n\n')[0]}} : null,
+            songs.length ? {'html': 'ol', 'attr': {'class': 'detail-songs'}, 'elem': songs} : null,
+            entry.extra ?? null
+        ]}
+    ]};
+}
+
+
+// Create the element model of an album's card - its artwork, its title, what it has, and its genres' families
+function albumCardElements(app, entry) {
+    const {album} = entry;
+    const isPlaying = app.player.song !== null && album.songs.includes(app.player.song);
+    const families = app.genres !== null ? app.genres.albumGenres(album).filter((group) => group.title !== null) : [];
+    return albumLinkElements(entry, 'card', [
+        artworkElements(albumArtwork(album), 'artwork card-artwork'),
+        {'html': 'div', 'attr': {'class': isPlaying ? 'card-title playing' : 'card-title'}, 'elem': {'text': album.title}},
+        {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {'text': entry.text}},
+        families.length ? {'html': 'div', 'attr': {'class': 'card-genres'}, 'elem': {
+            'text': families.map((group) => group.title).join(', ')
+        }} : null
+    ]);
+}
+
+
+// Create the element models of the library's or the originals' albums - its layout's buttons, its genres (each a link
+// that shows only its albums), and its albums, as cards or as details. Each album's entry is its "album", what it has
+// ("text"), its link ("href") or its click handler ("onClick"), whether it's the library's ("isLibrary"), and its
+// details' "extra" element model. The albums are in order of their titles.
+function albumListElements(app, view, entries, defaultLayout) {
+    const {layout = defaultLayout} = app.params;
+    const genre = listGenre(app);
+    const sorted = [...entries].sort(({'album': albumA}, {'album': albumB}) => albumA.title.localeCompare(
+        albumB.title, undefined, {'sensitivity': 'base', 'numeric': true}
+    ));
+    const layoutParams = 'layout' in app.params ? {'layout': app.params.layout} : {};
+
+    // The genre families of the albums' songs, in order
+    const families = app.genres === null ? [] : app.genres.families.filter((family) => entries.some(
+        ({album}) => album.songs.some((song) => app.genres.family(song.genre) === family.id)
+    ));
+    const shown = genre === null ? sorted : sorted.filter(
+        ({album}) => album.songs.some((song) => app.genres.family(song.genre) === genre)
+    );
+    const genreLink = (text, familyId) => ({
+        'html': 'a',
+        'attr': {
+            'class': familyId === genre ? 'chip chip-selected' : 'chip',
+            'href': paramsHref({view, ...layoutParams, ...(familyId !== null ? {'genre': familyId} : {})}),
+            ...(familyId === genre ? {'aria-current': 'true'} : {})
+        },
+        'elem': {'text': text}
+    });
+    const layoutLink = (text, layoutName) => linkElements(
+        text, layout === layoutName ? 'button button-small button-selected' : 'button button-small',
+        paramsHref({view, 'layout': layoutName, ...(genre !== null ? {genre} : {})})
+    );
+    return [
+        {'html': 'div', 'attr': {'class': 'list-controls'}, 'elem': [
+            {'html': 'div', 'attr': {'class': 'row', 'role': 'group', 'aria-label': 'Layout'}, 'elem': [
+                layoutLink('Cards', 'cards'),
+                layoutLink('Details', 'details')
+            ]},
+            families.length > 1 ? {'html': 'nav', 'attr': {'class': 'chips', 'aria-label': 'Genres'}, 'elem': [
+                genreLink('All', null),
+                ...families.map((family) => genreLink(family.title, family.id))
+            ]} : null
+        ]},
+        layout === 'cards'
+            ? {'html': 'div', 'attr': {'class': 'cards'}, 'elem': shown.map((entry) => albumCardElements(app, entry))}
+            : {'html': 'div', 'attr': {'class': 'details'}, 'elem': shown.map((entry) => albumDetailElements(app, entry))}
+    ];
+}
+
+
+/**
+ * Create the Plunk Originals view's element model - the library's tabs, and the originals, as cards or as details (see
+ * albumListElements). An original's artwork and its title add it to the user's albums (see Plunk.onOriginal), and its
+ * details' "Song Markdown" link shows its file.
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
  */
 export function originalsElements(app) {
-    const originals = app.originals.map((original, ixOriginal) => {
+    const entries = app.originals.map((original, ixOriginal) => {
         const {album} = original;
         const isAdded = app.library.albums.some((entry) => entry.album.title === album.title);
-        const onClick = () => app.onOriginal(original);
-        return {'html': 'div', 'attr': {'class': 'original'}, 'elem': [
-            {
-                'html': 'button',
-                'attr': {'type': 'button', 'class': 'original-artwork', 'aria-label': album.title},
-                'elem': artworkElements(albumArtwork(album), 'artwork card-artwork'),
-                'on': {'click': onClick}
-            },
-            {'html': 'div', 'attr': {'class': 'original-info'}, 'elem': [
-                {
-                    'html': 'button', 'attr': {'type': 'button', 'class': 'original-title'}, 'elem': {'text': album.title},
-                    'on': {'click': onClick}
-                },
-                {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {
-                    'text': `${albumText(album)}${isAdded ? ' - in your library' : ''}`
-                }},
-                {'html': 'p', 'attr': {'class': 'original-notes'}, 'elem': {'text': album.notes.split('\n\n')[0]}},
-                {'html': 'div', 'elem': linkElements(
-                    'Song Markdown', 'button button-small', paramsHref({'view': 'originals', 'original': ixOriginal})
-                )}
-            ]}
-        ]};
+        return {
+            album,
+            'text': `${albumText(album)}${isAdded ? ' - in your library' : ''}`,
+            'onClick': () => app.onOriginal(original),
+            'extra': {'html': 'div', 'elem': linkElements(
+                'Song Markdown', 'button button-small', paramsHref({'view': 'originals', 'original': ixOriginal, ...listParams(app)})
+            )}
+        };
     });
     return [
         libraryTabsElements('originals'),
@@ -302,7 +438,7 @@ export function originalsElements(app) {
         {'html': 'p', 'attr': {'class': 'text'}, 'elem': {
             'text': "Albums written by models with Plunk's song-writing skill - click one to add it to your library."
         }},
-        {'html': 'div', 'attr': {'class': 'originals'}, 'elem': originals}
+        ...albumListElements(app, 'originals', entries, 'details')
     ];
 }
 
@@ -321,7 +457,9 @@ export function originalElements(app, ixOriginal) {
     const codeBlock = {'language': 'markdown', 'lines': original.text.trimEnd().split('\n'), 'startLineNumber': 1};
     return [
         libraryTabsElements('originals'),
-        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('All originals', 'button', paramsHref({'view': 'originals'}))},
+        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements(
+            'All originals', 'button', paramsHref({'view': 'originals', ...listParams(app)})
+        )},
         {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': original.album.title}},
         {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
             buttonElements(isAdded ? 'Open Album' : 'Add to Library', 'button button-primary', () => app.onOriginal(original))
@@ -332,8 +470,8 @@ export function originalElements(app, ixOriginal) {
 
 
 /**
- * Create the library view's element model - the library's tabs, its buttons, the queue, and the user's albums. An
- * album is its artwork, its title, and what it has - it's a link to the album's view.
+ * Create the library view's element model - the library's tabs, its buttons, the queue, and the user's albums, as cards
+ * or as details (see albumListElements) - each a link to the album's view.
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
@@ -355,19 +493,11 @@ export function libraryElements(app) {
             ]}
         ];
     }
-    const playing = app.player.song !== null ? app.library.songEntry(app.player.song) : null;
-    const cards = app.library.albums.map(({album}, ixAlbum) => ({
-        'html': 'a',
-        'attr': {'class': 'card', 'href': paramsHref({'view': 'album', 'album': ixAlbum})},
-        'elem': [
-            artworkElements(albumArtwork(album), 'artwork card-artwork'),
-            {
-                'html': 'div',
-                'attr': {'class': playing !== null && playing.album === album ? 'card-title playing' : 'card-title'},
-                'elem': {'text': album.title}
-            },
-            {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {'text': albumText(album)}}
-        ]
+    const entries = app.library.albums.map(({album}, ixAlbum) => ({
+        album,
+        'text': albumText(album),
+        'href': paramsHref({'view': 'album', 'album': ixAlbum, ...listParams(app)}),
+        'isLibrary': true
     }));
     return [
         libraryTabsElements('library'),
@@ -378,7 +508,7 @@ export function libraryElements(app) {
         ]},
         ...noticeElements(app),
         ...queueElements(app),
-        {'html': 'div', 'attr': {'class': 'cards'}, 'elem': cards}
+        ...albumListElements(app, 'library', entries, 'cards')
     ];
 }
 
@@ -460,7 +590,7 @@ function songsElements(app, albumEntry, ixAlbum) {
                     hasDetails ? linkElements(
                         'More',
                         isOpen ? 'button button-small button-selected' : 'button button-small',
-                        paramsHref({'view': 'album', 'album': ixAlbum, ...(isOpen ? {} : {'song': ixSong})})
+                        paramsHref({'view': 'album', 'album': ixAlbum, ...listParams(app), ...(isOpen ? {} : {'song': ixSong})})
                     ) : null
                 ]}
             ]}
@@ -530,7 +660,9 @@ export function albumElements(app, ixAlbum) {
         ];
     }
     return [
-        app.isSite ? null : {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('All albums', 'button', paramsHref({}))},
+        app.isSite ? null : {
+            'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('All albums', 'button', paramsHref(listParams(app)))
+        },
         ...noticeElements(app),
         ...queueElements(app),
         {'html': 'div', 'attr': {'class': 'album'}, 'elem': [

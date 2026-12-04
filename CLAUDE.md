@@ -287,7 +287,10 @@ The application, `static/app/`:
 - `static/app/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls
 - `static/app/voice.js`, `static/app/voiceWorker.js` - reading aloud: PicoVox's speech, streamed from a web worker
 - `static/app/site.js` - an album's website: its files, and the tarball of them
-- `static/app/genres.js` - the style guides' functions (the guides are `static/data/styles.json`)
+- `static/app/genres.js` - the style guides' functions (the guides are `static/data/styles.json`), and a song's genre's
+  family (`Genres.family` - a genre is the song's own text, but it has its style's name, as the skill asks, or its
+  family's: "Swing Jazz" is Swing's, a Jazz style), and an album's genres by family (`albumGenres` - its primary first).
+  There's no genre field but the song's - an album's genres are its songs'.
 - `static/app/skill.js` - the song-writing and album-writing skills - the steps by which an AI model writes, and each
   step's instructions - and the artwork's instructions
 - `static/app/reply.js` - a model's reply of JSON: its JSON object (`replyParse`), and the error of one that isn't JSON
@@ -305,7 +308,11 @@ The application, `static/app/`:
   models
 - `static/app/params.js` - the URL parameters
 - `static/app/views.js` - the library view (its tabs - "My Library", the user's albums, and "Plunk Originals"), the
-  Plunk Originals' views, the album view, and the player's elements
+  Plunk Originals' views, the album view, and the player's elements. The library and the originals are lists of albums
+  (`albumListElements`), in order of their titles, as cards or as details (each album's genres, its notes' first
+  paragraph, and its songs with their descriptions - the URL's `layout`), and filtered by a genre family (the URL's
+  `genre` - a chip for each family that the albums have; the library's "Play All" plays the family's songs). A link
+  from a list, and back to it, keeps its layout and its genre (`listParams`).
 - `static/app/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's
   reply is pasted and loaded
 

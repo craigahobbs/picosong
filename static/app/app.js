@@ -4,7 +4,7 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumElements, libraryElements, originalElements, originalsElements, playerElements} from './views.js';
+import {albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from 'plunk/lib/songMarkdownParser.js';
@@ -460,12 +460,16 @@ export class Plunk {
     }
 
     /**
-     * The "Play All" and "Shuffle" buttons' click handler - play every song, in order or shuffled
+     * The "Play All" and "Shuffle" buttons' click handler - play every song (or every song of the library's genre, if
+     * it shows one), in order or shuffled
      *
      * @param {boolean} shuffle - If true, the songs are shuffled
      */
     onPlayAll(shuffle) {
-        const songs = this.library.songs.map((entry) => entry.song);
+        const genre = listGenre(this);
+        const songs = this.library.songs.map((entry) => entry.song).filter(
+            (song) => genre === null || this.genres.family(song.genre) === genre
+        );
         if (shuffle) {
             for (let ixLast = songs.length - 1; ixLast > 0; ixLast--) {
                 const ixSwap = Math.floor(Math.random() * (ixLast + 1));

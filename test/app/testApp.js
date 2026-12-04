@@ -41,10 +41,10 @@ test('Plunk, the library', async () => {
     assert.deepEqual(selectTexts(document, '#plunk-header .tab'), ['Library', 'Create', 'Sound check', 'Song format']);
     assert.deepEqual(selectTexts(document, '.subnav .tab'), ['My Library', 'Plunk Originals']);
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'My Library']);
-    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'Originals']);
     assert.equal(selectText(document, '.player'), 'Nothing is playing');
     assert.deepEqual([...document.querySelectorAll('.card')].map((card) => card.getAttribute('href')), [
-        '#album=0&view=album', '#album=1&view=album'
+        '#album=1&view=album', '#album=0&view=album'
     ]);
 
     // One song on one album
@@ -75,15 +75,15 @@ test('Plunk, the Plunk Originals', async () => {
     const seaSongs = {...testAlbum('Sea Songs', 'Three'), 'notes': 'The first paragraph.\n\nThe second.', 'artwork': testArtwork()};
     const {app, window, document} = await mockApp({'originals': [testAlbum('Originals', 'One', 'Two'), seaSongs]});
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'Plunk Originals']);
-    assert.deepEqual(selectTexts(document, '.original-title'), ['Originals', 'Sea Songs']);
-    assert.deepEqual(selectTexts(document, '.original .card-text'), ['2 songs - 0:08', '1 song - 0:04']);
-    assert.deepEqual(selectTexts(document, '.original-notes'), ['The notes of Originals', 'The first paragraph.']);
-    assert.deepEqual([...document.querySelectorAll('.original a')].map((link) => link.getAttribute('href')), [
+    assert.deepEqual(selectTexts(document, '.detail-title'), ['Originals', 'Sea Songs']);
+    assert.deepEqual(selectTexts(document, '.detail .card-text'), ['2 songs - 0:08', '1 song - 0:04']);
+    assert.deepEqual(selectTexts(document, '.detail-notes'), ['The notes of Originals', 'The first paragraph.']);
+    assert.deepEqual([...document.querySelectorAll('.detail a')].map((link) => link.getAttribute('href')), [
         '#original=0&view=originals', '#original=1&view=originals'
     ]);
 
     // An original's title adds it to the user's albums - a copy - and shows its album
-    clickText(document, '.original-title', 'Sea Songs');
+    clickText(document, '.detail-title', 'Sea Songs');
     await settled();
     assert.deepEqual(app.params, {'view': 'album', 'album': 0});
     assert.equal(selectText(document, '.album-title'), 'Sea Songs');
@@ -93,8 +93,8 @@ test('Plunk, the Plunk Originals', async () => {
 
     // ... and an original that the user has isn't added again - its artwork shows its album
     await setHash(window, '#view=originals');
-    assert.deepEqual(selectTexts(document, '.original .card-text'), ['2 songs - 0:08', '1 song - 0:04 - in your library']);
-    document.querySelectorAll('.original-artwork')[1].click();
+    assert.deepEqual(selectTexts(document, '.detail .card-text'), ['2 songs - 0:08', '1 song - 0:04 - in your library']);
+    document.querySelectorAll('.detail-artwork')[1].click();
     await settled();
     assert.deepEqual(app.params, {'view': 'album', 'album': 0});
     assert.equal(app.library.albums.length, 1);
@@ -123,7 +123,7 @@ test('Plunk, the Plunk Originals', async () => {
 
     // An original that isn't one is the originals
     await setHash(window, '#original=2&view=originals');
-    assert.deepEqual(selectTexts(document, '.original-title'), ['Originals', 'Sea Songs']);
+    assert.deepEqual(selectTexts(document, '.detail-title'), ['Originals', 'Sea Songs']);
 
     // The user's library, empty
     const empty = await mockApp({'hash': '#view=library'});
@@ -179,7 +179,7 @@ test('Plunk, views', async () => {
     for (const hash of ['#view=album&album=2', '#view=album', '#view=unknown', '#other=1', '#view=models', '']) {
         await setHash(window, '#view=sounds');
         await setHash(window, hash);
-        assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album'], hash);
+        assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'Originals'], hash);
     }
 
     // The create view, the sound check, and the documentation - a link to one of the documentation's headers shows the
@@ -328,6 +328,12 @@ test('Plunk, the player', async () => {
     clickText(document, '.button', 'Shuffle');
     Math.random = random;
     assert.deepEqual([player.song.title, ...player.queue.map((queued) => queued.title)], ['Two', 'One']);
+
+    // Play the songs of the library's genre
+    app.library.albums[0].album.songs[1].genre = 'Swing Jazz';
+    await setHash(window, '#genre=jazz&view=library');
+    clickText(document, '.button', 'Play All');
+    assert.deepEqual([player.song.title, ...player.queue.map((queued) => queued.title)], ['Two']);
 });
 
 
@@ -421,13 +427,13 @@ test('Plunk, load and save', async () => {
     // Load an album file, and a song file - the song is added to the first of the user's albums
     await load('album.json', JSON.stringify(testAlbum('Album', 'Three')));
     assert.equal(selectText(document, '.notice'), 'Loaded the album Album. Play Open album');
-    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'Originals']);
     const songText = () => Promise.resolve(JSON.stringify(testSong('Four')));
     const target = {'files': [{'name': 'song.json', 'text': songText}], 'value': 'song.json'};
     await app.onLoad(target);
     assert.equal(target.value, '');
     assert.equal(selectText(document, '.notice'), "Loaded the song Four. It's in the album My Songs. Play Open album");
-    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'My Songs', 'Originals']);
     assert.deepEqual(app.library.songs.map((entry) => [entry.song.title, entry.album.title]), [
         ['One', 'Originals'], ['Two', 'Originals'], ['Three', 'Album'], ['Four', 'My Songs']
     ]);
@@ -453,7 +459,7 @@ test('Plunk, load and save', async () => {
     assert.equal(selectText(document, '.notice'), "Loaded the song Markdown Song. It's in the album My Songs. Play Open album");
     await load('album.md', `Here it is:\n\n\`\`\`\n${albumMarkdownString(testAlbum('Markdown', 'Markdown Two'))}\`\`\`\n`);
     assert.equal(selectText(document, '.notice'), 'Loaded the album Markdown. Play Open album');
-    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs', 'Markdown']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'Markdown', 'My Songs', 'Originals']);
     await load('song.md', songMarkdownString(testSong('Eight')).replace('## Form\n', '## Form\nchorus\n'));
     assert.match(selectText(document, '.notice'), /^song\.md is not a valid song: Line \d+: .*"chorus".* Copy Errors$/);
     assert.match(app.state.errors, /^Plunk can't load the song - correct this error, and write the complete, corrected song file again:/);
@@ -468,7 +474,7 @@ test('Plunk, load and save', async () => {
     app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Nine').song);
     app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Markdown Song').song);
     app.library.deleteAlbum(app.library.albums[3].album);
-    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Album', 'My Songs']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'My Songs', 'Originals']);
 
     // A file whose JSON object isn't JSON - the error says where
     await load('cut.json', 'The song:\n{"title": "Song", "voices": {"lead": {');

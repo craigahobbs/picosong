@@ -1,9 +1,12 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {albumElements, albumText, iconElements, libraryElements, loadElements, noticeElements, playerElements, writtenElements}
-    from '../../static/app/views.js';
-import {elementsText, findElements, testAlbum, testArtwork, testStorage} from './util.js';
+import {
+    albumElements, albumText, iconElements, libraryElements, listGenre, loadElements, noticeElements, originalElements, originalsElements,
+    playerElements, writtenElements
+} from '../../static/app/views.js';
+import {elementsText, findElements, stylesData, testAlbum, testArtwork, testStorage} from './util.js';
+import {Genres} from '../../static/app/genres.js';
 import {Library} from '../../static/app/library.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
@@ -11,7 +14,7 @@ import test from 'node:test';
 
 // Create a mock application - its library is a built-in album and the user's albums, and its "calls" are the calls of
 // its methods, and of its player's
-function mockApp({albums = [], isSite = false, params = {}, state = {}, player = {}} = {}) {
+function mockApp({albums = [], isSite = false, params = {}, state = {}, player = {}, genres = null, originals = []} = {}) {
     const calls = [];
     const titles = (arg) => (Array.isArray(arg) ? arg.map((item) => item.title) : arg);
     const record = (name) => (...args) => calls.push([name, ...args.map(titles)]);
@@ -20,6 +23,8 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         calls,
         library,
         isSite,
+        genres,
+        originals,
         'appURL': 'https://craigahobbs.github.io/plunk/',
         params,
         'state': {'notice': null, 'errors': null, 'loaded': null, 'confirm': null, 'albumEdit': false, 'songRename': false, ...state},
@@ -35,7 +40,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         ...Object.fromEntries(
             [
                 'setState', 'onInput', 'onSpeak', 'onPlayAll', 'onLoad', 'onSongSave', 'onDelete', 'onSave', 'onAlbumSave', 'onSite',
-                'onSeek', 'onErrors'
+                'onSeek', 'onErrors', 'onOriginal'
             ].map((name) => [name, record(name)])
         )
     };
@@ -165,11 +170,13 @@ test('libraryElements', () => {
     // The library - its buttons, and its albums, each a link to the album's view
     const app = mockApp({'albums': [{...testAlbum('Album', 'Three'), 'artwork': testArtwork()}]});
     const elements = libraryElements(app);
-    assert.equal(elementsText(elements), 'My LibraryPlunk OriginalsPlay AllShuffleLoadOriginals2 songs - 0:08Album1 song - 0:04');
+    assert.equal(
+        elementsText(elements), 'My LibraryPlunk OriginalsPlay AllShuffleLoadCardsDetailsAlbum1 song - 0:04Originals2 songs - 0:08'
+    );
     assert.deepEqual(findElements(elements, 'class', 'tab tab-selected').map((tab) => tab.attr.href), ['#view=library']);
     const cards = findElements(elements, 'class', 'card');
-    assert.deepEqual(cards.map((card) => card.attr.href), ['#album=0&view=album', '#album=1&view=album']);
-    assert.equal(findElements(cards[1], 'class', 'artwork card-artwork')[0].elem.length, 5);
+    assert.deepEqual(cards.map((card) => card.attr.href), ['#album=1&view=album', '#album=0&view=album']);
+    assert.equal(findElements(cards[0], 'class', 'artwork card-artwork')[0].elem.length, 5);
     assert.equal(findElements(elements, 'class', 'notice').length, 0);
     assert.equal(findElements(elements, 'class', 'queue').length, 0);
 
@@ -198,6 +205,104 @@ test('libraryElements', () => {
     const long = mockApp({'player': {'error': 'A song can\'t be played', 'queue': [0, 1, 0, 1, 0].map((ixSong) => songs[ixSong].song)}});
     assert.deepEqual(classTexts(libraryElements(long), 'queue'), ['Up next: One, Two, One, and 2 more Clear']);
     assert.deepEqual(classTexts(libraryElements(long), 'notice'), ['A song can\'t be played']);
+});
+
+
+// Create an album of songs of genres
+function genreAlbum(title, ...genres) {
+    const album = testAlbum(title, ...genres.map((genre, ixGenre) => `${title} ${ixGenre + 1}`));
+    album.songs.forEach((song, ixSong) => {
+        song.genre = genres[ixSong];
+    });
+    return album;
+}
+
+
+test('libraryElements, details and genres', () => {
+    // The albums' details - each album's genres, its notes, and its songs, whose titles play them
+    const genres = new Genres(stylesData);
+    const jazz = {...genreAlbum('Jazz Night', 'Swing', 'Hard Bop Blues', 'Swing'), 'notes': 'First.\n\nSecond.'};
+    jazz.songs[0].description = 'A swinging song';
+    const rock = {...genreAlbum('Rock Day', 'Rock', 'Space Opera'), 'notes': ''};
+    const app = mockApp({'albums': [jazz, rock], genres, 'params': {'layout': 'details'}});
+    [, app.player.song] = app.library.albums[1].album.songs;
+    const elements = libraryElements(app);
+    assert.deepEqual(classTexts(elements, 'detail-title'), ['Originals', 'Rock Day']);
+    assert.deepEqual(classTexts(elements, 'detail-title playing'), ['Jazz Night']);
+    assert.deepEqual(classTexts(elements, 'detail-genres'), [
+        'Jazz: Swing \u00b7 Blues: Hard Bop Blues', 'Test', 'Rock \u00b7 Space Opera'
+    ]);
+    assert.deepEqual(classTexts(elements, 'detail-notes'), ['First.', 'The notes of Originals']);
+    assert.deepEqual(classTexts(elements, 'detail-song-notes'), ['A swinging song']);
+    assert.deepEqual(classTexts(elements, 'detail-song-title playing'), ['Jazz Night 2']);
+    assert.deepEqual(classHrefs(elements, 'detail-title'), ['#album=0&layout=details&view=album', '#album=2&layout=details&view=album']);
+    click(elements, 'detail-song-title', 'Jazz Night 1');
+    assert.deepEqual(app.calls.map(([name, song]) => [name, song.title]), [['player.play', 'Jazz Night 1']]);
+
+    // The layout's buttons, and the genres - each a link that shows only its albums
+    assert.deepEqual(classHrefs(elements, 'button button-small'), ['#layout=cards&view=library']);
+    assert.deepEqual(classHrefs(elements, 'button button-small button-selected'), ['#layout=details&view=library']);
+    assert.deepEqual(classTexts(elements, 'chip'), ['Rock', 'Blues', 'Jazz']);
+    assert.deepEqual(classTexts(elements, 'chip chip-selected'), ['All']);
+    assert.deepEqual(classHrefs(elements, 'chip'), ['#genre=rock&layout=details&view=library', '#genre=blues&layout=details&view=library',
+        '#genre=jazz&layout=details&view=library']);
+
+    // A genre's albums, as cards - the album's link and its back link keep the genre
+    const jazzApp = mockApp({'albums': [jazz, rock], genres, 'params': {'genre': 'jazz'}});
+    assert.equal(listGenre(jazzApp), 'jazz');
+    const jazzElements = libraryElements(jazzApp);
+    assert.deepEqual(classTexts(jazzElements, 'card-title'), ['Jazz Night']);
+    assert.deepEqual(classTexts(jazzElements, 'card-genres'), ['Jazz, Blues']);
+    assert.deepEqual(classTexts(jazzElements, 'chip chip-selected'), ['Jazz']);
+    assert.deepEqual(classHrefs(jazzElements, 'chip'), ['#view=library', '#genre=rock&view=library', '#genre=blues&view=library']);
+    assert.deepEqual(classHrefs(jazzElements, 'button button-small'), ['#genre=jazz&layout=details&view=library']);
+    assert.deepEqual(classHrefs(jazzElements, 'card'), ['#album=1&genre=jazz&view=album']);
+    const albumApp = mockApp({'albums': [jazz, rock], genres, 'params': {'view': 'album', 'album': 1, 'genre': 'jazz'}});
+    const albumView = albumElements(albumApp, 1);
+    assert.deepEqual(classHrefs(albumView, 'button'), ['#genre=jazz']);
+    const [songHref] = classHrefs(albumView, 'button button-small');
+    assert.equal(songHref, '#album=1&genre=jazz&song=2&view=album');
+
+    // A genre that isn't a family's, or without the genres' guides, is every album - with no genres
+    assert.equal(listGenre(mockApp({genres, 'params': {'genre': 'unknown'}})), null);
+    const noGenres = mockApp({'albums': [jazz], 'params': {'genre': 'jazz'}});
+    assert.equal(listGenre(noGenres), null);
+    const noGenresElements = libraryElements(noGenres);
+    assert.deepEqual(classTexts(noGenresElements, 'card-title'), ['Jazz Night', 'Originals']);
+    assert.deepEqual(findElements(noGenresElements, 'class', 'chips'), []);
+    assert.deepEqual(findElements(noGenresElements, 'class', 'card-genres'), []);
+    const empty = {'title': 'Empty', 'notes': '', 'songs': []};
+    const noGenresDetails = libraryElements(mockApp({'albums': [empty], 'params': {'layout': 'details'}}));
+    assert.deepEqual(findElements(noGenresDetails, 'class', 'detail-genres'), []);
+    assert.deepEqual(findElements(noGenresDetails, 'class', 'detail-songs').length, 1);
+});
+
+
+test('originalsElements', () => {
+    // The originals, as details (each with its Song Markdown's link), or as cards - each adds its album
+    const genres = new Genres(stylesData);
+    const originals = [{'album': genreAlbum('Zed', 'Swing')}, {'album': {...genreAlbum('Alpha', 'Rock'), 'notes': ''}}];
+    const app = mockApp({genres, originals});
+    const elements = originalsElements(app);
+    assert.deepEqual(classTexts(elements, 'detail-title'), ['Alpha', 'Zed']);
+    assert.deepEqual(classHrefs(elements, 'button button-small'), [
+        '#layout=cards&view=originals', '#original=1&view=originals', '#original=0&view=originals'
+    ]);
+    assert.deepEqual(findElements(elements, 'html', 'span').length, 0);
+    click(elements, 'detail-title', 'Zed');
+    assert.deepEqual(app.calls, [['onOriginal', {'album': originals[0].album}]]);
+
+    const cardsApp = mockApp({genres, originals, 'params': {'layout': 'cards', 'genre': 'jazz'}});
+    const cards = originalsElements(cardsApp);
+    assert.deepEqual(classTexts(cards, 'card-title'), ['Zed']);
+    click(cards, 'card', 'Zed1 song - 0:04Jazz');
+    assert.deepEqual(cardsApp.calls, [['onOriginal', {'album': originals[0].album}]]);
+
+    // An original's Song Markdown - its back link keeps the originals' layout and genre
+    const markdownApp = mockApp({
+        genres, 'originals': [{...originals[0], 'text': '# Album: Zed\n'}], 'params': {'layout': 'cards', 'genre': 'jazz'}
+    });
+    assert.deepEqual(classHrefs(originalElements(markdownApp, 0), 'button'), ['#genre=jazz&layout=cards&view=originals']);
 });
 
 
