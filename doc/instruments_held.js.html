@@ -295,15 +295,15 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
     const [ixAttack, attackFraction] = dynamicBetween(dynamic);
     const attack = attacks[ixAttack] + (attacks[ixAttack + 1] - attacks[ixAttack]) * attackFraction;
 
-    // The note's scoop - how flat it starts, between the dynamics around it, half as much an octave higher, and varied
+    // The note's scoop - how flat it starts, between the dynamics around it, less an octave higher, and varied
     // from note to note (an instrument that has none draws no random number for it, so that its notes are as they were)
     const scoopSettings = instrument.vibrato.scoop ?? null;
     let scoop = {'cents': 0, 'time': 1};
     if (scoopSettings !== null) {
-        const {cents, note, time} = scoopSettings;
+        const {cents, note, octave = 0.5, time} = scoopSettings;
         const atDynamic = cents[ixAttack] + (cents[ixAttack + 1] - cents[ixAttack]) * attackFraction;
         const spread = Math.exp(heldScoopSpread * random.normal());
-        scoop = {'cents': atDynamic * 0.5 ** (Math.max(0, noteNumber - note) / 12) * spread, time};
+        scoop = {'cents': atDynamic * octave ** (Math.max(0, noteNumber - note) / 12) * spread, time};
     }
 
     // The players' harmonics - the first's random numbers are the note's, and each other's its own
@@ -390,9 +390,10 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
  *     harmonica player's throat does), its "resonance" (how much it moves the harmonics' levels each its own way, at
  *     2 kHz and above - dB RMS, as a string instrument's body's resonances do), and its optional "drift" (how much its
  *     depth wanders through a note, a fraction RMS - and its rate, a third as much - as a player's hand's does), and its
- *     optional "scoop" (how flat a note starts, as a reed's does as it's first blown: its "cents" at pp, mf, and ff, at
- *     its "note" and below - half as much an octave higher, and varied from note to note - and the "time", seconds,
- *     that it rises to its pitch over) - and its "section": several players of
+ *     optional "scoop" (how flat a note starts, as a reed's does as it's first blown, or a string's as it's first
+ *     bowed: its "cents" at pp, mf, and ff, at its "note" and below - times "octave" an octave higher (half, by
+ *     default), and varied from note to note - and the "time", seconds, that it rises to its pitch over) - and its
+ *     "section": several players of
  *     the same notes (its "singers"), each detuned (cents), starting late (its "delay", seconds), with its own vibrato's
  *     rate (a fraction of the instrument's) and phase (turns), and its own "color" (its harmonics' levels vary from the
  *     note's, dB RMS) - or null, for an instrument that's one player
