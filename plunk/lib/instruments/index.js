@@ -50,6 +50,7 @@ const instrumentModules = {
     'bassoon': () => import('./bassoon.js'),
     'bell': () => import('./bell.js'),
     'brass': () => import('./brass.js'),
+    'celesta': () => import('./celesta.js'),
     'cello': () => import('./cello.js'),
     'choir': () => import('./choir.js'),
     'clarinet': () => import('./clarinet.js'),

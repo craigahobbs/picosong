@@ -251,6 +251,7 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     const nyquist = frequencyMax * sampleRate;
     const stringsCents = settings.detune + settings.detuneRange * ((noteNumber * 0.618034) % 1);
     const endLevel = 10 ** ((peakLevel + noteEndLevel) / 20);
+    const components = [];
     for (const [partialNumber, level, fadeFirst, knee, fadeSecond] of partials) {
         if (partialFrequency(partialNumber) >= nyquist) {
             continue;
@@ -270,19 +271,11 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
             const rate = -fade * Math.LN10 / 20;
             const turn = 2 * Math.PI * partialFrequency(partialNumber) * 2 ** (sign * stringsCents / 2400) / sampleRate;
             const shrink = Math.exp(-rate / sampleRate);
-            const turnRe = Math.cos(turn) * shrink;
-            const turnIm = Math.sin(turn) * shrink;
             const end = Math.min(length, Math.ceil(Math.log(componentAmplitude / endLevel) / rate * sampleRate));
-            let re = 0;
-            let im = componentAmplitude * scale;
-            for (let ix = 0; ix < end; ix++) {
-                samples[ix] += im;
-                const nextRe = re * turnRe - im * turnIm;
-                im = re * turnIm + im * turnRe;
-                re = nextRe;
-            }
+            components.push([Math.cos(turn) * shrink, Math.sin(turn) * shrink, end, componentAmplitude * scale]);
         }
     }
+    addComponents(samples, components);
 
     // The knock
     addKnock(samples, settings, data, dataNote, dynamic, sampleRate, scale);
@@ -290,6 +283,110 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     // The note's end fades
     fadeEnd(samples, Math.min(length, Math.ceil(noteEndFade * sampleRate)));
     return samples;
+}
+
+
+// Add decaying sinusoids to a note's samples - each component is its turn's real and imaginary parts (a complex number
+// that it's turned, and shrunk, by each sample), its end (its last sample's index, exclusive), and its amplitude. Each
+// sample is the sum of the components in order, rounded as a Float32Array rounds each sum - so that a note's samples are
+// the same however they're computed. Four components are computed together (their recurrences are independent, so they're
+// computed together, and quickly) until one of them ends, and then the others, together, until the next ends.
+function addComponents(samples, components) {
+    for (let ixGroup = 0; ixGroup < components.length; ixGroup += 4) {
+        // The group's components' states - each its turn, its end, and its value (its real and imaginary parts)
+        let group = components.slice(ixGroup, ixGroup + 4).map(([turnRe, turnIm, end, amplitude]) => [turnRe, turnIm, end, 0, amplitude]);
+        let start = 0;
+        while (group.length) {
+            const end = Math.min(...group.map(([, , componentEnd]) => componentEnd));
+            if (group.length === 4) {
+                addComponents4(samples, start, end, group);
+            } else if (group.length === 3) {
+                addComponents3(samples, start, end, group);
+            } else if (group.length === 2) {
+                addComponents2(samples, start, end, group);
+            } else {
+                addComponents1(samples, start, end, group);
+            }
+            start = end;
+            group = group.filter(([, , componentEnd]) => componentEnd > end);
+        }
+    }
+}
+
+
+// Add four components' samples, from a sample to an end, and update their values (see addComponents)
+function addComponents4(samples, start, end, group) {
+    const [[turnRe0, turnIm0], [turnRe1, turnIm1], [turnRe2, turnIm2], [turnRe3, turnIm3]] = group;
+    let [[, , , re0, im0], [, , , re1, im1], [, , , re2, im2], [, , , re3, im3]] = group;
+    for (let ix = start; ix < end; ix++) {
+        samples[ix] = Math.fround(Math.fround(Math.fround(samples[ix] + im0) + im1) + im2) + im3;
+        const nextRe0 = re0 * turnRe0 - im0 * turnIm0;
+        const nextRe1 = re1 * turnRe1 - im1 * turnIm1;
+        const nextRe2 = re2 * turnRe2 - im2 * turnIm2;
+        const nextRe3 = re3 * turnRe3 - im3 * turnIm3;
+        im0 = re0 * turnIm0 + im0 * turnRe0;
+        im1 = re1 * turnIm1 + im1 * turnRe1;
+        im2 = re2 * turnIm2 + im2 * turnRe2;
+        im3 = re3 * turnIm3 + im3 * turnRe3;
+        re0 = nextRe0;
+        re1 = nextRe1;
+        re2 = nextRe2;
+        re3 = nextRe3;
+    }
+    [group[0][3], group[0][4], group[1][3], group[1][4]] = [re0, im0, re1, im1];
+    [group[2][3], group[2][4], group[3][3], group[3][4]] = [re2, im2, re3, im3];
+}
+
+
+// Add three components' samples (see addComponents4)
+function addComponents3(samples, start, end, group) {
+    const [[turnRe0, turnIm0], [turnRe1, turnIm1], [turnRe2, turnIm2]] = group;
+    let [[, , , re0, im0], [, , , re1, im1], [, , , re2, im2]] = group;
+    for (let ix = start; ix < end; ix++) {
+        samples[ix] = Math.fround(Math.fround(samples[ix] + im0) + im1) + im2;
+        const nextRe0 = re0 * turnRe0 - im0 * turnIm0;
+        const nextRe1 = re1 * turnRe1 - im1 * turnIm1;
+        const nextRe2 = re2 * turnRe2 - im2 * turnIm2;
+        im0 = re0 * turnIm0 + im0 * turnRe0;
+        im1 = re1 * turnIm1 + im1 * turnRe1;
+        im2 = re2 * turnIm2 + im2 * turnRe2;
+        re0 = nextRe0;
+        re1 = nextRe1;
+        re2 = nextRe2;
+    }
+    [group[0][3], group[0][4], group[1][3], group[1][4], group[2][3], group[2][4]] = [re0, im0, re1, im1, re2, im2];
+}
+
+
+// Add two components' samples (see addComponents4)
+function addComponents2(samples, start, end, group) {
+    const [[turnRe0, turnIm0], [turnRe1, turnIm1]] = group;
+    let [[, , , re0, im0], [, , , re1, im1]] = group;
+    for (let ix = start; ix < end; ix++) {
+        samples[ix] = Math.fround(samples[ix] + im0) + im1;
+        const nextRe0 = re0 * turnRe0 - im0 * turnIm0;
+        const nextRe1 = re1 * turnRe1 - im1 * turnIm1;
+        im0 = re0 * turnIm0 + im0 * turnRe0;
+        im1 = re1 * turnIm1 + im1 * turnRe1;
+        re0 = nextRe0;
+        re1 = nextRe1;
+    }
+    [group[0][3], group[0][4], group[1][3], group[1][4]] = [re0, im0, re1, im1];
+}
+
+
+// Add one component's samples (see addComponents4)
+function addComponents1(samples, start, end, group) {
+    const [[turnRe, turnIm, , reStart, imStart]] = group;
+    let re = reStart;
+    let im = imStart;
+    for (let ix = start; ix < end; ix++) {
+        samples[ix] += im;
+        const nextRe = re * turnRe - im * turnIm;
+        im = re * turnIm + im * turnRe;
+        re = nextRe;
+    }
+    [group[0][3], group[0][4]] = [re, im];
 }
 
 
@@ -307,7 +404,6 @@ function addKnock(samples, settings, data, noteNumber, dynamic, sampleRate, scal
     const rate = -fade * Math.LN10 / 20;
     const length = Math.min(samples.length, Math.ceil(knockSeconds * sampleRate));
     const attack = knockAttack * sampleRate;
-    const band = new Float32Array(length);
 
     // The knock's envelope - a short attack, and its fade
     const envelope = new Float32Array(length);
@@ -322,30 +418,180 @@ function addKnock(samples, settings, data, noteNumber, dynamic, sampleRate, scal
         envelope[ixSample] = fadeGain;
         fadeGain *= shrink;
     }
-    knockBands.forEach((center, ix) => {
-        if (center >= frequencyMax * sampleRate) {
-            return;
-        }
-        const level = levelLow + low.shape[ix] + (levelHigh + high.shape[ix] - levelLow - low.shape[ix]) * fraction;
+    // The bands below the highest frequency - each band's noise is the generator's next numbers, so each band's
+    // generator starts where the band before it ended (see knockJump)
+    const bands = knockBands.flatMap((center, ix) => (center < frequencyMax * sampleRate ? [ix] : []));
+    const count = bands.length;
+    const jump = knockJump(length);
+    const starts = new Int32Array(count);
+    for (let ixBand = 0; ixBand < count; ixBand++) {
+        starts[ixBand] = state;
+        state = xorshiftApply(jump, state);
+    }
 
-        // The band's noise, normalized to an RMS of 1
-        const {a1, a2} = bandResonator(center, sampleRate);
+    // Each band's noise (a two-pole resonator's), and its power - four bands together (their generators and their
+    // resonators are independent, so they're computed together, and quickly), and then the rest, one at a time. A band's
+    // samples are rounded as a Float32Array's are.
+    const bandSamples = new Float32Array(count * length);
+    const powers = new Float64Array(count);
+    let ixBand = 0;
+    for (; ixBand + 4 <= count; ixBand += 4) {
+        const {'a1': a10, 'a2': a20} = bandResonator(knockBands[bands[ixBand]], sampleRate);
+        const {'a1': a11, 'a2': a21} = bandResonator(knockBands[bands[ixBand + 1]], sampleRate);
+        const {'a1': a12, 'a2': a22} = bandResonator(knockBands[bands[ixBand + 2]], sampleRate);
+        const {'a1': a13, 'a2': a23} = bandResonator(knockBands[bands[ixBand + 3]], sampleRate);
+        const start0 = ixBand * length;
+        const start1 = start0 + length;
+        const start2 = start1 + length;
+        const start3 = start2 + length;
+        let state0 = starts[ixBand];
+        let state1 = starts[ixBand + 1];
+        let state2 = starts[ixBand + 2];
+        let state3 = starts[ixBand + 3];
+        let y10 = 0;
+        let y11 = 0;
+        let y12 = 0;
+        let y13 = 0;
+        let y20 = 0;
+        let y21 = 0;
+        let y22 = 0;
+        let y23 = 0;
+        let power0 = 0;
+        let power1 = 0;
+        let power2 = 0;
+        let power3 = 0;
+        for (let ixSample = 0; ixSample < length; ixSample++) {
+            state0 ^= state0 << 13;
+            state1 ^= state1 << 13;
+            state2 ^= state2 << 13;
+            state3 ^= state3 << 13;
+            state0 ^= state0 >>> 17;
+            state1 ^= state1 >>> 17;
+            state2 ^= state2 >>> 17;
+            state3 ^= state3 >>> 17;
+            state0 ^= state0 << 5;
+            state1 ^= state1 << 5;
+            state2 ^= state2 << 5;
+            state3 ^= state3 << 5;
+            const value0 = state0 / 0x80000000 + a10 * y10 + a20 * y20;
+            const value1 = state1 / 0x80000000 + a11 * y11 + a21 * y21;
+            const value2 = state2 / 0x80000000 + a12 * y12 + a22 * y22;
+            const value3 = state3 / 0x80000000 + a13 * y13 + a23 * y23;
+            y20 = y10;
+            y21 = y11;
+            y22 = y12;
+            y23 = y13;
+            y10 = value0;
+            y11 = value1;
+            y12 = value2;
+            y13 = value3;
+            bandSamples[start0 + ixSample] = value0;
+            bandSamples[start1 + ixSample] = value1;
+            bandSamples[start2 + ixSample] = value2;
+            bandSamples[start3 + ixSample] = value3;
+            power0 += value0 * value0;
+            power1 += value1 * value1;
+            power2 += value2 * value2;
+            power3 += value3 * value3;
+        }
+        powers[ixBand] = power0;
+        powers[ixBand + 1] = power1;
+        powers[ixBand + 2] = power2;
+        powers[ixBand + 3] = power3;
+    }
+    for (; ixBand < count; ixBand++) {
+        const {a1, a2} = bandResonator(knockBands[bands[ixBand]], sampleRate);
+        const start = ixBand * length;
+        let bandState = starts[ixBand];
         let y1 = 0;
         let y2 = 0;
         let power = 0;
         for (let ixSample = 0; ixSample < length; ixSample++) {
+            bandState ^= bandState << 13;
+            bandState ^= bandState >>> 17;
+            bandState ^= bandState << 5;
+            const value = bandState / 0x80000000 + a1 * y1 + a2 * y2;
+            y2 = y1;
+            y1 = value;
+            bandSamples[start + ixSample] = value;
+            power += value * value;
+        }
+        powers[ixBand] = power;
+    }
+
+    // Each band's gain - its level, of its noise whose RMS is 1
+    const gains = new Float64Array(count);
+    bands.forEach((ixKnockBand, ix) => {
+        const level = levelLow + low.shape[ixKnockBand] +
+            (levelHigh + high.shape[ixKnockBand] - levelLow - low.shape[ixKnockBand]) * fraction;
+        gains[ix] = scale * 10 ** ((level - knockOffsets[ixKnockBand]) / 20) / Math.sqrt(powers[ix] / length);
+    });
+
+    // The bands, added to the samples in turn - four at a time, each sample's sum rounded as a Float32Array rounds each
+    let ix = 0;
+    for (; ix + 4 <= count; ix += 4) {
+        const [gain0, gain1, gain2, gain3] = gains.subarray(ix, ix + 4);
+        const start0 = ix * length;
+        const start1 = start0 + length;
+        const start2 = start1 + length;
+        const start3 = start2 + length;
+        for (let ixSample = 0; ixSample < length; ixSample++) {
+            const gain = envelope[ixSample];
+            samples[ixSample] = Math.fround(Math.fround(Math.fround(samples[ixSample] + gain0 * bandSamples[start0 + ixSample] * gain) +
+                gain1 * bandSamples[start1 + ixSample] * gain) + gain2 * bandSamples[start2 + ixSample] * gain) +
+                gain3 * bandSamples[start3 + ixSample] * gain;
+        }
+    }
+    for (; ix < count; ix++) {
+        const gain = gains[ix];
+        const start = ix * length;
+        for (let ixSample = 0; ixSample < length; ixSample++) {
+            samples[ixSample] += gain * bandSamples[start + ixSample] * envelope[ixSample];
+        }
+    }
+}
+
+
+// The knock's noise generator's jumps - the generator (a xorshift) is linear over its state's bits, so a number of its
+// steps is a matrix, of bits: its columns, each the state that a step of a state of one bit is. A jump is that many steps
+// at once.
+const knockJumps = new Map();
+function knockJump(steps) {
+    let jump = knockJumps.get(steps) ?? null;
+    if (jump === null) {
+        const step = Array.from({'length': 32}, (unused, ix) => {
+            let state = 1 << ix;
             state ^= state << 13;
             state ^= state >>> 17;
             state ^= state << 5;
-            const value = state / 0x80000000 + a1 * y1 + a2 * y2;
-            y2 = y1;
-            y1 = value;
-            band[ixSample] = value;
-            power += value * value;
+            return state;
+        });
+        jump = Array.from({'length': 32}, (unused, ix) => 1 << ix);
+        for (let power = step, remaining = steps; remaining > 0; remaining = Math.floor(remaining / 2)) {
+            if (remaining % 2 === 1) {
+                jump = xorshiftMultiply(power, jump);
+            }
+            power = xorshiftMultiply(power, power);
         }
-        const gain = scale * 10 ** ((level - knockOffsets[ix]) / 20) / Math.sqrt(power / length);
-        for (let ixSample = 0; ixSample < length; ixSample++) {
-            samples[ixSample] += gain * band[ixSample] * envelope[ixSample];
+        knockJumps.set(steps, jump);
+    }
+    return jump;
+}
+
+
+// A state after a matrix's steps (see knockJump)
+function xorshiftApply(matrix, state) {
+    let result = 0;
+    for (let ix = 0; ix < 32; ix++) {
+        if ((state >>> ix) & 1) {
+            result ^= matrix[ix];
         }
-    });
+    }
+    return result;
+}
+
+
+// Two matrices' steps - the second's, and then the first's
+function xorshiftMultiply(first, second) {
+    return second.map((column) => xorshiftApply(first, column));
 }

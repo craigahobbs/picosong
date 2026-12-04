@@ -304,6 +304,7 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
     const attackShrink = Math.exp(-1 / (attackNoiseTime * sampleRate));
     const attackLength = Math.min(length, Math.ceil(8 * attackNoiseTime * sampleRate));
     const riseLength = Math.min(attackLength, Math.ceil(heldNoiseRise * sampleRate));
+    const bands = [];
     measurements.noise.forEach((level, ixBand) => {
         const center = heldBandLow * 2 ** ((measurements.bandFirst + ixBand) / 3);
         if (center >= frequencyMax * sampleRate || Math.max(level, measurements.attackNoise[ixBand]) < heldNoiseFloor) {
@@ -312,11 +313,14 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
         const {a1, a2, variance} = bandResonator(center, sampleRate);
         const norm = 1 / Math.sqrt(variance);
         const amplitude = norm * heldScale * 10 ** (level / 20);
-        let excess = Math.max(0, norm * heldScale * 10 ** (measurements.attackNoise[ixBand] / 20) - amplitude);
-        let y1 = 0;
-        let y2 = 0;
+        const excess = Math.max(0, norm * heldScale * 10 ** (measurements.attackNoise[ixBand] / 20) - amplitude);
+        bands.push({a1, a2, amplitude, excess, 'y1': 0, 'y2': 0});
+    });
 
-        // The attack - the noise rises, and its excess fades - and then the noise while the bow is drawn
+    // The attack - the noise rises, and its excess fades - each band in turn
+    for (const band of bands) {
+        const {a1, a2, amplitude} = band;
+        let {excess, y1, y2} = band;
         for (let ixSample = 0; ixSample < riseLength; ixSample++) {
             const value = white[ixSample] + a1 * y1 + a2 * y2;
             y2 = y1;
@@ -331,13 +335,49 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
             samples[ixSample] += value * (amplitude + excess);
             excess *= attackShrink;
         }
+        Object.assign(band, {y1, y2});
+    }
+
+    // The noise while the bow is drawn - four bands together (their resonators are independent, so they're computed
+    // together, and quickly), and then the rest, one at a time. Each sample is the sum of the bands in order, rounded as a
+    // Float32Array rounds each sum - so that a note's samples are the same however they're computed.
+    let ixBand = 0;
+    for (; ixBand + 4 <= bands.length; ixBand += 4) {
+        const [band0, band1, band2, band3] = bands.slice(ixBand, ixBand + 4);
+        const [a10, a20, amplitude0] = [band0.a1, band0.a2, band0.amplitude];
+        const [a11, a21, amplitude1] = [band1.a1, band1.a2, band1.amplitude];
+        const [a12, a22, amplitude2] = [band2.a1, band2.a2, band2.amplitude];
+        const [a13, a23, amplitude3] = [band3.a1, band3.a2, band3.amplitude];
+        let [y10, y20, y11, y21] = [band0.y1, band0.y2, band1.y1, band1.y2];
+        let [y12, y22, y13, y23] = [band2.y1, band2.y2, band3.y1, band3.y2];
+        for (let ixSample = attackLength; ixSample < length; ixSample++) {
+            const noise = white[ixSample];
+            const value0 = noise + a10 * y10 + a20 * y20;
+            const value1 = noise + a11 * y11 + a21 * y21;
+            const value2 = noise + a12 * y12 + a22 * y22;
+            const value3 = noise + a13 * y13 + a23 * y23;
+            y20 = y10;
+            y21 = y11;
+            y22 = y12;
+            y23 = y13;
+            y10 = value0;
+            y11 = value1;
+            y12 = value2;
+            y13 = value3;
+            samples[ixSample] = Math.fround(Math.fround(Math.fround(samples[ixSample] + value0 * amplitude0) + value1 * amplitude1) +
+                value2 * amplitude2) + value3 * amplitude3;
+        }
+    }
+    for (; ixBand < bands.length; ixBand++) {
+        const {a1, a2, amplitude} = bands[ixBand];
+        let {y1, y2} = bands[ixBand];
         for (let ixSample = attackLength; ixSample < length; ixSample++) {
             const value = white[ixSample] + a1 * y1 + a2 * y2;
             y2 = y1;
             y1 = value;
             samples[ixSample] += value * amplitude;
         }
-    });
+    }
 
     // The note's end fades
     fadeEnd(samples, Math.min(length, Math.ceil(heldEndFade * sampleRate)));
