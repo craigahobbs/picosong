@@ -178,8 +178,8 @@ test('Library, storage full', () => {
 test('Library, check', () => {
     // The albums that the library stored aren't validated again when they're loaded - validating a song takes a while
     assert.equal(storageCheck, 'plunk.albumsCheck');
-    assert.equal(albumsCheck(''), '1-0-811c9dc5');
-    assert.equal(albumsCheck('[]'), '1-2-741638a5');
+    assert.equal(albumsCheck(''), '2-0-811c9dc5');
+    assert.equal(albumsCheck('[]'), '2-2-741638a5');
     assert.notEqual(albumsCheck('[{"title": "A"}]'), albumsCheck('[{"title": "B"}]'));
     const storage = testStorage();
     const library = new Library(storage);

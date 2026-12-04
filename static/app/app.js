@@ -283,6 +283,12 @@ export class Plunk {
         this.params = paramsParse(this.window.location.hash);
         this.state = {...stateNew(), 'notice': this.isSite ? this.state.notice : null};
         this.inputs = {};
+
+        // An album's share link - its album is loaded
+        if ('url' in this.params && !this.isSite) {
+            this.state.notice = 'Loading the shared album\u2026';
+            this.loadShared(this.params.url);
+        }
         this.render();
 
         // The view's header to show, if the URL has one
@@ -512,10 +518,55 @@ export class Plunk {
         const {title} = original.album;
         let ixAlbum = this.library.albums.findIndex((entry) => entry.album.title === title);
         if (ixAlbum === -1) {
-            this.library.addAlbum(structuredClone(original.album));
+            // The original's copy is shared as the original - its URL is the original's file's
+            this.library.addAlbum({...structuredClone(original.album), 'url': original.url});
             ixAlbum = this.library.albums.length - 1;
         }
         this.window.location.hash = paramsHref({'view': 'album', 'album': ixAlbum});
+    }
+
+    /**
+     * An album's "Share" button's click handler - the album's share link (Plunk's URL, with the album's file's URL) is
+     * copied. If it can't be copied, the notice has it.
+     *
+     * @async
+     * @param {Object} album - The album model - it has a URL
+     */
+    async onShare(album) {
+        const link = `${this.appURL}${paramsHref({'url': album.url})}`;
+        if (await this.copy(link)) {
+            this.notify(`Copied the share link of ${album.title} - whoever opens it has the album in their library.`);
+        } else {
+            this.notify(`The share link of ${album.title}: ${link}`);
+        }
+    }
+
+    // Load a shared album - the album file at a URL (Song Markdown or JSON) is added to the library, if it has no album
+    // of the URL, and its album's view is shown (in place of the share link's, so that going back doesn't load it
+    // again). An album's URL is the URL that it's loaded from - it's shared as it was.
+    async loadShared(url) {
+        const shown = () => this.window.location.hash === paramsHref({url});
+        let ixAlbum = this.library.albums.findIndex((entry) => entry.album.url === url);
+        if (ixAlbum === -1) {
+            const text = /^https?:\/\//.test(url) ? await this.fetchText(url) : null;
+            if (!shown()) {
+                return;
+            }
+            const model = text !== null ? textModel(text) : null;
+            let why = null;
+            if (model === null || model.kind !== 'album') {
+                why = text === null ? 'could not be loaded' : 'is not an album';
+            } else if (model.errors.length) {
+                why = `is not a valid album: ${model.errors[0]}`;
+            }
+            if (why !== null) {
+                this.notify(`The shared album ${why} (${url}).`);
+                return;
+            }
+            this.library.addAlbum({...model.value, url});
+            ixAlbum = this.library.albums.length - 1;
+        }
+        this.window.location.replace(paramsHref({'view': 'album', 'album': ixAlbum}));
     }
 
     /**
@@ -796,8 +847,18 @@ export class Plunk {
             this.setState({'notice': 'An album has a title.'});
             return;
         }
+        const url = this.editText('plunk-album-url', album.url ?? '', 1000);
+        if (url !== '' && !/^https?:\/\/\S+$/.test(url)) {
+            this.setState({'notice': 'An album\'s URL is a web address - "https://..." - of its published file.'});
+            return;
+        }
         album.title = title;
         album.notes = this.editText('plunk-album-notes', album.notes, 4000);
+        if (url !== '') {
+            album.url = url;
+        } else {
+            delete album.url;
+        }
         this.editSaved({'albumEdit': false});
     }
 }

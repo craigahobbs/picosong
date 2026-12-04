@@ -86,12 +86,14 @@ test('Plunk, the Plunk Originals', async () => {
         '#layout=details&original=0&view=originals', '#layout=details&original=1&view=originals'
     ]);
 
-    // An original's title adds it to the user's albums - a copy - and shows its album
+    // An original's title adds it to the user's albums - a copy, whose URL is the original's file's, so that it's
+    // shared as the original - and shows its album
     clickText(document, '.detail-title', 'Sea Songs');
     await settled();
     assert.deepEqual(app.params, {'view': 'album', 'album': 0});
     assert.equal(selectText(document, '.album-title'), 'Sea Songs');
-    assert.deepEqual(app.library.albums[0].album, seaSongs);
+    assert.deepEqual(app.library.albums[0].album, {...seaSongs, 'url': app.originals[1].url});
+    assert.equal(app.originals[1].url.endsWith('/static/data/originals/open-windows.md'), true);
     assert.notEqual(app.library.albums[0].album, app.originals[1].album);
     assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].title, 'Sea Songs');
 
@@ -661,6 +663,23 @@ test('Plunk, edit and delete', async () => {
     clickText(document, '.album-info .button', 'Cancel');
     assert.equal(selectText(document, '.album-title'), 'Edited');
 
+    // An album's URL - its published file's, which it's shared by - is a web address, and it's removed when it's cleared
+    assert.deepEqual(selectTexts(document, '.album-actions .button').includes('Share'), false);
+    clickText(document, '.album-actions .button', 'Edit');
+    type('plunk-album-url', 'not a URL');
+    clickText(document, '.album-info .button', 'Save');
+    assert.equal(selectText(document, '.notice'), 'An album\'s URL is a web address - "https://..." - of its published file.');
+    assert.equal('url' in album, false);
+    type('plunk-album-url', ' https://example.com/album.md ');
+    clickText(document, '.album-info .button', 'Save');
+    assert.equal(album.url, 'https://example.com/album.md');
+    assert.deepEqual(selectTexts(document, '.album-actions .button').includes('Share'), true);
+    clickText(document, '.album-actions .button', 'Edit');
+    assert.equal(document.getElementById('plunk-album-url').value, 'https://example.com/album.md');
+    type('plunk-album-url', '');
+    clickText(document, '.album-info .button', 'Save');
+    assert.equal('url' in album, false);
+
     // Delete a song - it's confirmed first
     clickText(document, '.song-details .button', 'Delete');
     clickText(document, '.song-details .button', 'No');
@@ -680,6 +699,103 @@ test('Plunk, edit and delete', async () => {
     assert.equal(app.library.albums.length, 1);
     assert.equal(window.location.hash, '');
     assert.deepEqual(selectTexts(document, '.card-title'), ['Originals']);
+});
+
+
+test('Plunk, a shared album', async () => {
+    // An album whose file is published (its URL) has its "Share" - its share link is copied
+    const shared = {...testAlbum('Shared', 'One'), 'url': 'https://example.com/shared.md'};
+    const clipboard = [];
+    const {app, window, document} = await mockApp({'hash': '#view=album&album=0', 'albums': [shared], clipboard});
+    clickText(document, '.album-actions .button', 'Share');
+    await settled();
+    assert.deepEqual(clipboard, [`${app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`]);
+    assert.equal(
+        selectText(document, '.notice'),
+        'Copied the share link of Shared - whoever opens it has the album in their library.'
+    );
+
+    // A link that can't be copied is the notice's
+    const noClipboard = await mockApp({'hash': '#view=album&album=0', 'albums': [shared]});
+    clickText(noClipboard.document, '.album-actions .button', 'Share');
+    await settled();
+    assert.equal(
+        selectText(noClipboard.document, '.notice'),
+        `The share link of Shared: ${noClipboard.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`
+    );
+
+    // A share link of an album that the library has shows its album
+    await setHash(window, '#url=https%3A%2F%2Fexample.com%2Fshared.md');
+    await settled();
+    assert.equal(window.location.hash, '#album=0&view=album');
+    assert.equal(app.library.albums.length, 1);
+    assert.deepEqual(window.fetched.filter((url) => url.includes('example')), []);
+});
+
+
+test('Plunk, a share link', async () => {
+    // A share link's album - Song Markdown or JSON - is loaded into the library, and its album is shown. Its URL is the
+    // album's, so that it's shared as it was.
+    const markdownAlbum = testAlbum('From Markdown', 'One');
+    const jsonAlbum = testAlbum('From JSON', 'Two');
+    const {app, window, document} = await mockApp({
+        'hash': '#url=https%3A%2F%2Fexample.com%2Fa.md',
+        'resources': {
+            'example.com/a.md': albumMarkdownString(markdownAlbum),
+            'example.com/b.json': jsonAlbum,
+            'example.com/song.md': songMarkdownString(testSong('Three')),
+            'example.com/bad.json': {'title': 'Bad', 'songs': []},
+            'example.com/text.md': 'Not an album'
+        }
+    });
+    await settled();
+    assert.equal(window.location.hash, '#album=0&view=album');
+    assert.equal(selectText(document, '.album-title'), 'From Markdown');
+    assert.deepEqual(app.library.albums[0].album, {...markdownAlbum, 'url': 'https://example.com/a.md'});
+    await setHash(window, '#url=https%3A%2F%2Fexample.com%2Fb.json');
+    await settled();
+    assert.equal(window.location.hash, '#album=1&view=album');
+    assert.deepEqual(app.library.albums[1].album, {...jsonAlbum, 'url': 'https://example.com/b.json'});
+
+    // ... and isn't loaded again - its album is shown
+    await setHash(window, '#url=https%3A%2F%2Fexample.com%2Fa.md');
+    await settled();
+    assert.equal(window.location.hash, '#album=0&view=album');
+    assert.equal(app.library.albums.length, 2);
+
+    // A share link whose file can't be loaded, or isn't an album, or isn't valid - or that isn't a web address
+    const notices = [];
+    const urls = [
+        'https://example.com/none.md', 'https://example.com/song.md', 'https://example.com/text.md', 'https://example.com/bad.json',
+        'file:///album.md'
+    ];
+    for (const url of urls) {
+        await setHash(window, `#url=${encodeURIComponent(url)}`);
+        await settled();
+        notices.push(selectText(document, '.notice'));
+    }
+    assert.deepEqual(notices, [
+        'The shared album could not be loaded (https://example.com/none.md).',
+        'The shared album is not an album (https://example.com/song.md).',
+        'The shared album is not an album (https://example.com/text.md).',
+        'The shared album is not a valid album: Required member "notes" missing (https://example.com/bad.json).',
+        'The shared album could not be loaded (file:///album.md).'
+    ]);
+    assert.equal(app.library.albums.length, 2);
+
+    // A share link that's left while its album loads isn't shown, and its album isn't loaded
+    let resolveFetch = null;
+    const slow = await mockApp({'resources': {'example.com/slow.md': () => new Promise((resolve) => {
+        resolveFetch = () => resolve(new Response(albumMarkdownString(markdownAlbum)));
+    })}});
+    slow.window.location.hash = '#url=https%3A%2F%2Fexample.com%2Fslow.md';
+    await settled();
+    assert.equal(selectText(slow.document, '.notice'), 'Loading the shared album\u2026');
+    await setHash(slow.window, '#view=sounds');
+    resolveFetch();
+    await settled();
+    assert.equal(slow.window.location.hash, '#view=sounds');
+    assert.equal(slow.app.library.albums.length, 0);
 });
 
 

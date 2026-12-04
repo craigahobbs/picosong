@@ -20,7 +20,7 @@ export const storageCheck = 'plunk.albumsCheck';
 
 // The version of the song and album models that the stored albums' check is of - add one to it when the models change
 // what's valid
-const checkVersion = 1;
+const checkVersion = 2;
 
 
 // The title and notes of the album that the user's new songs are added to
