@@ -674,13 +674,13 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'source': {'name': 'electricGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.17
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.15, 'vibrato': null, 'gain': 0.19
     },
     'mutedGuitar': {
         'oscillators': [],
         'source': {'name': 'mutedGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
-        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.26
+        'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.05, 'vibrato': null, 'gain': 0.5
     },
     'overdriveGuitar': {
         'oscillators': [],
@@ -699,7 +699,7 @@ const synthInstrumentSettings = {
         'source': {'name': 'steelGuitar', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
         'attack': 0.002, 'decay': 1, 'sustain': 1, 'release': 0.3,
-        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.35, 'slide': 15}, 'gain': 0.13
+        'vibrato': {'rate': 5.5, 'depth': 6, 'delay': 0.35, 'slide': 15}, 'gain': 0.14
     },
     'banjo': {
         'oscillators': [],
