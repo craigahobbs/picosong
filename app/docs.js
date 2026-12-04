@@ -386,6 +386,19 @@ export function docsURL(url, headerHref) {
 let docsElementsCache = null;
 
 
+// Get a Markdown model whose code blocks that have no language are Markdown's - the documentation's code blocks are
+// Song Markdown, and they're highlighted as Markdown is (their fences are the song-writing skill's, too, so they're
+// written without a language)
+function markdownCodeBlocks(markdown) {
+    for (const part of markdown.parts) {
+        if ('codeBlock' in part) {
+            part.codeBlock.language ??= 'markdown';
+        }
+    }
+    return markdown;
+}
+
+
 /**
  * Create the documentation view's element model. The documentation's links to its headers are the application's URLs -
  * the documentation view's, with the header to show.
@@ -400,7 +413,7 @@ export function docsElements(headerHref) {
         docsElementsCache = {
             'html': 'div',
             'attr': {'class': 'markdown'},
-            'elem': markdownElements(markdownParse(docsMarkdown()), {'headerIds': true, urlFn})
+            'elem': markdownElements(markdownCodeBlocks(markdownParse(docsMarkdown())), {'headerIds': true, urlFn})
         };
     }
     return docsElementsCache;

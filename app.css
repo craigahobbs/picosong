@@ -10,6 +10,15 @@
     --color-accent: #0b6bcb;
     --color-accent-text: #ffffff;
     --color-muted: #5d636d;
+
+    /* The code blocks' highlighting (bare-script's markdownElements) */
+    --barescript-color-highlight-builtin: light-dark(rgb(193, 132, 1), rgb(230, 192, 123));
+    --barescript-color-highlight-comment: light-dark(rgb(160, 161, 167), rgb(92, 99, 112));
+    --barescript-color-highlight-keyword: light-dark(rgb(166, 38, 164), rgb(198, 120, 221));
+    --barescript-color-highlight-literal: light-dark(rgb(1, 132, 187), rgb(86, 182, 194));
+    --barescript-color-highlight-preprocessor: light-dark(rgb(64, 120, 242), rgb(97, 174, 238));
+    --barescript-color-highlight-string: light-dark(rgb(80, 161, 79), rgb(152, 195, 121));
+    --barescript-color-highlight-tag: light-dark(rgb(228, 86, 73), rgb(224, 108, 117));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -374,14 +383,9 @@ body {
     font-size: 0.9rem;
 }
 
-.song-markdown {
+.song-markdown pre {
     margin: 1rem 0 0;
-    padding: 0.8rem 1rem;
-    border-radius: 0.3rem;
-    background: var(--color-surface);
-    font-size: 0.8rem;
     line-height: 1.4;
-    overflow-x: auto;
 }
 
 @media (max-width: 40rem) {
