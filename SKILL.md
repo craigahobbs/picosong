@@ -81,7 +81,9 @@ Describe how each voice is used, from the style's instrument parts:
 
 Set the volumes - the instruments are as loud as each other at the same volume. The voice that leads is the
 loudest (0.8 to 1), the drums next (0.7 to 0.9), the bass under them (0.5 to 0.7), and the chords and pads
-the quietest (0.3 to 0.6) - a chord is louder than a single note.
+the quietest (0.3 to 0.6) - a chord is louder than a single note. A voice that takes the tune over in a solo or
+a bridge leads there, so it is as loud as the lead (0.8 to 1) - a fading instrument (a vibraphone, a piano) at
+the top of that range.
 
 ### 3. Rough construction
 

@@ -72,7 +72,7 @@ that it's your favorite. It ends on a held F, and on the doll's four little note
 
 ## Voices
 sax:   saxophone 0.85
-vibes: vibraphone 0.7
+vibes: vibraphone 1
 piano: piano 0.45
 bass:  uprightBass 0.6
 
@@ -585,7 +585,7 @@ people. It ends on a held chord with an added ninth, warm, loud, and not quite s
 
 ## Voices
 sax:   saxophone 0.85
-vibes: vibraphone 0.7
+vibes: vibraphone 1
 piano: piano 0.45
 bass:  uprightBass 0.55
 
