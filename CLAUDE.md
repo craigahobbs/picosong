@@ -152,8 +152,8 @@ The library, `lib/`:
   section, the choir, and the pipe organ
   - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
-  slowly, so their vibrato is their own (the violin's a fiddler's - narrow, and slow to start, so that a short note is
-  smooth) (the harmonics' levels move with it each its own way - its "resonance" - as a
+  slowly, so their vibrato is their own (the violin's a fiddler's - moderate, a little late, and drifting: its depth and
+  its rate wander through a note, as a hand's do - the vibrato's `drift`, which only the violin has) (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
   (its "pulse" - the throat's: louder and brighter together, with little change of pitch). The accordion is a section of the harmonica's reeds -
   three to a note, musette-tuned (one in tune, one sharp, one flat), so they beat; no accordion's recording is free.
