@@ -3,7 +3,7 @@
 
 import {
     albumElements, albumText, iconElements, libraryElements, listGenre, loadElements, noticeElements, originalElements, originalsElements,
-    playerElements, playingElements, writtenElements
+    playerElements, playingElements, siteElements, writtenElements
 } from '../../static/app/views.js';
 import {elementsText, findElements, stylesData, testAlbum, testArtwork, testStorage} from './util.js';
 import {Genres} from '../../static/app/genres.js';
@@ -104,13 +104,13 @@ test('writtenElements', () => {
 test('iconElements', () => {
     const onClick = () => null;
     assert.equal(onClick(), null);
-    assert.deepEqual(iconElements('stop', 'Stop', 'control', onClick), {
+    assert.deepEqual(iconElements('next', 'Next', 'control', onClick), {
         'html': 'button',
-        'attr': {'type': 'button', 'class': 'control', 'aria-label': 'Stop', 'title': 'Stop'},
+        'attr': {'type': 'button', 'class': 'control', 'aria-label': 'Next', 'title': 'Next'},
         'elem': {
             'svg': 'svg',
             'attr': {'viewBox': '0 0 24 24', 'aria-hidden': 'true', 'class': 'icon'},
-            'elem': {'svg': 'path', 'attr': {'d': 'M6,6 L18,6 L18,18 L6,18 Z'}}
+            'elem': {'svg': 'path', 'attr': {'d': 'M16,5 L18,5 L18,19 L16,19 Z M4,5 L15,12 L4,19 Z'}}
         },
         'on': {'click': onClick}
     });
@@ -537,28 +537,39 @@ test('albumElements, a user song', () => {
 });
 
 
-test('albumElements, an album\'s website', () => {
-    // An album's website is its album - it can't be changed, and there's no library to go back to
+test('siteElements', () => {
+    // An album's website is its album, read-only - its songs' descriptions are shown, and there's nothing to change
     const app = mockApp({'isSite': true, 'params': {'song': 0}});
     app.library.albums[0].builtin = false;
     app.library.albums[0].album.songs[0].description = 'About One';
-    const elements = albumElements(app, 0);
+    const elements = siteElements(app);
     assert.equal(
         elementsText(elements),
-        'Originals2 songs - 0:08PlayQueueThe notes of OriginalsMoreDownload album1OneTest0:04PlayQueueMoreAbout One2TwoTest0:04PlayQueue' +
-            'Made with Plunk, a jukebox that writes its own songs. To play this album there, download it ("Download album") and ' +
-            'load the file in Plunk\'s library.'
+        'Originals2 songs - 0:08PlayShuffleThe notes of OriginalsMore1OneTest0:04PlayQueueAbout One2TwoTest0:04PlayQueue' +
+            'Made with Plunk, a jukebox that writes its own songs. To play this album there, download it and load the file in ' +
+            'Plunk\'s library.'
     );
     assert.equal(findElements(elements, 'class', 'toolbar').length, 0);
+    assert.deepEqual(classTexts(elements, 'song-notes song-description'), ['About One']);
 
-    // Its album can be downloaded, to load in Plunk - and it says what it's made with
-    assert.deepEqual(classTexts(elements, 'album-actions'), ['Download album']);
-    click(elements, 'button button-small', 'Download album');
+    // Its album plays (or shuffles) and the Now Playing view is shown - its album can be downloaded, to load in Plunk
     click(elements, 'button button-primary', 'Play');
-    assert.deepEqual(app.calls, [['onSave', app.library.albums[0].album], ['player.playSongs', ['One', 'Two']]]);
+    click(elements, 'button', 'Shuffle');
+    click(elements, 'text-button', 'download it');
+    findElements(elements, 'class', 'speak')[1].on.click();
+    assert.deepEqual(app.calls, [
+        ['onPlayAll', false], ['onHref', '#view=playing'], ['onPlayAll', true], ['onHref', '#view=playing'],
+        ['onSave', app.library.albums[0].album],
+        ['onSpeak', app.library.albums[0].album.songs[0], 'One', 'About One']
+    ]);
     assert.deepEqual(findElements(elements, 'class', 'made-link').map((link) => [link.attr.href, elementsText(link)]), [
         ['https://craigahobbs.github.io/plunk/', 'Plunk']
     ]);
+
+    // An album with no songs has nothing to play
+    app.library.albums[0].album.songs.length = 0;
+    app.library.songs.length = 0;
+    assert.deepEqual(findElements(siteElements(app), 'class', 'album-play'), []);
 });
 
 
@@ -573,8 +584,7 @@ test('playerElements', () => {
     const elements = playerElements(app);
     assert.equal(elementsText(elements), 'OneOriginals - Test1:05 / 2:10');
     assert.deepEqual(classHrefs(elements, 'player-now'), ['#view=playing']);
-    assert.equal(findElements(playerElements({...app, 'isSite': true}), 'class', 'player-now')[0].html, 'div');
-    assert.deepEqual(findElements(elements, 'class', 'control').map((control) => control.attr['aria-label']), ['Previous', 'Next', 'Stop']);
+    assert.deepEqual(findElements(elements, 'class', 'control').map((control) => control.attr['aria-label']), ['Previous', 'Next']);
     assert.deepEqual(findElements(elements, 'class', 'control control-main').map((control) => control.attr['aria-label']), ['Pause']);
     const [seek] = findElements(elements, 'id', 'plunk-seek');
     assert.deepEqual(seek.attr, {
@@ -587,7 +597,7 @@ test('playerElements', () => {
     seek.on.input({'target': 'the seek bar'});
     seek.on.change({'target': 'the seek bar'});
     assert.deepEqual(app.calls, [
-        ['player.previous'], ['player.next'], ['player.stop'], ['player.pause'], ['onSeek', 'the seek bar', false],
+        ['player.previous'], ['player.next'], ['player.pause'], ['onSeek', 'the seek bar', false],
         ['onSeek', 'the seek bar', true]
     ]);
 
@@ -647,12 +657,25 @@ test('playingElements', () => {
     findElements(elements, 'class', 'control control-main')[0].on.click();
     assert.deepEqual(app.calls.map(([name, ...args]) => [name, ...args.map((arg) => arg?.title ?? arg)]), [
         ['player.playQueued', 0], ['player.playQueued', 1], ['player.playQueued', 2], ['player.play', 'Four'], ['player.play', 'One'],
-        ['player.previous'], ['player.next'], ['player.stop'],
+        ['player.previous'], ['player.next'],
         ['player.moveQueued', 0, 1], ['player.removeQueued', 0],
         ['player.moveQueued', 1, 0], ['player.moveQueued', 1, 2], ['player.removeQueued', 1],
         ['player.moveQueued', 2, 1], ['player.removeQueued', 2],
         ['player.clearQueue'], ['player.pause']
     ]);
+
+    // An album's website's Now Playing view closes to its album - and nothing playing is its album's to play
+    const site = {...app, 'isSite': true};
+    assert.deepEqual(classHrefs(playingElements(site), 'button'), ['#']);
+    assert.deepEqual(classHrefs(playingElements({...site, 'player': {...app.player, 'song': null}}), 'button'), ['#']);
+    assert.equal(
+        elementsText(playingElements({...site, 'player': {...app.player, 'song': null}})),
+        'CloseNow PlayingNothing is playing. Play the album.'
+    );
+    assert.deepEqual(
+        classTexts(playingElements({...site, 'player': {...app.player, 'queue': []}}), 'text up-empty'),
+        ['Nothing is queued. Queue songs from the album.']
+    );
 
     // A song that's paused, with no description, nothing queued, and nothing played
     app.calls.length = 0;

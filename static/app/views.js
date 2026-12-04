@@ -23,7 +23,6 @@ const icons = {
     'pause': 'M6,4 L10,4 L10,20 L6,20 Z M14,4 L18,4 L18,20 L14,20 Z',
     'previous': 'M6,5 L8,5 L8,19 L6,19 Z M20,5 L20,19 L9,12 Z',
     'next': 'M16,5 L18,5 L18,19 L16,19 Z M4,5 L15,12 L4,19 Z',
-    'stop': 'M6,6 L18,6 L18,18 L6,18 Z',
     'up': 'M12,6 L19,14 L5,14 Z',
     'down': 'M12,18 L5,10 L19,10 Z',
     'remove': 'M6,6 L18,18 M18,6 L6,18'
@@ -543,7 +542,7 @@ function songDetailElements(app, entry) {
         ]});
     }
     elements.push(...writtenElements(app, song));
-    if (builtin || app.isSite) {
+    if (builtin) {
         return elements;
     }
 
@@ -572,7 +571,8 @@ function songDetailElements(app, entry) {
 
 
 // Create the element models of an album's songs - each is a row that wraps: its number, its artwork, and its title,
-// and then its genre, its time, and its buttons
+// and then its genre, its time, and its buttons. An album's website shows each song's description (it's read-only -
+// there's nothing more to open).
 function songsElements(app, albumEntry, ixAlbum) {
     const {album, builtin} = albumEntry;
     const entries = app.library.songs.filter((entry) => entry.album === album);
@@ -584,7 +584,7 @@ function songsElements(app, albumEntry, ixAlbum) {
         const {song} = entry;
         const ixSong = app.library.songs.indexOf(entry);
         const isOpen = app.params.song === ixSong;
-        const hasDetails = (!builtin && !app.isSite) || 'description' in song || 'artwork' in song || isWritten(song);
+        const hasDetails = !app.isSite && (!builtin || 'description' in song || 'artwork' in song || isWritten(song));
         rows.push({'html': 'div', 'attr': {'class': 'song'}, 'elem': [
             {'html': 'div', 'attr': {'class': 'song-info'}, 'elem': [
                 {'html': 'div', 'attr': {'class': 'song-number'}, 'elem': {'text': String(entry.number)}},
@@ -607,7 +607,11 @@ function songsElements(app, albumEntry, ixAlbum) {
                         paramsHref({'view': 'album', 'album': ixAlbum, ...listParams(app), ...(isOpen ? {} : {'song': ixSong})})
                     ) : null
                 ]}
-            ]}
+            ]},
+            app.isSite && 'description' in song ? {'html': 'p', 'attr': {'class': 'song-notes song-description'}, 'elem': [
+                {'text': song.description},
+                speakElements(app, song, song.title, song.description)
+            ]} : null
         ]});
         if (isOpen && hasDetails) {
             rows.push({'html': 'div', 'attr': {'class': 'song-details'}, 'elem': songDetailElements(app, entry)});
@@ -647,15 +651,14 @@ export function albumElements(app, ixAlbum) {
         ];
     } else {
         // Playing the album comes first. The user's albums can be edited, saved to a file, and deleted, and any album
-        // can be downloaded as a website - whose album can be downloaded as a file.
-        const isUser = !builtin && !app.isSite;
+        // can be downloaded as a website.
+        const isUser = !builtin;
         const actions = [
             ...(isUser ? [
                 buttonElements('Edit', 'button button-small', () => app.setState({'albumEdit': true})),
                 buttonElements('Save', 'button button-small', () => app.onSave(album))
             ] : []),
-            app.isSite ? buttonElements('Download album', 'button button-small', () => app.onSave(album))
-                : buttonElements('Download website', 'button button-small', () => app.onSite(album)),
+            buttonElements('Download website', 'button button-small', () => app.onSite(album)),
             ...(isUser && state.confirm === album ? confirmElements(app, 'Delete the album and its songs?') : []),
             ...(isUser && state.confirm !== album ? [
                 buttonElements('Delete', 'button button-small', () => app.setState({'confirm': album}))
@@ -666,11 +669,9 @@ export function albumElements(app, ixAlbum) {
             {'html': 'p', 'attr': {'class': 'card-text'}, 'elem': {'text': albumText(album)}},
             album.songs.length ? {'html': 'div', 'attr': {'class': 'album-play'}, 'elem': [
                 buttonElements('Play', 'button button-primary', () => {
-                    // The album plays, and the Now Playing view is shown (an album's website has none)
+                    // The album plays, and the Now Playing view is shown
                     app.player.playSongs(album.songs);
-                    if (!app.isSite) {
-                        app.onHref(paramsHref({'view': 'playing'}));
-                    }
+                    app.onHref(paramsHref({'view': 'playing'}));
                 }),
                 buttonElements('Queue', 'button', () => app.player.queueSongs(album.songs))
             ]} : null,
@@ -680,23 +681,57 @@ export function albumElements(app, ixAlbum) {
         ];
     }
     return [
-        app.isSite ? null : {
-            'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref(listParams(app)))
-        },
+        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref(listParams(app)))},
         ...noticeElements(app),
         {'html': 'div', 'attr': {'class': 'album'}, 'elem': [
             artworkElements(albumArtwork(album), 'artwork album-artwork'),
             {'html': 'div', 'attr': {'class': 'album-info'}, 'elem': info}
         ]},
-        songsElements(app, albumEntry, ixAlbum),
+        songsElements(app, albumEntry, ixAlbum)
+    ];
+}
+
+
+/**
+ * Create an album's website's element model - its album, read-only: its artwork, its title, its genres, its notes
+ * (which are read aloud), "Play" and "Shuffle" (which show the Now Playing view), and its songs, each with its
+ * description. It says what it's made with - and its album can be downloaded, to load in Plunk.
+ *
+ * @param {module:app/app.Plunk} app - The application
+ * @returns {Object[]}
+ */
+export function siteElements(app) {
+    const [albumEntry] = app.library.albums;
+    const {album} = albumEntry;
+    const play = (shuffle) => {
+        app.onPlayAll(shuffle);
+        app.onHref(paramsHref({'view': 'playing'}));
+    };
+    return [
+        ...noticeElements(app),
+        {'html': 'div', 'attr': {'class': 'album'}, 'elem': [
+            artworkElements(albumArtwork(album), 'artwork album-artwork'),
+            {'html': 'div', 'attr': {'class': 'album-info'}, 'elem': [
+                {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': album.title}},
+                {'html': 'p', 'attr': {'class': 'card-text'}, 'elem': {'text': albumText(album)}},
+                genresElements(app, album),
+                album.songs.length ? {'html': 'div', 'attr': {'class': 'album-play'}, 'elem': [
+                    buttonElements('Play', 'button button-primary', () => play(false)),
+                    buttonElements('Shuffle', 'button', () => play(true))
+                ]} : null,
+                ...notesElements(app, album)
+            ]}
+        ]},
+        songsElements(app, albumEntry, 0),
 
         // An album's website is made with Plunk - its album is a file that Plunk loads
-        app.isSite ? {'html': 'p', 'attr': {'class': 'made'}, 'elem': [
+        {'html': 'p', 'attr': {'class': 'made'}, 'elem': [
             {'text': 'Made with '},
             {'html': 'a', 'attr': {'class': 'made-link', 'href': app.appURL}, 'elem': {'text': 'Plunk'}},
-            {'text': ', a jukebox that writes its own songs. To play this album there, download it ("Download album") and ' +
-                'load the file in Plunk\'s library.'}
-        ]} : null
+            {'text': ', a jukebox that writes its own songs. To play this album there, '},
+            buttonElements('download it', 'text-button', () => app.onSave(album)),
+            {'text': ' and load the file in Plunk\'s library.'}
+        ]}
     ];
 }
 
@@ -722,12 +757,11 @@ export function playerElements(app) {
             status === 'playing'
                 ? iconElements('pause', 'Pause', 'control control-main', () => player.pause())
                 : iconElements('play', 'Play', 'control control-main', () => player.resume()),
-            iconElements('next', 'Next', 'control', () => player.next()),
-            iconElements('stop', 'Stop', 'control', () => player.stop())
+            iconElements('next', 'Next', 'control', () => player.next())
         ]},
         {
-            'html': app.isSite ? 'div' : 'a',
-            'attr': {'class': 'player-now', ...(app.isSite ? {} : {'href': paramsHref({'view': 'playing'}), 'title': 'Now Playing'})},
+            'html': 'a',
+            'attr': {'class': 'player-now', 'href': paramsHref({'view': 'playing'}), 'title': 'Now Playing'},
             'elem': [
                 artworkElements(songArtwork(song, entry.album), 'artwork player-artwork'),
                 {'html': 'div', 'attr': {'class': 'player-title'}, 'elem': [
@@ -803,11 +837,19 @@ const playedCount = 5;
 export function playingElements(app) {
     const {player} = app;
     const {song, status, queue, history} = player;
+    // An album's website's Now Playing view closes to its album
+    const siteToolbar = app.isSite
+        ? {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref({}))} : null;
     if (song === null) {
         return [
+            siteToolbar,
             {'html': 'h2', 'attr': {'class': 'heading'}, 'elem': {'text': 'Now Playing'}},
             ...noticeElements(app),
-            {'html': 'p', 'attr': {'class': 'text'}, 'elem': [
+            {'html': 'p', 'attr': {'class': 'text'}, 'elem': app.isSite ? [
+                {'text': 'Nothing is playing. Play '},
+                linkElements('the album', 'text-link', paramsHref({})),
+                {'text': '.'}
+            ] : [
                 {'text': 'Nothing is playing. Play an album in '},
                 linkElements('your library', 'text-link', paramsHref({'view': 'library'})),
                 {'text': ', or one of the '},
@@ -833,6 +875,7 @@ export function playingElements(app) {
         (playedSong) => playingSongElements(app, playedSong, () => player.play(playedSong))
     );
     return [
+        siteToolbar,
         ...noticeElements(app),
         {'html': 'div', 'attr': {'class': 'now'}, 'elem': [
             artworkElements(songArtwork(song, entry.album), 'artwork now-artwork'),
@@ -851,8 +894,7 @@ export function playingElements(app) {
                     status === 'playing'
                         ? iconElements('pause', 'Pause', 'control control-main', () => player.pause())
                         : iconElements('play', 'Play', 'control control-main', () => player.resume()),
-                    iconElements('next', 'Next', 'control', () => player.next()),
-                    iconElements('stop', 'Stop', 'control', () => player.stop())
+                    iconElements('next', 'Next', 'control', () => player.next())
                 ]},
                 {'html': 'div', 'attr': {'class': 'now-seek'}, 'elem': seekElements(app, 'player-seek', 'player-time')},
                 'description' in song ? {'html': 'p', 'attr': {'class': 'now-notes'}, 'elem': [
@@ -867,7 +909,9 @@ export function playingElements(app) {
         ]},
         queue.length
             ? {'html': 'ol', 'attr': {'class': 'up-list'}, 'elem': upNext}
-            : {'html': 'p', 'attr': {'class': 'text up-empty'}, 'elem': {'text': 'Nothing is queued. Queue songs from an album.'}},
+            : {'html': 'p', 'attr': {'class': 'text up-empty'}, 'elem': {
+                'text': app.isSite ? 'Nothing is queued. Queue songs from the album.' : 'Nothing is queued. Queue songs from an album.'
+            }},
         played.length ? {'html': 'h3', 'attr': {'class': 'up-title-heading up-played'}, 'elem': {'text': 'Recently played'}} : null,
         played.length ? {'html': 'ol', 'attr': {'class': 'up-list'}, 'elem': played} : null
     ];

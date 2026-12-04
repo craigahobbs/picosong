@@ -232,16 +232,23 @@ test('Plunk, an album\'s website', async () => {
     assert.equal(window.localStorage.getItem('plunk.albums'), null);
 
     // It says what it's made with - and its album can be downloaded, to load in Plunk
-    assert.deepEqual(selectTexts(document, '.album-actions .button'), ['Download album']);
+    assert.deepEqual(selectTexts(document, '.album-actions .button'), []);
     assert.equal(selectText(document, '.made').startsWith('Made with Plunk, a jukebox that writes its own songs.'), true);
     assert.equal(document.querySelector('.made a').getAttribute('href'), app.appURL);
-    clickText(document, '.album-actions .button', 'Download album');
+    clickText(document, '.made .text-button', 'download it');
     assert.deepEqual(window.downloaded.map(([name]) => name), ['sea-songs.json']);
     assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), album);
 
-    // Its playing song's title is its title
+    // Its album plays, and its Now Playing view is shown - its playing song's title is its title - and it closes to the
+    // album
     clickText(document, '.button', 'Play');
+    await settled();
+    assert.equal(app.view().name, 'playing');
+    assert.equal(selectText(document, '.now-title'), 'One');
     assert.equal(document.title, 'One');
+    await setHash(window, '#');
+    assert.equal(app.view().name, 'site');
+    assert.equal(selectText(document, '.album-title'), 'Sea Songs');
 
     // Its albums aren't stored
     app.library.changed();
@@ -314,7 +321,7 @@ test('Plunk, the player', async () => {
     document.querySelector('[aria-label="Pause"]').click();
     assert.notEqual(document.querySelector('[aria-label="Play"]'), null);
     assert.equal(app.output.holds.size, 0);
-    document.querySelector('[aria-label="Stop"]').click();
+    app.player.stop();
     assert.equal(selectText(document, '.player'), 'Nothing is playing');
     app.renderTime();
     assert.equal(document.title, 'Originals - Plunk');

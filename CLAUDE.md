@@ -432,13 +432,14 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   application has the view (and its tab) only if they're fetched. An album's website doesn't have it.
 - The layout is the stylesheet's (`static/app.css`) - the page fits a narrow window (a phone) with media queries and
   wrapping. Look at a changed view at 390 pixels wide, as well as at desktop width.
-- An album's website (`static/app/site.js`) is the application with one album (`new Plunk(window, {'albumURL': ...})`): a
-  small HTML file that loads the application's files from where Plunk is published (`siteURL`). Its files are another
-  origin's, so the voice's worker is a module that a small module imports (`static/app/voice.js`), and the application's
-  files are served with CORS (GitHub Pages does). An album file must stay loadable by later versions of the
-  application - don't change the models in ways that make a valid album invalid. The website links back to Plunk
-  (`Plunk.appURL` - where its application's files are), and its "Download album" saves the album's file, to load in
-  Plunk's library.
+- An album's website (`static/app/site.js`) is the application with one album (`new Plunk(window, {'albumURL': ...})`),
+  read-only - its album (`siteElements`: its notes, "Play" and "Shuffle", and its songs, each with its description) and
+  the Now Playing view, which closes to it. It's a small HTML file that loads the application's files from where Plunk
+  is published (`siteURL`). Its files are another origin's, so the voice's worker is a module that a small module
+  imports (`static/app/voice.js`), and the application's files are served with CORS (GitHub Pages does). An album file
+  must stay loadable by later versions of the application - don't change the models in ways that make a valid album
+  invalid. The website links back to Plunk (`Plunk.appURL` - where its application's files are), and its "download it"
+  saves the album's file, to load in Plunk's library.
 
 ### Writing songs
 

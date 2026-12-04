@@ -4,7 +4,9 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements} from './views.js';
+import {
+    albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
+} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from 'plunk/lib/songMarkdownParser.js';
@@ -337,7 +339,10 @@ export class Plunk {
     view() {
         const {albums} = this.library;
         if (this.isSite) {
-            return {'name': albums.length ? 'album' : 'library', 'ixAlbum': albums.length ? 0 : null, 'ixOriginal': null};
+            if (!albums.length) {
+                return {'name': 'library', 'ixAlbum': null, 'ixOriginal': null};
+            }
+            return {'name': this.params.view === 'playing' ? 'playing' : 'site', 'ixAlbum': 0, 'ixOriginal': null};
         }
         const {view = albums.length ? 'library' : 'originals', album = null, original = null} = this.params;
         if (view === 'album' && album !== null && album < albums.length) {
@@ -388,6 +393,7 @@ export class Plunk {
         // The view
         const views = {
             'album': () => albumElements(this, ixAlbum),
+            'site': () => siteElements(this),
             'library': () => libraryElements(this),
             'playing': () => playingElements(this),
             'originals': () => (ixOriginal !== null ? originalElements(this, ixOriginal) : originalsElements(this)),
