@@ -82,7 +82,8 @@ The library, `lib/`:
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
   panner), the room's reverb (a convolver of a generated impulse response, `reverbImpulse` - one channel's, its width made of it: see `reverbWidth`), the soft clipper after
-  the limiter, and a player's variation (an instrument's `player`, the harmonica's: each of its notes a little early or
+  the limiter, and a player's variation (an instrument's `player` - the harmonica's, the saxophone's, the flute's, and the
+  violin's: each of its notes a little early or
   late, louder or softer, and scooping into its pitch more or less - a note's samples are synthesized once, and played
   for each of its notes, so their variation is the synthesizer's). The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
   (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
@@ -161,12 +162,17 @@ The library, `lib/`:
   - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the violin's a fiddler's - moderate, a little late, and drifting: its depth and
-  its rate wander through a note, as a hand's do - the vibrato's `drift`, which the violin and the harmonica have) (the harmonics' levels move with it each its own way - its "resonance" - as a
+  its rate wander through a note, as a hand's do - the vibrato's `drift`, which the violin, the saxophone, the flute,
+  and the harmonica have) (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
   (its "pulse" - the throat's: louder and brighter together, with little change of pitch), and it's a player's: late, on
   a held note, swelling slowly, and drifting. A harmonica's note starts flat and rises to its pitch in about a tenth of a
   second, as a reed's does as it's first blown (the vibrato's `scoop` - measured: more at a lower note, and at a harder
-  breath, and varied from note to note). A note's scoop is the same each time it's played - a note's buffer is
+  breath, and varied from note to note). The saxophone's and the violin's notes start flat, too - measured from their
+  recordings' onsets with a short window (23 ms - a longer one smears them), and set so that a synthesized note measures
+  as its recording does: the saxophone's when it's blown hard, the violin's at any bow. The flute's onset isn't a
+  scoop (it starts in tune, and sags a little flat at 40 to 80 ms), so it has none. A note's scoop is the same each
+  time it's played - a note's buffer is
   shared by its notes of any length, so it can't depend on the note's length. The accordion is a section of the harmonica's reeds -
   three to a note, musette-tuned (one in tune, one sharp, one flat), so they beat; no accordion's recording is free.
   The choir is a section - four
