@@ -240,7 +240,10 @@ The library, `lib/`:
 - `lib/instruments/banjo.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
   banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
   are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
-  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange.
+  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange. Its knock is
+  16 dB below what's measured (the recording's attack is its head's thump as much as its pick's - as noise, it was
+  louder than the note, a door knocked on), and its damped notes (B3 to G4 fade four times as fast as the notes
+  around them) fade as its typical note does (`measure/banjo/blib.mjs`).
 - `lib/instruments/harpsichord.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
   harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
   pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.

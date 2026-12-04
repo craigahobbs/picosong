@@ -23,6 +23,38 @@ for (let note = LOW; note <= HIGH; note++) {
     notes.push([0, Number(tables[1].B.toPrecision(3)), full(mf), full(ff), ppKept.flatMap(([n, level]) => [n, Math.round(level)])]);
 }
 
+// A note whose partials fade far faster than the banjo's notes do is a damped string's (the recording's B3 to G4 fade in
+// a fifth of a second, between notes that ring for a second or more): its fades are scaled to the notes' typical fade
+// (the median of the measured notes' - B4's and below - that aren't damped), and its knees the other way (as the
+// instrument's "decay" is)
+const loudestFade = (flat) => {
+    const partials = [];
+    for (let k = 0; k < flat.length; k += 5) { partials.push(flat.slice(k, k + 5)); }
+    const loudest = partials.sort((p, q) => q[1] - p[1]).slice(0, 3).map((p) => p[2]).sort((x, y) => x - y);
+    return loudest[Math.floor(loudest.length / 2)];
+};
+const medianOf = (values) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)];
+const measuredFades = notes.slice(0, 71 - LOW + 1).map((note) => loudestFade(note[2]));
+const dampedRatio = 1.25;
+const allFade = medianOf(measuredFades);
+const typicalFade = medianOf(measuredFades.filter((fade) => fade >= dampedRatio * allFade));
+const damped = [];
+notes.forEach((note, ix) => {
+    const fade = loudestFade(note[2]);
+    if (fade < dampedRatio * typicalFade) {
+        const scale = typicalFade / fade;
+        damped.push(ix + LOW);
+        for (const k of [2, 3]) {
+            for (let j = 0; j < note[k].length; j += 5) {
+                note[k][j + 2] = Math.round(note[k][j + 2] * scale * 10) / 10;
+                note[k][j + 3] = Math.round(note[k][j + 3] / scale * 100) / 100;
+                note[k][j + 4] = Math.round(note[k][j + 4] * scale * 10) / 10;
+            }
+        }
+    }
+});
+console.log('typical fade', typicalFade, 'damped notes', damped.join(' '));
+
 // Even out the notes' loudness - each note's (its mf partials' A-weighted energy over their first half second) is moved to
 // a smooth curve of the notes' loudness (a running median, then a running mean)
 const aWeight = (frequency) => {
@@ -58,7 +90,14 @@ const c4 = notes[60 - LOW][2];
 let reference = -Infinity;
 for (let ix = 0; ix < c4.length; ix += 5) { reference = Math.max(reference, c4[ix + 1]); }
 
-const knocks = ['pp', 'mf', 'ff'].map((dyn) => model.knocks[dyn]);
+// The pick's knock, quieter than it's measured: measured between the partials, the recording's attack is its head's
+// thump as much as its pick's - synthesized as noise, it was louder than the note itself (a door knocked on, under the
+// banjo). Lowered, it's to the notes as the electric guitar's pick is to its notes (as the sitar's, which are these).
+const knockCorrection = -16;
+const knocks = ['pp', 'mf', 'ff'].map((dyn) => {
+    const {level: [level, slope], ...knock} = model.knocks[dyn];
+    return {'level': [Math.round((level + knockCorrection) * 10) / 10, slope], ...knock};
+});
 const json = (value) => JSON.stringify(value).replace(/"/g, "'");
 const text = `// Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
