@@ -6,6 +6,7 @@
 import {albumArtwork, artworkElements, songArtwork} from './artwork.js';
 import {buttonElements, linkElements} from './elements.js';
 import {formatTime} from 'plunk/lib/model.js';
+import {markdownElements} from 'bare-script/lib/include.js';
 import {paramsHref} from './params.js';
 import {songSeconds} from 'plunk/lib/steps.js';
 
@@ -307,7 +308,8 @@ export function originalsElements(app) {
 
 
 /**
- * Create the element model of a Plunk Original's view - its Song Markdown file's text
+ * Create the element model of a Plunk Original's view - its Song Markdown file's text, highlighted as Markdown (as the
+ * documentation's Song Markdown is)
  *
  * @param {module:app/app.Plunk} app - The application
  * @param {number} ixOriginal - The original's index
@@ -316,13 +318,15 @@ export function originalsElements(app) {
 export function originalElements(app, ixOriginal) {
     const original = app.originals[ixOriginal];
     const isAdded = app.library.albums.some((entry) => entry.album.title === original.album.title);
+    const codeBlock = {'language': 'markdown', 'lines': original.text.trimEnd().split('\n'), 'startLineNumber': 1};
     return [
         libraryTabsElements('originals'),
+        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('All originals', 'button', paramsHref({'view': 'originals'}))},
         {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': original.album.title}},
         {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
             buttonElements(isAdded ? 'Open Album' : 'Add to Library', 'button button-primary', () => app.onOriginal(original))
         ]},
-        {'html': 'pre', 'attr': {'class': 'song-markdown'}, 'elem': {'text': original.text}}
+        {'html': 'div', 'attr': {'class': 'markdown song-markdown'}, 'elem': markdownElements({'parts': [{codeBlock}]})}
     ];
 }
 

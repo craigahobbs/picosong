@@ -89,6 +89,12 @@ test('docsElements', () => {
     assert.equal(docsURL('#struct-song', headerHref), '#header=struct-song&view=docs');
     assert.equal(docsURL('https://example.com/#top', headerHref), 'https://example.com/#top');
 
+    // The code blocks are Song Markdown, highlighted as Markdown - their headings are colored
+    const headings = findElements(elements, 'style', 'color: var(--barescript-color-highlight-tag);').map((span) => elementsText(span));
+    assert.equal(headings.includes('# Song: First Light'), true);
+    assert.equal(headings.includes('## Voices'), true);
+    assert.equal(headings.includes('## Artwork'), true);
+
     // The element model is made once
     assert.equal(docsElements(headerHref), elements);
 });

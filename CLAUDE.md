@@ -297,7 +297,10 @@ The application, `static/app/`:
 - `static/app/docs.js` - the documentation - the "Song format" tab: Song Markdown (`docsMarkdown` - its guide,
   `songMarkdownFormat` and `artworkMarkdownFormat`, which are the song-writing skill's song file, too), the instruments,
   and the models' generated reference, which the guide's words that are the models' types link to (the skill's guide is
-  the same text, without the links)
+  the same text, without the links). Its code blocks are Song Markdown, highlighted as Markdown (bare-script's
+  highlighter, whose colors are the stylesheet's `--barescript-color-highlight-*`) - their fences have no language,
+  as the skill's don't, and the view gives them one (`markdownCodeBlocks`). An original's Song Markdown is shown so,
+  too.
 - `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
   models
 - `static/app/params.js` - the URL parameters

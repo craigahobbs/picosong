@@ -108,7 +108,10 @@ test('Plunk, the Plunk Originals', async () => {
     await setHash(window, '#original=0&view=originals');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'Plunk Originals']);
     assert.equal(selectText(document, '.album-title'), 'Originals');
-    assert.equal(selectText(document, '.song-markdown'), albumMarkdownString(testAlbum('Originals', 'One', 'Two')));
+    assert.equal(selectText(document, '.song-markdown pre'), albumMarkdownString(testAlbum('Originals', 'One', 'Two')));
+    assert.equal(document.querySelector('.song-markdown pre span').textContent, '# Album: Originals');
+    assert.equal(document.querySelector('.toolbar a.button').textContent, 'All originals');
+    assert.equal(document.querySelector('.toolbar a.button').getAttribute('href'), '#view=originals');
     clickText(document, '.button', 'Add to Library');
     await settled();
     assert.deepEqual(app.params, {'view': 'album', 'album': 1});
