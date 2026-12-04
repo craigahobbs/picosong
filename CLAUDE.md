@@ -164,7 +164,11 @@ The library, `lib/`:
   note's is.
 - `lib/instruments/cello.js`, `lib/instruments/strings.js`, `lib/instruments/violin.js` - the cello's, the viola's, and the violin's measurements
   (generated - the University of Iowa's recordings of a cello, a viola, and a violin, bowed without vibrato, measured on the string of the first position; only
-  the measurements are here)
+  the measurements are here). The cello's A3 to D#4 are its D string's, as a lyrical line is played (its A string's
+  first position there was a buzzy, louder register), each of its harmonics' levels is within 8 dB of its neighbors' at
+  its frequency (a take that isn't - D4's ff was 25 dB duller - is the take's, not the cello's), and a note's
+  fundamental from E4 is within 4 dB of its strongest harmonic (C#5 to D#5 were hollow and nasal) -
+  `measure/cello/cdata.mjs`.
 - `lib/instruments/saxophone.js` - the saxophone's measurements (generated - the University of Iowa's recordings of an alto
   saxophone without vibrato, at pp, mf, and ff, measured as the strings' are; only the measurements are here). Its
   vibrato is a player's jaw's - its recordings have none.
