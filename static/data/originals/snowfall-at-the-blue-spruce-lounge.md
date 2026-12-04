@@ -347,7 +347,7 @@ sax:        C5  - -  A4  - -  C5 - -
           | E5  - -  -   - -  G5 - -
           | E5  - -  C5  - -  E5 - -
           | F#5 - -  -   - -  A5 - -
-          | G5  - -  -   - -  F5 - D5
+          | G5  - -  -   - .  F5 - D5
           | E5  - -  -   - -  .  . .
           | A5  - -  -   - -  G5 - F5
           | E5  - -  C5  - -  A4 - -
@@ -355,7 +355,7 @@ sax:        C5  - -  A4  - -  C5 - -
           | A5  - -  -   - -  -  - -
           | G5  - -  F5  - -  D5 - -
           | Bb4 - -  -   - -  -  - -
-          | Bb4 - -  D5  - -  E5 - -
+          | Bb4 - .  D5  - -  E5 - -
           | C#5 - -  -   - -  .  . .
 piano @C3:  chord - -  .     . .  chord - .
           | .     . .  chord - .  .     . .
@@ -429,7 +429,7 @@ sax:       A4  - -  -  - -  D5 - -
          | Bb4 - -  -  - -  -  - -
          | A4  - -  -  - -  D5 - -
          | F5  - -  -  - -  G5 - -
-         | A5  - -  -  - -  -  - -
+         | A5  - -  -  - -  -  - .
          | G5  - -  F5 - -  D5 - -
 piano @C3: . . .  chord - .  chord - .
 bass @D2:  root - -  . . .  fifth - -
@@ -748,11 +748,11 @@ piano @C3:  chord - -  - - -  - - -  - - -
 chords:     Ebmaj7 | Cm7 | Fm7 | Bb7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Cm7 | Fm7 Bb7
 sax:        G4  - -  Bb4 - -  D5  - -  -  - -
           | Eb5 - -  -   - -  C5  - -  G4 - -
-          | Ab4 - -  C5  - -  Eb5 - -  -  - -
+          | Ab4 - .  C5  - -  Eb5 - -  -  - -
           | D5  - -  -   - -  -   - -  .  . .
           | D5  - -  Bb4 - -  E5  - -  -  - C5
           | C5  - -  Ab4 - -  D5  - -  -  - Bb4
-          | Bb4 - -  -   - -  G4  - -  -  - -
+          | Bb4 - -  -   - .  G4  - -  -  - -
           | F4  - -  -   - -  .   . .  .  . .
 pianoRight: . . .  .  . .    .   . .    .  . .
           | . . .  .  . .    .   . .    .  . .
@@ -777,11 +777,11 @@ drums:      brushSnare . .  brushSnare . .  brushSnare . .  brushSnare . hihat
 chords:    Abmaj7 | Abm6 | Gm7 | C7 | Fm7 | Abm6 | Fm7 | Bb7
 sax:       C5  - -  Eb5 - -  G5  - -  -  - -
          | F5  - -  -   - -  Eb5 - -  B4 - -
-         | Bb4 - -  D5  - -  F5  - -  -  - -
+         | Bb4 - .  D5  - -  F5  - -  -  - -
          | E5  - -  -   - -  C5  - -  .  . .
          | Ab4 - -  C5  - -  Eb5 - -  -  - -
          | F5  - -  -   - -  Eb5 - -  F5 - -
-         | Ab5 - -  -   - -  F5  - -  C5 - -
+         | Ab5 - -  -   - .  F5  - -  C5 - -
          | D5  - -  -   - -  -   - -  .  . .
 piano @C3: chord - -  - - -  . . chord  - - -
 bass:      Ab2 - -  - - -  Eb2 - -  -  - -

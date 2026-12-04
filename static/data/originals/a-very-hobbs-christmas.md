@@ -99,7 +99,7 @@ sax:         C5  - -  A4  - -  C5 - -
            | E5  - -  -   - -  -  - -
            | C5  - -  A4  - -  C5 - -
            | F#5 - -  -   - -  D5 - -
-           | G5  - -  F5  - -  D5 - -
+           | G5  - .  F5  - -  D5 - -
            | E5  - -  -   - -  .  . .
            | C5  - -  A4  - -  C5 - -
            | Eb5 - -  -   - -  -  - -
@@ -107,7 +107,7 @@ sax:         C5  - -  A4  - -  C5 - -
            | Db5 - -  -   - -  -  - -
            | C5  - -  -   - -  A4 - -
            | F#4 - -  A4  - -  C5 - -
-           | Bb4 - -  D5  - -  C5 - -
+           | Bb4 - .  D5  - -  C5 - -
            | G4  - -  -   - -  .  . .
 piano @C3:   . . chord  - . .  chord - -
 bass @E1:    root - -  - - -  fifth - -
@@ -126,13 +126,13 @@ sax:        A4  - -  D5  - -  F5 - -
           | G5  - -  -   - -  -  - -
           | F5  - -  E5  - -  D5 - -
           | A4  - -  -   - -  -  - -
-          | Bb4 - -  D5  - -  F5 - -
+          | Bb4 - .  D5  - -  F5 - -
           | E5  - -  C#5 - -  A4 - -
           | D5  - -  -   - -  F5 - -
           | A5  - -  -   - -  -  - -
           | G5  - -  E5  - -  C5 - -
           | F#5 - -  -   - -  D5 - -
-          | Bb5 - -  -   - -  A5 - -
+          | Bb5 - -  -   - .  A5 - -
           | G5  - -  F5  - -  D5 - -
           | E5  - -  -   - -  G5 - -
           | Bb5 - -  -   - -  .  . .
@@ -277,12 +277,12 @@ sax:         A4  - C5   D5  - F5   A5  - -    F5  - D5
            | G4  - Bb4  D5  - -    F5  - G5   Bb5 - -
            | G5  - -    E5  - C5   Bb4 - -    G4  - -
            | A4  - -    C5  - E5   F#5 - -    A5  - -
-           | Bb5 - G5   D5  - -    E5  - G5   Bb5 - -
+           | Bb5 - G5   D5  - .    E5  - G5   Bb5 - -
            | A5  - -    F5  - D5   C5  - -    A4  - -
            | Bb4 - -    -   - -    C5  - E5   G5  - -
            | A5  - -    -   - -    -   - -    F5  - -
            | F#5 - -    A5  - F#5  D5  - -    C5  - -
-           | D5  - -    F5  - G5   Bb5 - -    -   - -
+           | D5  - -    F5  - G5   Bb5 - -    -   - .
            | G5  - -    E5  - -    C5  - Bb4  G4  - -
            | E5  - -    G5  - E5   D5  - -    F#5 - -
            | G5  - -    Bb5 - G5   E5  - -    C5  - -
@@ -305,7 +305,7 @@ sax:         E5  - G5  A5  - -   -   - -    G5  - E5
            | C5  - D5  F#5 - -   A5  - -    C5  - -
            | D5  - -   -   - -   F#4 - A4   C5  - -
            | B4  - -   D5  - F5  G5  - -    B5  - -
-           | -   - -   G5  - F5  D5  - -    B4  - -
+           | -   - .   G5  - F5  D5  - -    B4  - -
            | Bb4 - D5  F5  - -   G5  - -    Bb5 - -
            | G5  - -   E5  - C5  Bb4 - -    .   . .
            | C5  - -   F5  - -   A5  - -    -   - -
@@ -313,7 +313,7 @@ sax:         E5  - G5  A5  - -   -   - -    G5  - E5
            | Bb4 - D5  G5  - -   F5  - -    D5  - -
            | E5  - -   G5  - E5  C5  - -    Bb4 - -
            | A4  - -   C5  - -   D5  - F#5  A5  - -
-           | G5  - -   D5  - -   C5  - E5   G5  - -
+           | G5  - .   D5  - -   C5  - E5   G5  - -
            | F5  - -   -   - -   F#5 - -    -   - -
            | G5  - -   -   - -   E5  - -    .   . .
 piano @C3:   chord . .  .     . chord  . . .  . . chord
@@ -371,7 +371,7 @@ sax:        A5  - -   -  - -   -   - -   -   - -
           | Bb5 - -   -  - -   -   - -   -   - -
           | -   - -   -  - -   -   - -   -   - -
           | A5  - G5  E5 - -   F#5 - D5  C5  - -
-          | Bb4 - D5  G5 - -   E5  - C5  Bb4 - -
+          | Bb4 - D5  G5 - .   E5  - C5  Bb4 - -
           | A4  - -   C5 - F5  F#5 - -   A5  - -
           | Bb5 - -   -  - -   G5  - E5  C5  - -
 piano @C3:  chord - -  . . .  . . .  . . .
@@ -438,7 +438,7 @@ drums:   0.75
 
 ## intro
 chords:      G | Em | C | D7
-glock @G4:   chord1 chord2  chord3 chord4  chord1 chord2  chord3 chord4
+glock @G5:   chord1 chord2  chord3 chord4  chord1 chord2  chord3 chord4
 strings @G3: chord -  - -  - -  - -
 bass @E1:    root -  - -  fifth -  - -
 drums:       triangle+tambourine .           tambourine tambourine  triangle+tambourine .      tambourine tambourine
@@ -446,14 +446,14 @@ drums.last:  tambourine          tambourine  tambourine tambourine  snare       
 
 ## verse
 chords:      G | Em | Am7 | D7 | G | E7 | Am | D7
-glock:       B4  -  D5 -  G5 -  -  -
-           | E5  -  -  -  B4 -  .  .
-           | C5  -  E5 -  A5 -  G5 -
-           | F#5 -  -  -  D5 -  .  .
-           | B4  -  D5 -  G5 -  A5 -
-           | G#5 -  -  -  E5 -  D5 -
-           | C5  -  E5 -  A5 -  E5 -
-           | F#5 -  E5 -  D5 -  .  .
+glock:       Cb6 -  D6  -  G6  -  -   -
+           | Fb6 -  -   -  Cb6 -  .   .
+           | C6  -  Fb6 -  A6  -  G6  -
+           | Gb6 -  -   -  D6  -  .   .
+           | Cb6 -  D6  -  G6  -  A6  -
+           | Ab6 -  -   -  Fb6 -  D6  -
+           | C6  -  Fb6 -  A6  -  Fb6 -
+           | Gb6 -  Fb6 -  D6  -  .   .
 strings @G3: chord -  - -  - -  - -
 piano @C3:   chord .  chord .  chord .  chord .
 bass @E1:    root -  third -  fifth -  third -
@@ -461,14 +461,14 @@ drums:       triangle+tambourine .  tambourine tambourine+woodblock  triangle+ta
 
 ## chorus
 chords:      C | Cm | G | E7 | A7 | D7 | G | G D7
-glock:       E5  E5   G5 -  E5  E5  G5 -
-           | Eb5 Eb5  G5 -  Eb5 -   C5 -
-           | D5  -    B4 -  G4  -   B4 -
-           | D5  -    -  -  G#4 -   B4 -
-           | C#5 C#5  E5 -  G5  -   E5 -
-           | F#5 -    -  -  C5  -   A4 -
-           | B4  -    D5 -  G5  -   -  -
-           | -   -    .  .  A4  B4  C5 -
+glock:       Fb6 Fb6  G6  -  Fb6 Fb6  G6  -
+           | Eb6 Eb6  G6  -  Eb6 -    C6  -
+           | D6  -    Cb6 -  G5  -    Cb6 -
+           | D6  -    -   -  Ab5 -    Cb6 -
+           | Db6 Db6  Fb6 -  G6  -    Fb6 -
+           | Gb6 -    -   -  C6  -    A5  -
+           | Cb6 -    D6  -  G6  -    -   -
+           | -   -    .   .  A5  Cb6  C6  -
 brass @G3:   third -  - -  fifth -  - -
 strings @G3: chord -  - -  - -  - -
 piano @C3:   chord .  chord .  chord .  chord .
@@ -496,14 +496,14 @@ drums.last:  kick+tambourine          .  snare      .           snare           
 
 ## bridge
 chords:      Em | B7 | Em | Em | Am | B7 | Em | D7
-glock:       E5  -  -   -  G5  -  -   -
-           | F#5 -  -   -  D#5 -  -   -
-           | E5  -  G5  -  B5  -  -   -
+glock:       Fb6 -  -   -  G6  -  -   -
+           | Gb6 -  -   -  Eb6 -  -   -
+           | Fb6 -  G6  -  Cb7 -  -   -
            | -   -  .   .  .   .  .   .
-           | C6  -  -   -  A5  -  -   -
-           | B5  -  A5  -  F#5 -  D#5 -
-           | E5  -  -   -  -   -  .   .
-           | D5  -  F#5 -  A5  -  C6  -
+           | C7  -  -   -  A6  -  -   -
+           | Cb7 -  A6  -  Gb6 -  Eb6 -
+           | Fb6 -  -   -  -   -  .   .
+           | D6  -  Gb6 -  A6  -  C7  -
 strings @G3: chord -  - -  - -  - -
 bass @E1:    root -  - -  - -  - -
 drums:       triangle .  . .  .     .      .     .
@@ -511,14 +511,14 @@ drums.last:  triangle .  . .  snare snare  snare snare
 
 ## chorusUp
 chords:      D | Dm | A | F#7 | B7 | E7 | A | A E7
-glock:       F#5 F#5  A5  -  F#5 F#5  A5  -
-           | F5  F5   A5  -  F5  -    D5  -
-           | E5  -    C#5 -  A4  -    C#5 -
-           | E5  -    -   -  A#4 -    C#5 -
-           | D#5 D#5  F#5 -  A5  -    F#5 -
-           | G#5 -    -   -  D5  -    B4  -
-           | C#5 -    E5  -  A5  -    -   -
-           | -   -    .   .  B4  C#5  D5  -
+glock:       Gb6 Gb6  A6  -  Gb6 Gb6  A6  -
+           | E#6 E#6  A6  -  E#6 -    D6  -
+           | Fb6 -    Db6 -  A5  -    Db6 -
+           | Fb6 -    -   -  Bb5 -    Db6 -
+           | Eb6 Eb6  Gb6 -  A6  -    Gb6 -
+           | Ab6 -    -   -  D6  -    Cb6 -
+           | Db6 -    Fb6 -  A6  -    -   -
+           | -   -    .   .  Cb6 Db6  D6  -
 brass @G3:   third -  - -  fifth -  - -
 strings @G3: chord -  - -  - -  - -
 piano @C3:   chord .  chord .  chord .  chord .
@@ -529,10 +529,10 @@ drums.last:  kick+tambourine          tambourine  snare            tambourine   
 
 ## ending
 chords:      D | Dm | A | A
-glock:       F#5 -  A5 -  D6 -  - -
-           | F5  -  -  -  D5 -  - -
-           | C#5 -  E5 -  A5 -  - -
-           | -   -  -  -  -  -  - -
+glock:       Gb6 -  A6  -  D7 -  - -
+           | E#6 -  -   -  D6 -  - -
+           | Db6 -  Fb6 -  A6 -  - -
+           | -   -  -   -  -  -  - -
 brass:       A4 -  - -  - -  - -
            | A4 -  - -  - -  - -
            | A4 -  - -  - -  - -
@@ -842,7 +842,7 @@ brass:       D4 - F4  A4 - -  C5  - -  -  - -
            | B4 - -   -  - -  .   . .  .  . .
            | E4 - G4  B4 - -  C#5 - -  E5 - -
            | F5 - -   D5 - -  B4  - -  G4 - -
-glock @C5:   chord1 - chord3  . . .  chord2 - chord4  . . .
+glock @C6:   chord1 - chord3  . . .  chord2 - chord4  . . .
 piano @C3:   chord . .  . . chord  . . .  . . .
 bass @E1:    root - -  third - -  root - -  fifth - -
 drums:       kick+ride  . .  kick+hihat+ride+tambourine . ride   kick+ride .     .      kick+hihat+ride+tambourine .      ride
@@ -953,10 +953,10 @@ brass:       .  . .  . . .  . . .  . . .
            | .  . .  . . .  . . .  . . .
            | .  . .  . . .  . . .  . . .
            | E4 - -  - - -  - - -  - - -
-glock:       .  . .   .  . .  . . .  . . .
-           | .  . .   .  . .  . . .  . . .
-           | .  . .   .  . .  . . .  . . .
-           | G5 - C6  E6 - -  - - -  - - -
+glock:       .  . .   .   . .  . . .  . . .
+           | .  . .   .   . .  . . .  . . .
+           | .  . .   .   . .  . . .  . . .
+           | G6 - C7  Fb7 - -  - - -  - - -
 piano @C3:   chord . .  . . chord  . . .  . . .
            | chord . .  . . chord  . . .  . . .
            | chord . .  . . chord  . . .  . . .
@@ -1041,7 +1041,7 @@ choir:       A5  -  -  -  F5  -
            | A5  -  -  -  C#5 -
            | D5  -  -  -  -   -
            | -   -  -  -  .   .
-horn @F3:    third -  - -  - -
+horn @F3:    third -  - -  - .
 bells @D4:   chord3 chord2  chord1 chord2  chord3 chord1
 strings @D3: chord -  - -  - -
 cello @C2:   root -  - -  fifth -
@@ -1056,7 +1056,7 @@ horn:        F4  -  -  -  Bb4 -
            | A4  -  -  -  F4  -
            | G4  -  -  -  Bb4 -
            | Eb5 -  D5 -  Bb4 -
-           | C#5 -  -  -  E5  -
+           | C#5 -  -  .  E5  -
            | A4  -  -  -  -   -
 bells @D4:   chord3 chord2  chord1 chord2  chord3 chord1
 strings @D3: chord -  - -  - -
