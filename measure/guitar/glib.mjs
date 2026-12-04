@@ -73,6 +73,42 @@ for (let note = BEEP; note <= HIGH; note++) {
     });
 }
 
+// A few ff recordings are misread - far quieter than their notes' mf recordings (a loud pluck is never quieter), and
+// mostly their high partials: G3's strongest partial is its seventeenth, a ting at the note's start, and the note is
+// made as loud as its mf, its knock with it. Those notes' ff partials are their mf partials, brightened as the good ff
+// notes within a fifth of them are brighter than their mf notes - each partial by the mean of its difference in them.
+const MISREAD = 10;
+const power = (partials) => 10 * Math.log10(partials.reduce((sum, value, ix) => sum + (ix % 5 === 1 ? 10 ** (value / 10) : 0), 0));
+const misread = new Set();
+notes.forEach(([, , mf, ff], ix) => {
+    if (ix + LOW < BEEP && power(ff) < power(mf) - MISREAD) { misread.add(ix + LOW); }
+});
+const misreadBrighter = new Map();
+for (const note of misread) {
+    const differences = new Map();
+    for (let near = Math.max(LOW, note - 7); near <= Math.min(BEEP - 1, note + 7); near++) {
+        if (misread.has(near)) { continue; }
+        const [, , mf, ff] = notes[near - LOW];
+        for (let k = 0; k < mf.length; k += 5) {
+            const j = ff.findIndex((value, ix) => ix % 5 === 0 && value === mf[k]);
+            if (j !== -1) { differences.set(mf[k], [...(differences.get(mf[k]) ?? []), ff[j + 1] - mf[k + 1]]); }
+        }
+    }
+    misreadBrighter.set(note, differences);
+}
+for (const note of misread) {
+    const row = notes[note - LOW];
+    const differences = misreadBrighter.get(note);
+    row[3] = row[2].map((value, ix) => {
+        const partialDifferences = differences.get(row[2][ix - 1]) ?? [];
+        return ix % 5 === 1 ? value + Math.round(partialDifferences.reduce((sum, d) => sum + d, 0) / Math.max(partialDifferences.length, 1)) : value;
+    });
+    // The pp partials are those that have a fade - now only mf's
+    const faded = new Set(row[2].filter((value, ix) => ix % 5 === 0));
+    row[4] = row[4].filter((value, ix) => faded.has(row[4][ix - (ix % 2)]));
+}
+console.log('misread ff', [...misread].join(' '));
+
 // The reference level - the mf middle C's strongest partial
 const c4 = notes[60 - LOW][2];
 let reference = -Infinity;
@@ -102,7 +138,8 @@ const text = `// Licensed under the MIT License
  *   second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do). The notes below E2 are
  *   E2's, and the notes above the measured ones are the highest's. The ff recordings from A5 up are nearly pure tones (a
  *   fundamental, and little else), so those notes' ff partials are their mf partials, brightened as the ff notes from C5
- *   to G#5 are brighter than their mf notes.
+ *   to G#5 are brighter than their mf notes. So are the ff partials of the notes whose ff recordings are misread (C3,
+ *   G3, A#3, and D#4 - far quieter than their mf recordings), brightened as the ff notes near them are.
  * - "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
  *   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
  * - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it

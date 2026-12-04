@@ -251,7 +251,10 @@ The library, `lib/`:
 - `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/uprightBass.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
-  played on in the first position, and tuned to equal temperament. A measured note starts at its loudest, so a note's
+  played on in the first position, and tuned to equal temperament. The guitar's ff recordings of C3, G3, A#3, and D#4
+  are misread (far quieter than their mf - G3's strongest partial was its seventeenth, a ting, and its knock was made as
+  loud as the note), so their ff partials are their mf partials, brightened as the ff notes near them are
+  (`measure/guitar/glib.mjs`). A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
@@ -283,7 +286,8 @@ The library, `lib/`:
   with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
 - `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
-  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
+  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). Its pick's knock is 20 dB below what's
+  measured (as loud as the note at ff - as noise, each note clapped - `measure/eguitar/glib2.mjs`). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel
