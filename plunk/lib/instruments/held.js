@@ -393,8 +393,9 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
  *
  * A bowed instrument's recordings have no vibrato, so its vibrato is its own; a harmonica's is measured, and a
  * saxophone's - its recordings have none - is a player's jaw's, a flute's is its player's breath's (louder and brighter,
- * with a little pitch), a trumpet's, a trombone's, and a tuba's are slight and late, a clarinet, a French horn, and a
- * pipe organ have none, and an oboe's and a bassoon's are a player's breath's.
+ * with a little pitch), a pan flute's is its player's breath's (measured - louder and brighter, with a little pitch), a
+ * trumpet's, a trombone's, and a tuba's are slight and late, a clarinet, a French horn, and a pipe organ have none, and
+ * an oboe's and a bassoon's are a player's breath's.
  *
  * @param {Object} settings - The instrument's settings: its notes' "attacks" at pp, mf, and ff (seconds - each harmonic's
  *     attack is measured relative to its note's, and a note's is shorter than its recording's, whose player swelled into

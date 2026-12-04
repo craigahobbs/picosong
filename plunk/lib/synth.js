@@ -98,7 +98,7 @@ const rotaryDelay = 0.002;
 
 
 /**
- * A synthesizer for one audio context - it owns the context's output chain and its caches (waves, notes' buffers, amplifiers,
+ * A synthesizer for one audio context - it owns the context's output chain and its caches (notes' buffers, amplifiers,
  * rotary speakers). It is a port of MarkdownUp's note and drum synthesizer (windowPlayNote and windowPlaySound) - its notes and
  * drum sounds are scheduled at times of the audio context, so a song can be played as it sounds (an AudioContext) or
  * rendered (an OfflineAudioContext). The audio context is never resumed or started - that is its owner's to do.
@@ -169,10 +169,8 @@ export class Synth {
         reverb.connect(later);
         sides.connect(limiter);
 
-        // The caches - the periodic waves (by their arrays of harmonic amplitudes), the instruments' notes' buffers, and
-        // the driven instruments' amplifiers (by instrument and volume)
+        // The caches - the instruments' notes' buffers, and the driven instruments' amplifiers (by instrument and volume)
         this.panners = new Map();
-        this.waves = new Map();
         this.buffers = new Map();
         this.bufferBytes = 0;
         this.chokes = new Map();
@@ -299,11 +297,7 @@ export class Synth {
         // The oscillators
         for (const {wave, ratio, detune, gain} of instrument.oscillators) {
             const oscillator = audioContext.createOscillator();
-            if (typeof wave === 'string') {
-                oscillator.type = wave;
-            } else {
-                oscillator.setPeriodicWave(this.wave(wave));
-            }
+            oscillator.type = wave;
             oscillator.frequency.setValueAtTime(frequency * ratio, startTime);
             oscillator.detune.setValueAtTime(detune, startTime);
             if (vibratoGain !== null) {
@@ -455,17 +449,6 @@ export class Synth {
         return panner;
     }
 
-    // Get the periodic wave for an array of harmonic amplitudes, creating it on first use
-    wave(harmonics) {
-        let wave = this.waves.get(harmonics) ?? null;
-        if (wave === null) {
-            const imag = new Float32Array([0, ...harmonics]);
-            wave = this.audioContext.createPeriodicWave(new Float32Array(imag.length), imag);
-            this.waves.set(harmonics, wave);
-        }
-        return wave;
-    }
-
 
     // Get the buffer of an instrument's source's note (a piano's, a guitar's - see lib/instruments/) at its volume's
     // dynamic, synthesizing it when it's first played (the instruments that have the same source - the driven guitars and
@@ -599,7 +582,7 @@ export class Synth {
 
 
 // The instruments - how each of a song's instruments is played. An instrument's note is the sum of its "oscillators" -
-// each a "wave" (an oscillator type or an array of harmonic amplitudes), a frequency "ratio" to the note's, a "detune"
+// each a "wave" (an oscillator type), a frequency "ratio" to the note's, a "detune"
 // (cents), and a "gain" - and of its "source"'s note, if it is not null (see Synth.noteBuffer), through an optional
 // low-pass "filter" and a gain envelope. A source's note is the note of the instrument of its "name" (see
 // lib/instruments/ - what an instrument sounds like is its module's: a mandolin's source is the mandolin), "width" is how
@@ -876,13 +859,10 @@ const synthInstrumentSettings = {
         'player': {'timing': 0.008, 'level': 1.5, 'scoop': 4, 'scoopTime': 0.12}
     },
     'panFlute': {
-        'oscillators': [
-            {'wave': [1, 0.12, 0.22, 0.03, 0.05], 'ratio': 1, 'detune': 0, 'gain': 1}
-        ],
-        'source': null,
+        'oscillators': [],
+        'source': {'name': 'panFlute', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
-        'attack': 0.05, 'decay': 0.5, 'sustain': 0.75, 'release': 0.15,
-        'vibrato': {'rate': 4.5, 'depth': 6, 'delay': 0.3, 'slide': 0}, 'gain': 0.21
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.12, 'vibrato': null, 'gain': 0.84
     },
     'whistle': {
         'oscillators': [],
