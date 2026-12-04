@@ -487,17 +487,14 @@ export function originalsElements(app) {
  */
 export function originalElements(app, ixOriginal) {
     const original = app.originals[ixOriginal];
-    const isAdded = app.library.albums.some((entry) => entry.album.title === original.album.title);
     const codeBlock = {'language': 'markdown', 'lines': original.text.trimEnd().split('\n'), 'startLineNumber': 1};
     return [
         libraryTabsElements('originals'),
-        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements(
-            'All originals', 'button', paramsHref({'view': 'originals', ...listParams(app)})
-        )},
-        {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': original.album.title}},
         {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
-            buttonElements(isAdded ? 'Open Album' : 'Add to Library', 'button button-primary', () => app.onOriginal(original))
+            buttonElements('Open Album', 'button button-primary', () => app.onOriginal(original)),
+            linkElements('Cancel', 'button', paramsHref({'view': 'originals', ...listParams(app)}))
         ]},
+        {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': original.album.title}},
         {'html': 'div', 'attr': {'class': 'markdown song-markdown'}, 'elem': markdownElements({'parts': [{codeBlock}]})}
     ];
 }
