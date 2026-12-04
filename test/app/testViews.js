@@ -173,7 +173,7 @@ test('libraryElements', () => {
     const app = mockApp({'albums': [{...testAlbum('Album', 'Three'), 'artwork': testArtwork()}]});
     const elements = libraryElements(app);
     assert.equal(
-        elementsText(elements), 'My LibraryPlunk OriginalsPlay AllShuffleLoadCardsDetailsA\u2013ZAlbum1 song - 0:04Originals2 songs - 0:08'
+        elementsText(elements), 'My LibraryPlunk OriginalsCardsDetailsA\u2013ZPlay AllShuffleLoadAlbum1 song - 0:04Originals2 songs - 0:08'
     );
     assert.deepEqual(findElements(elements, 'class', 'tab tab-selected').map((tab) => tab.attr.href), ['#view=library']);
     const cards = findElements(elements, 'class', 'card');
