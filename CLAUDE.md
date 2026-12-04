@@ -408,6 +408,11 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   block is scheduled, its end is known, and the next song's playback (`Player.following`) is created to start then -
   its rendering starts about ten seconds before the end, so a page in the background still has it. The player adopts
   it when the playing song ends.
+- The player's state is stored (`Player.store` - local storage's `plunk.player`: its song, its time, its queue, and
+  the songs played, each a song's index in the library's songs and its title), as it changes, every few seconds as it
+  plays, and as the page is hidden. A page that's loaded again has its song paused at its time - a click plays it (a
+  browser starts audio only at one) - and a song that isn't the library's song of its index and its title isn't
+  restored.
 - The Media Session's position is set by the player (`updatePosition`) - there's no media element of the song's to
   set it.
 - The sound check's notes are played live, in the output's context. The voice's speech is PicoVox's `stream`, taken in

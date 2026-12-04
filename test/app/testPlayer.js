@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
+import {Player, storagePlayer} from '../../static/app/player.js';
 import {testAlbum, testStorage} from './util.js';
 import {Library} from '../../static/app/library.js';
 import {MockAudioContext} from '../lib/audioMock.js';
 import {Output} from '../../static/app/output.js';
-import {Player} from '../../static/app/player.js';
 import {SongAudio} from '../../lib/play.js';
 import {strict as assert} from 'node:assert';
 import {mockWindow} from './windowMock.js';
@@ -47,7 +47,8 @@ function testPlayer(options = {}) {
         },
         'artworkImage': 'artworkImage' in options ? options.artworkImage : () => Promise.resolve('data:image/png;base64,AAAA'),
         'onChange': 'onChange' in options ? options.onChange : () => changes.push([player.status, player.song?.title ?? null]),
-        'onTime': 'onTime' in options ? options.onTime : () => times.push(player.time)
+        'onTime': 'onTime' in options ? options.onTime : () => times.push(player.time),
+        'storage': options.storage ?? null
     });
     return {window, library, songs, renders, changes, times, output, player, 'session': window.navigator.mediaSession};
 }
@@ -501,4 +502,89 @@ test('Player, media controls', async () => {
     await playSong(same, same.songs[0]);
     await playSong(same, same.library.songs.at(-1).song);
     assert.equal(same.session.metadata.album, 'Other');
+});
+
+
+test('Player, its state stored and restored', async () => {
+    const storage = testStorage();
+    const test_ = testPlayer({storage});
+    const {window, library, songs, renders, output, player, session} = test_;
+    const stored = () => JSON.parse(storage.items[storagePlayer]);
+
+    // The player's state is stored as it changes - its song, its time, its queue, and the songs played
+    player.playSongs([songs[0], songs[1], songs[4]]);
+    feed(renders[0]);
+    await settled();
+    player.next();
+    feedAll(test_);
+    await settled();
+    output.context.currentTime += 1.5;
+    player.pause();
+    assert.deepEqual(stored(), {'song': [1, 'Two'], 'time': 1.5, 'queue': [[4, 'Five']], 'history': [[0, 'One']]});
+
+    // ... its time every few seconds as it plays, and as it's sought
+    player.resume();
+    feedAll(test_);
+    await settled();
+    output.context.currentTime += 2;
+    const [[tick]] = window.intervals.filter((interval) => interval !== null);
+    for (let ix = 0; ix < 20; ix++) {
+        tick();
+    }
+    assert.equal(stored().time, 3.5);
+    player.seek(2);
+    assert.equal(stored().time, 2);
+    player.pause();
+
+    // A page loaded again has the player's song, paused at its time, its queue, and the songs played
+    const again = new Player({window, library, output, 'storage': testStorage(storage.items)});
+    assert.equal(again.song, songs[1]);
+    assert.equal(again.status, 'paused');
+    assert.equal(again.time, 2);
+    assert.deepEqual(again.queue, [songs[4]]);
+    assert.deepEqual(again.history, [songs[0]]);
+    assert.equal(session.metadata.title, 'Two');
+    assert.equal(session.playbackState, 'paused');
+
+    // The library changes - its songs' indexes change, and they're stored again
+    player.play(songs[4]);
+    feedAll(test_);
+    await settled();
+    player.pause();
+    assert.deepEqual(stored().song, [4, 'Five']);
+    library.deleteSong(songs[3]);
+    assert.deepEqual(stored().song, [3, 'Five']);
+
+    // Stopped, the player has no state to store
+    player.stop();
+    assert.equal(storagePlayer in storage.items, false);
+    assert.equal(new Player({window, library, output, 'storage': testStorage(storage.items)}).song, null);
+
+    // A state that isn't one, or whose song isn't the library's, isn't restored - a time past the song's end is its start
+    const restored = (state) => {
+        const stateStorage = testStorage({[storagePlayer]: typeof state === 'string' ? state : JSON.stringify(state)});
+        return new Player({window, library, output, 'storage': stateStorage});
+    };
+    assert.equal(restored('{').song, null);
+    assert.equal(restored(7).song, null);
+    assert.equal(restored({'song': [0, 'Other']}).song, null);
+    assert.equal(restored({'song': [9, 'One']}).song, null);
+    assert.equal(restored({'song': 'One'}).song, null);
+    assert.equal(restored({'song': [0.5, 'One']}).song, null);
+    const noTime = restored({'song': [0, 'One'], 'time': 1e9, 'queue': [[3, 'Five'], [3, 'Other']], 'history': 'none'});
+    assert.equal(noTime.song, songs[0]);
+    assert.equal(noTime.time, 0);
+    assert.deepEqual(noTime.queue, [songs[4]]);
+    assert.deepEqual(noTime.history, []);
+    assert.equal(restored({'song': [0, 'One'], 'time': 'soon'}).time, 0);
+
+    // A state that can't be stored (the storage is full) isn't
+    const full = new Player({window, library, output, 'storage': {
+        'getItem': () => null,
+        'setItem': () => {
+            throw new Error('The storage is full');
+        }
+    }});
+    full.play(songs[0]);
+    assert.equal(full.song, songs[0]);
 });

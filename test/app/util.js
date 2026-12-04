@@ -51,6 +51,10 @@ export function testStorage(items = {}) {
         'setItem': (key, value) => {
             storage.items[key] = value;
             storage.calls.push(['setItem', key, value]);
+        },
+        'removeItem': (key) => {
+            delete storage.items[key];
+            storage.calls.push(['removeItem', key]);
         }
     };
     return storage;

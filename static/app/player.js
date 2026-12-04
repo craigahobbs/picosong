@@ -20,6 +20,19 @@ const seekSeconds = 10;
 // How often the playing song's time is updated, in milliseconds
 const timeMs = 250;
 
+// How often the playing song's time is stored, in its updates (every five seconds)
+const timeStoreCount = 20;
+
+// The most songs played that are stored
+const historyStored = 20;
+
+
+/**
+ * The local storage key of the player's state - the JSON of its song, its time, its queue, and the songs that were
+ * played (see Player.store)
+ */
+export const storagePlayer = 'plunk.player';
+
 
 /**
  * Plunk's player. A song plays as it's rendered (see lib/play.js) - its first audio in a few milliseconds - in the
@@ -27,7 +40,8 @@ const timeMs = 250;
  * the background or the screen is locked, and the operating system's media controls (the lock screen's, the keyboard's
  * media keys, a headset's buttons) play, pause, skip, and seek it, and show its title and its artwork (the Media
  * Session API). A song's audio is kept, so that it's sought, paused, and played again without rendering it again - and
- * the next queued song starts at the playing song's end, on the audio's clock.
+ * the next queued song starts at the playing song's end, on the audio's clock. The player's state is stored, so that
+ * the page that's loaded again has its song (paused at its time - a click plays it), its queue, and the songs played.
  *
  * @property {?Object} song - The playing (or paused) song's model - null if no song is playing
  * @property {string} status - "idle", "loading" (the song's first audio is being rendered), "playing", or "paused"
@@ -51,8 +65,10 @@ export class Player {
      *     called with the song model, and returns a promise of the image's URL (null if it has none)
      * @param {?function} [options.onChange = null] - The function that's called when the player changes
      * @param {?function} [options.onTime = null] - The function that's called as the playing song's time passes
+     * @param {?Storage} [options.storage = null] - The storage of the player's state (e.g. the window's local storage) -
+     *     null if it isn't stored
      */
-    constructor({window, library, output, render = null, artworkImage = null, onChange = null, onTime = null}) {
+    constructor({window, library, output, render = null, artworkImage = null, onChange = null, onTime = null, storage = null}) {
         this.window = window;
         this.library = library;
         this.output = output;
@@ -61,6 +77,8 @@ export class Player {
         this.artworkImage = artworkImage;
         this.onChange = onChange;
         this.onTime = onTime;
+        this.storage = storage;
+        this.timeCount = 0;
         this.song = null;
         this.status = 'idle';
         this.progress = 0;
@@ -101,6 +119,67 @@ export class Player {
 
         // A song that's no longer one of the library's songs isn't played
         library.listen(() => this.onLibrary());
+
+        // The player's state, as it was stored
+        this.restore();
+    }
+
+    /**
+     * Store the player's state - its song (its index in the library's songs, and its title), its time, its queue, and
+     * the songs that were played last. A state that can't be stored (the storage is full) isn't.
+     */
+    store() {
+        if (this.storage === null) {
+            return;
+        }
+        const songs = this.library.songs.map((entry) => entry.song);
+        const songRef = (song) => [songs.indexOf(song), song.title];
+        try {
+            if (this.song === null) {
+                this.storage.removeItem(storagePlayer);
+            } else {
+                this.storage.setItem(storagePlayer, JSON.stringify({
+                    'song': songRef(this.song),
+                    'time': Math.round(this.time * 10) / 10,
+                    'queue': this.queue.map(songRef),
+                    'history': this.history.slice(-historyStored).map(songRef)
+                }));
+            }
+        } catch {
+            // The storage is full
+        }
+    }
+
+    // Restore the player's stored state - its song is paused at its time. A song that isn't the library's song of its
+    // index and its title (the library changed) isn't restored.
+    restore() {
+        let state;
+        try {
+            state = JSON.parse(this.storage?.getItem(storagePlayer) ?? 'null');
+        } catch {
+            state = null;
+        }
+        if (state === null || typeof state !== 'object') {
+            return;
+        }
+        const {songs} = this.library;
+        const songOf = (ref) => {
+            const [ixSong, title] = Array.isArray(ref) ? ref : [];
+            const entry = Number.isInteger(ixSong) ? songs[ixSong] : undefined;
+            return entry !== undefined && entry.song.title === title ? entry.song : null;
+        };
+        const songsOf = (refs) => (Array.isArray(refs) ? refs.map(songOf).filter((song) => song !== null) : []);
+        const song = songOf(state.song);
+        if (song === null) {
+            return;
+        }
+        this.song = song;
+        this.status = 'paused';
+        const {time} = state;
+        this.offset = typeof time === 'number' && time > 0 && time < this.duration ? time : 0;
+        this.queue = songsOf(state.queue);
+        this.history = songsOf(state.history);
+        this.updateSession();
     }
 
     /**
@@ -297,6 +376,7 @@ export class Player {
             this.updatePosition();
         }
         this.timeChanged();
+        this.store();
     }
 
     // The output's audio context was created again (the browser broke it, and something else started it - the voice, say)
@@ -473,6 +553,9 @@ export class Player {
                 this.discard(song, audio);
             }
         }
+
+        // The library's songs' indexes change - the state is stored again
+        this.store();
     }
 
     // Start updating the playing song's time
@@ -490,15 +573,20 @@ export class Player {
         }
     }
 
-    // Call the function that's called as the playing song's time passes
+    // Call the function that's called as the playing song's time passes - and store the time, every few seconds
     timeChanged() {
         if (this.onTime !== null && this.song !== null) {
             this.onTime();
         }
+        this.timeCount += 1;
+        if (this.timeCount % timeStoreCount === 0) {
+            this.store();
+        }
     }
 
-    // Call the function that's called when the player changes
+    // Call the function that's called when the player changes - and store its state
     changed() {
+        this.store();
         if (this.onChange !== null) {
             this.onChange();
         }
