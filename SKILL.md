@@ -27,8 +27,9 @@ that has its songs - an album file. Plunk's library loads the file.
   your name, as a model (e.g. "claude-opus"). The songs of an album have neither.
 - The file has what Song Markdown has, and nothing else - what a step decides that the file has no place for
   ("seconds", "style", "key", "use", "purpose") is not in the file
-- Plunk checks a file as it loads it, and each error names its line. If you are told its errors, correct them, and
-  write the complete, corrected song (or album) again - to a file, or as your reply, as before.
+- Plunk checks a file as it loads it - each error names its line - and checks that a player could play each part
+  (see "Check the song file"). If you are told its errors, correct them, and write the complete, corrected song
+  (or album) again - to a file, or as your reply, as before.
 
 ## How to write a song
 
@@ -176,8 +177,10 @@ what the review finds, before you reply:
 - A part of pitches repeats only where the section's chords repeat with it - pitches that repeat while the chords
   change are out of harmony. Notes of the chord ("root", "chord" ...) follow the chords by themselves.
 - A part that has notes of the chord has its low note (e.g. `bass @E1:`)
-- A voice's notes are within its instrument's range (see the instruments), and a voice whose instrument plays one
-  note at a time (the woodwinds and reeds, brass, basses) has one note at a step
+- A voice's notes are within its instrument's range, and a step has no more notes than its instrument's player
+  plays at a step (the instruments' "Notes" - a wind, a brass soloist, and a bass play one note at a time)
+- A voice whose instrument's player breathes (the instruments' "Breath") rests at least that often - end a long
+  note a step early, or rest, between its phrases
 - A section's lines name the voices of the "## Voices" and the "## Drums". The form names the song's sections,
   and its "rest" names voices.
 - The song is as long as its concept says ("seconds"): 60 * beatsPerBar * (the bars of the form) / bpm seconds
@@ -487,73 +490,74 @@ model: <the name of the model that wrote it>
 ## The instruments
 
 An instrument voice's instrument - each instrument's range, whether its notes sound for as long as they're
-held (or fade as they're held), and what it is:
+held (or fade as they're held), the most notes that its player plays at a step ("Notes" - a step has at most 8),
+how often its player breathes ("Breath" - a phrase is at most that many seconds without a rest), and what it is:
 
-| Instrument | Group | Range | Held notes | Sound |
-| --- | --- | --- | --- | --- |
-| piano | Keyboards | A0 - C8 | fade | a grand piano \- chords, bass lines, and melodies |
-| honkyTonkPiano | Keyboards | A0 - C8 | fade | an out\-of\-tune saloon piano \- ragtime, honky\-tonk, and old rock and roll |
-| electricPiano | Keyboards | E1 - C7 | fade | a warm, bell\-like electric piano \- soul, jazz, and soft pop chords |
-| clavinet | Keyboards | F1 - E6 | fade | a sharp, funky keyboard \- short, syncopated sixteenth\-note riffs |
-| organ | Keyboards | C2 - C7 | sound | a drawbar organ \- held chords, stabs, and gospel and rock leads |
-| pipeOrgan | Keyboards | C1 - C7 | sound | a church organ \- grand held chords, hymns, and baroque counterpoint |
-| harpsichord | Keyboards | F1 - F6 | fade | a bright, plucked baroque keyboard \- running lines and broken chords |
-| accordion | Keyboards | F2 - A6 | sound | a reedy squeezebox \- polka, tango, Cajun, Celtic, and Latin melodies and chords |
-| celesta | Keyboards | C3 - C8 | fade | a soft, bell\-like keyboard \- delicate, magical high melodies |
-| musicBox | Keyboards | C4 - C8 | fade | a tinkling music box \- lullabies and fragile high melodies |
-| guitar | Guitars and plucked strings | E2 - B5 | fade | a nylon\-string classical guitar \- bossa nova, flamenco, and gentle fingerpicking |
-| acousticGuitar | Guitars and plucked strings | D2 - C6 | fade | a steel\-string acoustic guitar \- strummed chords and fingerpicking in folk, country, and rock |
-| electricGuitar | Guitars and plucked strings | D2 - E6 | fade | a clean electric guitar \- jangly chords, arpeggios, and twangy or jazzy leads |
-| mutedGuitar | Guitars and plucked strings | D2 - E5 | fade | a palm\-muted electric guitar \- short, percussive funk scratches, reggae skanks, and chugging lines |
-| overdriveGuitar | Guitars and plucked strings | D2 - E6 | sound | a crunchy overdriven guitar \- rock power chords, riffs, and singing leads |
-| distortionGuitar | Guitars and plucked strings | B1 - E6 | sound | a heavy distorted guitar \- metal and hard rock riffs, power chords, and solos |
-| steelGuitar | Guitars and plucked strings | B2 - E6 | sound | a crying pedal steel guitar \- country and Hawaiian fills and held, sliding melodies |
-| banjo | Guitars and plucked strings | C3 - D6 | fade | a bright, twangy banjo \- fast bluegrass rolls and old\-time melodies |
-| mandolin | Guitars and plucked strings | G3 - E6 | fade | a bright, doubled\-string mandolin \- bluegrass chops, Celtic and Italian melodies |
-| ukulele | Guitars and plucked strings | G3 - E6 | fade | a small, sweet ukulele \- light strummed chords |
-| harp | Guitars and plucked strings | C1 - G7 | fade | a concert harp \- arpeggios, glissando\-like runs, and gentle melodies |
-| sitar | Guitars and plucked strings | C3 - C6 | fade | a buzzing sitar \- Indian melodies over a drone, and psychedelic color |
-| bass | Basses | B0 - C4 | fade | an electric bass guitar \- the bass of most rock, pop, soul, and country |
-| uprightBass | Basses | C1 - C4 | fade | a plucked double bass \- walking jazz lines, and the bass of bluegrass, rockabilly, and Latin music |
-| slapBass | Basses | B0 - C4 | fade | a slapped and popped electric bass \- bright, percussive funk lines |
-| synthBass | Basses | C1 - C4 | sound | a punchy synthesizer bass \- dance, synth\-pop, and funk bass lines |
-| acidBass | Basses | C1 - C4 | sound | a squelchy, resonant synthesizer bass \- acid house and techno sixteenth\-note lines |
-| subBass | Basses | A0 - G3 | sound | a deep, booming sine bass \- the long 808 bass notes of trap, hip hop, and dubstep |
-| strings | Strings | C2 - C7 | sound | a string section \- held chords, sweeping melodies, and stabs |
-| violin | Strings | G3 - E7 | sound | a solo violin or fiddle \- singing melodies, and fast folk and country tunes |
-| cello | Strings | C2 - A5 | sound | a solo cello \- warm low melodies and bass lines |
-| pizzicato | Strings | C2 - C6 | fade | plucked strings \- short, light bass notes and playful chords |
-| brass | Brass | E2 - C6 | sound | a brass section \- punchy stabs, riffs, and fanfares |
-| trumpet | Brass | E3 - C6 | sound | a solo trumpet \- bright melodies, fanfares, and jazz and mariachi leads |
-| mutedTrumpet | Brass | E3 - C6 | sound | a muted trumpet \- a thin, intimate jazz lead |
-| trombone | Brass | E2 - C5 | sound | a trombone \- warm low melodies, counter\-lines, and tailgate smears |
-| frenchHorn | Brass | B1 - F5 | sound | a French horn \- noble, mellow melodies and held harmonies |
-| tuba | Brass | D1 - F4 | sound | a tuba \- the oom\-pah bass of marches, polka, and New Orleans brass bands |
-| saxophone | Woodwinds and reeds | A2 - E6 | sound | a saxophone \- soulful melodies, riffs, and jazz and rock and roll solos |
-| flute | Woodwinds and reeds | C4 - C7 | sound | a flute \- airy, agile high melodies |
-| panFlute | Woodwinds and reeds | G3 - G6 | sound | a breathy pan flute \- Andean and new age melodies |
-| whistle | Woodwinds and reeds | C4 - D7 | sound | a tin whistle \- bright, pure Celtic and folk melodies |
-| clarinet | Woodwinds and reeds | D3 - G6 | sound | a clarinet \- a woody, agile voice for jazz, klezmer, and classical melodies |
-| oboe | Woodwinds and reeds | A3 - G6 | sound | an oboe \- a nasal, plaintive classical melody voice |
-| bassoon | Woodwinds and reeds | A1 - E5 | sound | a bassoon \- a reedy, characterful low voice for bass lines and droll melodies |
-| harmonica | Woodwinds and reeds | C3 - C7 | sound | a harmonica \- wailing blues, folk, and country melodies and fills |
-| choir | Voices | E2 - C6 | sound | a choir singing \"aah\" \- held chords and wordless melodies |
-| marimba | Mallets and bells | C2 - C7 | fade | a woody marimba \- bubbling patterns and Latin and African melodies |
-| xylophone | Mallets and bells | F3 - C8 | fade | a dry, bright xylophone \- quick, playful melodies |
-| vibraphone | Mallets and bells | F3 - F6 | fade | a ringing vibraphone \- cool jazz chords and melodies |
-| glockenspiel | Mallets and bells | G5 - C8 | fade | a sparkling glockenspiel \- high melody doubling and twinkling figures |
-| bell | Mallets and bells | C4 - F5 | fade | a chiming bell \- slow, ringing notes |
-| steelDrum | Mallets and bells | C3 - E6 | fade | a Caribbean steel pan \- calypso and soca melodies |
-| kalimba | Mallets and bells | C3 - E6 | fade | a plucked thumb piano \- gentle, interlocking African patterns |
-| timpani | Mallets and bells | C2 - C4 | fade | orchestral kettle drums \- tuned low hits and rolls on the chord\'s root and fifth |
-| synthLead | Synthesizers | C3 - C7 | sound | a bright sawtooth synthesizer lead \- melodies and riffs |
-| synthSquare | Synthesizers | C2 - C7 | sound | a hollow square\-wave synthesizer \- chiptune melodies, arpeggios, and bass |
-| synthSine | Synthesizers | C3 - C7 | sound | a pure, whistling sine lead \- G\-funk and lo\-fi melodies |
-| superSaw | Synthesizers | C2 - C7 | sound | a huge stack of detuned sawtooths \- trance and EDM chords and leads |
-| synthPluck | Synthesizers | C2 - C7 | fade | a short, plucked synthesizer \- arpeggios and syncopated chord stabs |
-| synthPad | Synthesizers | C2 - C6 | sound | a soft, slow synthesizer pad \- held background chords |
-| synthStrings | Synthesizers | C2 - C7 | sound | a lush synthesizer string ensemble \- disco, synth\-pop, and new wave chords |
-| synthBrass | Synthesizers | C2 - C6 | sound | a punchy synthesizer brass \- 1980s stabs and fanfare riffs |
+| Instrument | Group | Range | Held notes | Notes | Breath | Sound |
+| --- | --- | --- | --- | --- | --- | --- |
+| piano | Keyboards | A0 - C8 | fade |  |  | a grand piano \- chords, bass lines, and melodies |
+| honkyTonkPiano | Keyboards | A0 - C8 | fade |  |  | an out\-of\-tune saloon piano \- ragtime, honky\-tonk, and old rock and roll |
+| electricPiano | Keyboards | E1 - C7 | fade |  |  | a warm, bell\-like electric piano \- soul, jazz, and soft pop chords |
+| clavinet | Keyboards | F1 - E6 | fade |  |  | a sharp, funky keyboard \- short, syncopated sixteenth\-note riffs |
+| organ | Keyboards | C2 - C7 | sound |  |  | a drawbar organ \- held chords, stabs, and gospel and rock leads |
+| pipeOrgan | Keyboards | C1 - C7 | sound |  |  | a church organ \- grand held chords, hymns, and baroque counterpoint |
+| harpsichord | Keyboards | F1 - F6 | fade |  |  | a bright, plucked baroque keyboard \- running lines and broken chords |
+| accordion | Keyboards | F2 - A6 | sound |  |  | a reedy squeezebox \- polka, tango, Cajun, Celtic, and Latin melodies and chords |
+| celesta | Keyboards | C3 - C8 | fade |  |  | a soft, bell\-like keyboard \- delicate, magical high melodies |
+| musicBox | Keyboards | C4 - C8 | fade |  |  | a tinkling music box \- lullabies and fragile high melodies |
+| guitar | Guitars and plucked strings | E2 - B5 | fade | 6 |  | a nylon\-string classical guitar \- bossa nova, flamenco, and gentle fingerpicking |
+| acousticGuitar | Guitars and plucked strings | D2 - C6 | fade | 6 |  | a steel\-string acoustic guitar \- strummed chords and fingerpicking in folk, country, and rock |
+| electricGuitar | Guitars and plucked strings | D2 - E6 | fade | 6 |  | a clean electric guitar \- jangly chords, arpeggios, and twangy or jazzy leads |
+| mutedGuitar | Guitars and plucked strings | D2 - E5 | fade | 6 |  | a palm\-muted electric guitar \- short, percussive funk scratches, reggae skanks, and chugging lines |
+| overdriveGuitar | Guitars and plucked strings | D2 - E6 | sound | 6 |  | a crunchy overdriven guitar \- rock power chords, riffs, and singing leads |
+| distortionGuitar | Guitars and plucked strings | B1 - E6 | sound | 6 |  | a heavy distorted guitar \- metal and hard rock riffs, power chords, and solos |
+| steelGuitar | Guitars and plucked strings | B2 - E6 | sound | 6 |  | a crying pedal steel guitar \- country and Hawaiian fills and held, sliding melodies |
+| banjo | Guitars and plucked strings | C3 - D6 | fade | 5 |  | a bright, twangy banjo \- fast bluegrass rolls and old\-time melodies |
+| mandolin | Guitars and plucked strings | G3 - E6 | fade | 4 |  | a bright, doubled\-string mandolin \- bluegrass chops, Celtic and Italian melodies |
+| ukulele | Guitars and plucked strings | G3 - E6 | fade | 4 |  | a small, sweet ukulele \- light strummed chords |
+| harp | Guitars and plucked strings | C1 - G7 | fade |  |  | a concert harp \- arpeggios, glissando\-like runs, and gentle melodies |
+| sitar | Guitars and plucked strings | C3 - C6 | fade |  |  | a buzzing sitar \- Indian melodies over a drone, and psychedelic color |
+| bass | Basses | B0 - C4 | fade | 1 |  | an electric bass guitar \- the bass of most rock, pop, soul, and country |
+| uprightBass | Basses | C1 - C4 | fade | 1 |  | a plucked double bass \- walking jazz lines, and the bass of bluegrass, rockabilly, and Latin music |
+| slapBass | Basses | B0 - C4 | fade | 1 |  | a slapped and popped electric bass \- bright, percussive funk lines |
+| synthBass | Basses | C1 - C4 | sound | 1 |  | a punchy synthesizer bass \- dance, synth\-pop, and funk bass lines |
+| acidBass | Basses | C1 - C4 | sound | 1 |  | a squelchy, resonant synthesizer bass \- acid house and techno sixteenth\-note lines |
+| subBass | Basses | A0 - G3 | sound | 1 |  | a deep, booming sine bass \- the long 808 bass notes of trap, hip hop, and dubstep |
+| strings | Strings | C2 - C7 | sound |  |  | a string section \- held chords, sweeping melodies, and stabs |
+| violin | Strings | G3 - E7 | sound | 2 |  | a solo violin or fiddle \- singing melodies, and fast folk and country tunes |
+| cello | Strings | C2 - A5 | sound | 2 |  | a solo cello \- warm low melodies and bass lines |
+| pizzicato | Strings | C2 - C6 | fade | 4 |  | plucked strings \- short, light bass notes and playful chords |
+| brass | Brass | E2 - C6 | sound | 4 |  | a brass section \- punchy stabs, riffs, and fanfares |
+| trumpet | Brass | E3 - C6 | sound | 1 | 12s | a solo trumpet \- bright melodies, fanfares, and jazz and mariachi leads |
+| mutedTrumpet | Brass | E3 - C6 | sound | 1 | 12s | a muted trumpet \- a thin, intimate jazz lead |
+| trombone | Brass | E2 - C5 | sound | 1 | 12s | a trombone \- warm low melodies, counter\-lines, and tailgate smears |
+| frenchHorn | Brass | B1 - F5 | sound | 1 | 12s | a French horn \- noble, mellow melodies and held harmonies |
+| tuba | Brass | D1 - F4 | sound | 1 | 12s | a tuba \- the oom\-pah bass of marches, polka, and New Orleans brass bands |
+| saxophone | Woodwinds and reeds | A2 - E6 | sound | 1 | 12s | a saxophone \- soulful melodies, riffs, and jazz and rock and roll solos |
+| flute | Woodwinds and reeds | C4 - C7 | sound | 1 | 12s | a flute \- airy, agile high melodies |
+| panFlute | Woodwinds and reeds | G3 - G6 | sound | 1 | 12s | a breathy pan flute \- Andean and new age melodies |
+| whistle | Woodwinds and reeds | C4 - D7 | sound | 1 | 12s | a tin whistle \- bright, pure Celtic and folk melodies |
+| clarinet | Woodwinds and reeds | D3 - G6 | sound | 1 | 12s | a clarinet \- a woody, agile voice for jazz, klezmer, and classical melodies |
+| oboe | Woodwinds and reeds | A3 - G6 | sound | 1 | 12s | an oboe \- a nasal, plaintive classical melody voice |
+| bassoon | Woodwinds and reeds | A1 - E5 | sound | 1 | 12s | a bassoon \- a reedy, characterful low voice for bass lines and droll melodies |
+| harmonica | Woodwinds and reeds | C3 - C7 | sound | 3 | 12s | a harmonica \- wailing blues, folk, and country melodies and fills |
+| choir | Voices | E2 - C6 | sound |  |  | a choir singing \"aah\" \- held chords and wordless melodies |
+| marimba | Mallets and bells | C2 - C7 | fade |  |  | a woody marimba \- bubbling patterns and Latin and African melodies |
+| xylophone | Mallets and bells | F3 - C8 | fade |  |  | a dry, bright xylophone \- quick, playful melodies |
+| vibraphone | Mallets and bells | F3 - F6 | fade |  |  | a ringing vibraphone \- cool jazz chords and melodies |
+| glockenspiel | Mallets and bells | G5 - C8 | fade |  |  | a sparkling glockenspiel \- high melody doubling and twinkling figures |
+| bell | Mallets and bells | C4 - F5 | fade |  |  | a chiming bell \- slow, ringing notes |
+| steelDrum | Mallets and bells | C3 - E6 | fade |  |  | a Caribbean steel pan \- calypso and soca melodies |
+| kalimba | Mallets and bells | C3 - E6 | fade |  |  | a plucked thumb piano \- gentle, interlocking African patterns |
+| timpani | Mallets and bells | C2 - C4 | fade |  |  | orchestral kettle drums \- tuned low hits and rolls on the chord\'s root and fifth |
+| synthLead | Synthesizers | C3 - C7 | sound |  |  | a bright sawtooth synthesizer lead \- melodies and riffs |
+| synthSquare | Synthesizers | C2 - C7 | sound |  |  | a hollow square\-wave synthesizer \- chiptune melodies, arpeggios, and bass |
+| synthSine | Synthesizers | C3 - C7 | sound |  |  | a pure, whistling sine lead \- G\-funk and lo\-fi melodies |
+| superSaw | Synthesizers | C2 - C7 | sound |  |  | a huge stack of detuned sawtooths \- trance and EDM chords and leads |
+| synthPluck | Synthesizers | C2 - C7 | fade |  |  | a short, plucked synthesizer \- arpeggios and syncopated chord stabs |
+| synthPad | Synthesizers | C2 - C6 | sound |  |  | a soft, slow synthesizer pad \- held background chords |
+| synthStrings | Synthesizers | C2 - C7 | sound |  |  | a lush synthesizer string ensemble \- disco, synth\-pop, and new wave chords |
+| synthBrass | Synthesizers | C2 - C6 | sound |  |  | a punchy synthesizer brass \- 1980s stabs and fanfare riffs |
 
 Write an instrument's part as its player plays it - a part that no player could play sounds like a machine.
 How the instruments are played:
@@ -562,6 +566,20 @@ How the instruments are played:
 - **violin** is played with a bow, a phrase at a time - notes held ("-") where a singer would hold them, runs that move by step or by the chord's notes (a leap of more than an octave is rare), and a rest between phrases; a fiddle tune's eighth notes come in pairs, its long notes on the beat. At most two notes at a step - a double stop, a third to an octave apart, or a note with an open string (G3, D4, A4, E5) ringing under it.
 - **cello** is played with a bow - singing lines that move by step and by small leaps, mostly from C3 to A4 (its top octave strains), long notes held across the bar line, and bass lines of the chord's root and fifth. At most two notes at a step - a double stop, a fifth or a sixth apart.
 - **pizzicato** is played plucked - short notes that ring a moment, never held: walking or oom-pah bass notes, and light chords of two to four notes off the beat
+- **brass** is played by a section of horns - punchy stabs and riffs, chords of three or four notes, a held chord at a phrase's end, and rests between phrases (the players breathe together)
+- **trumpet** is played with a breath - fanfares and riffs of short, tongued notes, a held note at a phrase's end, its top notes (above G5) only at a climax, and briefly, and a rest every two to four bars (a trumpeter tires). One note at a time.
+- **mutedTrumpet** is played with a breath - soft, sparse jazz phrases with space between them, and long notes at their ends. One note at a time.
+- **trombone** is played with a breath and a slide - warm, unhurried lines (a fast run is hard on a slide), smears between notes, and a rest after each phrase. One note at a time.
+- **frenchHorn** is played with a breath - noble, held melodies and harmony notes, calls that leap a fourth or a fifth, few fast notes, and a rest after each phrase. One note at a time.
+- **tuba** is played with a breath - bass notes on the strong beats (the oom of an oom-pah), short and separate, with rests between them. One note at a time.
+- **saxophone** is played with a breath and a reed - phrases of two to four bars, each ending in a rest (a player breathes), long notes held at a phrase's end, quick runs of scale and chord notes, and riffs that repeat. One note at a time.
+- **flute** is played with a breath - airy phrases with a rest every two to four bars, quick runs and turns (a flute is agile), and long notes in its middle and top octaves (its lowest notes are soft). One note at a time.
+- **panFlute** is played with a breath across its pipes - slow, simple melodies of long notes, steps and small leaps, and a rest after each phrase. One note at a time.
+- **whistle** is played with a breath - lively folk tunes of quick notes, by step and in turns, and a breath between phrases. One note at a time.
+- **clarinet** is played with a breath - smooth, agile lines with wide leaps, runs and arpeggios, and a rest every two to four bars. One note at a time.
+- **oboe** is played with a breath - slow, singing melodies of long notes, few fast runs, and phrases that end in a rest. One note at a time.
+- **bassoon** is played with a breath - bass lines, and droll, bouncing melodies of short notes, leaps, and rests. One note at a time.
+- **harmonica** is played with a breath, blown and drawn - wailing held notes, short riffs, chords of two or three neighboring notes, and a rest between phrases
 
 ## The drums
 

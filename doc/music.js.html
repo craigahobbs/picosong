@@ -36,7 +36,9 @@
  * The instruments, in order - each instrument's "name", its "group", the lowest and the highest notes it plays ("low"
  * and "high"), whether its notes sound for as long as they are "held" (the notes of the others - the plucked and the
  * struck instruments - fade), what it is "about", and - for an instrument whose parts a player shapes - how it's
- * "played": what its player does, and can't do. They are the instruments that a song's voices play (the synthesizer's -
+ * "played": what its player does, and can't do - and its player's limits: the most "notes" at a step (an instrument
+ * that has none plays as many as a step has), and how often its player "breath"es (seconds - a phrase is at most that
+ * long without a rest; see lib/playability.js). They are the instruments that a song's voices play (the synthesizer's -
  * see lib/synth.js), and what an AI model knows of the instruments when it chooses a song's voices and writes their
  * parts.
  */
@@ -61,89 +63,118 @@ export const instruments = [
         'about': 'a soft, bell-like keyboard - delicate, magical high melodies'},
     {'name': 'musicBox', 'group': 'Keyboards', 'low': 'C4', 'high': 'C8', 'held': false,
         'about': 'a tinkling music box - lullabies and fragile high melodies'},
-    {'name': 'guitar', 'group': 'Guitars and plucked strings', 'low': 'E2', 'high': 'B5', 'held': false,
+    {'name': 'guitar', 'group': 'Guitars and plucked strings', 'low': 'E2', 'high': 'B5', 'held': false, 'notes': 6,
         'about': 'a nylon-string classical guitar - bossa nova, flamenco, and gentle fingerpicking'},
-    {'name': 'acousticGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'C6', 'held': false,
+    {'name': 'acousticGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'C6', 'held': false, 'notes': 6,
         'about': 'a steel-string acoustic guitar - strummed chords and fingerpicking in folk, country, and rock'},
-    {'name': 'electricGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'E6', 'held': false,
+    {'name': 'electricGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'E6', 'held': false, 'notes': 6,
         'about': 'a clean electric guitar - jangly chords, arpeggios, and twangy or jazzy leads'},
-    {'name': 'mutedGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'E5', 'held': false,
+    {'name': 'mutedGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'E5', 'held': false, 'notes': 6,
         'about': 'a palm-muted electric guitar - short, percussive funk scratches, reggae skanks, and chugging lines'},
-    {'name': 'overdriveGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'E6', 'held': true,
+    {'name': 'overdriveGuitar', 'group': 'Guitars and plucked strings', 'low': 'D2', 'high': 'E6', 'held': true, 'notes': 6,
         'about': 'a crunchy overdriven guitar - rock power chords, riffs, and singing leads'},
-    {'name': 'distortionGuitar', 'group': 'Guitars and plucked strings', 'low': 'B1', 'high': 'E6', 'held': true,
+    {'name': 'distortionGuitar', 'group': 'Guitars and plucked strings', 'low': 'B1', 'high': 'E6', 'held': true, 'notes': 6,
         'about': 'a heavy distorted guitar - metal and hard rock riffs, power chords, and solos'},
-    {'name': 'steelGuitar', 'group': 'Guitars and plucked strings', 'low': 'B2', 'high': 'E6', 'held': true,
+    {'name': 'steelGuitar', 'group': 'Guitars and plucked strings', 'low': 'B2', 'high': 'E6', 'held': true, 'notes': 6,
         'about': 'a crying pedal steel guitar - country and Hawaiian fills and held, sliding melodies'},
-    {'name': 'banjo', 'group': 'Guitars and plucked strings', 'low': 'C3', 'high': 'D6', 'held': false,
+    {'name': 'banjo', 'group': 'Guitars and plucked strings', 'low': 'C3', 'high': 'D6', 'held': false, 'notes': 5,
         'about': 'a bright, twangy banjo - fast bluegrass rolls and old-time melodies'},
-    {'name': 'mandolin', 'group': 'Guitars and plucked strings', 'low': 'G3', 'high': 'E6', 'held': false,
+    {'name': 'mandolin', 'group': 'Guitars and plucked strings', 'low': 'G3', 'high': 'E6', 'held': false, 'notes': 4,
         'about': 'a bright, doubled-string mandolin - bluegrass chops, Celtic and Italian melodies'},
-    {'name': 'ukulele', 'group': 'Guitars and plucked strings', 'low': 'G3', 'high': 'E6', 'held': false,
+    {'name': 'ukulele', 'group': 'Guitars and plucked strings', 'low': 'G3', 'high': 'E6', 'held': false, 'notes': 4,
         'about': 'a small, sweet ukulele - light strummed chords'},
     {'name': 'harp', 'group': 'Guitars and plucked strings', 'low': 'C1', 'high': 'G7', 'held': false,
         'about': 'a concert harp - arpeggios, glissando-like runs, and gentle melodies'},
     {'name': 'sitar', 'group': 'Guitars and plucked strings', 'low': 'C3', 'high': 'C6', 'held': false,
         'about': 'a buzzing sitar - Indian melodies over a drone, and psychedelic color'},
-    {'name': 'bass', 'group': 'Basses', 'low': 'B0', 'high': 'C4', 'held': false,
+    {'name': 'bass', 'group': 'Basses', 'low': 'B0', 'high': 'C4', 'held': false, 'notes': 1,
         'about': 'an electric bass guitar - the bass of most rock, pop, soul, and country'},
-    {'name': 'uprightBass', 'group': 'Basses', 'low': 'C1', 'high': 'C4', 'held': false,
+    {'name': 'uprightBass', 'group': 'Basses', 'low': 'C1', 'high': 'C4', 'held': false, 'notes': 1,
         'about': 'a plucked double bass - walking jazz lines, and the bass of bluegrass, rockabilly, and Latin music'},
-    {'name': 'slapBass', 'group': 'Basses', 'low': 'B0', 'high': 'C4', 'held': false,
+    {'name': 'slapBass', 'group': 'Basses', 'low': 'B0', 'high': 'C4', 'held': false, 'notes': 1,
         'about': 'a slapped and popped electric bass - bright, percussive funk lines'},
-    {'name': 'synthBass', 'group': 'Basses', 'low': 'C1', 'high': 'C4', 'held': true,
+    {'name': 'synthBass', 'group': 'Basses', 'low': 'C1', 'high': 'C4', 'held': true, 'notes': 1,
         'about': 'a punchy synthesizer bass - dance, synth-pop, and funk bass lines'},
-    {'name': 'acidBass', 'group': 'Basses', 'low': 'C1', 'high': 'C4', 'held': true,
+    {'name': 'acidBass', 'group': 'Basses', 'low': 'C1', 'high': 'C4', 'held': true, 'notes': 1,
         'about': 'a squelchy, resonant synthesizer bass - acid house and techno sixteenth-note lines'},
-    {'name': 'subBass', 'group': 'Basses', 'low': 'A0', 'high': 'G3', 'held': true,
+    {'name': 'subBass', 'group': 'Basses', 'low': 'A0', 'high': 'G3', 'held': true, 'notes': 1,
         'about': 'a deep, booming sine bass - the long 808 bass notes of trap, hip hop, and dubstep'},
     {'name': 'strings', 'group': 'Strings', 'low': 'C2', 'high': 'C7', 'held': true,
         'about': 'a string section - held chords, sweeping melodies, and stabs',
         'played': 'by a section of bows - held chords of three or four notes whose notes move by step from chord to chord, ' +
             'swells over a bar or two, and melodies in octaves; short stabs, but not fast repeated chords'},
-    {'name': 'violin', 'group': 'Strings', 'low': 'G3', 'high': 'E7', 'held': true,
+    {'name': 'violin', 'group': 'Strings', 'low': 'G3', 'high': 'E7', 'held': true, 'notes': 2,
         'about': 'a solo violin or fiddle - singing melodies, and fast folk and country tunes',
         'played': 'with a bow, a phrase at a time - notes held ("-") where a singer would hold them, runs that move by step ' +
             'or by the chord\'s notes (a leap of more than an octave is rare), and a rest between phrases; a fiddle tune\'s ' +
             'eighth notes come in pairs, its long notes on the beat. At most two notes at a step - a double stop, a third to ' +
             'an octave apart, or a note with an open string (G3, D4, A4, E5) ringing under it.'},
-    {'name': 'cello', 'group': 'Strings', 'low': 'C2', 'high': 'A5', 'held': true,
+    {'name': 'cello', 'group': 'Strings', 'low': 'C2', 'high': 'A5', 'held': true, 'notes': 2,
         'about': 'a solo cello - warm low melodies and bass lines',
         'played': 'with a bow - singing lines that move by step and by small leaps, mostly from C3 to A4 (its top ' +
             'octave strains), long notes held across the bar line, and bass lines of the chord\'s root and fifth. At most ' +
             'two notes at a step - a double stop, a fifth or a sixth apart.'},
-    {'name': 'pizzicato', 'group': 'Strings', 'low': 'C2', 'high': 'C6', 'held': false,
+    {'name': 'pizzicato', 'group': 'Strings', 'low': 'C2', 'high': 'C6', 'held': false, 'notes': 4,
         'about': 'plucked strings - short, light bass notes and playful chords',
         'played': 'plucked - short notes that ring a moment, never held: walking or oom-pah bass notes, and light chords ' +
             'of two to four notes off the beat'},
-    {'name': 'brass', 'group': 'Brass', 'low': 'E2', 'high': 'C6', 'held': true,
-        'about': 'a brass section - punchy stabs, riffs, and fanfares'},
-    {'name': 'trumpet', 'group': 'Brass', 'low': 'E3', 'high': 'C6', 'held': true,
-        'about': 'a solo trumpet - bright melodies, fanfares, and jazz and mariachi leads'},
-    {'name': 'mutedTrumpet', 'group': 'Brass', 'low': 'E3', 'high': 'C6', 'held': true,
-        'about': 'a muted trumpet - a thin, intimate jazz lead'},
-    {'name': 'trombone', 'group': 'Brass', 'low': 'E2', 'high': 'C5', 'held': true,
-        'about': 'a trombone - warm low melodies, counter-lines, and tailgate smears'},
-    {'name': 'frenchHorn', 'group': 'Brass', 'low': 'B1', 'high': 'F5', 'held': true,
-        'about': 'a French horn - noble, mellow melodies and held harmonies'},
-    {'name': 'tuba', 'group': 'Brass', 'low': 'D1', 'high': 'F4', 'held': true,
-        'about': 'a tuba - the oom-pah bass of marches, polka, and New Orleans brass bands'},
-    {'name': 'saxophone', 'group': 'Woodwinds and reeds', 'low': 'A2', 'high': 'E6', 'held': true,
-        'about': 'a saxophone - soulful melodies, riffs, and jazz and rock and roll solos'},
-    {'name': 'flute', 'group': 'Woodwinds and reeds', 'low': 'C4', 'high': 'C7', 'held': true,
-        'about': 'a flute - airy, agile high melodies'},
-    {'name': 'panFlute', 'group': 'Woodwinds and reeds', 'low': 'G3', 'high': 'G6', 'held': true,
-        'about': 'a breathy pan flute - Andean and new age melodies'},
-    {'name': 'whistle', 'group': 'Woodwinds and reeds', 'low': 'C4', 'high': 'D7', 'held': true,
-        'about': 'a tin whistle - bright, pure Celtic and folk melodies'},
-    {'name': 'clarinet', 'group': 'Woodwinds and reeds', 'low': 'D3', 'high': 'G6', 'held': true,
-        'about': 'a clarinet - a woody, agile voice for jazz, klezmer, and classical melodies'},
-    {'name': 'oboe', 'group': 'Woodwinds and reeds', 'low': 'A3', 'high': 'G6', 'held': true,
-        'about': 'an oboe - a nasal, plaintive classical melody voice'},
-    {'name': 'bassoon', 'group': 'Woodwinds and reeds', 'low': 'A1', 'high': 'E5', 'held': true,
-        'about': 'a bassoon - a reedy, characterful low voice for bass lines and droll melodies'},
-    {'name': 'harmonica', 'group': 'Woodwinds and reeds', 'low': 'C3', 'high': 'C7', 'held': true,
-        'about': 'a harmonica - wailing blues, folk, and country melodies and fills'},
+    {'name': 'brass', 'group': 'Brass', 'low': 'E2', 'high': 'C6', 'held': true, 'notes': 4,
+        'about': 'a brass section - punchy stabs, riffs, and fanfares',
+        'played': 'by a section of horns - punchy stabs and riffs, chords of three or four notes, a held chord at a phrase\'s ' +
+            'end, and rests between phrases (the players breathe together)'},
+    {'name': 'trumpet', 'group': 'Brass', 'low': 'E3', 'high': 'C6', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a solo trumpet - bright melodies, fanfares, and jazz and mariachi leads',
+        'played': 'with a breath - fanfares and riffs of short, tongued notes, a held note at a phrase\'s end, its top notes ' +
+            '(above G5) only at a climax, and briefly, and a rest every two to four bars (a trumpeter tires). One note at a ' +
+            'time.'},
+    {'name': 'mutedTrumpet', 'group': 'Brass', 'low': 'E3', 'high': 'C6', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a muted trumpet - a thin, intimate jazz lead',
+        'played': 'with a breath - soft, sparse jazz phrases with space between them, and long notes at their ends. ' +
+            'One note at a time.'},
+    {'name': 'trombone', 'group': 'Brass', 'low': 'E2', 'high': 'C5', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a trombone - warm low melodies, counter-lines, and tailgate smears',
+        'played': 'with a breath and a slide - warm, unhurried lines (a fast run is hard on a slide), smears between notes, ' +
+            'and a rest after each phrase. One note at a time.'},
+    {'name': 'frenchHorn', 'group': 'Brass', 'low': 'B1', 'high': 'F5', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a French horn - noble, mellow melodies and held harmonies',
+        'played': 'with a breath - noble, held melodies and harmony notes, calls that leap a fourth or a fifth, few fast ' +
+            'notes, and a rest after each phrase. One note at a time.'},
+    {'name': 'tuba', 'group': 'Brass', 'low': 'D1', 'high': 'F4', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a tuba - the oom-pah bass of marches, polka, and New Orleans brass bands',
+        'played': 'with a breath - bass notes on the strong beats (the oom of an oom-pah), short and separate, with rests ' +
+            'between them. One note at a time.'},
+    {'name': 'saxophone', 'group': 'Woodwinds and reeds', 'low': 'A2', 'high': 'E6', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a saxophone - soulful melodies, riffs, and jazz and rock and roll solos',
+        'played': 'with a breath and a reed - phrases of two to four bars, each ending in a rest (a player breathes), long notes ' +
+            'held at a phrase\'s end, quick runs of scale and chord notes, and riffs that repeat. One note at a time.'},
+    {'name': 'flute', 'group': 'Woodwinds and reeds', 'low': 'C4', 'high': 'C7', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a flute - airy, agile high melodies',
+        'played': 'with a breath - airy phrases with a rest every two to four bars, quick runs and turns (a flute is agile), and ' +
+            'long notes in its middle and top octaves (its lowest notes are soft). One note at a time.'},
+    {'name': 'panFlute', 'group': 'Woodwinds and reeds', 'low': 'G3', 'high': 'G6', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a breathy pan flute - Andean and new age melodies',
+        'played': 'with a breath across its pipes - slow, simple melodies of long notes, steps and small leaps, and a rest after ' +
+            'each phrase. One note at a time.'},
+    {'name': 'whistle', 'group': 'Woodwinds and reeds', 'low': 'C4', 'high': 'D7', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a tin whistle - bright, pure Celtic and folk melodies',
+        'played': 'with a breath - lively folk tunes of quick notes, by step and in turns, and a breath between phrases. One ' +
+            'note at a time.'},
+    {'name': 'clarinet', 'group': 'Woodwinds and reeds', 'low': 'D3', 'high': 'G6', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a clarinet - a woody, agile voice for jazz, klezmer, and classical melodies',
+        'played': 'with a breath - smooth, agile lines with wide leaps, runs and arpeggios, and a rest every two to four ' +
+            'bars. One note at a time.'},
+    {'name': 'oboe', 'group': 'Woodwinds and reeds', 'low': 'A3', 'high': 'G6', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'an oboe - a nasal, plaintive classical melody voice',
+        'played': 'with a breath - slow, singing melodies of long notes, few fast runs, and phrases that end in a rest. One note ' +
+            'at a time.'},
+    {'name': 'bassoon', 'group': 'Woodwinds and reeds', 'low': 'A1', 'high': 'E5', 'held': true, 'notes': 1, 'breath': 12,
+        'about': 'a bassoon - a reedy, characterful low voice for bass lines and droll melodies',
+        'played': 'with a breath - bass lines, and droll, bouncing melodies of short notes, leaps, and rests. One note at a ' +
+            'time.'},
+    {'name': 'harmonica', 'group': 'Woodwinds and reeds', 'low': 'C3', 'high': 'C7', 'held': true, 'notes': 3, 'breath': 12,
+        'about': 'a harmonica - wailing blues, folk, and country melodies and fills',
+        'played': 'with a breath, blown and drawn - wailing held notes, short riffs, chords of two or three neighboring ' +
+            'notes, and a rest between phrases'},
     {'name': 'choir', 'group': 'Voices', 'low': 'E2', 'high': 'C6', 'held': true,
         'about': 'a choir singing "aah" - held chords and wordless melodies'},
     {'name': 'marimba', 'group': 'Mallets and bells', 'low': 'C2', 'high': 'C7', 'held': false,
@@ -191,10 +222,6 @@ export const instrumentsStrummed = 'Guitars and plucked strings';
 
 /** The group of the basses - they're in the middle of the stereo mix */
 export const instrumentsBass = 'Basses';
-
-
-/** The groups of the instruments that play one note at a time */
-export const instrumentsSingle = new Set(['Woodwinds and reeds', 'Brass', 'Basses']);
 
 
 /** The drums, by name - each drum's synthesizer "sound", its "volume", and what it is "about" */
@@ -319,7 +346,7 @@ export const levels = {'soft': 0.6, 'medium': 0.8, 'loud': 1};
 </div>
 
 <nav>
-    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
 </nav>
 
 <br class="clear">

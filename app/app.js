@@ -23,6 +23,7 @@ import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
 import {instrumentsByName} from '../plunk/lib/music.js';
+import {songPlayability} from '../plunk/lib/playability.js';
 import {synthLoad} from '../plunk/lib/synth.js';
 
 
@@ -693,10 +694,27 @@ export class Plunk {
             return;
         }
 
-        // What was repaired is said, too - the brackets that the model miscounted may not be where it meant them
+        // What was repaired is said, too - the brackets that the model miscounted may not be where it meant them. And
+        // what a player couldn't play is said - it's loaded, and its parts are for the model to revise.
+        const songs = kind === 'album' ? value.songs : [value];
+        const unplayable = songs.flatMap(
+            (song) => songPlayability(song).map((finding) => (kind === 'album' ? `${song.title}: ${finding}` : finding))
+        );
+        const isOne = unplayable.length === 1;
+        const repairedText = repaired.length ? ` Its JSON was repaired - ${repaired.join(', ')}.` : '';
+        const partsText = isOne ? 'one of its parts' : `${unplayable.length} of its parts`;
+        const unplayableText = unplayable.length
+            ? ` A player couldn't play ${partsText} as written - "Copy Errors" asks the model to revise them.` : '';
         Object.assign(this.state, {
-            'notice': `Loaded the ${kind} ${value.title}.${repaired.length ? ` Its JSON was repaired - ${repaired.join(', ')}.` : ''}`,
-            'errors': null,
+            'notice': `Loaded the ${kind} ${value.title}.${repairedText}${unplayableText}`,
+            'errors': unplayable.length ? [
+                `Plunk loaded the ${kind}, but a player couldn't play ${isOne ? 'this part' : 'these parts'} as written - revise ` +
+                    `${isOne ? 'it' : 'them'} as the instrument's player would play ${isOne ? 'it' : 'them'}, and write the ` +
+                    `complete, revised ${kind} file again:`,
+                '',
+                ...unplayable.map((finding) => `- ${finding}`),
+                ''
+            ].join('\n') : null,
             'loaded': value,
             'paste': false
         });

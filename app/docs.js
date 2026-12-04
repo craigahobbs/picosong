@@ -119,12 +119,14 @@ export function docsInstruments() {
         '## The instruments',
         '',
         'An instrument voice\'s instrument - each instrument\'s range, whether its notes sound for as long as they\'re',
-        'held (or fade as they\'re held), and what it is:',
+        'held (or fade as they\'re held), the most notes that its player plays at a step ("Notes" - a step has at most 8),',
+        'how often its player breathes ("Breath" - a phrase is at most that many seconds without a rest), and what it is:',
         '',
-        '| Instrument | Group | Range | Held notes | Sound |',
-        '| --- | --- | --- | --- | --- |',
+        '| Instrument | Group | Range | Held notes | Notes | Breath | Sound |',
+        '| --- | --- | --- | --- | --- | --- | --- |',
         ...instruments.map((instrument) => `| ${instrument.name} | ${instrument.group} | ${instrument.low} - ${instrument.high} | ` +
-            `${instrument.held ? 'sound' : 'fade'} | ${markdownEscape(instrument.about)} |`),
+            `${instrument.held ? 'sound' : 'fade'} | ${instrument.notes ?? ''} | ` +
+            `${'breath' in instrument ? `${instrument.breath}s` : ''} | ${markdownEscape(instrument.about)} |`),
         '',
         'Write an instrument\'s part as its player plays it - a part that no player could play sounds like a machine.',
         'How the instruments are played:',
