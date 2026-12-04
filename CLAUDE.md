@@ -81,7 +81,8 @@ The library, `lib/`:
   the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
   (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
 - An instrument is defined once, in three parts, each by its name: what a songwriter knows of it - its group, its range,
-  what it's for (`lib/music.js`, the song model's); how it's played - its envelope, its gain, its vibrato, its place
+  what it's for, and how its player plays it (`played` - the skill's "How the instruments are played") (`lib/music.js`,
+  the song model's); how it's played - its envelope, its gain, its vibrato, its place
   (the synthesizer's table); and what it sounds like (`lib/instruments/<name>.js`, or the table's oscillators). That's
   settled - don't add a fourth place, or a part to another's: a brighter guitar is an instrument's module, not an option
   of a note.

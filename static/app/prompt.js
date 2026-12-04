@@ -132,6 +132,8 @@ export function skillMarkdown(genres, kind = null) {
         "- Does the melody agree with the sections' chords - and does each bass note, and each chord that is written in",
         '  pitches?',
         '- Is any part too busy, too empty, or too repetitive? Does every voice play in some section?',
+        '- Could a player play each part, as the instruments say it is played - its phrases, its held notes, and its',
+        '  notes at a step?',
         '- Does the ending resolve?',
         '',
         '### Check the song file',

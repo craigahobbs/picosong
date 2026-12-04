@@ -109,8 +109,8 @@ export const artworkExample = {
 
 
 /**
- * Get the Markdown text lines of the instruments and the drums - each instrument's name, group, range, and sound, and
- * each drum sound's name
+ * Get the Markdown text lines of the instruments and the drums - each instrument's name, group, range, and sound, how
+ * its player plays it (an instrument whose parts a player shapes), and each drum sound's name
  *
  * @returns {string[]}
  */
@@ -125,6 +125,13 @@ export function docsInstruments() {
         '| --- | --- | --- | --- | --- |',
         ...instruments.map((instrument) => `| ${instrument.name} | ${instrument.group} | ${instrument.low} - ${instrument.high} | ` +
             `${instrument.held ? 'sound' : 'fade'} | ${markdownEscape(instrument.about)} |`),
+        '',
+        'Write an instrument\'s part as its player plays it - a part that no player could play sounds like a machine.',
+        'How the instruments are played:',
+        '',
+        ...instruments.filter((instrument) => 'played' in instrument).map(
+            (instrument) => `- **${instrument.name}** is played ${instrument.played}`
+        ),
         '',
         '## The drums',
         '',
