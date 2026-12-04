@@ -206,7 +206,8 @@ export class Plunk {
             'output': this.output,
             'artworkImage': (song) => this.songImage(song),
             'onChange': () => this.render(),
-            'onTime': () => this.renderTime()
+            'onTime': () => this.renderTime(),
+            'storage': window.localStorage
         });
         this.voice = new Voice({
             window,
@@ -233,6 +234,7 @@ export class Plunk {
         ]});
         window.addEventListener('hashchange', () => this.navigate());
         window.addEventListener('resize', () => this.renderNotes());
+        window.addEventListener('pagehide', () => this.player.store());
         this.navigate();
 
         // The instruments' data is loaded in the background, now that the page is shown - a song that's played before

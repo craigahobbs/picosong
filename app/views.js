@@ -665,7 +665,13 @@ export function albumElements(app, ixAlbum) {
             {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': album.title}},
             {'html': 'p', 'attr': {'class': 'card-text'}, 'elem': {'text': albumText(album)}},
             album.songs.length ? {'html': 'div', 'attr': {'class': 'album-play'}, 'elem': [
-                buttonElements('Play', 'button button-primary', () => app.player.playSongs(album.songs)),
+                buttonElements('Play', 'button button-primary', () => {
+                    // The album plays, and the Now Playing view is shown (an album's website has none)
+                    app.player.playSongs(album.songs);
+                    if (!app.isSite) {
+                        app.onHref(paramsHref({'view': 'playing'}));
+                    }
+                }),
                 buttonElements('Queue', 'button', () => app.player.queueSongs(album.songs))
             ]} : null,
             ...notesElements(app, album),
