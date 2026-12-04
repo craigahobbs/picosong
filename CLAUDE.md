@@ -309,10 +309,11 @@ The application, `static/app/`:
 - `static/app/params.js` - the URL parameters
 - `static/app/views.js` - the library view (its tabs - "My Library", the user's albums, and "Plunk Originals"), the
   Plunk Originals' views, the album view, and the player's elements. The library and the originals are lists of albums
-  (`albumListElements`), in order of their titles, as cards or as details (each album's genres, its notes' first
-  paragraph, and its songs with their descriptions - the URL's `layout`), and filtered by a genre family (the URL's
-  `genre` - a chip for each family that the albums have; the library's "Play All" plays the family's songs). A link
-  from a list, and back to it, keeps its layout and its genre (`listParams`).
+  (`albumListElements`) under a toolbar of one line (on a phone, two): the library's "Play All", "Shuffle", and
+  "Load", the layout - cards (the default), or details (each album's genres, its notes' first paragraph, and its songs,
+  shown when they're opened, with their descriptions; the notes and the descriptions are read aloud) - the genre family
+  (a select - the library's "Play All" plays the family's songs), and the order of the titles (A-Z or Z-A). They're the
+  URL's (`layout`, `genre`, and `sort`), and a link from a list, and back to it, keeps them (`listParams`).
 - `static/app/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's
   reply is pasted and loaded
 

@@ -27,7 +27,9 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         originals,
         'appURL': 'https://craigahobbs.github.io/plunk/',
         params,
-        'state': {'notice': null, 'errors': null, 'loaded': null, 'confirm': null, 'albumEdit': false, 'songRename': false, ...state},
+        'state': {'notice': null, 'errors': null, 'loaded': null, 'confirm': null, 'albumEdit': false, 'songRename': false,
+            'songsOpen': [], ...state
+        },
         'player': {
             'song': null, 'status': 'idle', 'queue': [], 'error': null, 'progress': 0, 'time': 0, 'duration': 0,
             ...Object.fromEntries(['play', 'playSongs', 'queueSongs', 'clearQueue', 'pause', 'resume', 'next', 'previous', 'stop'].map(
@@ -40,7 +42,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         ...Object.fromEntries(
             [
                 'setState', 'onInput', 'onSpeak', 'onPlayAll', 'onLoad', 'onSongSave', 'onDelete', 'onSave', 'onAlbumSave', 'onSite',
-                'onSeek', 'onErrors', 'onOriginal'
+                'onSeek', 'onErrors', 'onOriginal', 'onHref'
             ].map((name) => [name, record(name)])
         )
     };
@@ -171,7 +173,7 @@ test('libraryElements', () => {
     const app = mockApp({'albums': [{...testAlbum('Album', 'Three'), 'artwork': testArtwork()}]});
     const elements = libraryElements(app);
     assert.equal(
-        elementsText(elements), 'My LibraryPlunk OriginalsPlay AllShuffleLoadCardsDetailsAlbum1 song - 0:04Originals2 songs - 0:08'
+        elementsText(elements), 'My LibraryPlunk OriginalsPlay AllShuffleLoadCardsDetailsA\u2013ZAlbum1 song - 0:04Originals2 songs - 0:08'
     );
     assert.deepEqual(findElements(elements, 'class', 'tab tab-selected').map((tab) => tab.attr.href), ['#view=library']);
     const cards = findElements(elements, 'class', 'card');
@@ -208,6 +210,14 @@ test('libraryElements', () => {
 });
 
 
+// Get the genre select's options - each its value, its text, and whether it's selected
+function genreOptions(elements) {
+    return findElements(elements, 'class', 'input list-genre').flatMap((select) => select.elem).map(
+        (option) => [option.attr.value, elementsText(option), option.attr.selected === '']
+    );
+}
+
+
 // Create an album of songs of genres
 function genreAlbum(title, ...genres) {
     const album = testAlbum(title, ...genres.map((genre, ixGenre) => `${title} ${ixGenre + 1}`));
@@ -226,7 +236,35 @@ test('libraryElements, details and genres', () => {
     const rock = {...genreAlbum('Rock Day', 'Rock', 'Space Opera'), 'notes': ''};
     const app = mockApp({'albums': [jazz, rock], genres, 'params': {'layout': 'details'}});
     [, app.player.song] = app.library.albums[1].album.songs;
+
+    // An album's songs are hidden until they're shown
+    const closed = libraryElements(app);
+    assert.deepEqual(findElements(closed, 'class', 'detail-songs'), []);
+    assert.deepEqual(classTexts(closed, 'button button-small').filter((text) => text.startsWith('Show')), [
+        'Show songs (3)', 'Show songs (2)', 'Show songs (2)'
+    ]);
+    click(closed, 'button button-small', 'Show songs (3)');
+    click(closed, 'button button-small', 'Show songs (2)');
+    assert.deepEqual(app.calls.map(([name, changes]) => [name, changes.songsOpen.map((album) => album.title)]), [
+        ['setState', ['Jazz Night']], ['setState', ['Originals']], ['setState', ['Rock Day']]
+    ]);
+    app.calls.length = 0;
+    app.state.songsOpen = app.library.albums.map(({album}) => album);
     const elements = libraryElements(app);
+    click(elements, 'button button-small', 'Hide songs');
+    assert.deepEqual(app.calls.map(([name, changes]) => [name, changes.songsOpen.length]), [
+        ['setState', 2], ['setState', 2], ['setState', 2]
+    ]);
+    app.calls.length = 0;
+
+    // The album's notes and the songs' descriptions are read aloud
+    findElements(elements, 'class', 'detail-notes')[0].elem[1].on.click();
+    findElements(elements, 'class', 'detail-song-notes')[0].elem[1].on.click();
+    assert.deepEqual(app.calls.map(([name, key, title, text]) => [name, key.title, title, text]), [
+        ['onSpeak', 'Jazz Night', 'Jazz Night', 'First.\n\nSecond.'],
+        ['onSpeak', 'Jazz Night 1', 'Jazz Night 1', 'A swinging song']
+    ]);
+    app.calls.length = 0;
     assert.deepEqual(classTexts(elements, 'detail-title'), ['Originals', 'Rock Day']);
     assert.deepEqual(classTexts(elements, 'detail-title playing'), ['Jazz Night']);
     assert.deepEqual(classTexts(elements, 'detail-genres'), [
@@ -239,13 +277,26 @@ test('libraryElements, details and genres', () => {
     click(elements, 'detail-song-title', 'Jazz Night 1');
     assert.deepEqual(app.calls.map(([name, song]) => [name, song.title]), [['player.play', 'Jazz Night 1']]);
 
-    // The layout's buttons, and the genres - each a link that shows only its albums
+    // The controls, on one line - the layout's buttons, the genre (a family's albums), and the order
     assert.deepEqual(classHrefs(elements, 'button button-small'), ['#layout=cards&view=library']);
     assert.deepEqual(classHrefs(elements, 'button button-small button-selected'), ['#layout=details&view=library']);
-    assert.deepEqual(classTexts(elements, 'chip'), ['Rock', 'Blues', 'Jazz']);
-    assert.deepEqual(classTexts(elements, 'chip chip-selected'), ['All']);
-    assert.deepEqual(classHrefs(elements, 'chip'), ['#genre=rock&layout=details&view=library', '#genre=blues&layout=details&view=library',
-        '#genre=jazz&layout=details&view=library']);
+    assert.deepEqual(genreOptions(elements), [['', 'All genres', true], ['rock', 'Rock (1)', false], ['blues', 'Blues (1)', false],
+        ['jazz', 'Jazz (1)', false]]);
+    findElements(elements, 'class', 'input list-genre')[0].on.change({'target': {'value': 'jazz'}});
+    findElements(elements, 'class', 'input list-genre')[0].on.change({'target': {'value': ''}});
+    assert.deepEqual(app.calls.slice(1), [
+        ['onHref', '#genre=jazz&layout=details&view=library'], ['onHref', '#layout=details&view=library']
+    ]);
+    assert.deepEqual(classTexts(elements, 'button button-small list-sort'), ['A\u2013Z']);
+    assert.deepEqual(classHrefs(elements, 'button button-small list-sort'), ['#layout=details&sort=desc&view=library']);
+
+    // The albums in descending order - the order's link is back to ascending
+    const descElements = libraryElements(mockApp({'albums': [jazz, rock], genres, 'params': {'sort': 'desc'}}));
+    assert.deepEqual(classTexts(descElements, 'card-title'), ['Rock Day', 'Originals', 'Jazz Night']);
+    assert.deepEqual(classTexts(descElements, 'button button-small list-sort'), ['Z\u2013A']);
+    assert.deepEqual(classHrefs(descElements, 'button button-small list-sort'), ['#view=library']);
+    assert.deepEqual(classHrefs(descElements, 'card'), ['#album=2&sort=desc&view=album', '#album=0&sort=desc&view=album',
+        '#album=1&sort=desc&view=album']);
 
     // A genre's albums, as cards - the album's link and its back link keep the genre
     const jazzApp = mockApp({'albums': [jazz, rock], genres, 'params': {'genre': 'jazz'}});
@@ -253,8 +304,7 @@ test('libraryElements, details and genres', () => {
     const jazzElements = libraryElements(jazzApp);
     assert.deepEqual(classTexts(jazzElements, 'card-title'), ['Jazz Night']);
     assert.deepEqual(classTexts(jazzElements, 'card-genres'), ['Jazz, Blues']);
-    assert.deepEqual(classTexts(jazzElements, 'chip chip-selected'), ['Jazz']);
-    assert.deepEqual(classHrefs(jazzElements, 'chip'), ['#view=library', '#genre=rock&view=library', '#genre=blues&view=library']);
+    assert.deepEqual(genreOptions(jazzElements).filter(([, , selected]) => selected), [['jazz', 'Jazz (1)', true]]);
     assert.deepEqual(classHrefs(jazzElements, 'button button-small'), ['#genre=jazz&layout=details&view=library']);
     assert.deepEqual(classHrefs(jazzElements, 'card'), ['#album=1&genre=jazz&view=album']);
     const albumApp = mockApp({'albums': [jazz, rock], genres, 'params': {'view': 'album', 'album': 1, 'genre': 'jazz'}});
@@ -269,12 +319,12 @@ test('libraryElements, details and genres', () => {
     assert.equal(listGenre(noGenres), null);
     const noGenresElements = libraryElements(noGenres);
     assert.deepEqual(classTexts(noGenresElements, 'card-title'), ['Jazz Night', 'Originals']);
-    assert.deepEqual(findElements(noGenresElements, 'class', 'chips'), []);
+    assert.deepEqual(genreOptions(noGenresElements), []);
     assert.deepEqual(findElements(noGenresElements, 'class', 'card-genres'), []);
     const empty = {'title': 'Empty', 'notes': '', 'songs': []};
     const noGenresDetails = libraryElements(mockApp({'albums': [empty], 'params': {'layout': 'details'}}));
     assert.deepEqual(findElements(noGenresDetails, 'class', 'detail-genres'), []);
-    assert.deepEqual(findElements(noGenresDetails, 'class', 'detail-songs').length, 1);
+    assert.deepEqual(classTexts(noGenresDetails, 'button button-small').filter((text) => text.startsWith('Show')), ['Show songs (2)']);
 });
 
 
@@ -282,17 +332,19 @@ test('originalsElements', () => {
     // The originals, as details (each with its Song Markdown's link), or as cards - each adds its album
     const genres = new Genres(stylesData);
     const originals = [{'album': genreAlbum('Zed', 'Swing')}, {'album': {...genreAlbum('Alpha', 'Rock'), 'notes': ''}}];
-    const app = mockApp({genres, originals});
+    const app = mockApp({genres, originals, 'params': {'layout': 'details'}, 'state': {'songsOpen': [originals[0].album]}});
     const elements = originalsElements(app);
     assert.deepEqual(classTexts(elements, 'detail-title'), ['Alpha', 'Zed']);
     assert.deepEqual(classHrefs(elements, 'button button-small'), [
-        '#layout=cards&view=originals', '#original=1&view=originals', '#original=0&view=originals'
+        '#layout=cards&view=originals', '#layout=details&original=1&view=originals', '#layout=details&original=0&view=originals'
     ]);
-    assert.deepEqual(findElements(elements, 'html', 'span').length, 0);
+    assert.deepEqual(findElements(elements, 'class', 'detail-song-title').map((title) => [title.html, elementsText(title)]), [
+        ['span', 'Zed 1']
+    ]);
     click(elements, 'detail-title', 'Zed');
     assert.deepEqual(app.calls, [['onOriginal', {'album': originals[0].album}]]);
 
-    const cardsApp = mockApp({genres, originals, 'params': {'layout': 'cards', 'genre': 'jazz'}});
+    const cardsApp = mockApp({genres, originals, 'params': {'genre': 'jazz'}});
     const cards = originalsElements(cardsApp);
     assert.deepEqual(classTexts(cards, 'card-title'), ['Zed']);
     click(cards, 'card', 'Zed1 song - 0:04Jazz');

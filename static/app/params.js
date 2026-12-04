@@ -30,6 +30,9 @@ struct PlunkParams
     # and its songs)
     optional Layout layout
 
+    # The order of the library's albums, or of the originals - by title, ascending (the default) or descending
+    optional Sort sort
+
     # The ID of the genre family whose albums the library or the originals show (e.g. "jazz" - see app/genres.js)
     optional string(len > 0, len <= 50) genre
 
@@ -40,6 +43,11 @@ struct PlunkParams
 enum Layout
     cards
     details
+
+# An order of albums
+enum Sort
+    asc
+    desc
 
 # A view
 enum View

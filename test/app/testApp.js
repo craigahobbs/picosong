@@ -75,11 +75,15 @@ test('Plunk, the Plunk Originals', async () => {
     const seaSongs = {...testAlbum('Sea Songs', 'Three'), 'notes': 'The first paragraph.\n\nThe second.', 'artwork': testArtwork()};
     const {app, window, document} = await mockApp({'originals': [testAlbum('Originals', 'One', 'Two'), seaSongs]});
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'Plunk Originals']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Sea Songs']);
+
+    // ... as their details
+    await setHash(window, '#layout=details&view=originals');
     assert.deepEqual(selectTexts(document, '.detail-title'), ['Originals', 'Sea Songs']);
     assert.deepEqual(selectTexts(document, '.detail .card-text'), ['2 songs - 0:08', '1 song - 0:04']);
     assert.deepEqual(selectTexts(document, '.detail-notes'), ['The notes of Originals', 'The first paragraph.']);
     assert.deepEqual([...document.querySelectorAll('.detail a')].map((link) => link.getAttribute('href')), [
-        '#original=0&view=originals', '#original=1&view=originals'
+        '#layout=details&original=0&view=originals', '#layout=details&original=1&view=originals'
     ]);
 
     // An original's title adds it to the user's albums - a copy - and shows its album
@@ -92,7 +96,7 @@ test('Plunk, the Plunk Originals', async () => {
     assert.equal(JSON.parse(window.localStorage.getItem('plunk.albums'))[0].title, 'Sea Songs');
 
     // ... and an original that the user has isn't added again - its artwork shows its album
-    await setHash(window, '#view=originals');
+    await setHash(window, '#layout=details&view=originals');
     assert.deepEqual(selectTexts(document, '.detail .card-text'), ['2 songs - 0:08', '1 song - 0:04 - in your library']);
     document.querySelectorAll('.detail-artwork')[1].click();
     await settled();
@@ -123,7 +127,7 @@ test('Plunk, the Plunk Originals', async () => {
 
     // An original that isn't one is the originals
     await setHash(window, '#original=2&view=originals');
-    assert.deepEqual(selectTexts(document, '.detail-title'), ['Originals', 'Sea Songs']);
+    assert.deepEqual(selectTexts(document, '.card-title'), ['Originals', 'Sea Songs']);
 
     // The user's library, empty
     const empty = await mockApp({'hash': '#view=library'});
@@ -331,7 +335,9 @@ test('Plunk, the player', async () => {
 
     // Play the songs of the library's genre
     app.library.albums[0].album.songs[1].genre = 'Swing Jazz';
-    await setHash(window, '#genre=jazz&view=library');
+    app.onHref('#genre=jazz&view=library');
+    await settled();
+    assert.deepEqual(app.params, {'genre': 'jazz', 'view': 'library'});
     clickText(document, '.button', 'Play All');
     assert.deepEqual([player.song.title, ...player.queue.map((queued) => queued.title)], ['Two']);
 });

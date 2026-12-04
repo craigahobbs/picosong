@@ -99,11 +99,12 @@ const appTitle = 'Plunk';
 // Create a view's new state - nothing is being confirmed or edited, there's no notice, and the create view creates a
 // song. Its "errors" are the text of the errors of what wasn't loaded (to copy), "loaded" is the song or the album that
 // was loaded (its notice says where it is), "paste" is true if a model's reply is pasted by hand, "prompt" is the song
-// or the album whose prompt is shown, and "notesOpen" is the album whose notes are shown whole.
+// or the album whose prompt is shown, "notesOpen" is the album whose notes are shown whole, and "songsOpen" are the
+// albums whose songs the albums' details show.
 function stateNew() {
     return {
         'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, 'kind': 'song', 'loaded': null,
-        'paste': false, 'prompt': null, 'notesOpen': null
+        'paste': false, 'prompt': null, 'notesOpen': null, 'songsOpen': []
     };
 }
 
@@ -457,6 +458,15 @@ export class Plunk {
         if (isDone) {
             this.player.seek(seconds);
         }
+    }
+
+    /**
+     * Show a URL's view - a control's (a select's) that isn't a link
+     *
+     * @param {string} href - The URL's hash (e.g. "#genre=jazz&view=library")
+     */
+    onHref(href) {
+        this.window.location.hash = href;
     }
 
     /**
