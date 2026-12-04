@@ -1,12 +1,17 @@
 // The harmonica's data (lib/instruments/harmonica.js) - for each note from C3 to C7, at pp, mf, and ff, its measurements: the
 // Hohner Special 20s' (C and F) held notes - soft (pp), normal (mf), and accented (ff) - interpolated by pitch between the
-// recorded notes around it (a note below the lowest recorded note is the lowest's, transposed)
+// recorded notes around it. A note below the Special 20s' lowest (C4 - F4 at ff, whose accented takes are the F harp's)
+// is that lowest note changed as the Hohner Super 64's (a chromatic harmonica, recorded from C3) changes from it to the
+// note - its harmonics' levels and its noise - so that the two harmonicas join there.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {noteName} from '../dsp.mjs';
 import {spliceData} from '../splice.mjs';
 
 const LOW = 48, HIGH = 96, NOISE_BIAS = 4, BANDS = 30;
-const notes = JSON.parse(readFileSync('notes.json', 'utf8')).filter((n) => n.harp.startsWith('Special20') && n.kind === 'Sustains');
+const allNotes = JSON.parse(readFileSync('notes.json', 'utf8')).filter((n) => n.kind === 'Sustains');
+const notes = allNotes.filter((n) => n.harp.startsWith('Special20'));
+const lowNotes = allNotes.filter((n) => n.harp === 'Super64');
+const LOW_ARTICULATIONS = {'pp': 'Normal', 'mf': 'Normal', 'ff': 'Accented'};
 const ARTICULATIONS = {'pp': 'Soft', 'mf': 'Normal', 'ff': 'Accented'};
 const round = (value) => Math.round(value);
 
@@ -31,16 +36,43 @@ const between = (a, b, fraction) => {
     };
 };
 
+// A recorded run's measurements at a note - between the recorded notes around it
+const atNote = (recorded, note) => {
+    const below = recorded.findLast((n) => n.note <= note) ?? recorded[0];
+    const above = recorded.find((n) => n.note >= note) ?? recorded.at(-1);
+    const fraction = above.note === below.note ? 0 : (note - below.note) / (above.note - below.note);
+    return {'m': between(measure(below), measure(above), fraction), below, above};
+};
+
+// A note below the Special 20's lowest - its lowest's measurements, with the Super 64's levels and noise as they change
+// from the lowest note to the note (a level or a band that either doesn't have is the Special 20's). Its levels are of
+// the note's, so they're shifted to sum as its lowest's do, and its noise with them.
+const total = (levels) => 10 * Math.log10(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
+const lowered = (m, low, lowAtNote) => {
+    const change = (values, from, to) => values.map((value, ix) => (
+        value === null || from[ix] === null || to[ix] === null || from[ix] === undefined || to[ix] === undefined ||
+            from[ix] <= -99 || to[ix] <= -99 ? value : value + to[ix] - from[ix]
+    ));
+    const levels = change(m.levels, low.levels, lowAtNote.levels);
+    const shift = total(m.levels) - total(levels);
+    const shifted = (values) => values.map((value) => (value === null || value <= -99 ? value : value + shift));
+    return {...m, 'levels': shifted(levels), 'noise': shifted(change(m.noise, low.noise, lowAtNote.noise)),
+        'attackNoise': shifted(change(m.attackNoise, low.attackNoise, lowAtNote.attackNoise))};
+};
+
 const table = [];
 const report = [];
 for (let note = LOW; note <= HIGH; note++) {
     const row = [];
     for (const [dynamic, articulation] of Object.entries(ARTICULATIONS)) {
         const recorded = notes.filter((n) => n.articulation === articulation).toSorted((a, b) => a.note - b.note);
-        const below = recorded.findLast((n) => n.note <= note) ?? recorded[0];
-        const above = recorded.find((n) => n.note >= note) ?? recorded.at(-1);
-        const fraction = above.note === below.note ? 0 : (note - below.note) / (above.note - below.note);
-        const m = between(measure(below), measure(above), fraction);
+        let {m, below, above} = atNote(recorded, note);
+        if (note < recorded[0].note) {
+            const lowRecorded = lowNotes.filter((n) => n.articulation === LOW_ARTICULATIONS[dynamic]).toSorted((a, b) => a.note - b.note);
+            const lowAt = atNote(lowRecorded, note);
+            m = lowered(m, atNote(lowRecorded, recorded[0].note).m, lowAt.m);
+            ({below, above} = lowAt);
+        }
         // the note's harmonics - below 12 kHz, at most 48
         const count = Math.max(1, Math.min(48, Math.floor(12000 / (440 * 2 ** ((note - 69) / 12)))));
         const first = m.noise.findIndex((v, ix) => v !== null || m.attackNoise[ix] !== null);
@@ -72,7 +104,8 @@ const text = `// Licensed under the MIT License
  * recordings of Hohner Special 20 diatonic harmonicas in C and in F, which are in the public domain - CC0: their blow
  * notes, soft, normal, and accented), from which the library synthesizes its notes. Only the measurements are here
  * - not the recordings. A note between the recorded notes is interpolated by pitch between the recorded notes around it,
- * and a note below the lowest recorded note (C4) is the lowest's.
+ * and a note below the lowest recorded note (C4 - F4 at ff) is the lowest's, its harmonics' levels and its noise changed
+ * as a Hohner Super 64's (a chromatic harmonica, recorded from C3) change from the lowest note to the note.
  *
  * - "low" - the lowest note's number (C3)
  * - "notes" - each note's, from the lowest: its measurements at pp (soft), mf (normal), and ff (accented):

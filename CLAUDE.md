@@ -159,9 +159,13 @@ The library, `lib/`:
   - are held for as long as they're played: each harmonic's level (its body's resonances), its attack, and its fluctuation, and the bow's noise in
   third-octave bands (louder at the attack), at pp, mf, and ff. The strings' recordings have no vibrato and swell
   slowly, so their vibrato is their own (the violin's a fiddler's - moderate, a little late, and drifting: its depth and
-  its rate wander through a note, as a hand's do - the vibrato's `drift`, which only the violin has) (the harmonics' levels move with it each its own way - its "resonance" - as a
+  its rate wander through a note, as a hand's do - the vibrato's `drift`, which the violin and the harmonica have) (the harmonics' levels move with it each its own way - its "resonance" - as a
   body's resonances move them), and their attack is shorter than their recordings'. The harmonica's vibrato is measured
-  (its "pulse" - the throat's: louder and brighter together, with little change of pitch). The accordion is a section of the harmonica's reeds -
+  (its "pulse" - the throat's: louder and brighter together, with little change of pitch), and it's a player's: late, on
+  a held note, swelling slowly, and drifting. A harmonica's note starts flat and rises to its pitch in about a tenth of a
+  second, as a reed's does as it's first blown (the vibrato's `scoop` - measured: more at a lower note, and at a harder
+  breath, and varied from note to note). A note's scoop is the same each time it's played - a note's buffer is
+  shared by its notes of any length, so it can't depend on the note's length. The accordion is a section of the harmonica's reeds -
   three to a note, musette-tuned (one in tune, one sharp, one flat), so they beat; no accordion's recording is free.
   The choir is a section - four
   singers of each note (`section`), each detuned, starting a little late, with its own vibrato and its own color - whose
@@ -196,7 +200,10 @@ The library, `lib/`:
   harmonics' levels adjusted by the two dynamics' difference.
 - `lib/instruments/harmonica.js` - the harmonica's measurements (generated - the Versilian Community Sample Library's recordings
   of Hohner Special 20 diatonic harmonicas in C and F, which are CC0: their blow notes, soft, normal, and accented, as
-  pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here)
+  pp, mf, and ff, interpolated by pitch between the recorded notes; only the measurements are here). Its notes below
+  the Special 20s' lowest (C4 - F4 at ff) are that note changed as the library's Hohner Super 64 (a chromatic
+  harmonica, recorded from C3) changes from it to the note, so that the two join. The accordion's low notes are them,
+  too.
 - `lib/instruments/whistle.js` - the whistle's measurements (generated - the Versilian Community Sample Library's baroque
   soprano recorder, which is CC0 - a fipple flute, as a tin whistle is: its notes from C5 to C7, at one dynamic, as mf,
   measured as the harmonica's are; a note below C5 is C5's). Its pp and ff are its mf with each harmonic's level, and

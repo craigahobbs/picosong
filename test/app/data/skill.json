@@ -1,15 +1,15 @@
 {
     "skill": {
-        "length": 48656,
-        "sha256": "7e296cb41fc54953e93442f44203ec0d3526d6a8d7351b63a1cc23bd7cf44ff9"
+        "length": 48939,
+        "sha256": "2a5e23f91f070c7ad9fb4aa6a6b132dc5b705463c14d3d0d472b14f0869f694d"
     },
     "prompt, a song": {
-        "length": 47842,
-        "sha256": "b09d9db0b738d3ed772d8e19e5988a29fab3ac9a576b8448ec029354f91c9fbf"
+        "length": 48125,
+        "sha256": "cacaafaf3dec788d5485c3d860fcbc9e39b5f8cddae6a49919ec55951a9901a2"
     },
     "prompt, an album": {
-        "length": 53736,
-        "sha256": "c206974cdbb9e3948019e4df1e6bfd7c55cf71742711d996868d515591e932a4"
+        "length": 54019,
+        "sha256": "4bea666f2e3bdb50d875ef2f285d86c7303949b8c209d12456a26a1accbfd674"
     },
     "short prompt, a song": {
         "length": 353,
