@@ -36,13 +36,13 @@ import {heldInstrument} from './held.js';
 
 /**
  * The violin - a violin's bowed notes, measured. Its recordings have no vibrato - its vibrato is its own, a fiddler's:
- * narrow, slow to start (a short note is smooth), and moving its tone only a little.
+ * moderate, a little late to start, and never quite the same - its depth and its rate drift, as a hand's do.
  *
  * @type {module:lib/instruments/index~Instrument}
  */
 export const violin = heldInstrument({
     'attacks': [0.1, 0.07, 0.04], 'ratio': 1,
-    'vibrato': {'rate': 5.5, 'depth': 8, 'delay': 0.35, 'fade': 0.6, 'pulse': [0, 0], 'resonance': 2},
+    'vibrato': {'rate': 5.6, 'depth': 12, 'delay': 0.25, 'fade': 0.5, 'pulse': [0, 0], 'resonance': 3.5, 'drift': 0.35},
     'section': null
 }, violinData());
 

@@ -50,6 +50,11 @@ const heldFluctuationScale = 0.4;
 const heldWander = 1.5;
 const heldWanderTime = 0.25;
 
+// The time constant (seconds) of a held note's vibrato's drift - how slowly its depth and its rate wander - and how much
+// its rate wanders, of its depth's
+const heldDriftTime = 0.5;
+const heldDriftRate = 0.3;
+
 // The frequency (Hz) at and above which a held note's vibrato moves its harmonics' levels by its resonance (less, below)
 const heldVibratoFrequency = 2000;
 
@@ -125,7 +130,8 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
     const length = samples.length - offset;
 
     // The harmonics below the Nyquist frequency, at the vibrato's highest
-    const highest = frequency * 2 ** ((vibrato.depth + 3 * heldWander) / 1200);
+    const drift = vibrato.drift ?? 0;
+    const highest = frequency * 2 ** ((vibrato.depth * (1 + 3 * drift) + 3 * heldWander) / 1200);
     const audible = measurements.levels.findLastIndex((level) => level >= heldHarmonicFloor) + 1;
     const count = Math.min(audible, Math.floor(frequencyMax * sampleRate / highest));
     const amplitudes = measurements.levels.slice(0, count).map((level) => (
@@ -145,6 +151,13 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
     const wanderRho = Math.exp(-heldBlock / (heldWanderTime * sampleRate));
     const wanderKick = Math.sqrt(1 - wanderRho * wanderRho);
     let wander = random.normal();
+
+    // The vibrato's drift - its depth and its rate wander, as a player's hand does (an instrument whose vibrato has none
+    // draws no random numbers for it, so that its notes are as they were)
+    const driftRho = Math.exp(-heldBlock / (heldDriftTime * sampleRate));
+    const driftKick = Math.sqrt(1 - driftRho * driftRho);
+    let driftDepth = drift !== 0 ? random.normal() : 0;
+    let driftRate = drift !== 0 ? random.normal() : 0;
     const current = new Float64Array(count);
     const steps = new Float64Array(count);
     let phase = 0;
@@ -153,8 +166,13 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
     for (let blockStart = 0; blockStart &lt; length; blockStart += heldBlock) {
         const blockEnd = Math.min(blockStart + heldBlock, length);
         const time = blockEnd / sampleRate;
-        const vibratoAmount = Math.min(1, Math.max(0, (time - vibrato.delay) / vibrato.fade));
-        const vibratoLevel = vibratoAmount * Math.sin(vibratoPhase + vibratoTurn * (blockEnd - blockStart));
+        if (drift !== 0) {
+            driftDepth = driftDepth * driftRho + driftKick * random.normal();
+            driftRate = driftRate * driftRho + driftKick * random.normal();
+        }
+        const blockTurn = vibratoTurn * (1 + heldDriftRate * drift * driftRate);
+        const vibratoAmount = Math.min(1, Math.max(0, (time - vibrato.delay) / vibrato.fade)) * Math.max(0, 1 + drift * driftDepth);
+        const vibratoLevel = vibratoAmount * Math.sin(vibratoPhase + blockTurn * (blockEnd - blockStart));
         for (let ix = 0; ix &lt; count; ix++) {
             fluctuations[ix] = fluctuations[ix] * fluctuationRho + fluctuationKick * random.normal();
             const rise = time >= rises[ix] ? 1 : Math.sin(0.5 * Math.PI * time / rises[ix]) ** 2;
@@ -166,10 +184,10 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
         // The block's pitch - the vibrato's and the wander's at its middle - turns the phase by a rotation each sample
         // (its sine and its cosine, set exactly at the block's start)
         const blockLength = blockEnd - blockStart;
-        const cents = vibrato.depth * vibratoAmount * Math.sin(vibratoPhase + vibratoTurn * 0.5 * blockLength) + heldWander * wander;
+        const cents = vibrato.depth * vibratoAmount * Math.sin(vibratoPhase + blockTurn * 0.5 * blockLength) + heldWander * wander;
         const turn = 2 * Math.PI * frequency * 2 ** (cents / 1200) / sampleRate;
         const [cosTurn, sinTurn] = [Math.cos(turn), Math.sin(turn)];
-        vibratoPhase += vibratoTurn * blockLength;
+        vibratoPhase += blockTurn * blockLength;
         let sine = Math.sin(phase + turn);
         let cosine = Math.cos(phase + turn);
         phase = (phase + turn * blockLength) % (2 * Math.PI);
@@ -349,8 +367,10 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
  *     its notes: its harmonics are of half the note's frequency), its "vibrato" - its "rate" (Hz), its pitch's "depth"
  *     (cents), the "delay" (seconds) before it starts, the time that it fades in over ("fade", seconds), its "pulse" (how
  *     much louder and brighter it makes the note, together - the fundamental's and the other harmonics' levels, dB, as a
- *     harmonica player's throat does), and its "resonance" (how much it moves the harmonics' levels each its own way, at
- *     2 kHz and above - dB RMS, as a string instrument's body's resonances do) - and its "section": several players of
+ *     harmonica player's throat does), its "resonance" (how much it moves the harmonics' levels each its own way, at
+ *     2 kHz and above - dB RMS, as a string instrument's body's resonances do), and its optional "drift" (how much its
+ *     depth wanders through a note, a fraction RMS - and its rate, a third as much - as a player's hand's does) - and its
+ *     "section": several players of
  *     the same notes (its "singers"), each detuned (cents), starting late (its "delay", seconds), with its own vibrato's
  *     rate (a fraction of the instrument's) and phase (turns), and its own "color" (its harmonics' levels vary from the
  *     note's, dB RMS) - or null, for an instrument that's one player
