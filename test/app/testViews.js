@@ -381,6 +381,7 @@ test('albumElements, the built-in album', () => {
     assert.equal(findElements(elements, 'class', 'speak')[0].attr['aria-label'], 'Read aloud');
     assert.deepEqual(app.calls, [
         ['player.playSongs', ['One', 'Two']],
+        ['onHref', '#view=playing'],
         ['player.queueSongs', ['One', 'Two']],
         ['onSite', app.library.albums[0].album],
         ['onSpeak', app.library.albums[0].album, 'Originals', 'The notes of Originals']
@@ -553,7 +554,8 @@ test('albumElements, an album\'s website', () => {
     // Its album can be downloaded, to load in Plunk - and it says what it's made with
     assert.deepEqual(classTexts(elements, 'album-actions'), ['Download album']);
     click(elements, 'button button-small', 'Download album');
-    assert.deepEqual(app.calls, [['onSave', app.library.albums[0].album]]);
+    click(elements, 'button button-primary', 'Play');
+    assert.deepEqual(app.calls, [['onSave', app.library.albums[0].album], ['player.playSongs', ['One', 'Two']]]);
     assert.deepEqual(findElements(elements, 'class', 'made-link').map((link) => [link.attr.href, elementsText(link)]), [
         ['https://craigahobbs.github.io/plunk/', 'Plunk']
     ]);

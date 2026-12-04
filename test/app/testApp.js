@@ -271,6 +271,11 @@ test('Plunk, the player', async () => {
     const {context} = app.output;
     assert.deepEqual([...app.output.holds], ['music']);
     await settled();
+
+    // ... and the Now Playing view is shown - back to the album
+    assert.deepEqual(app.params, {'view': 'playing'});
+    assert.equal(selectText(document, '.now-title'), 'One');
+    await setHash(window, '#view=album&album=0');
     assert.deepEqual(context.sources.map((source) => source.connections), [[app.output.music], [app.output.music]]);
     assert.equal(player.following.song.title, 'Two');
     assert.equal(selectText(document, '.player-album'), 'Originals - Test');
