@@ -1110,3 +1110,30 @@ code {
     color: var(--color-accent);
     font-weight: 600;
 }
+
+.text-button {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--color-accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.text-button:hover {
+    text-decoration: underline;
+}
+
+/* An album's website's songs have their descriptions, under their titles */
+.song-description {
+    flex: 1 1 100%;
+    margin: 0 0 0.2rem;
+    padding-left: 2.3rem;
+}
+
+@media (max-width: 40rem) {
+    .song-description {
+        padding-left: 0;
+    }
+}
