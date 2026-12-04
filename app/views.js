@@ -644,6 +644,10 @@ export function albumElements(app, ixAlbum) {
             inputElements(app, 'textarea', {
                 'id': 'plunk-album-notes', 'class': 'input input-wide', 'rows': '4', 'maxlength': '4000', 'aria-label': 'Album notes'
             }, album.notes),
+            inputElements(app, 'input', {
+                'id': 'plunk-album-url', 'class': 'input input-wide', 'type': 'url', 'maxlength': '1000',
+                'placeholder': 'The URL of the album\'s published file, to share it (optional)', 'aria-label': 'Album URL'
+            }, album.url ?? ''),
             {'html': 'div', 'attr': {'class': 'row'}, 'elem': [
                 buttonElements('Save', 'button button-primary', () => app.onAlbumSave(album)),
                 buttonElements('Cancel', 'button', () => app.setState({'albumEdit': false}))
@@ -651,9 +655,10 @@ export function albumElements(app, ixAlbum) {
         ];
     } else {
         // Playing the album comes first. The user's albums can be edited, saved to a file, and deleted, and any album
-        // can be downloaded as a website.
+        // can be downloaded as a website - and an album whose file is published (its URL) can be shared.
         const isUser = !builtin;
         const actions = [
+            'url' in album ? buttonElements('Share', 'button button-small', () => app.onShare(album)) : null,
             ...(isUser ? [
                 buttonElements('Edit', 'button button-small', () => app.setState({'albumEdit': true})),
                 buttonElements('Save', 'button button-small', () => app.onSave(album))

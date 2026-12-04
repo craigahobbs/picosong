@@ -68,6 +68,10 @@ struct Album
     # The ID of the AI model that wrote the album, if one did
     optional string(len > 0, len &lt;= 100) model
 
+    # The URL of the album's file (Song Markdown or JSON), if it's published - an album that has one can be shared: its
+    # share link loads the file into the library of whoever opens it
+    optional string(len > 0, len &lt;= 1000) url
+
     # The album's artwork, if it has any
     optional Artwork artwork
 
