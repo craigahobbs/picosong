@@ -36,15 +36,16 @@ import {heldInstrument} from './held.js';
 
 /**
  * The saxophone - an alto saxophone's held notes, measured. Its vibrato is its player's jaw's, and drifts, as a
- * player's does. A note starts flat and rises to its pitch (its "scoop"), as the recordings' notes do when they're
- * blown hard - more in its low octave.
+ * player's does - and it moves its tone only a little (its "resonance", as the other winds' do: its tube resonates at
+ * its note, where a string instrument's body doesn't - more warbled its slow songs' long notes). A note starts flat and
+ * rises to its pitch (its "scoop"), as the recordings' notes do when they're blown hard - more in its low octave.
  *
  * @type {module:lib/instruments/index~Instrument}
  */
 export const saxophone = heldInstrument({
     'attacks': [0.1, 0.06, 0.035], 'ratio': 1,
     'vibrato': {
-        'rate': 5.2, 'depth': 14, 'delay': 0.3, 'fade': 0.4, 'pulse': [0.5, 1], 'resonance': 2, 'drift': 0.2,
+        'rate': 5.2, 'depth': 14, 'delay': 0.3, 'fade': 0.4, 'pulse': [0.5, 1], 'resonance': 1, 'drift': 0.2,
         'scoop': {'cents': [0, 13, 30], 'note': 55, 'octave': 0.65, 'time': 0.09}
     },
     'section': null
