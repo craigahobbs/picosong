@@ -273,12 +273,12 @@ export function listGenre(app) {
 }
 
 
-// The library's or the originals' URL parameters - its layout and its genre - that a link from it keeps, and a link
-// back to it
+// The library's or the originals' URL parameters - its layout, its order, and its genre - that a link from it keeps,
+// and a link back to it
 function listParams(app) {
-    const {layout = null} = app.params;
+    const {layout = null, sort = null} = app.params;
     const genre = listGenre(app);
-    return {...(layout !== null ? {layout} : {}), ...(genre !== null ? {genre} : {})};
+    return {...(layout !== null ? {layout} : {}), ...(sort !== null ? {sort} : {}), ...(genre !== null ? {genre} : {})};
 }
 
 
@@ -312,11 +312,14 @@ function genresElements(app, album) {
 
 
 // Create the element models of an album's details - its artwork, its title, what it has, its genres, its notes' first
-// paragraph, and its songs (each its title, its genre, its time, and its description)
+// paragraph (which reads all of them aloud), and its songs, which are shown when they're opened (each its title, its
+// genre, its time, and its description, which can be read aloud)
 function albumDetailElements(app, entry) {
     const {album} = entry;
     const isPlaying = app.player.song !== null && album.songs.includes(app.player.song);
-    const songs = album.songs.map((song) => {
+    const {songsOpen} = app.state;
+    const isOpen = songsOpen.includes(album);
+    const songs = !isOpen ? [] : album.songs.map((song) => {
         const titleClass = app.player.song === song ? 'detail-song-title playing' : 'detail-song-title';
         return {'html': 'li', 'attr': {'class': 'detail-song'}, 'elem': [
             {'html': 'div', 'attr': {'class': 'detail-song-head'}, 'elem': [
@@ -328,7 +331,10 @@ function albumDetailElements(app, entry) {
                 {'html': 'span', 'attr': {'class': 'detail-song-genre'}, 'elem': {'text': song.genre}},
                 {'html': 'span', 'attr': {'class': 'detail-song-time'}, 'elem': {'text': formatTime(songSeconds(song))}}
             ]},
-            'description' in song ? {'html': 'p', 'attr': {'class': 'detail-song-notes'}, 'elem': {'text': song.description}} : null
+            'description' in song ? {'html': 'p', 'attr': {'class': 'detail-song-notes'}, 'elem': [
+                {'text': song.description},
+                speakElements(app, song, song.title, song.description)
+            ]} : null
         ]};
     });
     return {'html': 'div', 'attr': {'class': 'detail'}, 'elem': [
@@ -337,7 +343,18 @@ function albumDetailElements(app, entry) {
             albumLinkElements(entry, isPlaying ? 'detail-title playing' : 'detail-title', {'text': album.title}),
             {'html': 'div', 'attr': {'class': 'card-text'}, 'elem': {'text': entry.text}},
             genresElements(app, album),
-            album.notes ? {'html': 'p', 'attr': {'class': 'detail-notes'}, 'elem': {'text': album.notes.split('\n\n')[0]}} : null,
+            album.notes ? {'html': 'p', 'attr': {'class': 'detail-notes'}, 'elem': [
+                {'text': album.notes.split('\n\n')[0]},
+                speakElements(app, album, album.title, album.notes)
+            ]} : null,
+            album.songs.length ? {'html': 'div', 'elem': {
+                'html': 'button',
+                'attr': {'type': 'button', 'class': 'button button-small', 'aria-expanded': isOpen ? 'true' : 'false'},
+                'elem': {'text': isOpen ? 'Hide songs' : `Show songs (${album.songs.length})`},
+                'on': {'click': () => app.setState({
+                    'songsOpen': isOpen ? songsOpen.filter((other) => other !== album) : [...songsOpen, album]
+                })}
+            }} : null,
             songs.length ? {'html': 'ol', 'attr': {'class': 'detail-songs'}, 'elem': songs} : null,
             entry.extra ?? null
         ]}
@@ -361,48 +378,65 @@ function albumCardElements(app, entry) {
 }
 
 
-// Create the element models of the library's or the originals' albums - its layout's buttons, its genres (each a link
-// that shows only its albums), and its albums, as cards or as details. Each album's entry is its "album", what it has
-// ("text"), its link ("href") or its click handler ("onClick"), whether it's the library's ("isLibrary"), and its
-// details' "extra" element model. The albums are in order of their titles.
-function albumListElements(app, view, entries, defaultLayout) {
-    const {layout = defaultLayout} = app.params;
+// Create the element models of the library's or the originals' albums - its toolbar, on one line (its "actions", its
+// layout's buttons, its genre - a family's albums - and its order), and its albums, as cards (the default) or as details. Each
+// album's entry is its "album", what it has ("text"), its link ("href") or its click handler ("onClick"), whether it's
+// the library's ("isLibrary"), and its details' "extra" element model.
+function albumListElements(app, view, entries, actions = []) {
+    const {layout = 'cards', sort = 'asc'} = app.params;
     const genre = listGenre(app);
-    const sorted = [...entries].sort(({'album': albumA}, {'album': albumB}) => albumA.title.localeCompare(
+
+    // A link's URL - the list's, with parameters changed (a null parameter is removed)
+    const listHref = (changed) => paramsHref(Object.fromEntries(
+        Object.entries({view, ...listParams(app), ...changed}).filter(([, value]) => value !== null)
+    ));
+
+    // The albums, in order of their titles, and the genre's
+    const sorted = [...entries].sort(({'album': albumA}, {'album': albumB}) => (sort === 'desc' ? -1 : 1) * albumA.title.localeCompare(
         albumB.title, undefined, {'sensitivity': 'base', 'numeric': true}
     ));
-    const layoutParams = 'layout' in app.params ? {'layout': app.params.layout} : {};
+    const hasFamily = ({album}, familyId) => album.songs.some((song) => app.genres.family(song.genre) === familyId);
+    const shown = genre === null ? sorted : sorted.filter((entry) => hasFamily(entry, genre));
 
-    // The genre families of the albums' songs, in order
-    const families = app.genres === null ? [] : app.genres.families.filter((family) => entries.some(
-        ({album}) => album.songs.some((song) => app.genres.family(song.genre) === family.id)
-    ));
-    const shown = genre === null ? sorted : sorted.filter(
-        ({album}) => album.songs.some((song) => app.genres.family(song.genre) === genre)
-    );
-    const genreLink = (text, familyId) => ({
-        'html': 'a',
-        'attr': {
-            'class': familyId === genre ? 'chip chip-selected' : 'chip',
-            'href': paramsHref({view, ...layoutParams, ...(familyId !== null ? {'genre': familyId} : {})}),
-            ...(familyId === genre ? {'aria-current': 'true'} : {})
-        },
-        'elem': {'text': text}
-    });
+    // The genre families of the albums' songs, in order - each with its count of albums
+    const families = app.genres === null ? [] : app.genres.families.
+        map((family) => ({family, 'count': entries.filter((entry) => hasFamily(entry, family.id)).length})).
+        filter(({count}) => count > 0);
+
     const layoutLink = (text, layoutName) => linkElements(
         text, layout === layoutName ? 'button button-small button-selected' : 'button button-small',
-        paramsHref({view, 'layout': layoutName, ...(genre !== null ? {genre} : {})})
+        listHref({'layout': layoutName})
     );
+    const sortText = sort === 'desc' ? 'Z\u2013A' : 'A\u2013Z';
     return [
         {'html': 'div', 'attr': {'class': 'list-controls'}, 'elem': [
-            {'html': 'div', 'attr': {'class': 'row', 'role': 'group', 'aria-label': 'Layout'}, 'elem': [
+            ...actions,
+            {'html': 'div', 'attr': {'class': 'segmented', 'role': 'group', 'aria-label': 'Layout'}, 'elem': [
                 layoutLink('Cards', 'cards'),
                 layoutLink('Details', 'details')
             ]},
-            families.length > 1 ? {'html': 'nav', 'attr': {'class': 'chips', 'aria-label': 'Genres'}, 'elem': [
-                genreLink('All', null),
-                ...families.map((family) => genreLink(family.title, family.id))
-            ]} : null
+            families.length > 1 ? {
+                'html': 'select',
+                'attr': {'class': 'input list-genre', 'aria-label': 'Genre'},
+                'elem': [
+                    {'html': 'option', 'attr': {'value': '', 'selected': genre === null ? '' : null}, 'elem': {'text': 'All genres'}},
+                    ...families.map(({family, count}) => ({
+                        'html': 'option',
+                        'attr': {'value': family.id, 'selected': family.id === genre ? '' : null},
+                        'elem': {'text': `${family.title} (${count})`}
+                    }))
+                ],
+                'on': {'change': (event) => app.onHref(listHref({'genre': event.target.value || null}))}
+            } : null,
+            {
+                'html': 'a',
+                'attr': {
+                    'class': 'button button-small list-sort',
+                    'href': listHref({'sort': sort === 'desc' ? null : 'desc'}),
+                    'aria-label': `Sorted by title, ${sort === 'desc' ? 'Z to A' : 'A to Z'}`
+                },
+                'elem': {'text': sortText}
+            }
         ]},
         layout === 'cards'
             ? {'html': 'div', 'attr': {'class': 'cards'}, 'elem': shown.map((entry) => albumCardElements(app, entry))}
@@ -438,7 +472,7 @@ export function originalsElements(app) {
         {'html': 'p', 'attr': {'class': 'text'}, 'elem': {
             'text': "Albums written by models with Plunk's song-writing skill - click one to add it to your library."
         }},
-        ...albumListElements(app, 'originals', entries, 'details')
+        ...albumListElements(app, 'originals', entries)
     ];
 }
 
@@ -499,16 +533,17 @@ export function libraryElements(app) {
         'href': paramsHref({'view': 'album', 'album': ixAlbum, ...listParams(app)}),
         'isLibrary': true
     }));
+    const [toolbar, albums] = albumListElements(app, 'library', entries, [
+        buttonElements('Play All', 'button', () => app.onPlayAll(false)),
+        buttonElements('Shuffle', 'button', () => app.onPlayAll(true)),
+        ...loadElements(app, 'Load')
+    ]);
     return [
         libraryTabsElements('library'),
-        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': [
-            buttonElements('Play All', 'button', () => app.onPlayAll(false)),
-            buttonElements('Shuffle', 'button', () => app.onPlayAll(true)),
-            ...loadElements(app, 'Load')
-        ]},
+        toolbar,
         ...noticeElements(app),
         ...queueElements(app),
-        ...albumListElements(app, 'library', entries, 'cards')
+        albums
     ];
 }
 
