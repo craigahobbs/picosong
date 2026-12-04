@@ -28,14 +28,29 @@ const SOURCES = {
     'celesta': ["The celesta's", "a real celesta's notes (Macsat-Rd's on Freesound, in the public domain - CC0 - one octave, A4 to G#5, at one dynamic)", " - a celesta's tones are its bar's own, not the notes' that ring on before it, and its notes are tuned to equal temperament"]
 };
 
+// The instruments whose hits' tap is no louder than this (dB) below their lasting tones - a hit's tap (its noise bands, and
+// its click: its tones from its fifth harmonic up that fade faster than 500 dB per second) is lowered together, as it's
+// shaped, until it is. The celesta's takes tap unevenly - a take's tap is 13 dB below its tone, another's 30 dB, and
+// another has none - and its loud taps sounded like static on their notes alone.
+const TAP_MAX = {'celesta': -30};
+const isClick = ([ratio, , fadeFirst]) => ratio > 4.5 && fadeFirst < -500;
+
 const write = () => {
     const instruments = {};
     for (const [name, takes] of Object.entries(measured)) {
         const seen = new Set();
         instruments[name] = [];
-        for (const {note, dynamic, tones, bands} of takes.toSorted((a, b) => a.dynamic - b.dynamic || a.note - b.note)) {
+        for (const {note, dynamic, tones: measuredTones, bands: measuredBands} of takes.toSorted((a, b) => a.dynamic - b.dynamic || a.note - b.note)) {
             if (seen.has(key(name, note, dynamic))) { continue; }
             seen.add(key(name, note, dynamic));
+            let [tones, bands] = [measuredTones, measuredBands];
+            if (name in TAP_MAX) {
+                const lastingTop = Math.max(...tones.filter((t) => !isClick(t)).map((t) => t[1]));
+                const tapTop = Math.max(...tones.filter(isClick).map((t) => t[1]), ...bands.map((b) => b[0]));
+                const excess = Math.max(0, tapTop - lastingTop - TAP_MAX[name]);
+                tones = tones.map((t) => (isClick(t) ? [t[0], t[1] - excess, ...t.slice(2)] : t));
+                bands = bands.map(([level, ...rest]) => [level - excess, ...rest]);
+            }
             const shift = shifts[key(name, note, dynamic)] ?? 0;
             const top = Math.max(...tones.map((t) => t[1]), ...bands.map((b) => b[0]));
             instruments[name].push([

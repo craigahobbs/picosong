@@ -249,9 +249,11 @@ The library, `lib/`:
   partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a
   timpano's note is its principal tone (the five drums are tuned between notes - each is retuned). The celesta's takes
   were cut from a run of notes, so the notes before them ring on in them - only its bar's tones are kept (its
-  fundamental, and those from nearly its octave up); its C5 and G5, cut after their hits, are left out; and it was tuned
-  sharp, so its notes are tuned to equal temperament (its spec's `tune`) - the other mallets keep their recordings'
-  tuning.
+  fundamental, and those from nearly its octave up); its C5 and G5, cut after their hits, and its D5, whose fundamental
+  falls 4 dB in its first 40 ms, are left out; its takes' taps (their noise, and their click - the strike's high
+  harmonics, gone in milliseconds) are lowered to 30 dB below their tones, as its quietest takes' are, because its loud
+  taps sounded like static (`TAP_MAX`, in `mlib.mjs`); and it was tuned sharp, so its notes are tuned to equal
+  temperament (its spec's `tune`) - the other mallets keep their recordings' tuning.
 - `lib/instruments/steelDrum.js` - the steel drum's data, which isn't measured but computed (generated -
   `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck
   instrument): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the

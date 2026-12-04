@@ -26,9 +26,10 @@ export const SPECS = {
     'musicBox': {'takes': [[/MusicBox/, [1]]], 'offset': 0, 'octave': 0, 'skip': [], 'window': 1.5, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 4},
     // the celesta's takes were cut from a run of notes - the notes before them ring on in them, between a note's
     // fundamental and its octave, where a bar has no tone, and the room hums below them - only its bar's tones are kept,
-    // its fundamental and those from nearly its octave up. Its C5 and G5 were cut after their hits - they're left out. Its
-    // celesta was tuned sharp (A = 442.5) - its notes are tuned to equal temperament.
-    'celesta': {'takes': [[/Celesta/, [1]]], 'offset': 0, 'octave': 0, 'skip': [/_C5_/, /_G5_/], 'tune': true, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 1.9}
+    // its fundamental and those from nearly its octave up. Its C5 and G5 were cut after their hits, and its D5 is a
+    // second long, its fundamental falling 4 dB in its first 40 ms (a blip at its start) - they're left out. Its celesta
+    // was tuned sharp (A = 442.5) - its notes are tuned to equal temperament.
+    'celesta': {'takes': [[/Celesta/, [1]]], 'offset': 0, 'octave': 0, 'skip': [/_C5_/, /_D5_/, /_G5_/], 'tune': true, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 1.9}
 };
 // The timpani's principal tones (fractional MIDI notes - each drum's, steady from take to take, at 50 ms - see survey.mjs)
 const TIMPANI = {'Timpani1': 41.5, 'Timpani2': 46.8, 'Timpani3': 49.5, 'Timpani4': 52.43, 'Timpani5': 54.55};
