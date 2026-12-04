@@ -2,7 +2,7 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    chordQualities, drums, drumsTime, instruments, instrumentsByName, instrumentsSingle, instrumentsStrummed, levels,
+    chordQualities, drums, drumsTime, instruments, instrumentsByName, instrumentsStrummed, levels,
     pitchClassSemitones, pitchClasses, pitchNames, pitchNumbers, pitches
 } from '../../lib/music.js';
 import {strict as assert} from 'node:assert';
@@ -18,14 +18,23 @@ test('instruments', () => {
     });
     const groups = new Set(instruments.map((instrument) => instrument.group));
     assert.equal(groups.has(instrumentsStrummed), true);
-    for (const group of instrumentsSingle) {
-        assert.equal(groups.has(group), true, group);
-    }
 
-    // An instrument's range is of pitches, low to high
+    // An instrument's range is of pitches, low to high - and its player's limits are a step's notes, and seconds
     for (const instrument of instruments) {
         assert.equal(pitchNumbers[instrument.low] < pitchNumbers[instrument.high], true, instrument.name);
+        const {notes = 1, breath = 1} = instrument;
+        assert.equal(Number.isInteger(notes) && notes >= 1 && notes < 8, true, instrument.name);
+        assert.equal(breath > 0, true, instrument.name);
     }
+
+    // The winds, the brass soloists, and the basses play one note at a time - a brass section plays chords
+    for (const instrument of instruments.filter(({group}) => group === 'Woodwinds and reeds' || group === 'Basses')) {
+        assert.equal(instrument.notes, instrument.name === 'harmonica' ? 3 : 1, instrument.name);
+    }
+    assert.equal(instrumentsByName.trumpet.notes, 1);
+    assert.equal(instrumentsByName.brass.notes, 4);
+    assert.equal(instrumentsByName.trumpet.breath, 12);
+    assert.equal('breath' in instrumentsByName.brass, false);
 });
 
 

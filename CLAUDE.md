@@ -69,6 +69,10 @@ The library, `lib/`:
   `albumMarkdownString`) - it reads back as the same model, and it's written to be read: prose is wrapped at 100
   characters (where its lines read back the same), a part's steps are in columns, and a long chord chart is a lead
   sheet's, four bars to a line
+- `lib/playability.js` - whether a player could play a song's parts as they're written (`songPlayability`): each
+  section's part of each instrument voice is within its instrument's range, has no more notes at a step than its player
+  plays, and rests as often as its player breathes. A song that a player couldn't play is still valid - what it finds
+  is said when the song is loaded, to revise, not an error.
 - `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`),
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
@@ -81,8 +85,9 @@ The library, `lib/`:
   the limiter. The synthesizer's table has the sixty-some instruments that a song's voices play - how each is played
   (its envelope, its gain, its vibrato, its width), and its source's name (`synthSources`).
 - An instrument is defined once, in three parts, each by its name: what a songwriter knows of it - its group, its range,
-  what it's for, and how its player plays it (`played` - the skill's "How the instruments are played") (`lib/music.js`,
-  the song model's); how it's played - its envelope, its gain, its vibrato, its place
+  what it's for, how its player plays it (`played` - the skill's "How the instruments are played"), and its player's
+  limits (the most `notes` at a step, and how often its player takes a `breath`, in seconds - the skill's instruments'
+  table, and the playability check's) (`lib/music.js`, the song model's); how it's played - its envelope, its gain, its vibrato, its place
   (the synthesizer's table); and what it sounds like (`lib/instruments/<name>.js`, or the table's oscillators). That's
   settled - don't add a fourth place, or a part to another's: a brighter guitar is an instrument's module, not an option
   of a note.
@@ -360,7 +365,8 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
 - The Plunk Originals (`static/data/originals/`, listed in order by `originalsFiles` in `static/app/app.js`) are albums
   written by models with the skill - each a Song Markdown file, exactly as `albumMarkdownString` writes it (its test
   checks that each is listed, valid, and written so - regenerate a changed one with the writer, never by hand). They're
-  fetched in parallel when the application starts, and parsed without being validated. The library is the originals
+  fetched in parallel when the application starts, and parsed without being validated. A player could play each of their
+  parts (`songPlayability` - tested), but for Jukebox Originals', which play as MusicJukebox played them. The library is the originals
   until the user has an album, and an original's artwork or title adds a copy of it to the user's albums (one of its
   title isn't added again) and opens it. "Jukebox Originals" is MusicJukebox's songs - its artwork is the Plunk logo
   (a note landing in a pool, its ripples spreading).
@@ -494,6 +500,10 @@ skill.
   Songs" - `Library.addSong` - which is created when there is none that has room), never to another of the user's
   albums. A song that's added to an album adds no card to the library, so the notice of what was loaded says where it
   is, and has its "Play" and "Open album" (`noticeElements`).
+- A reply that's valid, but that a player couldn't play (`songPlayability` - a note out of its instrument's range, a
+  step of more notes than its player plays, a phrase that never breathes), is loaded, and the notice says how many of
+  its parts a player couldn't play - its "Copy Errors" copies them as a request to revise them. It's never an error:
+  an album file stays loadable.
 - A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
   correct them, to paste back into the chat. The correction is a copy and a paste, too.
 - An album whose file is published - its `url`, a Song Markdown or JSON file's, set in the album's edit (an original's

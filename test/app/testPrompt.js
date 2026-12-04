@@ -62,7 +62,8 @@ test('skillMarkdown', () => {
     ]);
     assert.equal(text.includes('Decide what the song is. Give it a title and a genre'), true);
     assert.equal(text.includes('Plan the album\'s songs, in order'), true);
-    assert.equal(text.includes('(the woodwinds and reeds, brass, basses) has one note at a step'), true);
+    assert.equal(text.includes('a wind, a brass soloist, and a bass play one note at a time'), true);
+    assert.equal(text.includes('- **trumpet** is played with a breath - fanfares and riffs'), true);
 
     // The styles' index, where their guides are published, and their families' guides
     assert.equal(text.includes('- Rock: rockAndRoll (140-184, 4x3, 2:00-2:30), '), true);

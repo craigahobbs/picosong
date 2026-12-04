@@ -5,7 +5,6 @@
 
 import {albumSkill, artworkLines, songSkill} from './skill.js';
 import {artworkMarkdownFormat, docsInstruments, songMarkdownFormat} from './docs.js';
-import {instrumentsSingle} from 'plunk/lib/music.js';
 import {siteURL} from './site.js';
 
 
@@ -83,7 +82,6 @@ function stepLines(step, number) {
  */
 export function skillMarkdown(genres, kind = null) {
     const isAlbum = kind !== 'song';
-    const single = [...instrumentsSingle].map((group) => group.toLowerCase()).join(', ');
     const songFormat = songMarkdownFormat();
     return [
         '# Writing songs and albums for Plunk',
@@ -109,8 +107,9 @@ export function skillMarkdown(genres, kind = null) {
         '  your name, as a model (e.g. "claude-opus"). The songs of an album have neither.',
         '- The file has what Song Markdown has, and nothing else - what a step decides that the file has no place for',
         '  ("seconds", "style", "key", "use", "purpose") is not in the file',
-        '- Plunk checks a file as it loads it, and each error names its line. If you are told its errors, correct them, and',
-        '  write the complete, corrected song (or album) again - to a file, or as your reply, as before.',
+        '- Plunk checks a file as it loads it - each error names its line - and checks that a player could play each part',
+        '  (see "Check the song file"). If you are told its errors, correct them, and write the complete, corrected song',
+        '  (or album) again - to a file, or as your reply, as before.',
         '',
         '## How to write a song',
         '',
@@ -148,8 +147,10 @@ export function skillMarkdown(genres, kind = null) {
         '- A part of pitches repeats only where the section\'s chords repeat with it - pitches that repeat while the chords',
         '  change are out of harmony. Notes of the chord ("root", "chord" ...) follow the chords by themselves.',
         '- A part that has notes of the chord has its low note (e.g. `bass @E1:`)',
-        "- A voice's notes are within its instrument's range (see the instruments), and a voice whose instrument plays one",
-        `  note at a time (the ${single}) has one note at a step`,
+        "- A voice's notes are within its instrument's range, and a step has no more notes than its instrument's player",
+        '  plays at a step (the instruments\' "Notes" - a wind, a brass soloist, and a bass play one note at a time)',
+        '- A voice whose instrument\'s player breathes (the instruments\' "Breath") rests at least that often - end a long',
+        '  note a step early, or rest, between its phrases',
         '- A section\'s lines name the voices of the "## Voices" and the "## Drums". The form names the song\'s sections,',
         '  and its "rest" names voices.',
         '- The song is as long as its concept says ("seconds"): 60 * beatsPerBar * (the bars of the form) / bpm seconds',

@@ -55,9 +55,13 @@ test('docsMarkdown', () => {
     assert.deepEqual(linkIds.filter((id) => !headerIds.includes(id)), []);
 
     // The instruments, and the drums
-    assert.equal(lines.includes('| piano | Keyboards | A0 - C8 | fade | a grand piano \\- chords, bass lines, and melodies |'), true);
+    assert.equal(lines.includes('| piano | Keyboards | A0 - C8 | fade |  |  | a grand piano \\- chords, bass lines, and melodies |'), true);
     assert.equal(lines.includes(
-        '| organ | Keyboards | C2 - C7 | sound | a drawbar organ \\- held chords, stabs, and gospel and rock leads |'
+        '| organ | Keyboards | C2 - C7 | sound |  |  | a drawbar organ \\- held chords, stabs, and gospel and rock leads |'
+    ), true);
+    assert.equal(lines.includes(
+        '| saxophone | Woodwinds and reeds | A2 - E6 | sound | 1 | 12s | a saxophone \\- soulful melodies, riffs, and jazz and rock and ' +
+            'roll solos |'
     ), true);
     assert.equal(lines.filter((line) => line.endsWith(' |') && (line.includes('| fade |') || line.includes('| sound |'))).length, 63);
     assert.equal(lines.includes('| kick | kick |'), true);

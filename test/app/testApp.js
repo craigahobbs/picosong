@@ -11,6 +11,7 @@ import {strict as assert} from 'node:assert';
 import {fileName} from '../../static/app/site.js';
 import {gunzipSync} from 'node:zlib';
 import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {songPlayability} from '../../lib/playability.js';
 import test from 'node:test';
 
 
@@ -151,6 +152,13 @@ test('Plunk Originals, the files', () => {
         assert.deepEqual(errors, [], file);
         assert.equal(albumMarkdownString(album), text, file);
         assert.equal(file, `${fileName(album.title)}.md`);
+
+        // A player could play each of its songs' parts - but for Jukebox Originals', which play as MusicJukebox played them
+        if (album.title !== 'Jukebox Originals') {
+            for (const song of album.songs) {
+                assert.deepEqual(songPlayability(song), [], `${album.title}: ${song.title}`);
+            }
+        }
     }
 });
 
@@ -498,10 +506,49 @@ test('Plunk, load and save', async () => {
     // A JSON reply after a Song Markdown heading - its JSON is loaded, if it's valid
     await load('reply.md', `# Song: Heading\n\n\`\`\`json\n${JSON.stringify(testSong('Nine'))}\n\`\`\`\n`);
     assert.equal(selectText(document, '.notice'), "Loaded the song Nine. It's in the album My Songs. Play Open album");
+
+    // A song that a player couldn't play is loaded - and what to revise is said, and is the errors to copy
+    const unplayable = (title, part) => [
+        `# Song: ${title}`, 'genre: Test', 'bpm: 60', 'beatsPerBar: 4', 'stepsPerBeat: 2', '',
+        '## Voices', 'flute: flute 0.8', '', '## verse', 'chords: C | C', part, '', '## Form', 'verse', ''
+    ].join('\n');
+    await load('flute.md', unplayable('Low Flute', 'flute:  G3 - - -  - - . .'));
+    assert.equal(
+        selectText(document, '.notice'),
+        "Loaded the song Low Flute. A player couldn't play one of its parts as written - \"Copy Errors\" asks the model to " +
+            "revise them. Copy Errors It's in the album My Songs. Play Open album"
+    );
+    assert.equal(app.state.errors, [
+        "Plunk loaded the song, but a player couldn't play this part as written - revise it as the instrument's player would " +
+            'play it, and write the complete, revised song file again:',
+        '',
+        '- In "verse", flute (flute) plays G3, below its range (C4 to C7) - write them an octave higher',
+        ''
+    ].join('\n'));
+    await load('flutes.md', [
+        '# Album: Flutes', '', 'Flutes.', '',
+        unplayable('Low', 'flute:  G3 - - -  - - . .'),
+        unplayable('Chord', 'flute:  C5+E5 - - -  - - . .')
+    ].join('\n'));
+    assert.equal(
+        selectText(document, '.notice'),
+        'Loaded the album Flutes. A player couldn\'t play 2 of its parts as written - "Copy Errors" asks the model to revise ' +
+            'them. Copy Errors Play Open album'
+    );
+    assert.equal(app.state.errors, [
+        "Plunk loaded the album, but a player couldn't play these parts as written - revise them as the instrument's player " +
+            'would play them, and write the complete, revised album file again:',
+        '',
+        '- Low: In "verse", flute (flute) plays G3, below its range (C4 to C7) - write them an octave higher',
+        '- Chord: In "verse", flute (flute) plays 2 notes at a step (C5+E5) - its player plays at most one note at a step',
+        ''
+    ].join('\n'));
     await load('reply.md', '# Song: Heading\n\n```json\n{"title": "Ten"}\n```\n');
     assert.match(selectText(document, '.notice'), /^reply\.md is not a valid song: Line 1: The song "Heading" has no "genre" key/);
     app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Nine').song);
     app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Markdown Song').song);
+    app.library.deleteSong(app.library.songs.find((entry) => entry.song.title === 'Low Flute').song);
+    app.library.deleteAlbum(app.library.albums.find((album) => album.album.title === 'Flutes').album);
     app.library.deleteAlbum(app.library.albums[3].album);
     assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'My Songs', 'Originals']);
 
