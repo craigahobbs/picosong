@@ -27,7 +27,10 @@ const icons = {
     'pause': 'M6,4 L10,4 L10,20 L6,20 Z M14,4 L18,4 L18,20 L14,20 Z',
     'previous': 'M6,5 L8,5 L8,19 L6,19 Z M20,5 L20,19 L9,12 Z',
     'next': 'M16,5 L18,5 L18,19 L16,19 Z M4,5 L15,12 L4,19 Z',
-    'stop': 'M6,6 L18,6 L18,18 L6,18 Z'
+    'stop': 'M6,6 L18,6 L18,18 L6,18 Z',
+    'up': 'M12,6 L19,14 L5,14 Z',
+    'down': 'M12,18 L5,10 L19,10 Z',
+    'remove': 'M6,6 L18,18 M18,6 L6,18'
 };
 
 
@@ -694,7 +697,7 @@ export function albumElements(app, ixAlbum) {
     }
     return [
         app.isSite ? null : {
-            'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('All albums', 'button', paramsHref(listParams(app)))
+            'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref(listParams(app)))
         },
         ...noticeElements(app),
         ...queueElements(app),
@@ -730,7 +733,6 @@ export function playerElements(app) {
     }
     const entry = app.library.songEntry(song);
     const isLoading = status === 'loading';
-    const duration = Math.round(player.duration);
     return [
         {'html': 'div', 'attr': {'class': 'player-controls'}, 'elem': [
             iconElements('previous', 'Previous', 'control', () => player.previous()),
@@ -740,26 +742,150 @@ export function playerElements(app) {
             iconElements('next', 'Next', 'control', () => player.next()),
             iconElements('stop', 'Stop', 'control', () => player.stop())
         ]},
-        artworkElements(songArtwork(song, entry.album), 'artwork player-artwork'),
-        {'html': 'div', 'attr': {'class': 'player-title'}, 'elem': [
-            {'html': 'div', 'attr': {'class': 'player-song'}, 'elem': {'text': song.title}},
-            {'html': 'div', 'attr': {'class': 'player-album'}, 'elem': {
-                'text': isLoading ? `Getting ready - ${Math.round(100 * player.progress)}%` : `${entry.album.title} - ${song.genre}`
-            }}
-        ]},
+        {
+            'html': app.isSite ? 'div' : 'a',
+            'attr': {'class': 'player-now', ...(app.isSite ? {} : {'href': paramsHref({'view': 'playing'}), 'title': 'Now Playing'})},
+            'elem': [
+                artworkElements(songArtwork(song, entry.album), 'artwork player-artwork'),
+                {'html': 'div', 'attr': {'class': 'player-title'}, 'elem': [
+                    {'html': 'div', 'attr': {'class': 'player-song'}, 'elem': {'text': song.title}},
+                    {'html': 'div', 'attr': {'class': 'player-album'}, 'elem': {
+                        'text': isLoading ? `Getting ready - ${Math.round(100 * player.progress)}%` : `${entry.album.title} - ${song.genre}`
+                    }}
+                ]}
+            ]
+        },
+        ...seekElements(app, 'player-seek', 'player-time')
+    ];
+}
+
+
+// Create the element models of the playing song's seek bar and its time - their IDs are the application's, which
+// updates them as the song plays (see Plunk.renderTime)
+function seekElements(app, seekClass, timeClass) {
+    const {player} = app;
+    return [
         {
             'html': 'input',
             'attr': {
-                'id': 'plunk-seek', 'class': 'player-seek', 'type': 'range', 'min': '0', 'max': String(duration), 'step': '1',
-                'value': String(Math.floor(player.time)), 'aria-label': 'Seek', 'disabled': isLoading ? '' : null
+                'id': 'plunk-seek', 'class': seekClass, 'type': 'range', 'min': '0', 'max': String(Math.round(player.duration)),
+                'step': '1', 'value': String(Math.floor(player.time)), 'aria-label': 'Seek',
+                'disabled': player.status === 'loading' ? '' : null
             },
             'on': {
                 'input': (event) => app.onSeek(event.target, false),
                 'change': (event) => app.onSeek(event.target, true)
             }
         },
-        {'html': 'div', 'attr': {'id': 'plunk-time', 'class': 'player-time'}, 'elem': {
+        {'html': 'div', 'attr': {'id': 'plunk-time', 'class': timeClass}, 'elem': {
             'text': `${formatTime(player.time)} / ${formatTime(player.duration)}`
         }}
+    ];
+}
+
+
+// Create the element model of a song of the Now Playing view's lists - its artwork, its title (a button that plays
+// it), its album, its genre, and its time, and its "actions"
+function playingSongElements(app, song, onPlay, actions = null) {
+    const entry = app.library.songEntry(song);
+    const ixAlbum = app.library.albums.findIndex((albumEntry) => albumEntry.album === entry.album);
+    return {'html': 'li', 'attr': {'class': 'up-song'}, 'elem': [
+        artworkElements(songArtwork(song, entry.album), 'artwork up-artwork'),
+        {'html': 'div', 'attr': {'class': 'up-info'}, 'elem': [
+            {'html': 'button', 'attr': {'type': 'button', 'class': 'up-title'}, 'elem': {'text': song.title}, 'on': {'click': onPlay}},
+            {'html': 'div', 'attr': {'class': 'up-album'}, 'elem': [
+                {'html': 'a', 'attr': {'class': 'up-album-link', 'href': paramsHref({'view': 'album', 'album': ixAlbum})}, 'elem': {
+                    'text': entry.album.title
+                }},
+                {'text': ` \u00b7 ${song.genre} \u00b7 ${formatTime(songSeconds(song))}`}
+            ]}
+        ]},
+        actions
+    ]};
+}
+
+
+// The most songs that the Now Playing view's "Recently played" shows
+const playedCount = 5;
+
+
+/**
+ * Create the Now Playing view's element model - the playing song (its artwork, its title and its album, the player's
+ * controls and its seek bar, and its description, which can be read aloud), the queue ("Up next" - each queued song
+ * plays now, and can be moved and removed), and the songs played last ("Recently played")
+ *
+ * @param {module:app/app.Plunk} app - The application
+ * @returns {Object[]}
+ */
+export function playingElements(app) {
+    const {player} = app;
+    const {song, status, queue, history} = player;
+    if (song === null) {
+        return [
+            {'html': 'h2', 'attr': {'class': 'heading'}, 'elem': {'text': 'Now Playing'}},
+            ...noticeElements(app),
+            {'html': 'p', 'attr': {'class': 'text'}, 'elem': [
+                {'text': 'Nothing is playing. Play an album in '},
+                linkElements('your library', 'text-link', paramsHref({'view': 'library'})),
+                {'text': ', or one of the '},
+                linkElements('Plunk Originals', 'text-link', paramsHref({'view': 'originals'})),
+                {'text': '.'}
+            ]}
+        ];
+    }
+    const entry = app.library.songEntry(song);
+    const ixAlbum = app.library.albums.findIndex((albumEntry) => albumEntry.album === entry.album);
+    const isLoading = status === 'loading';
+
+    // The queue - each song plays now, and can be moved up or down, or removed
+    const upNext = queue.map((queued, ixQueue) => playingSongElements(app, queued, () => player.playQueued(ixQueue), {
+        'html': 'div', 'attr': {'class': 'up-actions'}, 'elem': [
+            ixQueue > 0 ? iconElements('up', 'Move up', 'control', () => player.moveQueued(ixQueue, ixQueue - 1)) : null,
+            ixQueue < queue.length - 1
+                ? iconElements('down', 'Move down', 'control', () => player.moveQueued(ixQueue, ixQueue + 1)) : null,
+            iconElements('remove', 'Remove', 'control', () => player.removeQueued(ixQueue))
+        ]
+    }));
+    const played = history.slice(-playedCount).reverse().map(
+        (playedSong) => playingSongElements(app, playedSong, () => player.play(playedSong))
+    );
+    return [
+        ...noticeElements(app),
+        {'html': 'div', 'attr': {'class': 'now'}, 'elem': [
+            artworkElements(songArtwork(song, entry.album), 'artwork now-artwork'),
+            {'html': 'div', 'attr': {'class': 'now-info'}, 'elem': [
+                {'html': 'div', 'attr': {'class': 'now-label'}, 'elem': {'text': isLoading
+                    ? `Getting ready - ${Math.round(100 * player.progress)}%` : (status === 'paused' ? 'Paused' : 'Now playing')}},
+                {'html': 'h2', 'attr': {'class': 'now-title'}, 'elem': {'text': song.title}},
+                {'html': 'div', 'attr': {'class': 'now-album'}, 'elem': [
+                    {'html': 'a', 'attr': {'class': 'now-album-link', 'href': paramsHref({'view': 'album', 'album': ixAlbum})}, 'elem': {
+                        'text': entry.album.title
+                    }},
+                    {'text': ` \u00b7 ${song.genre}`}
+                ]},
+                {'html': 'div', 'attr': {'class': 'now-controls'}, 'elem': [
+                    iconElements('previous', 'Previous', 'control', () => player.previous()),
+                    status === 'playing'
+                        ? iconElements('pause', 'Pause', 'control control-main', () => player.pause())
+                        : iconElements('play', 'Play', 'control control-main', () => player.resume()),
+                    iconElements('next', 'Next', 'control', () => player.next()),
+                    iconElements('stop', 'Stop', 'control', () => player.stop())
+                ]},
+                {'html': 'div', 'attr': {'class': 'now-seek'}, 'elem': seekElements(app, 'player-seek', 'player-time')},
+                'description' in song ? {'html': 'p', 'attr': {'class': 'now-notes'}, 'elem': [
+                    {'text': song.description},
+                    speakElements(app, song, song.title, song.description)
+                ]} : null
+            ]}
+        ]},
+        {'html': 'div', 'attr': {'class': 'up-heading'}, 'elem': [
+            {'html': 'h3', 'attr': {'class': 'up-title-heading'}, 'elem': {'text': 'Up next'}},
+            queue.length ? buttonElements('Clear', 'button button-small', () => player.clearQueue()) : null
+        ]},
+        queue.length
+            ? {'html': 'ol', 'attr': {'class': 'up-list'}, 'elem': upNext}
+            : {'html': 'p', 'attr': {'class': 'text up-empty'}, 'elem': {'text': 'Nothing is queued. Queue songs from an album.'}},
+        played.length ? {'html': 'h3', 'attr': {'class': 'up-title-heading up-played'}, 'elem': {'text': 'Recently played'}} : null,
+        played.length ? {'html': 'ol', 'attr': {'class': 'up-list'}, 'elem': played} : null
     ];
 }

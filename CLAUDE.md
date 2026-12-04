@@ -45,7 +45,8 @@ dependency but `bare-script`.
 `make app` lays out `build/app/` as it's published: `static/`'s files (so the application is `app/`), the dependencies
 (`bare-script/`, `picovox/`), the library as a package (`plunk/` - `lib/`, `package.json`, `README.md`, `LICENSE`), and
 the API documentation (`doc/`). It rewrites the package imports as relative imports (any `from '<package>` in a file of
-`app/`, `lib/`, or `*/lib/` - so text that isn't an import mustn't look like one: see `siteFiles`).
+`app/`, `lib/`, or `*/lib/` - so text that isn't an import mustn't look like one: see `siteFiles`, and the test that
+checks the application's and the library's files).
 `static/lib/app.js` is a shim - the application was published at `lib/app.js`, and an album's website that was
 downloaded then imports it from there. The package isn't published to npm (`plunk` is taken) - it's private, with its
 `exports` ready for a name.
@@ -308,7 +309,10 @@ The application, `static/app/`:
   models
 - `static/app/params.js` - the URL parameters
 - `static/app/views.js` - the library view (its tabs - "My Library", the user's albums, and "Plunk Originals"), the
-  Plunk Originals' views, the album view, and the player's elements. The library and the originals are lists of albums
+  Plunk Originals' views, the album view (its "Close" is back to the library, as it was shown), the Now Playing view
+  ("Playing" - the playing song, its controls, and its description, "Up next" - the queue, whose songs play now, move,
+  and are removed - and "Recently played"; the player's bar isn't shown with it, and the bar's artwork and title link
+  to it), and the player's elements. The library and the originals are lists of albums
   (`albumListElements`) under a toolbar of one line (on a phone, two): the library's "Play All", "Shuffle", and
   "Load", the layout - cards (the default), or details (each album's genres, its notes' first paragraph, and its songs,
   shown when they're opened, with their descriptions; the notes and the descriptions are read aloud) - the genre family

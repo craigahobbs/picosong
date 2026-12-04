@@ -3,7 +3,7 @@
 
 import {
     albumElements, albumText, iconElements, libraryElements, listGenre, loadElements, noticeElements, originalElements, originalsElements,
-    playerElements, writtenElements
+    playerElements, playingElements, writtenElements
 } from '../../static/app/views.js';
 import {elementsText, findElements, stylesData, testAlbum, testArtwork, testStorage} from './util.js';
 import {Genres} from '../../static/app/genres.js';
@@ -32,7 +32,10 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         },
         'player': {
             'song': null, 'status': 'idle', 'queue': [], 'error': null, 'progress': 0, 'time': 0, 'duration': 0,
-            ...Object.fromEntries(['play', 'playSongs', 'queueSongs', 'clearQueue', 'pause', 'resume', 'next', 'previous', 'stop'].map(
+            ...Object.fromEntries([
+                'play', 'playSongs', 'queueSongs', 'clearQueue', 'pause', 'resume', 'next', 'previous', 'stop', 'playQueued',
+                'removeQueued', 'moveQueued'
+            ].map(
                 (name) => [name, record(`player.${name}`)]
             )),
             ...player
@@ -195,12 +198,12 @@ test('libraryElements', () => {
     const playing = mockApp({'albums': [testAlbum('Album', 'Three')], 'state': {'notice': 'A notice'}});
     playing.player.song = playing.library.songs[2].song;
     playing.player.queue = playing.library.songs.slice(0, 2).map((entry) => entry.song);
-    const playingElements = libraryElements(playing);
-    assert.deepEqual(classTexts(playingElements, 'notice'), ['A notice']);
-    assert.deepEqual(classTexts(playingElements, 'queue'), ['Up next: One, Two Clear']);
-    assert.deepEqual(classTexts(playingElements, 'card-title playing'), ['Album']);
-    assert.deepEqual(classTexts(playingElements, 'card-title'), ['Originals']);
-    click(playingElements, 'button button-small', 'Clear');
+    const playingLibrary = libraryElements(playing);
+    assert.deepEqual(classTexts(playingLibrary, 'notice'), ['A notice']);
+    assert.deepEqual(classTexts(playingLibrary, 'queue'), ['Up next: One, Two Clear']);
+    assert.deepEqual(classTexts(playingLibrary, 'card-title playing'), ['Album']);
+    assert.deepEqual(classTexts(playingLibrary, 'card-title'), ['Originals']);
+    click(playingLibrary, 'button button-small', 'Clear');
     assert.deepEqual(playing.calls, [['player.clearQueue']]);
 
     // A long queue's first few songs' titles are shown - and the player's error is the notice, if there's no other
@@ -365,7 +368,7 @@ test('albumElements, the built-in album', () => {
     const elements = albumElements(app, 0);
     assert.equal(
         elementsText(elements),
-        'All albumsOriginals2 songs - 0:08PlayQueueThe notes of OriginalsMoreDownload website' +
+        'CloseOriginals2 songs - 0:08PlayQueueThe notes of OriginalsMoreDownload website' +
             '1OneTest0:04PlayQueueMore2TwoTest0:04PlayQueueMore'
     );
     assert.deepEqual(classHrefs(elements, 'button'), ['#']);
@@ -460,7 +463,7 @@ test('albumElements, a user album', () => {
     // An album that has no songs and no notes - and that no model wrote
     const empty = mockApp({'albums': [{'title': 'Empty', 'notes': '', 'songs': []}], params});
     const emptyElements = albumElements(empty, 1);
-    assert.equal(elementsText(emptyElements), 'All albumsEmpty0 songsEditSaveDownload websiteDeleteThe album has no songs.');
+    assert.equal(elementsText(emptyElements), 'CloseEmpty0 songsEditSaveDownload websiteDeleteThe album has no songs.');
     assert.equal(findElements(emptyElements, 'class', 'speak').length, 0);
     assert.equal(findElements(emptyElements, 'class', 'written').length, 0);
 
@@ -570,6 +573,8 @@ test('playerElements', () => {
     Object.assign(app.player, {song, 'status': 'playing', 'time': 65.7, 'duration': 130.4});
     const elements = playerElements(app);
     assert.equal(elementsText(elements), 'OneOriginals - Test1:05 / 2:10');
+    assert.deepEqual(classHrefs(elements, 'player-now'), ['#view=playing']);
+    assert.equal(findElements(playerElements({...app, 'isSite': true}), 'class', 'player-now')[0].html, 'div');
     assert.deepEqual(findElements(elements, 'class', 'control').map((control) => control.attr['aria-label']), ['Previous', 'Next', 'Stop']);
     assert.deepEqual(findElements(elements, 'class', 'control control-main').map((control) => control.attr['aria-label']), ['Pause']);
     const [seek] = findElements(elements, 'id', 'plunk-seek');
@@ -600,4 +605,69 @@ test('playerElements', () => {
     const loading = playerElements(app);
     assert.equal(elementsText(loading), 'OneGetting ready - 46%0:00 / 2:10');
     assert.equal(findElements(loading, 'id', 'plunk-seek')[0].attr.disabled, '');
+});
+
+
+test('playingElements', () => {
+    // Nothing is playing
+    const app = mockApp({'albums': [testAlbum('Album', 'Three', 'Four')]});
+    const idle = playingElements(app);
+    assert.equal(elementsText(idle), 'Now PlayingNothing is playing. Play an album in your library, or one of the Plunk Originals.');
+    assert.deepEqual(classHrefs(idle, 'text-link'), ['#view=library', '#view=originals']);
+
+    // A song is playing - its artwork, its title, its album, the controls, the seek bar, and its description
+    const songs = app.library.songs.map((entry) => entry.song);
+    songs[1].description = 'A description';
+    Object.assign(app.player, {
+        'song': songs[1], 'status': 'playing', 'time': 5, 'duration': 8, 'queue': [songs[2], songs[3], songs[0]],
+        'history': [songs[0], songs[3]]
+    });
+    const elements = playingElements(app);
+    assert.deepEqual(classTexts(elements, 'now-label'), ['Now playing']);
+    assert.deepEqual(classTexts(elements, 'now-title'), ['Two']);
+    assert.deepEqual(classTexts(elements, 'now-album'), ['Originals \u00b7 Test']);
+    assert.deepEqual(classHrefs(elements, 'now-album-link'), ['#album=0&view=album']);
+    assert.deepEqual(classTexts(elements, 'player-time'), ['0:05 / 0:08']);
+    assert.deepEqual(classTexts(elements, 'now-notes'), ['A description']);
+
+    // Up next - each queued song plays now, moves, and is removed - and the songs played last, the last first
+    assert.deepEqual(classTexts(elements, 'up-title'), ['Three', 'Four', 'One', 'Four', 'One']);
+    assert.deepEqual(classTexts(elements, 'up-album'), [
+        'Album \u00b7 Test \u00b7 0:04', 'Album \u00b7 Test \u00b7 0:04', 'Originals \u00b7 Test \u00b7 0:04',
+        'Album \u00b7 Test \u00b7 0:04', 'Originals \u00b7 Test \u00b7 0:04'
+    ]);
+    assert.deepEqual(classHrefs(elements, 'up-album-link')[0], '#album=1&view=album');
+    assert.deepEqual(classTexts(elements, 'up-title-heading up-played'), ['Recently played']);
+    for (const title of findElements(elements, 'class', 'up-title')) {
+        title.on.click();
+    }
+    for (const control of findElements(elements, 'class', 'control')) {
+        control.on.click();
+    }
+    click(elements, 'button button-small', 'Clear');
+    findElements(elements, 'class', 'control control-main')[0].on.click();
+    assert.deepEqual(app.calls.map(([name, ...args]) => [name, ...args.map((arg) => arg?.title ?? arg)]), [
+        ['player.playQueued', 0], ['player.playQueued', 1], ['player.playQueued', 2], ['player.play', 'Four'], ['player.play', 'One'],
+        ['player.previous'], ['player.next'], ['player.stop'],
+        ['player.moveQueued', 0, 1], ['player.removeQueued', 0],
+        ['player.moveQueued', 1, 0], ['player.moveQueued', 1, 2], ['player.removeQueued', 1],
+        ['player.moveQueued', 2, 1], ['player.removeQueued', 2],
+        ['player.clearQueue'], ['player.pause']
+    ]);
+
+    // A song that's paused, with no description, nothing queued, and nothing played
+    app.calls.length = 0;
+    Object.assign(app.player, {'song': songs[0], 'status': 'paused', 'queue': [], 'history': []});
+    const paused = playingElements(app);
+    assert.deepEqual(classTexts(paused, 'now-label'), ['Paused']);
+    assert.deepEqual(classTexts(paused, 'now-notes'), []);
+    assert.deepEqual(classTexts(paused, 'text up-empty'), ['Nothing is queued. Queue songs from an album.']);
+    assert.deepEqual(classTexts(paused, 'up-title-heading up-played'), []);
+    assert.deepEqual(classTexts(paused, 'button button-small'), []);
+    findElements(paused, 'class', 'control control-main')[0].on.click();
+    assert.deepEqual(app.calls, [['player.resume']]);
+
+    // A song that's being rendered
+    Object.assign(app.player, {'status': 'loading', 'progress': 0.5});
+    assert.deepEqual(classTexts(playingElements(app), 'now-label'), ['Getting ready - 50%']);
 });

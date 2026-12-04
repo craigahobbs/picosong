@@ -310,6 +310,41 @@ test('Player, queue', async () => {
 });
 
 
+test('Player, the queue\'s songs', () => {
+    const test_ = testPlayer();
+    const {songs, renders, changes, player} = test_;
+    player.playSongs(songs.slice(0, 4));
+    feed(renders[0]);
+    assert.equal(player.following.song, songs[1]);
+
+    // A queued song moves - the next song's playback is the first queued song's
+    player.moveQueued(0, 2);
+    assert.deepEqual(player.queue, [songs[2], songs[3], songs[1]]);
+    assert.equal(player.following.song, songs[2]);
+    assert.deepEqual(changes.at(-1), ['playing', 'One']);
+    const {following} = player;
+    player.moveQueued(2, 1);
+    assert.deepEqual(player.queue, [songs[2], songs[1], songs[3]]);
+    assert.equal(player.following, following);
+
+    // A queued song is removed
+    player.removeQueued(0);
+    assert.deepEqual(player.queue, [songs[1], songs[3]]);
+    assert.equal(player.following.song, songs[1]);
+    player.removeQueued(1);
+    player.removeQueued(0);
+    assert.deepEqual(player.queue, []);
+    assert.equal(player.following, null);
+
+    // A queued song plays now - the songs queued before it are skipped
+    player.queueSongs([songs[4], songs[5], songs[0]]);
+    player.playQueued(1);
+    assert.equal(player.song, songs[5]);
+    assert.deepEqual(player.queue, [songs[0]]);
+    assert.deepEqual(player.history, [songs[0]]);
+});
+
+
 test('Player, audio', async () => {
     const test_ = testPlayer();
     const {songs, renders, player} = test_;

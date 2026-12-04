@@ -52,6 +52,7 @@ enum Sort
 # A view
 enum View
     library
+    playing
     album
     originals
     create

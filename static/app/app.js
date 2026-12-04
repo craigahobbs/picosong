@@ -4,7 +4,7 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements} from './views.js';
+import {albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements} from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from 'plunk/lib/songMarkdownParser.js';
@@ -345,7 +345,7 @@ export class Plunk {
             const ixOriginal = original !== null && original < this.originals.length ? original : null;
             return {'name': 'originals', 'ixAlbum': null, ixOriginal};
         }
-        const isView = view === 'sounds' || view === 'docs' || (view === 'create' && this.genres !== null);
+        const isView = view === 'playing' || view === 'sounds' || view === 'docs' || (view === 'create' && this.genres !== null);
         return {'name': isView ? view : 'library', 'ixAlbum': null, 'ixOriginal': null};
     }
 
@@ -387,6 +387,7 @@ export class Plunk {
         const views = {
             'album': () => albumElements(this, ixAlbum),
             'library': () => libraryElements(this),
+            'playing': () => playingElements(this),
             'originals': () => (ixOriginal !== null ? originalElements(this, ixOriginal) : originalsElements(this)),
             'create': () => createElements(this),
             'sounds': () => soundsElements(this),
@@ -411,16 +412,20 @@ export class Plunk {
     tabs() {
         return [
             ['library', 'Library', {}],
+            ['playing', 'Playing', {'view': 'playing'}],
             ...(this.genres !== null ? [['create', 'Create', {'view': 'create'}]] : []),
             ['sounds', 'Sound check', {'view': 'sounds'}],
             ['docs', 'Song format', {'view': 'docs'}]
         ];
     }
 
-    // Render the player
+    // Render the player - the Now Playing view is the player, so the player's bar isn't shown with it
     renderPlayer() {
         this.seeking = false;
-        renderElements(this.window.document.getElementById('plunk-player'), playerElements(this));
+        const footer = this.window.document.getElementById('plunk-player');
+        const isPlayingView = this.view().name === 'playing';
+        footer.hidden = isPlayingView;
+        renderElements(footer, isPlayingView ? null : playerElements(this));
     }
 
     // Hide the "More" button of an album's closed notes that fit in their lines - there's no more to show

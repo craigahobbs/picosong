@@ -38,7 +38,7 @@ test('Plunk, the library', async () => {
     assert.equal(app.appURL, new URL('../../static/', import.meta.url).href);
     assert.equal(document.title, 'Plunk');
     assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
-    assert.deepEqual(selectTexts(document, '#plunk-header .tab'), ['Library', 'Create', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(document, '#plunk-header .tab'), ['Library', 'Playing', 'Create', 'Sound check', 'Song format']);
     assert.deepEqual(selectTexts(document, '.subnav .tab'), ['My Library', 'Plunk Originals']);
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'My Library']);
     assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'Originals']);
@@ -63,7 +63,7 @@ test('Plunk, the library', async () => {
 
     // The create view's prompts are written from the styles' guides - there's no create view if they can't be fetched
     const noStyles = await mockApp({'resources': {'data/styles.json': null}, 'hash': '#view=create'});
-    assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab'), ['Library', 'Sound check', 'Song format']);
+    assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab'), ['Library', 'Playing', 'Sound check', 'Song format']);
     assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab-selected'), ['Library']);
     const failedStyles = await mockApp({'resources': {'data/styles.json': () => Promise.reject(new Error('No network'))}});
     assert.equal(failedStyles.app.genres, null);
@@ -188,6 +188,16 @@ test('Plunk, views', async () => {
 
     // The create view, the sound check, and the documentation - a link to one of the documentation's headers shows the
     // header
+    // The Now Playing view - it's the player, so the player's bar isn't shown with it
+    await setHash(window, '#view=playing');
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Playing']);
+    assert.equal(selectText(document, '.heading'), 'Now Playing');
+    assert.equal(document.getElementById('plunk-player').hidden, true);
+    assert.equal(selectText(document, '.player-idle'), null);
+    await setHash(window, '#view=sounds');
+    assert.equal(document.getElementById('plunk-player').hidden, false);
+    assert.equal(selectText(document, '.player-idle'), 'Nothing is playing');
+
     await setHash(window, '#view=create');
     assert.equal(selectText(document, '.heading'), 'Create a song');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Create']);
@@ -803,4 +813,17 @@ test('Plunk, paste and load', async () => {
     assert.equal(noClipboard.document.getElementById('plunk-reply'), null);
     assert.deepEqual(noClipboard.app.inputs, {});
     assert.equal(noClipboard.app.library.songs.at(-1).song.title, 'Three');
+});
+
+
+test('The application\'s and the library\'s files, no text that looks like an import', () => {
+    // "make app" rewrites a package import (any " from '<package>") as a relative import - so text that isn't an
+    // import mustn't look like one
+    for (const directory of ['../../static/', '../../lib/']) {
+        const directoryURL = new URL(directory, import.meta.url);
+        for (const file of readdirSync(directoryURL, {'recursive': true}).filter((name) => name.endsWith('.js'))) {
+            const lines = readFileSync(new URL(file, directoryURL), 'utf-8').split('\n').filter((line) => line.includes(" from '"));
+            assert.deepEqual(lines.filter((line) => !/^(?:import\b.*|export\b.*|\}) from '[^']+';$/.test(line)), [], file);
+        }
+    }
 });
