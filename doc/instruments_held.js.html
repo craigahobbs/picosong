@@ -127,7 +127,8 @@ function heldRandom(seed) {
 // vibrato. They're summed by the recurrence sin((n + 1)x) = 2cos(x)sin(nx) - sin((n - 1)x), so that their pitch moves
 // freely. A player of a section is detuned, starts late (its "delay", seconds), has its own vibrato's rate (a fraction of
 // the instrument's) and phase (turns), and its own color - its harmonics' levels vary from the note's (dB RMS). "scoop"
-// is how flat the note starts (cents), and the time (seconds) that it rises to its pitch over.
+// is how flat the note goes (cents), the time (seconds) that it sags flat over (its "rise" - 0 to start flat), and the
+// time (seconds) that it rises to its pitch over.
 function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sampleRate, random, singer, gain, color, scoop) {
     const {ratio, vibrato} = instrument;
     const frequency = ratio * noteFrequency(noteNumber, singer.detune);
@@ -189,7 +190,9 @@ function heldHarmonics(samples, instrument, measurements, noteNumber, attack, sa
         // The block's pitch - the vibrato's and the wander's at its middle - turns the phase by a rotation each sample
         // (its sine and its cosine, set exactly at the block's start)
         const blockLength = blockEnd - blockStart;
-        const scoopCents = scoop.cents === 0 ? 0 : scoop.cents * Math.exp(-(blockStart + 0.5 * blockLength) / (scoop.time * sampleRate));
+        const scoopSample = blockStart + 0.5 * blockLength;
+        const scoopRise = scoop.rise === 0 ? 1 : 1 - Math.exp(-scoopSample / (scoop.rise * sampleRate));
+        const scoopCents = scoop.cents === 0 ? 0 : scoop.cents * scoopRise * Math.exp(-scoopSample / (scoop.time * sampleRate));
         const cents = vibrato.depth * vibratoAmount * Math.sin(vibratoPhase + blockTurn * 0.5 * blockLength) + heldWander * wander -
             scoopCents;
         const turn = 2 * Math.PI * frequency * 2 ** (cents / 1200) / sampleRate;
@@ -298,12 +301,12 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
     // The note's scoop - how flat it starts, between the dynamics around it, less an octave higher, and varied
     // from note to note (an instrument that has none draws no random number for it, so that its notes are as they were)
     const scoopSettings = instrument.vibrato.scoop ?? null;
-    let scoop = {'cents': 0, 'time': 1};
+    let scoop = {'cents': 0, 'rise': 0, 'time': 1};
     if (scoopSettings !== null) {
-        const {cents, note, octave = 0.5, time} = scoopSettings;
+        const {cents, note, octave = 0.5, rise = 0, time} = scoopSettings;
         const atDynamic = cents[ixAttack] + (cents[ixAttack + 1] - cents[ixAttack]) * attackFraction;
         const spread = Math.exp(heldScoopSpread * random.normal());
-        scoop = {'cents': atDynamic * octave ** (Math.max(0, noteNumber - note) / 12) * spread, time};
+        scoop = {'cents': atDynamic * octave ** (Math.max(0, noteNumber - note) / 12) * spread, rise, time};
     }
 
     // The players' harmonics - the first's random numbers are the note's, and each other's its own
@@ -392,7 +395,9 @@ function heldSamples(instrument, data, noteNumber, dynamic, sampleRate, seconds)
  *     depth wanders through a note, a fraction RMS - and its rate, a third as much - as a player's hand's does), and its
  *     optional "scoop" (how flat a note starts, as a reed's does as it's first blown, or a string's as it's first
  *     bowed: its "cents" at pp, mf, and ff, at its "note" and below - times "octave" an octave higher (half, by
- *     default), and varied from note to note - and the "time", seconds, that it rises to its pitch over) - and its
+ *     default), and varied from note to note - the optional "rise", seconds, that it sags flat over (a flute's note
+ *     starts in tune, and sags as its player's breath settles - 0, to start flat), and the "time", seconds, that it
+ *     rises to its pitch over) - and its
  *     "section": several players of
  *     the same notes (its "singers"), each detuned (cents), starting late (its "delay", seconds), with its own vibrato's
  *     rate (a fraction of the instrument's) and phase (turns), and its own "color" (its harmonics' levels vary from the
