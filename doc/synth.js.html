@@ -94,6 +94,15 @@ function slideDetune(detuneParam, detune, slide, startTime) {
 }
 
 
+// A player's note's random variation (see synthInstrumentSettings' "player") - an approximately normal random number of
+// variance 1 (the sum of four uniforms), clamped to its limit
+const playerLimit = 2.5;
+function playerRandom() {
+    const value = (Math.random() + Math.random() + Math.random() + Math.random() - 2) * Math.sqrt(3);
+    return Math.min(playerLimit, Math.max(-playerLimit, value));
+}
+
+
 // The instruments' notes' buffers (see lib/instruments/) - the most that are kept, the fewest seconds of a note that are
 // synthesized, and how many times a note's seconds are synthesized, so that a longer note may use it (a held note's are
 // fewer - its every sample is its harmonics', and it's held for as long as it's played)
@@ -208,20 +217,31 @@ export class Synth {
      * @param {number} noteNumber - The MIDI note number, from 0 to 127 (60 is middle C, and 69 is 440 Hz)
      * @param {string} instrumentName - The instrument name - one of
      *     [synthInstruments]{@link module:lib/synth.synthInstruments}
-     * @param {number} startTime - When the note starts, in seconds of the audio context's time
+     * @param {number} writtenTime - When the note starts, in seconds of the audio context's time - as it's written (a
+     *     player's note may be a little early or late)
      * @param {number} duration - How long the note is held, in seconds
      * @param {number} volume - The note's volume, from 0 to 1
      * @param {number} [pan = 0] - The note's place in the stereo mix, from -1 (left) to 1 (right) - a piano's note is
      *     its key's place, around it
      * @throws {Error} The instrument is unknown
      */
-    playNote(noteNumber, instrumentName, startTime, duration, volume, pan = 0) {
+    playNote(noteNumber, instrumentName, writtenTime, duration, volume, pan = 0) {
         // Unknown instrument?
         if (!Object.hasOwn(synthInstrumentSettings, instrumentName)) {
             throw new Error(`Unknown instrument "${instrumentName}"`);
         }
         const instrument = synthInstrumentSettings[instrumentName];
         const {audioContext} = this;
+
+        // A player's note isn't exactly the note that's written - it's a little early or late, a little louder or softer,
+        // and its scoop into its pitch is a little more or less
+        const player = instrument.player ?? null;
+        let [startTime, playerGain, playerScoop] = [writtenTime, 1, 0];
+        if (player !== null) {
+            startTime = Math.max(0, writtenTime + player.timing * playerRandom());
+            playerGain = 10 ** (player.level * playerRandom() / 20);
+            playerScoop = player.scoop * playerRandom();
+        }
 
         // The note's times (seconds) - the note is held from its start to its release, and is silent by its stop. A
         // piano's highest notes have no dampers - they ring on after their release.
@@ -238,7 +258,7 @@ export class Synth {
         // envelope is silent before its first event, too: a source may start a sample before its start time's (a measured
         // note's first sample is its loudest - it would click).
         const drive = Object.hasOwn(synthAmps, instrumentName) ? synthAmps[instrumentName] : null;
-        const peak = instrument.gain * (drive === null ? volume : 1);
+        const peak = instrument.gain * (drive === null ? volume : 1) * playerGain;
         const envelope = audioContext.createGain();
         envelope.gain.value = 0;
         envelope.gain.setValueAtTime(0, startTime);
@@ -291,6 +311,10 @@ export class Synth {
             if (vibratoGain !== null) {
                 slideDetune(noteSource.detune, 0, vibrato.slide, startTime);
                 vibratoGain.connect(noteSource.detune);
+            }
+            if (playerScoop !== 0) {
+                noteSource.detune.setValueAtTime(-playerScoop, startTime);
+                noteSource.detune.setTargetAtTime(0, startTime, player.scoopTime);
             }
             noteSource.connect(output);
             noteSource.start(startTime);
@@ -586,7 +610,11 @@ export class Synth {
 // The envelope rises to the instrument's "gain" over "attack" (seconds), falls to the "sustain" level with the time
 // constant "decay" (seconds, at middle C) while the note is held, and then to silence over "release" (seconds). The
 // optional "vibrato" has a "rate" (Hz), a "depth" (cents), and a "delay" (seconds) before it fades in, and its note
-// starts "slide" cents flat and slides up to its pitch (a steel guitar's bar).
+// starts "slide" cents flat and slides up to its pitch (a steel guitar's bar). The optional "player" is how a player's
+// notes vary from the notes that are written, each its own way: its "timing" (seconds RMS - early or late), its "level"
+// (dB RMS), and its source's note's "scoop" (cents RMS - it starts flatter or less flat, as a reed's note does as it's
+// blown harder or softer, and rises to its pitch with the time constant "scoopTime", seconds). A note that's held
+// is a note of the instrument's source that's synthesized once, so a player's variation is the synthesizer's.
 const synthInstrumentSettings = {
     // Keyboards
     'piano': {
@@ -885,7 +913,8 @@ const synthInstrumentSettings = {
         'oscillators': [],
         'source': {'name': 'harmonica', 'width': 0, 'undamped': null, 'undampedRelease': 0},
         'filter': null,
-        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.76
+        'attack': 0.005, 'decay': 1, 'sustain': 1, 'release': 0.1, 'vibrato': null, 'gain': 0.76,
+        'player': {'timing': 0.008, 'level': 1.5, 'scoop': 8, 'scoopTime': 0.05}
     },
 
     // Voices
