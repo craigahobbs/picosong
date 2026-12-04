@@ -579,7 +579,7 @@ How the instruments are played:
 - **clarinet** is played with a breath - smooth, agile lines with wide leaps, runs and arpeggios, and a rest every two to four bars. One note at a time.
 - **oboe** is played with a breath - slow, singing melodies of long notes, few fast runs, and phrases that end in a rest. One note at a time.
 - **bassoon** is played with a breath - bass lines, and droll, bouncing melodies of short notes, leaps, and rests. One note at a time.
-- **harmonica** is played with a breath, blown and drawn - wailing held notes, short riffs, chords of two or three neighboring notes, and a rest between phrases
+- **harmonica** is played with a breath, blown and drawn - a harmonica is in one key, so its notes are the song's scale (a blues's flat third and flat seventh are its bent notes, held and wailed); phrases of a bar or two that answer the band, each ending in a held note (its vibrato swells on it) and a rest; short riffs that repeat; and a train rhythm's chug - chords of two or three neighboring notes, short and steady. Mostly from C4 to C6.
 
 ## The drums
 
