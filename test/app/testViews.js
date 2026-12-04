@@ -193,23 +193,20 @@ test('libraryElements', () => {
     assert.deepEqual(findElements(elements, 'for', 'plunk-load').map((label) => elementsText(label)), ['Load']);
     assert.deepEqual(app.calls, [['onPlayAll', false], ['onPlayAll', true], ['onLoad', 'the input']]);
 
-    // The notice, the queue, and the playing song's album
+    // The notice, and the playing song's album - the queue is the Now Playing view's
     const {songs} = app.library;
     const playing = mockApp({'albums': [testAlbum('Album', 'Three')], 'state': {'notice': 'A notice'}});
     playing.player.song = playing.library.songs[2].song;
     playing.player.queue = playing.library.songs.slice(0, 2).map((entry) => entry.song);
     const playingLibrary = libraryElements(playing);
     assert.deepEqual(classTexts(playingLibrary, 'notice'), ['A notice']);
-    assert.deepEqual(classTexts(playingLibrary, 'queue'), ['Up next: One, Two Clear']);
+    assert.deepEqual(classTexts(playingLibrary, 'queue'), []);
     assert.deepEqual(classTexts(playingLibrary, 'card-title playing'), ['Album']);
     assert.deepEqual(classTexts(playingLibrary, 'card-title'), ['Originals']);
-    click(playingLibrary, 'button button-small', 'Clear');
-    assert.deepEqual(playing.calls, [['player.clearQueue']]);
 
-    // A long queue's first few songs' titles are shown - and the player's error is the notice, if there's no other
-    const long = mockApp({'player': {'error': 'A song can\'t be played', 'queue': [0, 1, 0, 1, 0].map((ixSong) => songs[ixSong].song)}});
-    assert.deepEqual(classTexts(libraryElements(long), 'queue'), ['Up next: One, Two, One, and 2 more Clear']);
-    assert.deepEqual(classTexts(libraryElements(long), 'notice'), ['A song can\'t be played']);
+    // The player's error is the notice, if there's no other
+    const failed = mockApp({'player': {'error': 'A song can\'t be played', 'queue': [songs[0].song]}});
+    assert.deepEqual(classTexts(libraryElements(failed), 'notice'), ['A song can\'t be played']);
 });
 
 

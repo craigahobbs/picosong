@@ -275,7 +275,6 @@ test('Plunk, the player', async () => {
     assert.equal(player.following.song.title, 'Two');
     assert.equal(selectText(document, '.player-album'), 'Originals - Test');
     assert.equal(selectText(document, '.song-title.playing'), 'One');
-    assert.deepEqual(selectTexts(document, '.queue'), ['Up next: Two Clear']);
     assert.equal(window.navigator.mediaSession.metadata.title, 'One');
 
     // The playing song's time - its seek bar and its time are updated as it plays

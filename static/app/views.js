@@ -16,10 +16,6 @@ const storeNotice = 'The library can\'t be saved - the browser\'s storage is ful
     'changed is lost when the page is closed.';
 
 
-// The most queued songs whose titles are shown
-const queueTitles = 3;
-
-
 // The icons' paths (24 x 24) - the read-aloud button's speaker, and the player's controls
 const icons = {
     'speaker': 'M3,9 L7,9 L12,5 L12,19 L7,15 L3,15 Z M15.5,8.5 A5,5,0,0,1,15.5,15.5 M18,6 A8.5,8.5,0,0,1,18,18',
@@ -235,23 +231,6 @@ export function loadElements(app, text) {
             'on': {'change': (event) => app.onLoad(event.target)}
         }
     ];
-}
-
-
-// Create the element models of the queue, if songs are queued
-function queueElements(app) {
-    const {queue} = app.player;
-    if (!queue.length) {
-        return [];
-    }
-    const titles = queue.slice(0, queueTitles).map((song) => song.title);
-    if (queue.length > queueTitles) {
-        titles.push(`and ${queue.length - queueTitles} more`);
-    }
-    return [{'html': 'p', 'attr': {'class': 'queue'}, 'elem': [
-        {'text': `Up next: ${titles.join(', ')} `},
-        buttonElements('Clear', 'button button-small', () => app.player.clearQueue())
-    ]}];
 }
 
 
@@ -543,7 +522,6 @@ export function libraryElements(app) {
         libraryTabsElements('library'),
         toolbar,
         ...noticeElements(app),
-        ...queueElements(app),
         albums
     ];
 }
@@ -700,7 +678,6 @@ export function albumElements(app, ixAlbum) {
             'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref(listParams(app)))
         },
         ...noticeElements(app),
-        ...queueElements(app),
         {'html': 'div', 'attr': {'class': 'album'}, 'elem': [
             artworkElements(albumArtwork(album), 'artwork album-artwork'),
             {'html': 'div', 'attr': {'class': 'album-info'}, 'elem': info}
