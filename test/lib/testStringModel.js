@@ -3,7 +3,7 @@
 
 import {
     bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate, modelValues,
-    neckAdmittance, neckModes, noteModes, renderNote, stringConstants, stringModelFingering, stringModelInstrument
+    neckAdmittance, neckModes, noteModes, pickupSensitivity, renderNote, stringConstants, stringModelFingering, stringModelInstrument
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -264,6 +264,50 @@ test('fretObstacles, contactLaw', () => {
     assert.equal(plain.alpha, 1.5);
     assert.equal(wound.stiffness > plain.stiffness, true);
     assert.equal(Math.abs(contactLaw(modelValues(data, {'contactStiffnessFactor': 2}), 0).stiffness / plain.stiffness - 2) < 1e-12, true);
+});
+
+
+test('pickupSensitivity', () => {
+    // A plain string's sensitivity is its area's, re the reference string, at the reference distance
+    const {pickupPosition, pickupHeight, pickupReferenceGauge, pickupReferenceHeight, pickupFluxLaw, gauge} = data.values;
+    const atReference = modelValues(data, {'pickupHeight': pickupHeight.map(() => pickupReferenceHeight)});
+    const plain = pickupSensitivity(atReference, 0, 0, pickupPosition[0]);
+    assert.equal(Math.abs(plain.sensitivity - (gauge[0] / pickupReferenceGauge) ** 2) < 1e-12, true);
+    assert.equal(plain.distance, pickupReferenceHeight);
+
+    // A wound string's: its core's area, and a part of its winding's
+    const str = stringConstants(inst, 5);
+    const wound = pickupSensitivity(atReference, 5, 0, pickupPosition[5]);
+    const area = str.core ** 2 + data.values.windingEfficiency * (str.outer ** 2 - str.core ** 2);
+    assert.equal(Math.abs(wound.sensitivity - area / pickupReferenceGauge ** 2) < 1e-12, true);
+
+    // Farther from the pole, the flux law's 1 / (Delta + d)^2
+    const fartherModel = modelValues(data, {'pickupHeight': pickupHeight.map(() => pickupReferenceHeight + 0.001)});
+    const farther = pickupSensitivity(fartherModel, 0, 0, pickupPosition[0]);
+    const {Delta} = pickupFluxLaw;
+    const law = ((Delta + pickupReferenceHeight) / (Delta + pickupReferenceHeight + 0.001)) ** 2;
+    assert.equal(Math.abs(farther.sensitivity / plain.sensitivity - law) < 1e-12, true);
+
+    // A fretted string is nearer the pole - its line from its fret's top to the saddle
+    const fretted = pickupSensitivity(inst, 0, 12, pickupPosition[0]);
+    const open = pickupSensitivity(inst, 0, 0, pickupPosition[0]);
+    assert.equal(fretted.distance < open.distance, true);
+    assert.equal(fretted.sensitivity > open.sensitivity, true);
+    const profiled = modelValues(data, {'fretProfile': [[0.05, 0.0006], [0.1, 0.0009]]});
+    assert.equal(pickupSensitivity(profiled, 0, 1, pickupPosition[0]).distance < pickupHeight[0], true);
+
+    // A guitar without a neck's construction (a bench's string) - the pickup's height
+    const values = Object.fromEntries(Object.entries(data.values).filter(([name]) => !['fretCount', 'fretProfile'].includes(name)));
+    assert.equal(pickupSensitivity(modelValues({...data, values}), 0, 12, pickupPosition[0]).distance, pickupHeight[0]);
+
+    // With the part off: 1, at the pickup's height
+    const partOff = pickupSensitivity(switched({'pickupSensitivity': false}), 0, 12, pickupPosition[0]);
+    assert.deepEqual(partOff, {'sensitivity': 1, 'distance': pickupHeight[0]});
+
+    // A thinner string is quieter, as the pickup sees less of it
+    const thin = renderNote(switched({'pickupSensitivity': true}), 0, 0, 'mf', {'seconds': 0.05});
+    const flat = renderNote(switched({'pickupSensitivity': false}), 0, 0, 'mf', {'seconds': 0.05});
+    assert.equal(rms(thin.samples) < rms(flat.samples), true);
 });
 
 

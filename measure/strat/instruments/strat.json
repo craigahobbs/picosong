@@ -824,6 +824,37 @@
                 }
             }
         },
+        "pickupSensitivity": {
+            "on": true,
+            "about": "the pickup's sensitivity to each string (Zollner, Physics of the Electric Guitar, 3.2 and 5.4.5 - a Stratocaster pickup on a shaker bench, a string moved over one pole): its voltage goes as the string's magnetically effective cross-section (a plain string's area - measured from 0.23 to 0.66 mm; a wound string's core, and a part of its winding's area), and as the flux law's 1 / (Delta + d)^2 of the string's distance from the pole (2.0 to 2.5 mm: 0.35 to 0.30 V s/m, his 5.10, as the law gives; -2 to -3 dB/mm at 3 - 4 mm) - a fretted string is nearer the pole, its line from its fret's top to the saddle (the neck's construction). pickupTransfer is at the reference string and distance.",
+            "constants": {
+                "pickupReferenceGauge": {
+                    "value": 0.0007,
+                    "unit": "m",
+                    "status": "specified",
+                    "source": "Zollner 5.4.5's table's standard: a 0.70 mm plain string - pickupTransfer's reference (Fig. 5.10.7 doesn't say its string)"
+                },
+                "pickupReferenceHeight": {
+                    "value": 0.002,
+                    "unit": "m",
+                    "status": "specified",
+                    "source": "Zollner 5.4.5's table's standard: 2 mm from the pole - pickupTransfer's reference"
+                },
+                "windingEfficiency": {
+                    "value": 0.17,
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.08,
+                            0.33
+                        ],
+                        "basis": "one string's measurement (Fender's E2 cores, 0.4 mm, a core / outer ratio about 0.38, nickel, nickel-plated steel, and stainless wraps within 1 dB), widened: the strings here are other makers', their core / outer ratios 0.42 - 0.58"
+                    },
+                    "source": "Zollner 3.2: a wound string's winding adds six times its core's area, and doubles its voltage - 1/6 of the winding's area is effective (its layers touch only at narrow edges)"
+                }
+            }
+        },
         "pickupInPlane": {
             "on": true,
             "about": "the pickup's sensitivity to the string's in-plane motion",

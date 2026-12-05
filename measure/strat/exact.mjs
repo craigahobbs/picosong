@@ -37,7 +37,10 @@ import {glide} from './strike.mjs';
 import {describe} from './describe.mjs';
 import {dB} from '../dsp.mjs';
 
-export function exactCases(inst, log = () => {}) {
+export function exactCases(instrument, log = () => {}) {
+// The pickup's sensitivity to the string is a gain of the string's and its height's (its law is the unit tests') - the
+// cases compare the output with the string's motion at the pickup
+const inst = instrument.with({'off': ['pickupSensitivity']});
 const partValue = (name) => inst.value(name);
 const results = [];
 function check(name, pass, detail) {
