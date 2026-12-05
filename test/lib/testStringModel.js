@@ -2,8 +2,8 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, handRatio, modelSampleRate, modelValues, neckAdmittance,
-    neckModes, noteModes, renderNote, stringConstants, stringModelFingering, stringModelInstrument
+    bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate, modelValues,
+    neckAdmittance, neckModes, noteModes, renderNote, stringConstants, stringModelFingering, stringModelInstrument
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -231,6 +231,82 @@ test('renderNote', () => {
 
     // Five seconds, by default
     assert.equal(renderNote(linearOff(), 0, 19, 'pp').samples.length, 5 * modelSampleRate);
+});
+
+
+test('fretObstacles, contactLaw', () => {
+    // The frets beyond the stopped one, each under the string at rest - the open string's line over the neck's relief
+    const open = fretObstacles(inst, 5, 0);
+    assert.equal(open.length, data.values.fretCount);
+    assert.deepEqual(open.map((ob) => ob.fret), Array.from({'length': data.values.fretCount}, (unused, jx) => jx + 1));
+    assert.equal(open.every((ob) => ob.gap > 0), true);
+    const {length} = stringConstants(inst, 5);
+    assert.equal(Math.abs(open[11].x - length / 2) < 1e-12, true);
+    // The action: actionNut over the first fret, action over the actionFret
+    assert.equal(Math.abs(open[0].gap - data.values.actionNut[5]) < 1e-12, true);
+    assert.equal(Math.abs(open[data.values.actionFret - 1].gap - data.values.action[5]) < 1e-12, true);
+
+    // A stopped string runs from its fret's top to the saddle - the next fret is the nearest
+    const stopped = fretObstacles(inst, 5, 5);
+    assert.equal(stopped.length, data.values.fretCount - 5);
+    assert.equal(stopped[0].fret, 6);
+    assert.equal(stopped[0].gap < open[5].gap, true);
+
+    // A measured profile - each fret's distance from the nut, and its gap
+    const profiled = modelValues(data, {'fretProfile': [[0.05, 0.0006], [0.1, 0.0009]]});
+    assert.deepEqual(fretObstacles(profiled, 5, 0).map((ob) => [ob.fret, Math.round(ob.gap * 1e6)]), [[1, 600], [2, 900]]);
+
+    // Hertz's law - stiffer for a thicker string, and times the factor
+    const plain = contactLaw(inst, 0), wound = contactLaw(inst, 5);
+    assert.equal(plain.alpha, 1.5);
+    assert.equal(wound.stiffness > plain.stiffness, true);
+    assert.equal(Math.abs(contactLaw(modelValues(data, {'contactStiffnessFactor': 2}), 0).stiffness / plain.stiffness - 2) < 1e-12, true);
+});
+
+
+test('renderNote, frets', () => {
+    // A hard pluck strikes the frets; solving only where the string can reach gives what solving throughout gives
+    const frets = switched({'frets': true});
+    const struck = renderNote(frets, 5, 0, 'ff', {'seconds': 0.3});
+    assert.equal(struck.contacts.reduce((sum, count) => sum + count, 0) > 0, true);
+    assert.equal(struck.obstacles.length, data.values.fretCount);
+    assert.deepEqual(renderNote(frets, 5, 0, 'ff', {'seconds': 0.3, 'contactAlways': true}).samples, struck.samples);
+    assert.notDeepEqual(struck.samples, renderNote(inst, 5, 0, 'ff', {'seconds': 0.3}).samples);
+    assert.equal(renderNote(inst, 5, 0, 'ff', {'seconds': 0.01}).contacts, null);
+
+    // Energy is conserved through the contacts with the losses off, with the tension's modulation and without
+    const conserved = (options) => {
+        const {energy, contacts} = renderNote(frets, 3, 5, null, {
+            'noLoss': true, 'noShift': true, 'noNonlinear': true, 'noAperture': true, 'noCircuit': true, 'releaseTime': 0,
+            'force': 6, 'angle': -60, 'energyEvery': 1, 'seconds': 0.1, ...options
+        });
+        assert.equal(contacts.reduce((sum, count) => sum + count, 0) > 0, true);
+        return Math.max(...energy.slice(10).map((value) => Math.abs(value / energy[10] - 1)));
+    };
+    assert.equal(conserved({}) < 1e-9, true);
+    assert.equal(conserved({'noTension': true}) < 1e-9, true);
+
+    // Point obstacles, their law, and the string's displacement as the output
+    const {'length': openLength} = stringConstants(inst, 0);
+    const point = renderNote(linearOff(), 0, 0, null, {
+        'noLoss': true, 'noStiffness': true, 'noCircuit': true, 'direction': 'z', 'angle': -90, 'force': 0.3, 'releaseTime': 0,
+        'pluckAt': openLength / 2, 'pickupAt': 0.01, 'seconds': 0.05, 'output': 'displacement',
+        'obstacles': [{'x': openLength / 2, 'gap': 0}], 'contactStiffness': 1e13, 'contactExponent': 1.5, 'modeFrequencyMax': 9000
+    });
+    assert.equal(point.contacts[0] > 0, true);
+    assert.equal(Math.max(...point.samples.map(Math.abs)) < 1e-3, true);
+
+    // A string held against obstacles as it's plucked (their static reactions), and resting on one
+    const held = renderNote(frets, 5, 0, null, {
+        'obstacles': [{'x': 0.2, 'gap': 0.0002}, {'x': 0.25, 'gap': 0.0002}, {'x': 0.3, 'gap': 0.0005}],
+        'force': 5, 'angle': 90, 'seconds': 0.05
+    });
+    assert.equal(held.samples.every((sample) => Number.isFinite(sample)), true);
+    const resting = renderNote(switched({'frets': true, 'tensionModulation': false}), 5, 0, null, {
+        'obstacles': [{'x': 0.2, 'gap': -0.0001}], 'force': 0, 'seconds': 0.01
+    });
+    assert.equal(resting.samples.every((sample) => Number.isFinite(sample)), true);
+    assert.equal(resting.contacts[0] > 0, true);
 });
 
 

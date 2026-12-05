@@ -16,6 +16,7 @@ import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
 import {circuitAnalog, circuitResponse, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {spectrum} from '../dsp.mjs';
+import {bands, glide} from './strike.mjs';
 import {describe} from './describe.mjs';
 import {exactCases} from './exact.mjs';
 
@@ -225,6 +226,10 @@ const EVALUATORS = {
             'measured': m.edge * 1e3, 'model': model.edge * 1e3, 'error': `release ${ms(releaseTime)} - its edge ${ms(model.edge)} against ${ms(m.edge)}`,
             'units': units(matched), 'rangeUnits': m.edgeRange.map((r) => units(matching(r)))}];
     },
+    // A string striking obstacles, like for like: each case's pluck (its held displacement), rendered and described as the
+    // measurement is (strike.mjs) - the glide (each time's fundamental re its own late one; its error the largest, in
+    // Hz re the glide's threshold, 0.1 ERB) and each band's change from the first case, less the fundamental band's
+    'strike': (bench, under, setupOverrides = {}) => strikeCases(bench, setupOf(bench, under, setupOverrides)),
     'flux': (bench, under) => {
         const Delta = under.value('pickupFluxLaw').Delta;
         return bench.measured.cases.map((c) => {
@@ -241,6 +246,85 @@ const EVALUATORS = {
         });
     }
 };
+
+// A strike benchmark's renders - each case's displacement at the sensor (m), its force set so that it holds the case's
+// displacement at the pluck point (the stretched string's, two corrections), and the model's options
+export function strikeRenders(bench, setup, options = {}) {
+    const m = bench.measured;
+    const str = stringConstants(setup, m.string);
+    const at = setup.value('pluckPosition'), length = str.length * 2 ** (-m.fret / 12);
+    const base = {'noCircuit': true, 'noNonlinear': true, 'noAperture': true, 'direction': 'z', 'output': 'displacement', ...options};
+    return m.cases.map((c) => {
+        let force = c.amplitude * str.tension * length / (at * (length - at));
+        for (let pass = 0; pass < 2; pass++) {
+            const held = renderNote(setup, m.string, m.fret, null, {...base, force, 'seconds': 1 / 44100}).static.deflection;
+            force *= c.amplitude / Math.abs(held);
+        }
+        return renderNote(setup, m.string, m.fret, null, {...base, force, 'seconds': m.seconds});
+    });
+}
+
+// The ensemble's realizations of a strike benchmark's setup: each fret's height moved by up to the jitter (seeded - the
+// first is the setup's own)
+function strikeEnsemble(bench, setup) {
+    const m = bench.measured;
+    let seed = 12345;
+    const random = () => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+    };
+    const profile = setup.value('fretProfile');
+    return Array.from({'length': m.realizations}, (_, rx) => setup.with({'overrides': {
+        'fretProfile': profile.map(([xx, gap]) => [xx, gap + (rx === 0 ? 0 : (2 * random() - 1) * m.profileJitter)])
+    }}));
+}
+
+function strikeCases(bench, setup) {
+    const m = bench.measured;
+    const sampleRate = 44100;
+    const describeCase = (u) => {
+        const g = glide(u, sampleRate, m.guess, m.glideTimes);
+        return {'reference': g.reference, 'glide': g.relative, 'bands': bands(u, sampleRate, m.bandSpan[0], m.bandSpan[1], m.bandCentres)};
+    };
+    // Each realization's quantities: per case after the first, its glide's first plateau, its glide's mean after it (%),
+    // and its bands' changes from the first case, less the fundamental band's (dB)
+    const [first, ...rest] = m.cases.map((c) => c.name);
+    const quantities = (described) => Object.fromEntries(rest.map((name) => {
+        const d = described[name], a = described[first];
+        return [name, {
+            'plateau': d.glide[0] * 100,
+            'mean': d.glide.slice(1).reduce((sum, value) => sum + value, 0) / (d.glide.length - 1) * 100,
+            'reference': d.reference,
+            'bands': d.bands.map((level, bx) => level - a.bands[bx] - (d.bands[0] - a.bands[0]))
+        }];
+    }));
+    const measured = quantities(m.analysis);
+    const ensemble = strikeEnsemble(bench, setup).map((variant) => {
+        const renders = strikeRenders(bench, variant);
+        return quantities(Object.fromEntries(m.cases.map((c, cx) => [c.name, describeCase(renders[cx].samples)])));
+    });
+    const out = [];
+    const compare = (label, name, get, units) => {
+        const values = ensemble.map((q) => get(q[name]));
+        const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+        const low = Math.min(...values), high = Math.max(...values), value = get(measured[name]);
+        out.push({'label': `${name}: ${label} (the ensemble ${low.toFixed(1)} to ${high.toFixed(1)})`, 'measured': value, 'model': mean,
+            'error': `${(mean - value).toFixed(1)}`, 'units': units(mean - value), 'rangeUnits': [units(low - value), units(high - value)]});
+    };
+    for (const name of rest) {
+        const reference = measured[name].reference;
+        const glideUnits = (percent) => Math.abs(percent / 100 * reference) / (24.7 * (4.37 * reference / 1000 + 1)) / thresholds.glide.value;
+        compare(`the glide's first plateau, at ${(m.glideTimes[0] * 1e3).toFixed(0)} ms (%)`, name, (q) => q.plateau, glideUnits);
+        compare(`the glide's mean, ${(m.glideTimes[1] * 1e3).toFixed(0)} - ${(m.glideTimes[m.glideTimes.length - 1] * 1e3).toFixed(0)} ms (%)`, name, (q) => q.mean, glideUnits);
+        m.bandCentres.forEach((centre, bx) => {
+            if (bx > 0) {
+                compare(`${centre} Hz's change over ${first}, less ${m.bandCentres[0]} Hz's (dB)`, name, (q) => q.bands[bx],
+                    (dB) => benchmarkUnits('partialLevel', dB, thresholds));
+            }
+        });
+    }
+    return out;
+}
 
 function runBenchmark(bench, under, setupOverrides = {}) {
     const cases = EVALUATORS[bench.kind](bench, under, setupOverrides);

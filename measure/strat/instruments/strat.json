@@ -533,6 +533,171 @@
                 }
             }
         },
+        "frets": {
+            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Off until it's validated alone (the exact cases and Issanchou's bass on its frets).",
+            "on": false,
+            "constants": {
+                "fretCount": {
+                    "value": 21,
+                    "unit": "frets",
+                    "status": "specified",
+                    "source": "a vintage Stratocaster's neck - 21 frets (Fender's American Vintage '57 and '62 Stratocasters' specifications)"
+                },
+                "relief": {
+                    "value": 0.00025,
+                    "unit": "m",
+                    "status": "specified",
+                    "source": "Fender's setup guide (9.5 - 12 inch radius): 0.010 inch at the 8th fret, a capo at the 1st, the string held at the last",
+                    "uncertainty": {
+                        "range": [
+                            0.0001,
+                            0.0004
+                        ],
+                        "basis": "Fender's radii's specifications (0.004 - 0.012 inch); Zollner Fig. 7.150a: a USA Standard Strat's relief at four truss-rod settings"
+                    }
+                },
+                "reliefFret": {
+                    "value": 8,
+                    "unit": "fret",
+                    "status": "specified",
+                    "source": "Fender's setup guide - where the relief is measured"
+                },
+                "action": {
+                    "value": [
+                        0.0016,
+                        0.0016,
+                        0.0016,
+                        0.0016,
+                        0.0016,
+                        0.0016
+                    ],
+                    "unit": "m",
+                    "status": "specified",
+                    "source": "Fender's setup guide (9.5 - 12 inch radius): 4/64 inch from the string's bottom to the 17th fret's top, bass and treble sides",
+                    "uncertainty": {
+                        "ranges": [
+                            [
+                                0.0012,
+                                0.002
+                            ],
+                            [
+                                0.0012,
+                                0.002
+                            ],
+                            [
+                                0.0012,
+                                0.002
+                            ],
+                            [
+                                0.0012,
+                                0.002
+                            ],
+                            [
+                                0.0012,
+                                0.002
+                            ],
+                            [
+                                0.0012,
+                                0.002
+                            ]
+                        ],
+                        "basis": "Fender's other radii's specifications (4/64 - 5/64 inch) and a lower 'shred' setup (3/64)"
+                    }
+                },
+                "actionFret": {
+                    "value": 17,
+                    "unit": "fret",
+                    "status": "specified",
+                    "source": "Fender's setup guide - where the action is measured"
+                },
+                "actionNut": {
+                    "value": [
+                        0.0005,
+                        0.0005,
+                        0.0005,
+                        0.0005,
+                        0.0005,
+                        0.0005
+                    ],
+                    "unit": "m",
+                    "status": "similar",
+                    "source": "a string's clearance over the first fret - not in Fender's guide; a common luthier's setup, 0.020 inch",
+                    "uncertainty": {
+                        "ranges": [
+                            [
+                                0.00025,
+                                0.00075
+                            ],
+                            [
+                                0.00025,
+                                0.00075
+                            ],
+                            [
+                                0.00025,
+                                0.00075
+                            ],
+                            [
+                                0.00025,
+                                0.00075
+                            ],
+                            [
+                                0.00025,
+                                0.00075
+                            ],
+                            [
+                                0.00025,
+                                0.00075
+                            ]
+                        ],
+                        "basis": "0.010 - 0.030 inch, low to high nut setups"
+                    }
+                },
+                "fretCrownRadius": {
+                    "value": 0.0009,
+                    "unit": "m",
+                    "status": "derived",
+                    "source": "vintage fret wire, 0.078 x 0.043 inch (Zollner 7.13; Fender's vintage frets): an elliptical crown's radius at its top, a^2 / b = 0.99^2 / 1.09 mm",
+                    "uncertainty": {
+                        "range": [
+                            0.0006,
+                            0.0015
+                        ],
+                        "basis": "a worn or a dressed crown, and medium-jumbo wire"
+                    }
+                },
+                "fretModulus": {
+                    "value": 127000000000,
+                    "unit": "Pa",
+                    "status": "specified",
+                    "source": "nickel silver (CuNi18Zn20, fret wire's alloy) - a handbook's value (Copper Development Association, C76200: 127 GPa)"
+                },
+                "fretPoisson": {
+                    "value": 0.33,
+                    "unit": "-",
+                    "status": "specified",
+                    "source": "nickel silver - a copper alloy's"
+                },
+                "stringPoisson": {
+                    "value": 0.29,
+                    "unit": "-",
+                    "status": "specified",
+                    "source": "steel"
+                },
+                "contactStiffnessFactor": {
+                    "value": 1,
+                    "unit": "-",
+                    "status": "derived",
+                    "source": "Hertz's law for crossed cylinders (contactLaw) is derived for a plain string; a wound string's surface is its wrap's - its own curvature and compliance",
+                    "uncertainty": {
+                        "range": [
+                            0.1,
+                            10
+                        ],
+                        "basis": "the wrap's contact isn't a cylinder's - a decade either way, until a benchmark settles it"
+                    }
+                }
+            }
+        },
         "pickup": {
             "on": true,
             "switchable": false,

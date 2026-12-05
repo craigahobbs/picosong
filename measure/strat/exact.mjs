@@ -17,11 +17,23 @@
 //    roots of tan(kL) = i Zc Y(omega)) against the joints' perturbation (Pate eq. 20: sigma = T G / L, and the shift),
 //    from weak coupling to strong - where the perturbation holds
 //
+// 10. An ideal string against a rigid point obstacle (Cabannes, 1978): flush with the string at its middle, the string
+//     plucked at its middle away from it - the motion is periodic at 4/3 of the string's own frequency. The contact's
+//     scheme converges to it at first order in its resolution (the sample rate and the modes, together), so the
+//     limit is extrapolated (Richardson's) from two resolutions, and the playback's own error is reported
+// 11. Energy is conserved through repeated contacts - the string's (its modes', its stretch's) and the contact's
+//     potential, with the losses off, a low string striking frets for seconds
+// 12. Solving the contact only where the string can reach (after the release, an obstacle beyond the energy's reach
+//     is dropped) gives exactly what solving it throughout gives
+// 13. The tension's modulation at playback's resolution (44.1 kHz) against its converged render (352.8 kHz, the same
+//     modes): the fundamental's glide, traced, and each of the note's other attributes, in hearing's thresholds
+//
 // usage: node exact.mjs  -> its report (or exactCases(inst) from the workbench)
 
 import {circuitAnalog, circuitDigital, circuitResponse, modelSampleRate as SR, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {instrumentPath, readInstrument} from './instrument.mjs';
-import {benchmarkUnits, readThresholds} from './audibility.mjs';
+import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
+import {glide} from './strike.mjs';
 import {describe} from './describe.mjs';
 import {dB} from '../dsp.mjs';
 
@@ -54,7 +66,7 @@ function partialAt(samples, start, frequency, size = 32768, gap = 4096) {
 }
 
 const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear': true, 'noAperture': true, 'noCircuit': true,
-    'angle': 90, 'direction': 'z', 'releaseTime': 0, 'seconds': 1.6};
+    'angle': 90, 'direction': 'z', 'releaseTime': 0, 'seconds': 1.6, 'obstacles': []};
 
 // 1. The ideal string
 {
@@ -316,6 +328,100 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         lines.push(`${label}: exact sigma / eq. 20's ${ratio.toFixed(3)} (${decayUnits.toFixed(2)} decay thresholds), frequency ${shift >= 0 ? '+' : ''}${shift.toFixed(2)} cents from the perturbation's (${pitchUnits.toFixed(2)} pitch thresholds)`);
     }
     check('9. the coupled string, exact against the joints\' perturbation (Pate eq. 20) - a string on one resonance, weak (Pate\'s 9th fret) to strong coupling', worstWeak < 1, `${lines.join('; ')} - the perturbation's error at the guitar's coupling (the first two) is inaudible - its decay time's and its pitch's within hearing's thresholds: the exact root's frequency is complex, and a decaying string sees the resonance's admittance a little higher`);
+}
+// 10. Cabannes's obstacle
+{
+    const ix = 5, str = stringConstants(inst, ix);
+    const f0 = Math.sqrt(str.tension / str.mu) / (2 * str.length);
+    const fundamental = (resolution) => {
+        const sampleRate = SR * resolution;
+        const {samples} = renderNote(inst, ix, 0, null, {...bare, 'noStiffness': true, 'angle': -90, 'force': 0.3, 'pluckAt': str.length / 2,
+            'pickupAt': 0.01, sampleRate, 'seconds': 0.5, 'obstacles': [{'x': str.length / 2, 'gap': 0}], 'contactStiffness': 1e13,
+            'contactExponent': 1.5, 'modeFrequencyMax': 18000 * resolution});
+        // The strongest frequency below 2 f0: a Hann-windowed DFT, scanned and refined
+        const size = samples.length;
+        const magnitude = (frequency) => {
+            let re = 0, im = 0;
+            for (let i = 0; i < size; i++) {
+                const w = (0.5 - 0.5 * Math.cos(2 * Math.PI * i / size)) * samples[i];
+                re += w * Math.cos(2 * Math.PI * frequency * i / sampleRate);
+                im += w * Math.sin(2 * Math.PI * frequency * i / sampleRate);
+            }
+            return Math.hypot(re, im);
+        };
+        let best = 0, bestMagnitude = 0;
+        for (let frequency = 0.3 * f0; frequency < 2 * f0; frequency += 1) {
+            const value = magnitude(frequency);
+            if (value > bestMagnitude) { bestMagnitude = value; best = frequency; }
+        }
+        let lo = best - 1, hi = best + 1;
+        for (let k = 0; k < 40; k++) {
+            const a = lo + (hi - lo) / 3, c = hi - (hi - lo) / 3;
+            if (magnitude(a) > magnitude(c)) { hi = c; } else { lo = a; }
+        }
+        return (lo + hi) / 2 / f0;
+    };
+    const [r1, r2, r4] = [1, 2, 4].map(fundamental);
+    const limit = 2 * r4 - r2;
+    const cents = (ratio) => 1200 * Math.log2(ratio / (4 / 3));
+    const thr = readThresholds();
+    check('10. an ideal string against a rigid point obstacle at its middle (Cabannes) - periodic at 4/3 of its frequency',
+        Math.abs(cents(limit)) < 0.5,
+        `f / f0 ${r1.toFixed(5)} at 44.1 kHz (modes to 18 kHz), ${r2.toFixed(5)} at 88.2 kHz, ${r4.toFixed(5)} at 176.4 kHz - first order; the limit ${limit.toFixed(5)} (${cents(limit).toFixed(2)} cents from 4/3); at playback's resolution ${cents(r1) >= 0 ? '+' : ''}${cents(r1).toFixed(1)} cents (${(Math.abs(cents(r1)) / thr.pitch.value).toFixed(2)} pitch thresholds - an obstacle met at a single point, flush, is the hardest case)`);
+}
+
+// 11. Energy through repeated contacts
+{
+    const contactOn = inst.with({'on': ['frets']});
+    const lines = [];
+    let worst = 0;
+    for (const [ix, fret, force] of [[5, 0, 6], [3, 5, 6], [0, 0, 3]]) {
+        const r = renderNote(contactOn, ix, fret, null, {...bare, 'obstacles': undefined, 'noTension': false, force, 'angle': -60, 'direction': undefined,
+            'energyEvery': 1, 'seconds': 2});
+        const start = 10, e0 = r.energy[start];
+        const drift = Math.max(...r.energy.slice(start).map((e) => Math.abs(e / e0 - 1)));
+        worst = Math.max(worst, drift);
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret}, ${force} N: ${r.contacts.reduce((a, b) => a + b, 0)} contacts, drift ${drift.toExponential(1)}`);
+    }
+    check('11. energy is conserved through repeated contacts with the frets (the losses off; the string\'s and the contact\'s)', worst < 1e-9, lines.join('; '));
+}
+
+// 12. The reach
+{
+    const contactOn = inst.with({'on': ['frets']});
+    const lines = [];
+    let same = true;
+    for (const [ix, fret, dyn] of [[5, 0, 'ff'], [3, 2, 'ff'], [0, 0, 'ff'], [5, 3, 'mf']]) {
+        const gated = renderNote(contactOn, ix, fret, dyn, {'seconds': 1.5});
+        const always = renderNote(contactOn, ix, fret, dyn, {'seconds': 1.5, 'contactAlways': true});
+        const identical = gated.samples.every((value, tx) => value === always.samples[tx]);
+        same = same && identical;
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ${dyn}: ${gated.contacts.reduce((a, b) => a + b, 0)} contacts, ${identical ? 'identical' : 'different'}`);
+    }
+    check('12. the contact solved only where the string can reach gives exactly what it gives solved throughout', same, lines.join('; '));
+}
+// 13. The tension's modulation's resolution
+{
+    const thr = readThresholds();
+    const times = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.2, 1.6];
+    const lines = [];
+    let worst = 0;
+    for (const [ix, fret] of [[5, 0], [2, 0], [1, 5], [0, 12]]) {
+        const opts = {'seconds': 2, 'noNonlinear': true};
+        const playback = renderNote(inst, ix, fret, 'ff', opts);
+        const fine = renderNote(inst, ix, fret, 'ff', {...opts, 'sampleRate': 8 * SR});
+        const converged = Float64Array.from({'length': playback.samples.length}, (_, tx) => fine.samples[8 * tx]);
+        const f0 = playback.modes[0].frequency;
+        const [a, b] = [playback.samples, converged].map((u) => glide(u, SR, f0, times));
+        const trace = Math.max(...times.map((time, tx) =>
+            Math.abs(1200 * Math.log2((1 + a.relative[tx]) * a.reference / ((1 + b.relative[tx]) * b.reference))))) / thr.pitch.value;
+        const d = noteDistance(describe(converged, playback.modes), describe(playback.samples, playback.modes), thr);
+        const others = ['glide', 'decay', 'level', 'spectrum', 'onset'];
+        const largest = others.reduce((best, key) => (d[key] > d[best] ? key : best), others[0]);
+        worst = Math.max(worst, trace, d[largest]);
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ff: the glide's trace ${trace.toFixed(2)}, its ${largest} ${d[largest].toFixed(2)}`);
+    }
+    check('13. the tension\'s modulation at playback\'s resolution against its converged render (in thresholds)', worst < 1, lines.join('; '));
 }
 return results;
 }

@@ -1,0 +1,663 @@
+{
+    "name": "issanchou2018-frets",
+    "paper": "Issanchou, Le Carrou, Touze, Fabre & Doare, \"String/frets contacts in the electric bass sound: Simulations and experiments\", Applied Acoustics 129 (2018) 217-228; Issanchou's thesis (UPMC 2017), ch. 5 - its open version, and its companion sounds (the measured displacements)",
+    "kind": "strike",
+    "about": "A string striking frets, like for like: an electric bass's open G string (a D'Addario round-wound) on a Fender Jazz Bass hung on elastic bands, the other strings damped, its frets' profile measured; plucked by a copper wire pulled away from the frets until it broke, 227 mm from the bridge, at three amplitudes - 0.87 mm (A: no contact), 3.6 mm (B: 12 frets struck), 7.8 mm (C: all 20) - its displacement measured 9 mm from the bridge (z, normal to the fretboard) by an optical fork. What's compared: the fundamental's glide after the release (B, C - the frets struck shorten the string, and the strikes die away in a staircase), and each third-octave band's change from A to B and from A to C over the first half second, less the fundamental band's (the frets push energy up the spectrum: the measured fundamental grows 5.9 dB from A to B for a 12.3 dB larger pluck). The model's string is the paper's (its measured modes' Q, the nut's coupling in them, and above them Issanchou's model's loss); the frets are the measured profile, rigid points; the contact's law is the engine's (Hertz's, from the frets' and the string's materials and shapes - contactLaw), times the instrument's factor (tested). Issanchou's own simulations needed 8 - 16 MHz to converge; the model renders at 44.1 kHz, its modes to 18 kHz (the guitar's playback) - and its convergence is reported. The strikes are sensitive: which fret is struck first, and so each step of the glide's staircase, changes with a fret's height by less than the profile's own reading step (0.05 mm) - as the measurement is one such realization, the model is an ensemble of six, each fret's height moved by up to +-0.05 mm (seeded), and each quantity is compared with the ensemble's mean, its range shown. Compared: the glide's first plateau (10 ms) and its mean over 15 - 60 ms, and the bands' changes. (The model's convergence: at 44.1 kHz with modes to 18 kHz and at 352.8 kHz, the ensembles agree - the glide's first plateau within 0.7% of the fundamental, the bands' means within 2 - 3 dB, inside each ensemble's own spread of about +-5 dB.)",
+    "tests": {
+        "contactStiffnessFactor": null
+    },
+    "setup": {
+        "name": "issanchou2018-bass-g",
+        "about": "Issanchou's bass G (thesis Table 5.1, 5.2): L 0.863 m, d 1.14 mm (core 0.43 mm), T 191.6 N, mu 6.69e-3 kg/m, f1 98 Hz, B 3.5e-5 (fitted - the core's modulus is set to give it: the wrap stiffens the string); its measured Q per mode to mode 34 (Fig. 5.3(b), the nut's coupling in them), and above them her model's (delta_ve 0.01, Q_te^-1 6e-6, and air); the frets' profile measured with a steel rule (Fig. 5.6, its vector data - the dominant uncertainty, unquantified); the sensor 9 mm from the bridge",
+        "parts": {
+            "strings": {
+                "switchable": false,
+                "constants": {
+                    "unitWeight": {
+                        "value": [
+                            0.00669
+                        ],
+                        "unit": "kg/m",
+                        "status": "measured",
+                        "source": "Issanchou's thesis, Table 5.1"
+                    },
+                    "gauge": {
+                        "value": [
+                            0.00114
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Table 5.1 - the outer diameter"
+                    },
+                    "wound": {
+                        "value": [
+                            true
+                        ],
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "a round-wound string"
+                    },
+                    "woundCoreRatio": {
+                        "value": [
+                            0.3772
+                        ],
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Table 5.1 - the core 0.43 mm"
+                    },
+                    "steelModulus": {
+                        "value": 301500000000,
+                        "unit": "Pa",
+                        "status": "derived",
+                        "source": "the core's modulus that gives the fitted B, 3.5e-5 (Table 5.2): EI = B T L^2 / pi^2 = 5.06e-4 N m^2 - the wrap stiffens the string beyond its core's 2e11"
+                    },
+                    "openFrequency": {
+                        "value": [
+                            98
+                        ],
+                        "unit": "Hz",
+                        "status": "measured",
+                        "source": "the first identified eigenfrequency (thesis p. 85)"
+                    },
+                    "length": {
+                        "value": [
+                            0.863
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Table 5.1"
+                    },
+                    "axialStiffness": {
+                        "value": [
+                            29000
+                        ],
+                        "unit": "N",
+                        "status": "derived",
+                        "source": "the steel core's E A (the wrap carries little of the stretch)"
+                    }
+                }
+            },
+            "measuredLoss": {
+                "switchable": false,
+                "constants": {
+                    "isolatedQ": {
+                        "value": [
+                            [
+                                [
+                                    99,
+                                    1564
+                                ],
+                                [
+                                    198,
+                                    4466
+                                ],
+                                [
+                                    296,
+                                    579
+                                ],
+                                [
+                                    392,
+                                    2694
+                                ],
+                                [
+                                    494,
+                                    1121
+                                ],
+                                [
+                                    594,
+                                    2744
+                                ],
+                                [
+                                    688,
+                                    5351
+                                ],
+                                [
+                                    786,
+                                    727
+                                ],
+                                [
+                                    889,
+                                    6040
+                                ],
+                                [
+                                    992,
+                                    5449
+                                ],
+                                [
+                                    1080,
+                                    2941
+                                ],
+                                [
+                                    1192,
+                                    3925
+                                ],
+                                [
+                                    1282,
+                                    1957
+                                ],
+                                [
+                                    1379,
+                                    6581
+                                ],
+                                [
+                                    1484,
+                                    1957
+                                ],
+                                [
+                                    1578,
+                                    2154
+                                ],
+                                [
+                                    1678,
+                                    2547
+                                ],
+                                [
+                                    1783,
+                                    5597
+                                ],
+                                [
+                                    1872,
+                                    3679
+                                ],
+                                [
+                                    1990,
+                                    3630
+                                ],
+                                [
+                                    2090,
+                                    3433
+                                ],
+                                [
+                                    2195,
+                                    2596
+                                ],
+                                [
+                                    2277,
+                                    4269
+                                ],
+                                [
+                                    2391,
+                                    2547
+                                ],
+                                [
+                                    2480,
+                                    1810
+                                ],
+                                [
+                                    2604,
+                                    1760
+                                ],
+                                [
+                                    2701,
+                                    2498
+                                ],
+                                [
+                                    2802,
+                                    2547
+                                ],
+                                [
+                                    2907,
+                                    2154
+                                ],
+                                [
+                                    3015,
+                                    2253
+                                ],
+                                [
+                                    3090,
+                                    2596
+                                ],
+                                [
+                                    3205,
+                                    2105
+                                ],
+                                [
+                                    3325,
+                                    1908
+                                ],
+                                [
+                                    3407,
+                                    1957
+                                ],
+                                [
+                                    4000,
+                                    1636
+                                ],
+                                [
+                                    6000,
+                                    749
+                                ],
+                                [
+                                    8000,
+                                    425
+                                ],
+                                [
+                                    10000,
+                                    273
+                                ],
+                                [
+                                    12000,
+                                    190
+                                ],
+                                [
+                                    14000,
+                                    140
+                                ],
+                                [
+                                    16000,
+                                    107
+                                ],
+                                [
+                                    18000,
+                                    85
+                                ]
+                            ]
+                        ],
+                        "unit": "Hz, Q",
+                        "status": "measured",
+                        "source": "Fig. 5.3(b), its red crosses (vector data): the string's modes' Q on the fretted bass, measured by ESPRIT on plucks too small to touch the frets - the nut's coupling is in them; from 4 kHz, Issanchou's model (Valette's: delta_ve 0.01, Q_te^-1 6e-6, and air) - she used her measured values to mode 34"
+                    }
+                }
+            },
+            "tensionModulation": {
+                "constants": {}
+            },
+            "frets": {
+                "constants": {
+                    "fretProfile": {
+                        "value": [
+                            [
+                                0.048,
+                                0.0006
+                            ],
+                            [
+                                0.094,
+                                0.00085
+                            ],
+                            [
+                                0.137,
+                                0.0011
+                            ],
+                            [
+                                0.178,
+                                0.0013
+                            ],
+                            [
+                                0.216,
+                                0.00155
+                            ],
+                            [
+                                0.253,
+                                0.0017
+                            ],
+                            [
+                                0.287,
+                                0.00185
+                            ],
+                            [
+                                0.319,
+                                0.00195
+                            ],
+                            [
+                                0.35,
+                                0.0021000000000000003
+                            ],
+                            [
+                                0.379,
+                                0.00215
+                            ],
+                            [
+                                0.406,
+                                0.0022
+                            ],
+                            [
+                                0.432,
+                                0.0023
+                            ],
+                            [
+                                0.456,
+                                0.0023
+                            ],
+                            [
+                                0.479,
+                                0.0023
+                            ],
+                            [
+                                0.501,
+                                0.0023
+                            ],
+                            [
+                                0.521,
+                                0.0023
+                            ],
+                            [
+                                0.54,
+                                0.0023
+                            ],
+                            [
+                                0.558,
+                                0.002305
+                            ],
+                            [
+                                0.576,
+                                0.002305
+                            ],
+                            [
+                                0.591,
+                                0.002305
+                            ]
+                        ],
+                        "unit": "m from the nut, m under the string at rest",
+                        "status": "measured",
+                        "source": "Fig. 5.6, its vector path (the model's g(x), 1 mm grid) - 20 frets, each fret's top under the open string; measured with a steel rule"
+                    },
+                    "fretCrownRadius": {
+                        "value": 0.0014,
+                        "unit": "m",
+                        "status": "similar",
+                        "source": "the frets' wire isn't stated: a Jazz Bass's medium-jumbo wire (0.100 x 0.045 inch) - its crown's radius at its top, a^2 / b",
+                        "uncertainty": {
+                            "range": [
+                                0.0009,
+                                0.0018
+                            ],
+                            "basis": "vintage to jumbo wire"
+                        }
+                    },
+                    "fretModulus": {
+                        "value": 127000000000,
+                        "unit": "Pa",
+                        "status": "specified",
+                        "source": "the instrument's (tested)"
+                    },
+                    "fretPoisson": {
+                        "value": 0.33,
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "the instrument's (tested)"
+                    },
+                    "stringPoisson": {
+                        "value": 0.29,
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "the instrument's (tested)"
+                    },
+                    "contactStiffnessFactor": {
+                        "value": 1,
+                        "unit": "-",
+                        "status": "derived",
+                        "source": "the instrument's (tested)"
+                    }
+                }
+            },
+            "player": {
+                "constants": {
+                    "pluckPosition": {
+                        "value": 0.227,
+                        "unit": "m from the bridge",
+                        "status": "measured",
+                        "source": "64 cm from the nut (JASA 2018, p. 3202); 636 mm in Fig. 5.6"
+                    },
+                    "pluckForce": {
+                        "value": {
+                            "pp": 1,
+                            "mf": 1,
+                            "ff": 1
+                        },
+                        "unit": "N",
+                        "status": "specified",
+                        "source": "set by each case's displacement"
+                    },
+                    "releaseAngle": {
+                        "value": -90,
+                        "unit": "degrees",
+                        "status": "specified",
+                        "source": "pulled away from the frets, normal to the fretboard (cases A - C: 'z-plane only'); the first contact is at about 4 ms, half a period on"
+                    },
+                    "releaseTime": {
+                        "value": 0,
+                        "unit": "s",
+                        "status": "specified",
+                        "source": "a wire's break - instant"
+                    }
+                }
+            },
+            "pickup": {
+                "about": "the optical fork, 9 mm from the bridge (z): the string's displacement",
+                "constants": {
+                    "pickupPosition": {
+                        "value": [
+                            0.009
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "thesis p. 86"
+                    },
+                    "pickupHeight": {
+                        "value": [
+                            0.002
+                        ],
+                        "unit": "m",
+                        "status": "specified",
+                        "source": "unused"
+                    },
+                    "pickupTransfer": {
+                        "value": 1,
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "unused (the displacement)"
+                    }
+                }
+            }
+        }
+    },
+    "measured": {
+        "how": "the thesis's companion sounds (fetch.sh: the Internet Archive's copies, checked by their SHA-256) - the measured displacement at 9 mm from the bridge, resampled to 44.1 kHz by the author, each peak-normalized; fitted to the thesis's Fig. 5.7 (their scale and their time origin - 20000 samples in, within 0.1 ms of the release, residual under 1%). Described by ../strike.mjs as the model's renders are (measured.mjs writes 'analysis'). The fundamental: YIN in windows of two periods at each time, relative to the signal's own fundamental at 0.6 - 0.9 s; the bands: third-octave, 0 - 0.5 s.",
+        "string": 0,
+        "fret": 0,
+        "seconds": 1,
+        "guess": 98,
+        "glideTimes": [
+            0.01,
+            0.015,
+            0.02,
+            0.025,
+            0.03,
+            0.035,
+            0.04,
+            0.045,
+            0.05,
+            0.055,
+            0.06
+        ],
+        "bandSpan": [
+            0,
+            0.5
+        ],
+        "bandCentres": [
+            100,
+            250,
+            500,
+            1000,
+            2000,
+            4000,
+            8000
+        ],
+        "cases": [
+            {
+                "name": "A",
+                "file": "expe_caseA_vert",
+                "amplitude": 0.00087,
+                "simulated": "num_caseA"
+            },
+            {
+                "name": "B",
+                "file": "expe_caseB_vert",
+                "amplitude": 0.0036,
+                "simulated": "num_caseB"
+            },
+            {
+                "name": "C",
+                "file": "expe_caseC_vert",
+                "amplitude": 0.0078,
+                "simulated": "num_caseC"
+            }
+        ],
+        "analysis": {
+            "A": {
+                "reference": 98.343,
+                "glide": [
+                    0.0027,
+                    0.0025,
+                    0.003,
+                    0.0024,
+                    0.0024,
+                    0.0026,
+                    0.0023,
+                    0.0021,
+                    0.0023,
+                    0.0023,
+                    0.0023
+                ],
+                "bands": [
+                    82.53,
+                    52.02,
+                    67.06,
+                    65.22,
+                    57.75,
+                    39.99,
+                    33.27
+                ]
+            },
+            "B": {
+                "reference": 98.439,
+                "glide": [
+                    0.1911,
+                    0.1311,
+                    0.1034,
+                    0.0503,
+                    0.0487,
+                    0.0083,
+                    0.0095,
+                    0.0077,
+                    0.0076,
+                    0.0069,
+                    0.006
+                ],
+                "bands": [
+                    77.57,
+                    50.75,
+                    65.87,
+                    59.79,
+                    54.39,
+                    48.91,
+                    27.77
+                ]
+            },
+            "C": {
+                "reference": 98.628,
+                "glide": [
+                    0.2996,
+                    0.1943,
+                    0.1935,
+                    0.0491,
+                    0.0487,
+                    0.0476,
+                    0.0473,
+                    0.0472,
+                    0.0105,
+                    0.0099,
+                    0.0094
+                ],
+                "bands": [
+                    68.33,
+                    39.99,
+                    64.81,
+                    56.5,
+                    63,
+                    51.04,
+                    25.29
+                ]
+            }
+        },
+        "realizations": 6,
+        "profileJitter": 0.00005,
+        "analysisSimulated": {
+            "A": {
+                "reference": 98.332,
+                "glide": [
+                    0.0025,
+                    0.0025,
+                    0.0025,
+                    0.0024,
+                    0.0024,
+                    0.0024,
+                    0.0024,
+                    0.0023,
+                    0.0024,
+                    0.0022,
+                    0.0023
+                ],
+                "bands": [
+                    82.99,
+                    51.92,
+                    66.29,
+                    64.75,
+                    55.93,
+                    40.24,
+                    30.38
+                ]
+            },
+            "B": {
+                "reference": 98.486,
+                "glide": [
+                    0.1949,
+                    0.1608,
+                    0.1067,
+                    0.0524,
+                    0.0115,
+                    0.011,
+                    0.0116,
+                    0.0103,
+                    0.0095,
+                    0.0088,
+                    0.0078
+                ],
+                "bands": [
+                    77.87,
+                    50.6,
+                    65.46,
+                    60.65,
+                    61.73,
+                    47.61,
+                    28.3
+                ]
+            },
+            "C": {
+                "reference": 98.554,
+                "glide": [
+                    0.2946,
+                    0.1056,
+                    0.1049,
+                    0.1044,
+                    0.1042,
+                    0.0474,
+                    0.0468,
+                    0.0473,
+                    0.0472,
+                    0.0471,
+                    0.011
+                ],
+                "bands": [
+                    68.17,
+                    40.14,
+                    63.78,
+                    63.07,
+                    59.36,
+                    55.38,
+                    22.84
+                ]
+            }
+        }
+    }
+}

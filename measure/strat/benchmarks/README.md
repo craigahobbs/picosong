@@ -15,6 +15,13 @@ it compares is the change - the instrument's linear parts divide out of it. What
 forces) is its `setupUncertain`, whose ends the run reports. A part that the model doesn't have is no reason to leave
 an experiment out - its error is the next job (rule 9).
 
+A benchmark whose measurement is a signal that the run must describe as it describes the model's (`issanchou2018-frets`:
+a string's displacement as it strikes frets) has a folder of its own: `fetch.sh` fetches the published signals into
+`../cache/` (checked by their SHA-256 - they aren't committed), and `measured.mjs` describes them (`../strike.mjs`)
+into the benchmark's `measured.analysis` - the run reads only that. Where the paper's own simulation is published, it's
+described too (`analysisSimulated`) - the model class's reference, which tells an error of the class from an error of
+the engine.
+
 ## Not reproducible like for like
 
 - Pate 2014, the decay per fret (Fig. 12, Fig. 11 but at frets 9 and 12): the per-fret conductance isn't published (Fig. 7
