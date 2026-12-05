@@ -207,6 +207,10 @@ test('renderNote', () => {
     const instant = renderNote(inst, 0, 0, 'mf', {'seconds': 0.01, 'releaseTime': 0});
     assert.equal(instant.samples.every((sample) => Number.isFinite(sample)), true);
 
+    // The pickup's aperture (off in the guitar's data) loses the short wavelengths
+    const withAperture = renderNote(switched({'aperture': true}), 0, 0, 'mf', {'seconds': 0.05});
+    assert.notDeepEqual(withAperture.samples, renderNote(inst, 0, 0, 'mf', {'seconds': 0.05}).samples);
+
     // Five seconds, by default
     assert.equal(renderNote(linearOff(), 0, 19, 'pp').samples.length, 5 * modelSampleRate);
 });
