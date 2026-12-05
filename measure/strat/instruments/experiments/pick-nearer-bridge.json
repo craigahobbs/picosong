@@ -1,0 +1,21 @@
+{
+    "name": "pick-nearer-bridge",
+    "base": "strat",
+    "change": "the pluck 60 mm from the bridge, for 90",
+    "expected": [
+        {
+            "quantity": "brightness",
+            "direction": "up",
+            "why": "a pluck nearer the end excites the high partials more"
+        },
+        {
+            "quantity": "level",
+            "direction": "down",
+            "why": "the same force deflects the string less there"
+        }
+    ],
+    "overrides": {
+        "pluckPosition": 0.06
+    },
+    "found": "With the frets off, every note is brighter (10 of 10 - E2 open mf 345 -> 409 Hz, E4 open ff 1087 -> 1385 Hz). The notes that are duller are the ones that strike the frets: the same force deflects the string less near the bridge, and less of the buzz's brightness is made - the contacts' brightness outweighs the pluck point's."
+}

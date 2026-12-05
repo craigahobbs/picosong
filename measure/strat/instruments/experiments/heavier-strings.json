@@ -1,0 +1,49 @@
+{
+    "name": "heavier-strings",
+    "base": "strat",
+    "change": "a set one gauge heavier (.011 for .010: every gauge x1.1 - the mass and the axial stiffness x1.21, the tension to the same pitch)",
+    "expected": [
+        {
+            "quantity": "inharmonicity",
+            "direction": "up",
+            "why": "EI grows as d^4, the tension as d^2: B as d^2"
+        },
+        {
+            "quantity": "glide",
+            "direction": "down",
+            "why": "the same force moves a tighter string less"
+        },
+        {
+            "quantity": "level",
+            "direction": "unchanged",
+            "why": "Zollner 3.2: at the same force, the displacement falls as the tension rises (as the area), and the pickup's voltage rises as the area - no dependence on the diameter (added after the first run, with the pickup's sensitivity to the string, before its run)"
+        }
+    ],
+    "overrides": {
+        "gauge": [
+            0.0002794,
+            0.000363,
+            0.0004752,
+            0.000726,
+            0.001005,
+            0.001285
+        ],
+        "unitWeight": [
+            0.00047868,
+            0.00080901,
+            0.0013834,
+            0.002738,
+            0.0051782,
+            0.0082578
+        ],
+        "axialStiffness": [
+            11096,
+            20570,
+            31823,
+            26620,
+            34727,
+            43439
+        ]
+    },
+    "found": "The level is unchanged at mf (within 1 dB on every note), as Zollner says. The ff notes that are louder (E4 fret 7, G3 open, E2 fret 5) strike the frets - the heavier strings' contacts differ (their gaps and their swing). E2 open ff's glide is the frets' too: with the frets off, every note's glide falls (10 of 10 - E2 open ff 35.7 -> 27.6 cents)."
+}

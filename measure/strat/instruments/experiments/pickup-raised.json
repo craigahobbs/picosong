@@ -1,0 +1,28 @@
+{
+    "name": "pickup-raised",
+    "base": "strat",
+    "change": "the pickup 1 mm lower under the strings (its height +1 mm)",
+    "expected": [
+        {
+            "quantity": "level",
+            "direction": "down",
+            "why": "the flux through the coil falls with the distance"
+        },
+        {
+            "quantity": "brightness",
+            "direction": "down",
+            "why": "less of the pickup nonlinearity's harmonics"
+        }
+    ],
+    "overrides": {
+        "pickupHeight": [
+            0.003,
+            0.00308,
+            0.00316,
+            0.00324,
+            0.00332,
+            0.0034
+        ]
+    },
+    "found": "Before the pickup's sensitivity was a part (its first run), the level moved 0.1 dB - the transfer didn't see the height; that run's finding made the part. The brightness's change is under 0.5% either way: the flux law's harmonics are too weak at 1 mm to move the centroid - the expectation's direction was a guess at a change too small to see."
+}

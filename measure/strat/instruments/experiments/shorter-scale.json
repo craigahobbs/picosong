@@ -1,0 +1,28 @@
+{
+    "name": "shorter-scale",
+    "base": "strat",
+    "change": "a 24.75-inch scale for 25.5 (every string x0.971 - the frets with it; the pickups and the pluck kept from the bridge)",
+    "expected": [
+        {
+            "quantity": "inharmonicity",
+            "direction": "up",
+            "why": "B = pi^2 EI / (T L^2), and T falls as L^2 at the same pitch: B as L^-4"
+        },
+        {
+            "quantity": "glide",
+            "direction": "up",
+            "why": "a slacker string swings wider for the same force"
+        }
+    ],
+    "overrides": {
+        "length": [
+            0.6299,
+            0.6309,
+            0.6328,
+            0.6319,
+            0.6328,
+            0.6309
+        ]
+    },
+    "found": "The glide's exceptions are the frets' (E2 open ff, E4 open ff): with the frets off, every note's glide rises (10 of 10 - E2 open ff 35.7 -> 41.6 cents)."
+}

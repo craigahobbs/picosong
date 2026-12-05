@@ -52,5 +52,11 @@ hashes of the files that produced it). Notes are rendered in parallel (`worker.m
   modes; and the energy audit
 - `fidelity.mjs` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
   agrees with the exact one) - each played note against the exact render of it, in hearing's units
+- `strike.mjs` - a signal benchmark's description: a recorded displacement (WAV), its fundamental traced over time
+  (`glide`), and its analyzer band levels over a span (`bands`) - the same for the model's
+- `experiments.mjs` - the construction experiments (`instruments/experiments/*.json` - each one change of the instrument,
+  its expected directions written before it's run, and what was found): their notes against the instrument's ->
+  `experiments.md`
+- `rig/` - the specification of a rigid string bench, and the measurements the model needs next (its section 9)
 - `retired/compile/` - the old compile path (the model's notes measured by the electric guitar's pipeline as recordings
   are, and built as a measured instrument), retired: the note format couldn't hold what the model does

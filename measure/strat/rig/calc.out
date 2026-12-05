@@ -1,0 +1,183 @@
+## strings
+E2 .046w T 77.8 N mu 0.00682 c 107 EI 0.000429 B(core only) 0.000130 ell mm 2.35 EA/T 422 nmax<=5k 40
+A2 .036w T 86.7 N mu 0.00427 c 143 EI 0.000268 B(core only) 0.0000726 ell mm 1.76 EA/T 299 nmax<=5k 40
+D3 .026w T 81.8 N mu 0.00226 c 190 EI 0.000117 B(core only) 0.0000335 ell mm 1.19 EA/T 209 nmax<=5k 34
+G3 .017p T 73.8 N mu 0.00114 c 254 EI 0.000341 B(core only) 0.000109 ell mm 2.15 EA/T 397 nmax<=5k 25
+B3 .013p T 68.5 N mu 0.000669 c 320 EI 0.000117 B(core only) 0.0000400 ell mm 1.31 EA/T 250 nmax<=5k 20
+
+## Valette sigma_n (1/s): delta=4.5e-3; invQ 2e-4 (plain) and 2e-4 / 1e-3 (wound)
+E2 .046w invQ 0.0002 
+  n1 82.42Hz: 0.100 (air 0.049 ve 0.00015 c 0.052) Greq 0.000017
+  n2 164.9Hz: 0.170 (air 0.065 ve 0.0012 c 0.10) Greq 0.000028
+  n5 412.7Hz: 0.377 (air 0.098 ve 0.019 c 0.26) Greq 0.000063
+  n10 829.4Hz: 0.811 (air 0.14 ve 0.15 c 0.52) Greq 0.00014
+  n20 1690Hz: 2.55 (air 0.19 ve 1.3 c 1.1) Greq 0.00043
+  n40 3622Hz: 15.4 (air 0.27 ve 13 c 2.3) Greq 0.0026
+E2 .046w invQ 0.001 
+  n1 82.42Hz: 0.308 (air 0.049 ve 0.00015 c 0.26) Greq 0.000051
+  n2 164.9Hz: 0.584 (air 0.065 ve 0.0012 c 0.52) Greq 0.000097
+  n5 412.7Hz: 1.41 (air 0.098 ve 0.019 c 1.3) Greq 0.00024
+  n10 829.4Hz: 2.90 (air 0.14 ve 0.15 c 2.6) Greq 0.00048
+  n20 1690Hz: 6.80 (air 0.19 ve 1.3 c 5.3) Greq 0.0011
+  n40 3622Hz: 24.5 (air 0.27 ve 13 c 11) Greq 0.0041
+A2 .036w invQ 0.0002 
+  n1 110.0Hz: 0.141 (air 0.071 ve 0.00011 c 0.069) Greq 0.000021
+  n2 220.0Hz: 0.235 (air 0.095 ve 0.00090 c 0.14) Greq 0.000035
+  n5 550.5Hz: 0.503 (air 0.14 ve 0.014 c 0.35) Greq 0.000075
+  n10 1104Hz: 1.01 (air 0.20 ve 0.11 c 0.69) Greq 0.00015
+  n20 2232Hz: 2.62 (air 0.28 ve 0.94 c 1.4) Greq 0.00039
+  n40 4648Hz: 11.8 (air 0.39 ve 8.5 c 2.9) Greq 0.0018
+A2 .036w invQ 0.001 
+  n1 110.0Hz: 0.417 (air 0.071 ve 0.00011 c 0.35) Greq 0.000062
+  n2 220.0Hz: 0.788 (air 0.095 ve 0.00090 c 0.69) Greq 0.00012
+  n5 550.5Hz: 1.89 (air 0.14 ve 0.014 c 1.7) Greq 0.00028
+  n10 1104Hz: 3.78 (air 0.20 ve 0.11 c 3.5) Greq 0.00056
+  n20 2232Hz: 8.23 (air 0.28 ve 0.94 c 7.0) Greq 0.0012
+  n40 4648Hz: 23.5 (air 0.39 ve 8.5 c 15) Greq 0.0035
+D3 .026w invQ 0.0002 
+  n1 146.8Hz: 0.209 (air 0.12 ve 0.000070 c 0.092) Greq 0.000033
+  n2 293.7Hz: 0.340 (air 0.15 ve 0.00056 c 0.18) Greq 0.000054
+  n5 734.5Hz: 0.700 (air 0.23 ve 0.0087 c 0.46) Greq 0.00011
+  n10 1471Hz: 1.31 (air 0.31 ve 0.070 c 0.92) Greq 0.00021
+  n20 2956Hz: 2.86 (air 0.44 ve 0.57 c 1.9) Greq 0.00045
+D3 .026w invQ 0.001 
+  n1 146.8Hz: 0.578 (air 0.12 ve 0.000070 c 0.46) Greq 0.000092
+  n2 293.7Hz: 1.08 (air 0.15 ve 0.00056 c 0.92) Greq 0.00017
+  n5 734.5Hz: 2.55 (air 0.23 ve 0.0087 c 2.3) Greq 0.00040
+  n10 1471Hz: 5.01 (air 0.31 ve 0.070 c 4.6) Greq 0.00079
+  n20 2956Hz: 10.3 (air 0.44 ve 0.57 c 9.3) Greq 0.0016
+G3 .017p invQ 0.0002 
+  n1 196.0Hz: 0.310 (air 0.19 ve 0.00030 c 0.12) Greq 0.000054
+  n2 392.1Hz: 0.492 (air 0.24 ve 0.0024 c 0.25) Greq 0.000086
+  n5 981.3Hz: 1.01 (air 0.36 ve 0.038 c 0.62) Greq 0.00018
+  n10 1971Hz: 2.03 (air 0.48 ve 0.31 c 1.2) Greq 0.00036
+  n20 4004Hz: 5.75 (air 0.67 ve 2.6 c 2.5) Greq 0.0010
+B3 .013p invQ 0.0002 
+  n1 246.9Hz: 0.441 (air 0.29 ve 0.00014 c 0.16) Greq 0.000083
+  n2 493.9Hz: 0.680 (air 0.37 ve 0.0011 c 0.31) Greq 0.00013
+  n5 1235Hz: 1.33 (air 0.53 ve 0.018 c 0.78) Greq 0.00025
+  n10 2474Hz: 2.42 (air 0.72 ve 0.14 c 1.6) Greq 0.00046
+  n20 4978Hz: 5.26 (air 0.99 ve 1.1 c 3.1) Greq 0.0010
+
+## infinite-plate conductance (s/kg)
+granite 4in 0.00000319
+granite 6in 0.00000142
+steel 50mm 0.00000418
+steel 25mm 0.0000167
+I-beam flange 11mm 0.0000864
+rigid body M 300 fiso 10 f 82 ReY(x4 rot) 6.31e-7
+rigid body M 300 fiso 10 f 147 ReY(x4 rot) 1.96e-7
+rigid body M 120 fiso 10 f 82 ReY(x4 rot) 0.00000158
+rigid body M 120 fiso 10 f 147 ReY(x4 rot) 4.91e-7
+W8x31 strong f1 free-free 1.10e+3 Hz; end modal mass 13.8 kg; peak ReY at zeta .002/.05 0.00261 0.000104
+W8x31 weak f1 free-free 639 Hz; end modal mass 13.8 kg; peak ReY at zeta .002/.05 0.00450 0.000180
+W10x49 strong f1 free-free 1.38e+3 Hz; end modal mass 21.9 kg; peak ReY at zeta .002/.05 0.00132 0.0000529
+24x36x6 mass 229 kg f1~ 882 Hz peakReY(zeta .003, M/4) 0.000526 (zeta .03) 0.0000526
+24x48x6 mass 305 kg f1~ 496 Hz peakReY(zeta .003, M/4) 0.000702 (zeta .03) 0.0000702
+24x36x4 mass 153 kg f1~ 589 Hz peakReY(zeta .003, M/4) 0.00118 (zeta .03) 0.000118
+
+## clamped ends: fitted B vs pinned B
+E2 .046w N 40 pinned B 0.0001295 fit B 0.0001296 ratio 1.0009 f0 fit/ideal 1.00731 (1+2sqrtB/pi) 1.00725 B lowhalf 1.002 B highhalf 1.000
+A2 .036w N 40 pinned B 0.00007257 fit B 0.00007265 ratio 1.0011 f0 fit/ideal 1.00546 (1+2sqrtB/pi) 1.00542 B lowhalf 1.002 B highhalf 1.001
+D3 .026w N 34 pinned B 0.00003352 fit B 0.00003355 ratio 1.0011 f0 fit/ideal 1.00370 (1+2sqrtB/pi) 1.00369 B lowhalf 1.001 B highhalf 1.001
+G3 .017p N 25 pinned B 0.0001086 fit B 0.0001088 ratio 1.0017 f0 fit/ideal 1.00668 (1+2sqrtB/pi) 1.00664 B lowhalf 1.002 B highhalf 1.001
+B3 .013p N 20 pinned B 0.00004005 fit B 0.00004009 ratio 1.0012 f0 fit/ideal 1.00404 (1+2sqrtB/pi) 1.00403 B lowhalf 1.001 B highhalf 1.001
+
+## stub (edge to clamp) fundamental, 5 mm and 30 mm
+E2 .046w 1.07e+4 1.78e+3
+A2 .036w 1.43e+4 2.38e+3
+D3 .026w 1.90e+4 3.17e+3
+G3 .017p 2.54e+4 4.23e+3
+B3 .013p 3.20e+4 5.33e+3
+
+## CRLB: rel std(sigma) per pluck = 2 sqrt(sigma/SNR1Hz); std(f)=sqrt(4 sigma^3/SNR)/(2pi)
+sigma 0.1 40dB 0.63% / 0.00010Hz  50dB 0.20% / 0.000032Hz  60dB 0.063% / 0.000010Hz  70dB 0.020% / 0.0000032Hz
+sigma 0.3 40dB 1.1% / 0.00052Hz  50dB 0.35% / 0.00017Hz  60dB 0.11% / 0.000052Hz  70dB 0.035% / 0.000017Hz
+sigma 1 40dB 2.0% / 0.0032Hz  50dB 0.63% / 0.0010Hz  60dB 0.20% / 0.00032Hz  70dB 0.063% / 0.00010Hz
+sigma 3 40dB 3.5% / 0.017Hz  50dB 1.1% / 0.0052Hz  60dB 0.35% / 0.0017Hz  70dB 0.11% / 0.00052Hz
+sigma 10 40dB 6.3% / 0.10Hz  50dB 2.0% / 0.032Hz  60dB 0.63% / 0.010Hz  70dB 0.20% / 0.0032Hz
+sigma 30 40dB 11% / 0.52Hz  50dB 3.5% / 0.17Hz  60dB 1.1% / 0.052Hz  70dB 0.35% / 0.017Hz
+
+## local slope std sqrt(6/(SNR W^3)) (1/s)
+W 0.5 40dB 0.069 50dB 0.022 60dB 0.0069
+W 1 40dB 0.024 50dB 0.0077 60dB 0.0024
+W 2 40dB 0.0087 50dB 0.0027 60dB 0.00087
+W 4 40dB 0.0031 50dB 0.00097 60dB 0.00031
+
+## dB from 0.001 Hz error at top partial ~ 2 df/(n^3 f1)
+E2 .046w 3.8e-10
+A2 .036w 2.8e-10
+D3 .026w 3.5e-10
+G3 .017p 6.5e-10
+B3 .013p 1.0e-9
+
+## pluck at xp: k (N/m), break displacement for wire loops (2 strands, UTS 220 MPa, 0.8 knot factor)
+E2 .046w xp 0.076 k 1.16e+3 0.025mm:0.17N->0.15mm 0.04mm:0.44N->0.38mm 0.05mm:0.69N->0.60mm 0.064mm:1.1N->0.98mm 0.08mm:1.8N->1.5mm 0.1mm:2.8N->2.4mm 0.127mm:4.5N->3.8mm
+E2 .046w xp 0.112 k 840 0.025mm:0.17N->0.21mm 0.04mm:0.44N->0.53mm 0.05mm:0.69N->0.82mm 0.064mm:1.1N->1.3mm 0.08mm:1.8N->2.1mm 0.1mm:2.8N->3.3mm 0.127mm:4.5N->5.3mm
+A2 .036w xp 0.076 k 1.29e+3 0.025mm:0.17N->0.13mm 0.04mm:0.44N->0.34mm 0.05mm:0.69N->0.53mm 0.064mm:1.1N->0.88mm 0.08mm:1.8N->1.4mm 0.1mm:2.8N->2.1mm 0.127mm:4.5N->3.4mm
+A2 .036w xp 0.112 k 936 0.025mm:0.17N->0.18mm 0.04mm:0.44N->0.47mm 0.05mm:0.69N->0.74mm 0.064mm:1.1N->1.2mm 0.08mm:1.8N->1.9mm 0.1mm:2.8N->3.0mm 0.127mm:4.5N->4.8mm
+D3 .026w xp 0.076 k 1.22e+3 0.025mm:0.17N->0.14mm 0.04mm:0.44N->0.36mm 0.05mm:0.69N->0.57mm 0.064mm:1.1N->0.93mm 0.08mm:1.8N->1.5mm 0.1mm:2.8N->2.3mm 0.127mm:4.5N->3.7mm
+D3 .026w xp 0.112 k 883 0.025mm:0.17N->0.20mm 0.04mm:0.44N->0.50mm 0.05mm:0.69N->0.78mm 0.064mm:1.1N->1.3mm 0.08mm:1.8N->2.0mm 0.1mm:2.8N->3.1mm 0.127mm:4.5N->5.0mm
+G3 .017p xp 0.076 k 1.10e+3 0.025mm:0.17N->0.16mm 0.04mm:0.44N->0.40mm 0.05mm:0.69N->0.63mm 0.064mm:1.1N->1.0mm 0.08mm:1.8N->1.6mm 0.1mm:2.8N->2.5mm 0.127mm:4.5N->4.1mm
+G3 .017p xp 0.112 k 797 0.025mm:0.17N->0.22mm 0.04mm:0.44N->0.55mm 0.05mm:0.69N->0.87mm 0.064mm:1.1N->1.4mm 0.08mm:1.8N->2.2mm 0.1mm:2.8N->3.5mm 0.127mm:4.5N->5.6mm
+B3 .013p xp 0.076 k 1.02e+3 0.025mm:0.17N->0.17mm 0.04mm:0.44N->0.43mm 0.05mm:0.69N->0.68mm 0.064mm:1.1N->1.1mm 0.08mm:1.8N->1.7mm 0.1mm:2.8N->2.7mm 0.127mm:4.5N->4.4mm
+B3 .013p xp 0.112 k 739 0.025mm:0.17N->0.23mm 0.04mm:0.44N->0.60mm 0.05mm:0.69N->0.93mm 0.064mm:1.1N->1.5mm 0.08mm:1.8N->2.4mm 0.1mm:2.8N->3.7mm 0.127mm:4.5N->6.0mm
+
+## partials n<=40 with |sin(n pi x/L)|<0.25
+x 0.076 8,9,17,25,26,34
+x 0.112 6,12,17,23,29,35
+x 0.012 1,2,3,4
+x 0.016 1,2,3,38,39,40
+
+## displacement amplitude at sensor xs=12mm for A=0.5mm, xp=76mm and 112mm (um)
+E2 .046w xp 0.076 n1:20 n2:19 n5:11 n10:2.8 n20:2.0 n30:1.1 n40:0.37
+E2 .046w xp 0.112 n1:21 n2:18 n5:3.4 n10:2.9 n20:1.6 n30:0.43 n40:0.086
+A2 .036w xp 0.076 n1:20 n2:19 n5:11 n10:2.8 n20:2.0 n30:1.1 n40:0.37
+A2 .036w xp 0.112 n1:21 n2:18 n5:3.4 n10:2.9 n20:1.6 n30:0.43 n40:0.086
+D3 .026w xp 0.076 n1:20 n2:19 n5:11 n10:2.8 n20:2.0 n30:1.1 n40:0.37
+D3 .026w xp 0.112 n1:21 n2:18 n5:3.4 n10:2.9 n20:1.6 n30:0.43 n40:0.086
+G3 .017p xp 0.076 n1:20 n2:19 n5:11 n10:2.8 n20:2.0 n30:1.1 n40:0.37
+G3 .017p xp 0.112 n1:21 n2:18 n5:3.4 n10:2.9 n20:1.6 n30:0.43 n40:0.086
+B3 .013p xp 0.076 n1:20 n2:19 n5:11 n10:2.8 n20:2.0 n30:1.1 n40:0.37
+B3 .013p xp 0.112 n1:21 n2:18 n5:3.4 n10:2.9 n20:1.6 n30:0.43 n40:0.086
+
+## amplitude effects: pitch glide df/f = (EA/T) A^2/(8 xp (L-xp)); KC; quadratic-drag sigma (Cd 1.5)
+E2 .046w A 0.1 mm: glide 0.0012 % = 0.021 cents? 0.021 cents; a1 0.070 mm KC 0.38 V 0.037 m/s sigma_quad 0.0020
+E2 .046w A 0.5 mm: glide 0.030 % = 0.52 cents? 0.52 cents; a1 0.35 mm KC 1.9 V 0.18 m/s sigma_quad 0.010
+E2 .046w A 1 mm: glide 0.12 % = 2.1 cents? 2.1 cents; a1 0.70 mm KC 3.8 V 0.37 m/s sigma_quad 0.020
+E2 .046w A 2 mm: glide 0.49 % = 8.4 cents? 8.4 cents; a1 1.4 mm KC 7.6 V 0.73 m/s sigma_quad 0.041
+E2 .046w A 3 mm: glide 1.1 % = 19 cents? 19 cents; a1 2.1 mm KC 11 V 1.1 m/s sigma_quad 0.061
+A2 .036w A 0.1 mm: glide 0.00086 % = 0.015 cents? 0.015 cents; a1 0.070 mm KC 0.48 V 0.049 m/s sigma_quad 0.0034
+A2 .036w A 0.5 mm: glide 0.022 % = 0.37 cents? 0.37 cents; a1 0.35 mm KC 2.4 V 0.24 m/s sigma_quad 0.017
+A2 .036w A 1 mm: glide 0.086 % = 1.5 cents? 1.5 cents; a1 0.70 mm KC 4.8 V 0.49 m/s sigma_quad 0.034
+A2 .036w A 2 mm: glide 0.34 % = 6.0 cents? 5.9 cents; a1 1.4 mm KC 9.7 V 0.97 m/s sigma_quad 0.068
+A2 .036w A 3 mm: glide 0.77 % = 13 cents? 13 cents; a1 2.1 mm KC 15 V 1.5 m/s sigma_quad 0.10
+D3 .026w A 0.1 mm: glide 0.00060 % = 0.010 cents? 0.010 cents; a1 0.070 mm KC 0.67 V 0.065 m/s sigma_quad 0.0062
+D3 .026w A 0.5 mm: glide 0.015 % = 0.26 cents? 0.26 cents; a1 0.35 mm KC 3.4 V 0.33 m/s sigma_quad 0.031
+D3 .026w A 1 mm: glide 0.060 % = 1.0 cents? 1.0 cents; a1 0.70 mm KC 6.7 V 0.65 m/s sigma_quad 0.062
+D3 .026w A 2 mm: glide 0.24 % = 4.2 cents? 4.2 cents; a1 1.4 mm KC 13 V 1.3 m/s sigma_quad 0.12
+D3 .026w A 3 mm: glide 0.54 % = 9.4 cents? 9.3 cents; a1 2.1 mm KC 20 V 2.0 m/s sigma_quad 0.18
+G3 .017p A 0.1 mm: glide 0.0011 % = 0.020 cents? 0.020 cents; a1 0.070 mm KC 1.0 V 0.087 m/s sigma_quad 0.011
+G3 .017p A 0.5 mm: glide 0.029 % = 0.49 cents? 0.49 cents; a1 0.35 mm KC 5.1 V 0.43 m/s sigma_quad 0.053
+G3 .017p A 1 mm: glide 0.11 % = 2.0 cents? 2.0 cents; a1 0.70 mm KC 10 V 0.87 m/s sigma_quad 0.11
+G3 .017p A 2 mm: glide 0.46 % = 7.9 cents? 7.9 cents; a1 1.4 mm KC 21 V 1.7 m/s sigma_quad 0.21
+G3 .017p A 3 mm: glide 1.0 % = 18 cents? 18 cents; a1 2.1 mm KC 31 V 2.6 m/s sigma_quad 0.32
+B3 .013p A 0.1 mm: glide 0.00072 % = 0.012 cents? 0.012 cents; a1 0.070 mm KC 1.3 V 0.11 m/s sigma_quad 0.017
+B3 .013p A 0.5 mm: glide 0.018 % = 0.31 cents? 0.31 cents; a1 0.35 mm KC 6.7 V 0.55 m/s sigma_quad 0.087
+B3 .013p A 1 mm: glide 0.072 % = 1.2 cents? 1.2 cents; a1 0.70 mm KC 13 V 1.1 m/s sigma_quad 0.17
+B3 .013p A 2 mm: glide 0.29 % = 5.0 cents? 5.0 cents; a1 1.4 mm KC 27 V 2.2 m/s sigma_quad 0.35
+B3 .013p A 3 mm: glide 0.65 % = 11 cents? 11 cents; a1 2.1 mm KC 40 V 3.3 m/s sigma_quad 0.52
+
+## thermal: dT/T per K with granite (6e-6) / steel frame (12e-6), string 12e-6 (1/K)
+E2 .046w granite: dT/T 0.25 %/K, df 0.10 Hz/K, cents/K 2.2
+A2 .036w granite: dT/T 0.18 %/K, df 0.099 Hz/K, cents/K 1.6
+D3 .026w granite: dT/T 0.13 %/K, df 0.092 Hz/K, cents/K 1.1
+G3 .017p granite: dT/T 0.24 %/K, df 0.23 Hz/K, cents/K 2.1
+B3 .013p granite: dT/T 0.15 %/K, df 0.19 Hz/K, cents/K 1.3
+
+## mass of the vibrating length
+E2 .046w 4.422 g; 1 mg = 0.023 %; strain T/EA 0.24 %
+A2 .036w 2.766 g; 1 mg = 0.036 %; strain T/EA 0.33 %
+D3 .026w 1.465 g; 1 mg = 0.068 %; strain T/EA 0.48 %
+G3 .017p 0.7416 g; 1 mg = 0.13 %; strain T/EA 0.25 %
+B3 .013p 0.4334 g; 1 mg = 0.23 %; strain T/EA 0.40 %

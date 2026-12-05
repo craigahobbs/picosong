@@ -1,0 +1,23 @@
+{
+    "name": "action-raised",
+    "base": "strat",
+    "change": "the action 0.4 mm higher at the 17th fret (2.0 mm for 1.6)",
+    "expected": [
+        {
+            "quantity": "contacts",
+            "direction": "down",
+            "why": "the string has further to go to reach the frets"
+        }
+    ],
+    "overrides": {
+        "action": [
+            0.002,
+            0.002,
+            0.002,
+            0.002,
+            0.002,
+            0.002
+        ]
+    },
+    "found": "Raising the action at the 17th fret keeps the nut's height (actionNut): the string's line pivots at the nut. On the open notes at ff the contacts move toward frets 1 - 3, whose gaps don't change (0.50 mm at the first fret), and beyond the 4th fret they fall (E2: 271 -> 175 samples) or hold (G3: 82 -> 82). Less contact where the gap grew; a raised nut too would be the whole string higher."
+}

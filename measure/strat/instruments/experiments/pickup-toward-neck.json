@@ -1,0 +1,28 @@
+{
+    "name": "pickup-toward-neck",
+    "base": "strat",
+    "change": "the bridge pickup moved 20 mm toward the neck",
+    "expected": [
+        {
+            "quantity": "brightness",
+            "direction": "down",
+            "why": "the pickup sees less of the short wavelengths - their nodes are nearer the bridge"
+        },
+        {
+            "quantity": "level",
+            "direction": "up",
+            "why": "the string swings wider away from the bridge"
+        }
+    ],
+    "overrides": {
+        "pickupPosition": [
+            0.058,
+            0.061,
+            0.065,
+            0.066,
+            0.069,
+            0.069
+        ]
+    },
+    "found": "As expected but one level (E2 fret 5 ff, -0.3 dB - its fret contacts)."
+}
