@@ -15,10 +15,11 @@ export function instrumentPath(name) {
 }
 
 export class Instrument {
-    constructor(spec, overrides = {}, off = []) {
+    constructor(spec, overrides = {}, off = [], on = []) {
         this.spec = spec;
         this.overrides = overrides;
         this.off = new Set(off);
+        this.onParts = new Set(on);
         this.index = new Map();
         for (const [part, p] of Object.entries(spec.parts)) {
             for (const [name, constant] of Object.entries(p.constants ?? {})) {
@@ -29,6 +30,9 @@ export class Instrument {
         for (const name of Object.keys(overrides)) {
             if (!this.index.has(name)) { throw new Error(`${spec.name}: no constant ${name} to override`); }
         }
+        for (const part of this.onParts) {
+            if (!(part in spec.parts)) { throw new Error(`${spec.name}: no part ${part} to switch on`); }
+        }
         for (const part of this.off) {
             if (!(part in spec.parts)) { throw new Error(`${spec.name}: no part ${part} to switch off`); }
             if (spec.parts[part].switchable === false) { throw new Error(`${spec.name}: the part ${part} can't be switched off`); }
@@ -37,9 +41,9 @@ export class Instrument {
 
     get name() { return this.spec.name; }
 
-    // A variant: more overrides, more parts off
-    with({overrides = {}, off = []} = {}) {
-        return new Instrument(this.spec, {...this.overrides, ...overrides}, [...this.off, ...off]);
+    // A variant: more overrides, more parts off, and parts that are off in the file switched on
+    with({overrides = {}, off = [], on = []} = {}) {
+        return new Instrument(this.spec, {...this.overrides, ...overrides}, [...this.off, ...off], [...this.onParts, ...on]);
     }
 
     has(name) { return this.index.has(name); }
@@ -54,7 +58,7 @@ export class Instrument {
     // Whether a part is in the instrument and switched on
     on(part) {
         const p = this.spec.parts[part];
-        return p !== undefined && p.on !== false && !this.off.has(part);
+        return p !== undefined && (p.on !== false || this.onParts.has(part)) && !this.off.has(part);
     }
 
     parts() { return Object.keys(this.spec.parts); }

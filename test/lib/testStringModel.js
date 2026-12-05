@@ -2,8 +2,8 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, modelSampleRate, modelValues, neckAdmittance, neckModes,
-    noteModes, renderNote, stringConstants, stringModelFingering, stringModelInstrument
+    bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, handRatio, modelSampleRate, modelValues, neckAdmittance,
+    neckModes, noteModes, renderNote, stringConstants, stringModelFingering, stringModelInstrument
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -27,6 +27,7 @@ const rms = (samples) => Math.sqrt(samples.reduce((sum, sample) => sum + sample 
 test('modelValues', () => {
     assert.equal(inst.has('unitWeight'), true);
     assert.equal(inst.has('openFrequency'), false);
+    assert.equal(modelValues(data, {'openFrequency': [200]}).has('openFrequency'), true);
     assert.equal(inst.on('neck'), true);
     assert.equal(inst.on('support'), false);
     assert.equal(modelValues(data, {'pluckPosition': 0.1}).value('pluckPosition'), 0.1);
@@ -63,6 +64,36 @@ test('neckModes, neckAdmittance, bridgeAdmittance', () => {
     assert.equal(conductance > 0, true);
     assert.equal(Number.isFinite(susceptance), true);
     assert.deepEqual(bridgeAdmittance(inst, 0), [data.values.bridgeConductance, 0]);
+});
+
+
+test('handRatio', () => {
+    // A mode's held damping over its free, by the hand's fret - between the measured frets, and the nearest beyond them
+    const {frets, ratios} = data.values.handDamping;
+    const table = ratios['bending 3'];
+    assert.equal(handRatio(inst, 'bending 3', frets[0]), table[0]);
+    assert.equal(handRatio(inst, 'bending 3', -1), table[0]);
+    assert.equal(handRatio(inst, 'bending 3', 99), table[table.length - 1]);
+    assert.equal(Math.abs(handRatio(inst, 'bending 3', (frets[1] + frets[2]) / 2) - (table[1] + table[2]) / 2) < 1e-12, true);
+
+    // Its scale scales its excess over 1
+    const half = modelValues(data, {'handDamping': {...data.values.handDamping, 'scale': 0.5}});
+    assert.equal(Math.abs(handRatio(half, 'bending 3', 0) - (1 + 0.5 * (table[0] - 1))) < 1e-12, true);
+
+    // The hand damps the neck's modes, and lowers their peaks; without it, the neck is free
+    const held = neckModes(inst, 5, 12), free = neckModes(switched({'hand': false}), 5, 12);
+    for (const [ix, mode] of held.entries()) {
+        const ratio = handRatio(inst, mode.name, 12);
+        assert.equal(Math.abs(mode.damping / free[ix].damping - ratio) < 1e-12, true);
+        assert.equal(Math.abs(free[ix].peak / mode.peak - ratio) < 1e-9, true);
+    }
+
+    // The nut's peaks were measured held - without the measurement's hand, they're free as measured
+    const values = Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'nutPeakHandFret'));
+    const asMeasured = neckModes(modelValues({...data, values, 'on': {...data.on, 'hand': false}}), 0);
+    const bending3 = (modes) => modes.find((mode) => mode.name === 'bending 3' && mode.direction === 'z');
+    const ratio = handRatio(inst, 'bending 3', data.values.nutPeakHandFret);
+    assert.equal(Math.abs(bending3(neckModes(switched({'hand': false}), 0)).peak / bending3(asMeasured).peak - ratio) < 1e-9, true);
 });
 
 
@@ -106,6 +137,15 @@ test('noteModes', () => {
     const above = measuredModes.at(-1);
     assert.equal(Math.abs(above.losses.internal / (Math.PI * above.frequency / 1000) - 1) < 1e-3, true);
     assert.equal(noteModes(measured, 1, 0).modes[0].losses.air > 0, true);
+
+    // A support's modes, added to its table - a player's hand damps them
+    const supportMode = {'name': 'bending 3', 'direction': 'z', 'frequency': 330, 'damping': 0.013, 'peak': 0.02};
+    const withModes = (hand) => switched(
+        {'support': true, 'neck': false, 'bridge': false, hand}, {'supportAdmittance': support, 'supportModes': [supportMode]}
+    );
+    const first = (model) => noteModes(model, 0, 0).modes[0];
+    assert.equal(first(withModes(false)).losses.neck > noteModes(measured, 0, 0).modes[0].losses.neck, true);
+    assert.notEqual(first(withModes(true)).losses.neck, first(withModes(false)).losses.neck);
 });
 
 

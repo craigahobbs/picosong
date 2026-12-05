@@ -108,14 +108,14 @@ function movement(centre, other) {
 
 // ---- The benchmarks
 // A benchmark's setup: its paper's instrument, with the tested constants taken from the instrument under test
-function setupOf(bench, under, overrides = {}) {
+function setupOf(bench, under, overrides = {}, on = []) {
     const spec = structuredClone(bench.setup);
     const tested = {};
     for (const [name, index] of Object.entries(bench.tests ?? {})) {
         tested[name] = index === null ? under.value(name) : [under.value(name)[index]];
     }
     const setup = new Instrument(spec);
-    return setup.with({'overrides': Object.fromEntries(Object.entries({...tested, ...overrides}).filter(([name]) => setup.has(name)))});
+    return setup.with({'overrides': Object.fromEntries(Object.entries({...tested, ...overrides}).filter(([name]) => setup.has(name))), on});
 }
 
 const EVALUATORS = {
@@ -125,7 +125,8 @@ const EVALUATORS = {
         return m.cases.map((c) => {
             const caseOverrides = {...setupOverrides, ...(c.overrides ?? {})};
             if (c.G !== undefined) { caseOverrides.supportAdmittance = {'z': [[1, c.G, 0]], 'y': [[1, c.G, 0]]}; }
-            const setup = setupOf(bench, under, caseOverrides);
+            // A case's own state: the parts its experiment had on (a player's hand, say) that the setup has off
+            const setup = setupOf(bench, under, caseOverrides, c.on ?? []);
             const {modes} = noteModes(setup, m.string ?? 0, c.fret ?? m.fret ?? 0);
             const n = c.n ?? m.n, direction = c.direction ?? m.direction;
             const mode = modes.find((x) => x.n === n && x.direction === direction);
@@ -195,7 +196,7 @@ for (const bench of benches) {
     // The setup's own uncertainty (a constant of the paper's that it doesn't state): each end
     const ends = {};
     if (bench.setup) {
-        for (const u of new Instrument(bench.setup).uncertain()) {
+        for (const u of new Instrument(bench.setup, {}, [], (bench.measured.cases ?? []).flatMap((c) => c.on ?? [])).uncertain()) {
             ends[u.label] = ['low', 'high'].map((end) => runBenchmark(bench, inst, u[end]).worst);
         }
     }

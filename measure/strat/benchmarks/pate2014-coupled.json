@@ -8,40 +8,414 @@
         "name": "pate2014-g3-mounted",
         "about": "Pate's G3 (Table I) at a fret; its own loss as measured isolated (Fig. 9); the neck at the fret as a measured admittance (Fig. 8); the bridge as rigid (Pate's model)",
         "parts": {
-            "strings": {"switchable": false, "constants": {
-                "unitWeight": {"value": [1.143e-3], "unit": "kg/m", "status": "measured", "source": "Pate 2014 Table I (T / c^2)"},
-                "gauge": {"value": [0.432e-3], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
-                "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
-                "openFrequency": {"value": [195.89], "unit": "Hz", "status": "measured", "source": "c / 2L"},
-                "length": {"value": [0.629], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
-                "plainModulus": {"value": [2.0e11], "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
-                "steelModulus": {"value": 2.0e11, "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
-                "axialStiffness": {"value": [2.93e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
-            }},
-            "measuredLoss": {"constants": {
-                "isolatedQ": {"value": [[[100, 1910]]], "unit": "[[Hz, Q]] per string", "status": "measured", "source": "Pate 2014 Fig. 9 (each case's own)"}
-            }},
-            "support": {"constants": {
-                "supportAdmittance": {"value": {"z": [[100, 0, 0]], "y": [[100, 0, 0]]}, "unit": "[[Hz, G s/kg, B s/kg]] per direction", "status": "measured", "source": "Pate 2014 Fig. 8 (each case's own)"}
-            }}
+            "strings": {
+                "switchable": false,
+                "constants": {
+                    "unitWeight": {
+                        "value": [
+                            0.001143
+                        ],
+                        "unit": "kg/m",
+                        "status": "measured",
+                        "source": "Pate 2014 Table I (T / c^2)"
+                    },
+                    "gauge": {
+                        "value": [
+                            0.000432
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Pate 2014 Table I"
+                    },
+                    "wound": {
+                        "value": [
+                            false
+                        ],
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "plain"
+                    },
+                    "openFrequency": {
+                        "value": [
+                            195.89
+                        ],
+                        "unit": "Hz",
+                        "status": "measured",
+                        "source": "c / 2L"
+                    },
+                    "length": {
+                        "value": [
+                            0.629
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Pate 2014 Table I"
+                    },
+                    "plainModulus": {
+                        "value": [
+                            200000000000
+                        ],
+                        "unit": "Pa",
+                        "status": "measured",
+                        "source": "Pate 2014 Table I"
+                    },
+                    "steelModulus": {
+                        "value": 200000000000,
+                        "unit": "Pa",
+                        "status": "measured",
+                        "source": "Pate 2014 Table I"
+                    },
+                    "axialStiffness": {
+                        "value": [
+                            29300
+                        ],
+                        "unit": "N",
+                        "status": "derived",
+                        "source": "E pi d^2 / 4"
+                    }
+                }
+            },
+            "measuredLoss": {
+                "constants": {
+                    "isolatedQ": {
+                        "value": [
+                            [
+                                [
+                                    100,
+                                    1910
+                                ]
+                            ]
+                        ],
+                        "unit": "[[Hz, Q]] per string",
+                        "status": "measured",
+                        "source": "Pate 2014 Fig. 9 (each case's own)"
+                    }
+                }
+            },
+            "support": {
+                "constants": {
+                    "supportAdmittance": {
+                        "value": {
+                            "z": [
+                                [
+                                    100,
+                                    0,
+                                    0
+                                ]
+                            ],
+                            "y": [
+                                [
+                                    100,
+                                    0,
+                                    0
+                                ]
+                            ]
+                        },
+                        "unit": "[[Hz, G s/kg, B s/kg]] per direction",
+                        "status": "measured",
+                        "source": "Pate 2014 Fig. 8 (each case's own)"
+                    },
+                    "supportModes": {
+                        "value": [],
+                        "unit": "[{name, direction, frequency Hz, damping, peak s/kg}]",
+                        "status": "measured",
+                        "source": "a case's own: the neck's mode nearest its note, where the case has a player's hand on it - Pate 2014 Fig. 8's conductance at the note (each case's), its mode's frequency as far from the note as Fig. 8's marks put it (the note at 384 Hz and the peak at 381 Hz at the 12th fret, 333 and 334 Hz at the 9th - bench-lit/hand.md; the model's notes are at 391.8 and 329.4 Hz, so the modes are at 388.7 and 330.4 Hz), and a free damping of 1.3% (Le Carrou, Pate & Chomette 2019's similar guitar's neck-bending mode 6: 1.5% (Fig. 3) and 1.1% (free analysis)) - its peak is the conductance at the note over the mode's shape there. The detuning is read from a figure (+-1 Hz): a note above its mode by more than its half-bandwidth sees a higher conductance when a hand damps the mode, and a note at its peak a lower one."
+                    }
+                }
+            },
+            "hand": {
+                "on": false,
+                "about": "the player's fretting hand - a point damper on the neck's modes (see the guitar's hand part); on in the cases that were played",
+                "constants": {
+                    "handDamping": {
+                        "value": {
+                            "scale": 1,
+                            "frets": [
+                                0,
+                                2,
+                                4,
+                                6,
+                                8,
+                                10,
+                                12,
+                                14,
+                                16
+                            ],
+                            "ratios": {
+                                "neck bending (LC19 mode 6)": [
+                                    1.35,
+                                    1.65,
+                                    1.46,
+                                    2.8,
+                                    3.1,
+                                    3.7,
+                                    2.7,
+                                    2.4,
+                                    1.85
+                                ]
+                            }
+                        },
+                        "unit": "held / free damping ratio",
+                        "status": "similar",
+                        "source": "Le Carrou, Pate & Chomette 2019, Figs. 3, 5, 7: mode 6 (378.8 Hz, neck bending) of a guitar like Pate 2014's, held over free (free 1.3%) - the in-plane mode takes the same ratios (unmeasured)",
+                        "uncertainty": {
+                            "scale": [
+                                0.4,
+                                1.6
+                            ],
+                            "basis": "methods, postures, and free references: 1.6 to 3.7 at the 12th fret"
+                        }
+                    }
+                }
+            }
         }
     },
     "measured": {
-        "quantity": "Q", "string": 0, "n": 1,
-        "how": "Fig. 9 read at 12x (95% intervals); Fig. 11 (playing conditions, +-20); Fig. 8's conductances quoted (the susceptance isn't given - the shift isn't tested)",
+        "quantity": "Q",
+        "string": 0,
+        "n": 1,
+        "how": "Fig. 9 read at 12x (95% intervals); Fig. 11 (playing conditions, +-20); Fig. 8's conductances quoted (the susceptance isn't given - the shift isn't tested); the states: Fig. 8's admittance free (the guitar on straps, no hand - 'the influence of the structure has only been evaluated in free conditions', p. 3051), Fig. 9's notes with a capo (no player stated - the hand off), Fig. 11's played by 'an experienced player ... fingering with the left-hand middle finger' (the hand on)",
         "cases": [
-            {"label": "fret 9 z (Fig. 9)", "fret": 9, "direction": "z", "Q": 1680, "range": [1540, 1800],
-                "overrides": {"isolatedQ": [[[100, 1910]]], "supportAdmittance": {"z": [[100, 8.83e-4, 0]], "y": [[100, 1.83e-2, 0]]}}},
-            {"label": "fret 9 y (Fig. 9)", "fret": 9, "direction": "y", "Q": 495, "range": [470, 520],
-                "overrides": {"isolatedQ": [[[100, 1910]]], "supportAdmittance": {"z": [[100, 8.83e-4, 0]], "y": [[100, 1.83e-2, 0]]}}},
-            {"label": "fret 12 z (Fig. 9)", "fret": 12, "direction": "z", "Q": 530, "range": [515, 565],
-                "overrides": {"isolatedQ": [[[100, 2236]]], "supportAdmittance": {"z": [[100, 1.78e-2, 0]], "y": [[100, 2.71e-4, 0]]}}},
-            {"label": "fret 12 y (Fig. 9)", "fret": 12, "direction": "y", "Q": 1945, "range": [1850, 2045],
-                "overrides": {"isolatedQ": [[[100, 2236]]], "supportAdmittance": {"z": [[100, 1.78e-2, 0]], "y": [[100, 2.71e-4, 0]]}}},
-            {"label": "fret 9 y (Fig. 11, playing)", "fret": 9, "direction": "y", "Q": 445, "range": [425, 465],
-                "overrides": {"isolatedQ": [[[100, 1910]]], "supportAdmittance": {"z": [[100, 8.83e-4, 0]], "y": [[100, 1.83e-2, 0]]}}},
-            {"label": "fret 12 z (Fig. 11, playing)", "fret": 12, "direction": "z", "Q": 379, "range": [359, 399],
-                "overrides": {"isolatedQ": [[[100, 2236]]], "supportAdmittance": {"z": [[100, 1.78e-2, 0]], "y": [[100, 2.71e-4, 0]]}}}
+            {
+                "label": "fret 9 z (Fig. 9)",
+                "fret": 9,
+                "direction": "z",
+                "Q": 1680,
+                "range": [
+                    1540,
+                    1800
+                ],
+                "overrides": {
+                    "isolatedQ": [
+                        [
+                            [
+                                100,
+                                1910
+                            ]
+                        ]
+                    ],
+                    "supportAdmittance": {
+                        "z": [
+                            [
+                                100,
+                                0.000883,
+                                0
+                            ]
+                        ],
+                        "y": [
+                            [
+                                100,
+                                0.0183,
+                                0
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "label": "fret 9 y (Fig. 9)",
+                "fret": 9,
+                "direction": "y",
+                "Q": 495,
+                "range": [
+                    470,
+                    520
+                ],
+                "overrides": {
+                    "isolatedQ": [
+                        [
+                            [
+                                100,
+                                1910
+                            ]
+                        ]
+                    ],
+                    "supportAdmittance": {
+                        "z": [
+                            [
+                                100,
+                                0.000883,
+                                0
+                            ]
+                        ],
+                        "y": [
+                            [
+                                100,
+                                0.0183,
+                                0
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "label": "fret 12 z (Fig. 9)",
+                "fret": 12,
+                "direction": "z",
+                "Q": 530,
+                "range": [
+                    515,
+                    565
+                ],
+                "overrides": {
+                    "isolatedQ": [
+                        [
+                            [
+                                100,
+                                2236
+                            ]
+                        ]
+                    ],
+                    "supportAdmittance": {
+                        "z": [
+                            [
+                                100,
+                                0.0178,
+                                0
+                            ]
+                        ],
+                        "y": [
+                            [
+                                100,
+                                0.000271,
+                                0
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "label": "fret 12 y (Fig. 9)",
+                "fret": 12,
+                "direction": "y",
+                "Q": 1945,
+                "range": [
+                    1850,
+                    2045
+                ],
+                "overrides": {
+                    "isolatedQ": [
+                        [
+                            [
+                                100,
+                                2236
+                            ]
+                        ]
+                    ],
+                    "supportAdmittance": {
+                        "z": [
+                            [
+                                100,
+                                0.0178,
+                                0
+                            ]
+                        ],
+                        "y": [
+                            [
+                                100,
+                                0.000271,
+                                0
+                            ]
+                        ]
+                    }
+                }
+            },
+            {
+                "label": "fret 9 y (Fig. 11, playing)",
+                "fret": 9,
+                "direction": "y",
+                "Q": 445,
+                "range": [
+                    425,
+                    465
+                ],
+                "overrides": {
+                    "isolatedQ": [
+                        [
+                            [
+                                100,
+                                1910
+                            ]
+                        ]
+                    ],
+                    "supportAdmittance": {
+                        "z": [
+                            [
+                                100,
+                                0.000883,
+                                0
+                            ]
+                        ],
+                        "y": [
+                            [
+                                100,
+                                0,
+                                0
+                            ]
+                        ]
+                    },
+                    "supportModes": [
+                        {
+                            "name": "neck bending (LC19 mode 6)",
+                            "direction": "y",
+                            "frequency": 330.4,
+                            "damping": 0.013,
+                            "peak": 0.01927
+                        }
+                    ]
+                },
+                "on": [
+                    "hand"
+                ]
+            },
+            {
+                "label": "fret 12 z (Fig. 11, playing)",
+                "fret": 12,
+                "direction": "z",
+                "Q": 379,
+                "range": [
+                    359,
+                    399
+                ],
+                "overrides": {
+                    "isolatedQ": [
+                        [
+                            [
+                                100,
+                                2236
+                            ]
+                        ]
+                    ],
+                    "supportAdmittance": {
+                        "z": [
+                            [
+                                100,
+                                0,
+                                0
+                            ]
+                        ],
+                        "y": [
+                            [
+                                100,
+                                0.000271,
+                                0
+                            ]
+                        ]
+                    },
+                    "supportModes": [
+                        {
+                            "name": "neck bending (LC19 mode 6)",
+                            "direction": "z",
+                            "frequency": 388.7,
+                            "damping": 0.013,
+                            "peak": 0.02428
+                        }
+                    ]
+                },
+                "on": [
+                    "hand"
+                ]
+            }
         ],
         "note": "Pate's own model arrows in Fig. 9 (1633, 410, 480, 2035) are reproduced to 1% by eq. (20) with L = 0.629 m, the open string's length, at both frets; with the vibrating length eq. (20) gives 1470, 265, 270 (pate_issanchou.md). His thesis's Chapter 7 shows the same factor of about 2 (its xi = 1/4Q against a measured 1/2Q)."
     }
