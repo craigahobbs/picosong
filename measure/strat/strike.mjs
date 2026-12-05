@@ -1,14 +1,14 @@
 // A string's displacement after it strikes an obstacle, described the same way for a measurement and for the model:
 // its fundamental over time (its glide - YIN's cumulative mean normalized difference, de Cheveigne & Kawahara, JASA 111
 // (2002), in windows of two periods, its minimum's lag refined by a parabola), and its third-octave bands' levels over a
-// span.
+// span (their energy - an analyzer's).
 //
 // glide(u, sampleRate, guess, times) -> each time's fundamental, relative to the signal's own late fundamental
 // bands(u, sampleRate, from, to, centres) -> each band's level (dB)
 // readWav16(path) -> a 16-bit PCM WAV's samples (counts) and its rate
 
 import {readFileSync} from 'node:fs';
-import {spectrum} from '../dsp.mjs';
+import {fft} from '../dsp.mjs';
 
 export function readWav16(path) {
     const data = readFileSync(path);
@@ -51,13 +51,22 @@ export function glide(u, sampleRate, guess, times) {
 }
 
 export function bands(u, sampleRate, from, to, centres) {
+    // Each band's energy over the span, as an analyzer's third-octave filters give it: the span unwindowed (its start
+    // is where the highs are), but for a 10 ms fade at its end, zero-padded to twice its length
+    const span = Float64Array.from(u.slice(Math.round(from * sampleRate), Math.round(to * sampleRate)));
+    const fade = Math.min(span.length, Math.round(0.01 * sampleRate));
+    for (let ix = 0; ix < fade; ix++) {
+        span[span.length - 1 - ix] *= 0.5 - 0.5 * Math.cos(Math.PI * ix / fade);
+    }
     let size = 1;
-    while (size < (to - from) * sampleRate) { size *= 2; }
-    const span = u.slice(Math.round(from * sampleRate), Math.round(to * sampleRate));
-    const mag = spectrum(span, 0, size), binHz = sampleRate / size;
+    while (size < 2 * span.length) { size *= 2; }
+    const re = new Float64Array(size), im = new Float64Array(size);
+    re.set(span);
+    fft(re, im);
+    const binHz = sampleRate / size;
     return centres.map((centre) => {
         let energy = 0;
-        for (let k = Math.ceil(centre * 2 ** (-1 / 6) / binHz); k <= Math.floor(centre * 2 ** (1 / 6) / binHz); k++) { energy += mag[k] ** 2; }
+        for (let k = Math.ceil(centre * 2 ** (-1 / 6) / binHz); k <= Math.floor(centre * 2 ** (1 / 6) / binHz); k++) { energy += re[k] ** 2 + im[k] ** 2; }
         return 10 * Math.log10(energy + 1e-300);
     });
 }

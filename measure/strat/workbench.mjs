@@ -15,7 +15,6 @@ import {Worker} from 'node:worker_threads';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
 import {circuitAnalog, circuitResponse, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
-import {spectrum} from '../dsp.mjs';
 import {bands, glide} from './strike.mjs';
 import {describe} from './describe.mjs';
 import {exactCases} from './exact.mjs';
@@ -164,16 +163,17 @@ const EVALUATORS = {
     // rise, less the fundamental's, against the measured
     'dynamics': (bench, under, setupOverrides = {}) => {
         const m = bench.measured;
-        const forces = Object.fromEntries(bench.setupUncertain.map((u) => [u.name, setupOverrides[u.name] ?? u.value]));
-        const setup = under.with({'overrides': bench.overrides});
+        // The setup's unknowns: the two plucks' forces, and the rest the instrument's constants, set as the setup's
+        const unknowns = Object.fromEntries(bench.setupUncertain.map((u) => [u.name, setupOverrides[u.name] ?? u.value]));
+        const {light: lightForce, strong: strongForce, ...constants} = unknowns;
+        const forces = {'light': lightForce, 'strong': strongForce};
+        const setup = under.with({'overrides': {...bench.overrides, ...constants}});
+        // Each third-octave band's level over the note, as an analyzer gives it (its energy - strike.mjs's bands)
+        const centres = [m.fundamental.band, ...m.cases.map((c) => c.band)];
         const bandsOf = (force) => {
             const {samples} = renderNote(setup, m.string, m.fret, null, {force, 'seconds': m.seconds});
-            const size = 65536, mag = spectrum(samples, 0, size), binHz = 44100 / size;
-            return (band) => {
-                let energy = 0;
-                for (let k = Math.ceil(band * 2 ** (-1 / 6) / binHz); k <= Math.floor(band * 2 ** (1 / 6) / binHz); k++) { energy += mag[k] ** 2; }
-                return 10 * Math.log10(energy);
-            };
+            const levels = bands(samples, 44100, 0, m.seconds, centres);
+            return (band) => levels[centres.indexOf(band)];
         };
         const light = bandsOf(forces.light), strong = bandsOf(forces.strong);
         const rise = (band) => strong(band) - light(band);
@@ -412,8 +412,27 @@ const table = (rows) => {
     }
 };
 const ABBREVIATIONS = {'pitch': 'P', 'glide': 'G', 'inharmonicity': 'B', 'decay': 'D', 'decayLate': 'DL', 'level': 'L', 'spectrum': 'S', 'onset': 'O'};
+// The realization's floor: a note that strikes the frets strikes them differently after any change, however small - the
+// frets' relief moved by a micrometre (nothing a player could hear or a luthier set) moves it this far; a part's
+// importance under this floor, on such a note, is its realization's, not the part's
+if (inst.on('frets')) {
+    const nudged = await notesOf(inst.with({'overrides': {'relief': inst.value('relief') + 1e-6}}));
+    results.importance['(the realization: the relief moved 1 um)'] = movement(centre, nudged);
+}
 table(Object.entries(results.importance));
 say(`\n(each cell: the largest attribute's thresholds, and which - ${Object.entries(ABBREVIATIONS).map(([k, v]) => `${v} ${k}`).join(', ')})`);
+// With the frets, a part can decide whether a note strikes them at all (a note at the edge of buzzing) - each part's own
+// effect is read with the frets off, too
+if (inst.on('frets')) {
+    say('\nWith the frets off - each part\'s own effect, apart from whether a note strikes the frets:\n');
+    const fretless = inst.with({'off': ['frets']});
+    const centreFretless = await notesOf(fretless);
+    results.importanceFretless = {};
+    for (const part of fretless.switchable()) {
+        results.importanceFretless[part] = movement(centreFretless, await notesOf(fretless.with({'off': [part]})));
+    }
+    table(Object.entries(results.importanceFretless));
+}
 
 say('\n## Uncertainty - each constant at its range\'s ends: how far the output moves, and each benchmark that tests it\n');
 const rows = [];

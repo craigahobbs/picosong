@@ -534,8 +534,8 @@
             }
         },
         "frets": {
-            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Off until it's validated alone (the exact cases and Issanchou's bass on its frets).",
-            "on": false,
+            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Validated alone first: Cabannes's obstacle and energy through repeated contacts (exact cases 10 - 12), and Issanchou's bass on its frets, like for like (issanchou2018-frets - its glide within the threshold).",
+            "on": true,
             "constants": {
                 "fretCount": {
                     "value": 21,
