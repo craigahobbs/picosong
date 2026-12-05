@@ -7,7 +7,7 @@ import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'no
 import {parentPort} from 'node:worker_threads';
 import {Instrument} from './instrument.mjs';
 import {describe} from './describe.mjs';
-import {renderNote} from './engine.mjs';
+import {renderNote} from '../../lib/instruments/stringModel.js';
 
 const CACHE = new URL('cache/notes/', import.meta.url).pathname;
 mkdirSync(CACHE, {'recursive': true});

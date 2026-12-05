@@ -37,20 +37,20 @@ hashes of the files that produced it). Notes are rendered in parallel (`worker.m
 - `thresholds.json` - the published thresholds of audible differences, each with its source
 - `instrument.mjs` - an instrument: a file's spec, its variants (overrides, parts off), and its uncertain constants'
   ends
-- `engine.mjs` - the simulation: a stiff string's modes in its two directions (their losses - air, the string's own
-  (Valette's form), the bridge's and the neck's admittances (Pate's eq. 20)), the pick's force and release, the
-  tension's modulation (Kirchhoff - Carrier) and the stretched string's statics, the pickup (its aperture, its flux law,
-  its in-plane sensitivity), and its circuit
+- `../../lib/instruments/stringModel.js` - the engine, the library's: a stiff string's modes in its two directions
+  (their losses - air, the string's own (Valette's form), the bridge's and the neck's admittances (Pate's eq. 20)), the
+  pick's force and release, the tension's modulation (Kirchhoff - Carrier) and the stretched string's statics, the
+  pickup (its aperture, its flux law, its in-plane sensitivity), and its circuit. The workbench and the playing
+  instrument run this one code.
+- `module.mjs` - the playing instrument's data: the instrument file's values and switches, resolved, spliced into
+  `lib/instruments/electricGuitarModel.js` (whose notes are the engine's renders)
 - `describe.mjs` - a rendered note's description: its pitch, its glide, its inharmonicity (its modes'), each partial's
   level and decay, and the ear's spectra (ERB bands) from its onset on
 - `audibility.mjs` - two descriptions' differences, and a benchmark's error, in thresholds
 - `exact.mjs` - the exact cases: an ideal and a stiff string's modes, energy's conservation, a known loss's decay, the
   circuit, reciprocity, the stretched string's statics, the joints' perturbation against a coupled string's exact
   modes; and the energy audit
-- `pipecheck.mjs` - the measuring pipeline (`../eguitar`) on synthetic notes whose answers are known
-- `compile.mjs`, `gmodel.mjs build`, `glib.mjs` - the compile path: the model's notes (E2 - D6, pp, mf, ff, in the first
-  position) rendered into `dl/notes/` (a cache, not kept), measured by copies of the electric guitar's steps
-  (`prep.mjs`, `analyzePiano.mjs`, `knock.mjs`) -> `lib/instruments/electricGuitarModel.js` (an experimental
-  instrument: the sound check's, not a song's)
-- `fidelity.mjs` - the compile path against the engine (rule 8: a fast version is used only where a test shows it agrees
-  with the exact one) - each compiled note against the engine's render of it, in hearing's units
+- `fidelity.mjs` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
+  agrees with the exact one) - each played note against the exact render of it, in hearing's units
+- `retired/compile/` - the old compile path (the model's notes measured by the electric guitar's pipeline as recordings
+  are, and built as a measured instrument), retired: the note format couldn't hold what the model does

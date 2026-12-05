@@ -1,0 +1,204 @@
+// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+import {
+    bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, modelSampleRate, modelValues, neckAdmittance, neckModes,
+    noteModes, renderNote, stringConstants, stringModelFingering, stringModelInstrument
+} from '../../lib/instruments/stringModel.js';
+import {strict as assert} from 'node:assert';
+import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
+import test from 'node:test';
+
+
+// The modeled electric guitar's data, and its values
+const {data} = electricGuitarModel;
+const inst = modelValues(data);
+
+// A model with its parts switched (on, or off)
+const switched = (on, overrides = {}) => modelValues({...data, 'on': {...data.on, ...on}}, overrides);
+
+// A model with its nonlinear parts off, and no in-plane modes' coupling - the fastest
+const linearOff = () => switched({'tensionModulation': false, 'pickupNonlinearity': false});
+
+// A signal's RMS
+const rms = (samples) => Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+
+
+test('modelValues', () => {
+    assert.equal(inst.has('unitWeight'), true);
+    assert.equal(inst.has('openFrequency'), false);
+    assert.equal(inst.on('neck'), true);
+    assert.equal(inst.on('support'), false);
+    assert.equal(modelValues(data, {'pluckPosition': 0.1}).value('pluckPosition'), 0.1);
+    assert.throws(() => inst.value('nothing'), {'message': 'strat: no constant nothing'});
+});
+
+
+test('stringConstants', () => {
+    // A string's tension is its mass and its frequency's; its inharmonicity is its stiffness's
+    const e2 = stringConstants(inst, 5);
+    assert.equal(e2.wound, true);
+    assert.equal(Math.abs(e2.f0 - 82.41) < 0.01, true);
+    assert.equal(Math.abs(e2.tension - e2.mu * (2 * e2.length * e2.f0) ** 2) < 1e-9, true);
+    assert.equal(e2.core < e2.outer, true);
+    const e4 = stringConstants(inst, 0);
+    assert.equal(e4.wound, false);
+    assert.equal(e4.core, e4.outer);
+
+    // A benchmark's string is its frequency's
+    const bench = modelValues({...data, 'values': {...data.values, 'openFrequency': [200, 0, 0, 0, 0, 0]}});
+    assert.equal(stringConstants(bench, 0).f0, 200);
+});
+
+
+test('neckModes, neckAdmittance, bridgeAdmittance', () => {
+    // Each of the neck's modes, in each direction - its peak at the nut is positive
+    const modes = neckModes(inst, 5);
+    assert.equal(modes.length, 2 * data.values.neckModes.length);
+    assert.equal(modes.every((mode) => mode.peak >= 0), true);
+
+    // The admittance at the nut peaks at a mode's frequency, and its conductance is its peak there
+    const [first] = modes;
+    const [conductance, susceptance] = neckAdmittance(modes, 'z', first.nutX, first.frequency);
+    assert.equal(conductance > 0, true);
+    assert.equal(Number.isFinite(susceptance), true);
+    assert.deepEqual(bridgeAdmittance(inst, 0), [data.values.bridgeConductance, 0]);
+});
+
+
+test('noteModes', () => {
+    // Each partial in two directions, its losses summed
+    const {modes, 'L': vibrating} = noteModes(inst, 0, 12);
+    assert.equal(Math.abs(vibrating - data.values.length[0] / 2) < 1e-12, true);
+    assert.deepEqual(modes.slice(0, 2).map((mode) => [mode.n, mode.direction]), [[1, 'z'], [1, 'y']]);
+    for (const mode of modes) {
+        assert.equal(Math.abs(mode.sigma - Object.values(mode.losses).reduce((sum, loss) => sum + loss, 0)) < 1e-12, true);
+        assert.equal(mode.frequency <= 18000 * 1.01, true);
+    }
+
+    // The exact cases' options
+    assert.equal(noteModes(inst, 5, 0, {'noLoss': true}).modes.every((mode) => mode.sigma === 0), true);
+    assert.equal(noteModes(inst, 5, 0, {'uniformLoss': 2}).modes.every((mode) => mode.sigma === 2), true);
+    const airOnly = noteModes(inst, 5, 0, {'lossOnly': 'air'}).modes;
+    assert.equal(airOnly.every((mode) => mode.sigma === mode.losses.air), true);
+    const ideal = noteModes(inst, 0, 0, {'noStiffness': true, 'noShift': true}).modes;
+    assert.equal(Math.abs(ideal[2].frequency / ideal[0].frequency - 2) < 1e-9, true);
+
+    // Parts off - no air, no internal loss, no joints
+    const bare = switched({'air': false, 'plainLoss': false, 'woundLoss': false, 'bridge': false, 'neck': false});
+    assert.equal(noteModes(bare, 0, 0).modes.every((mode) => mode.sigma === 0), true);
+    assert.equal(noteModes(bare, 5, 0).modes.every((mode) => mode.sigma === 0), true);
+
+    // A support's measured admittance, and a string's measured loss
+    // (Q 2000 below 1 kHz, 1000 above 2 kHz, and between them, between)
+    const support = {'z': [[500, 1e-4, 1e-5], [1000, 2e-4]], 'y': [[400, 1e-4], [2000, 1e-4, 1e-6]]};
+    const isolatedQ = [[[1000, 2000], [1500, 1500], [2000, 1000]], null, null, null, null, null];
+    const measured = switched(
+        {'support': true, 'measuredLoss': true, 'neck': false, 'bridge': false}, {'supportAdmittance': support, isolatedQ}
+    );
+    const measuredModes = noteModes(measured, 0, 0).modes;
+    assert.equal(measuredModes.every((mode) => mode.losses.air === 0 && mode.losses.neck > 0), true);
+    // (its loss at its unshifted frequency - the support's susceptance moves it a little)
+    assert.equal(Math.abs(measuredModes[0].losses.internal / (Math.PI * measuredModes[0].frequency / 2000) - 1) < 1e-3, true);
+    const between = measuredModes.find((mode) => mode.n === 4 && mode.direction === 'z');
+    assert.equal(between.losses.internal > Math.PI * between.frequency / 2000, true);
+    assert.equal(between.losses.internal < Math.PI * between.frequency / 1000, true);
+    const above = measuredModes.at(-1);
+    assert.equal(Math.abs(above.losses.internal / (Math.PI * above.frequency / 1000) - 1) < 1e-3, true);
+    assert.equal(noteModes(measured, 1, 0).modes[0].losses.air > 0, true);
+});
+
+
+test('circuit', () => {
+    // The circuit's response at 0 Hz is its load's division; its resonance is its inductance's and capacitance's
+    const analog = circuitAnalog(inst);
+    const [re, im] = circuitResponse(analog, 0);
+    assert.equal(re > 0.9 && re < 1, true);
+    assert.equal(im, 0);
+    assert.equal(analog.resonance > 2000 && analog.resonance < 6000, true);
+    const loaded = circuitAnalog(inst, {'R': 1e6, 'C': 470e-12});
+    assert.equal(loaded.resonance < analog.resonance, true);
+
+    // The digital filter's gain at 0 Hz is the analog's
+    const [b0, b1, b2, a1, a2] = circuitDigital(analog);
+    assert.equal(Math.abs((b0 + b1 + b2) / (1 + a1 + a2) - re) < 1e-9, true);
+    assert.equal(circuitDigital(analog, 8000).length, 5);
+});
+
+
+test('renderNote', () => {
+    // A note's samples - volts at the input
+    const note = renderNote(inst, 5, 0, 'mf', {'seconds': 0.2});
+    assert.equal(note.samples.length, Math.round(0.2 * modelSampleRate));
+    assert.equal(note.samples instanceof Float32Array, true);
+    assert.equal(rms(note.samples) > 1e-3 && rms(note.samples) < 1, true);
+    assert.equal(note.static.tension > 0, true);
+    assert.equal(note.tension, null);
+    assert.equal(note.energy, null);
+
+    // Harder is louder
+    const ff = renderNote(inst, 5, 0, 'ff', {'seconds': 0.2});
+    assert.equal(rms(ff.samples) > rms(note.samples), true);
+
+    // The exact cases' options - the tension and the energy tracked, and one direction
+    const trackOptions = {'seconds': 0.05, 'track': true, 'energyEvery': 100, 'direction': 'z', 'sampleRate': 22050};
+    const tracked = renderNote(inst, 0, 0, 'mf', trackOptions);
+    assert.equal(tracked.samples.length, Math.round(0.05 * 22050));
+    assert.equal(tracked.tension.length, Math.ceil(tracked.samples.length / 64));
+    assert.equal(tracked.energy.length, Math.ceil(tracked.samples.length / 100));
+
+    // With the parts off - linear, no circuit, no aperture, no in-plane pickup
+    const off = switched(
+        {'tensionModulation': false, 'pickupNonlinearity': false, 'aperture': false, 'circuit': false, 'pickupInPlane': false}
+    );
+    const linear = renderNote(off, 2, 0, 'mf', {'seconds': 0.05, 'energyEvery': 50});
+    assert.equal(linear.static.tension, 0);
+    assert.equal(linear.energy.length, Math.ceil(linear.samples.length / 50));
+
+    // A release whose rate is a mode's frequency (its exact solution's singular point)
+    const tuned = modelValues({
+        ...data, 'on': {...data.on, 'tensionModulation': false}, 'values': {...data.values, 'openFrequency': [220.5, 0, 0, 0, 0, 0]}
+    });
+    const singularOptions = {'seconds': 0.01, 'releaseTime': 100 / modelSampleRate, 'noStiffness': true, 'noShift': true};
+    const singular = renderNote(tuned, 0, 0, 'mf', singularOptions);
+    assert.equal(singular.samples.every((sample) => Number.isFinite(sample)), true);
+
+    // A release in no time
+    const instant = renderNote(inst, 0, 0, 'mf', {'seconds': 0.01, 'releaseTime': 0});
+    assert.equal(instant.samples.every((sample) => Number.isFinite(sample)), true);
+
+    // Five seconds, by default
+    assert.equal(renderNote(linearOff(), 0, 19, 'pp').samples.length, 5 * modelSampleRate);
+});
+
+
+test('stringModelFingering', () => {
+    const openNotes = [64, 59, 55, 50, 45, 40];
+    assert.deepEqual(stringModelFingering(openNotes, 40, 4), [5, 0]);
+    assert.deepEqual(stringModelFingering(openNotes, 44, 4), [5, 4]);
+    assert.deepEqual(stringModelFingering(openNotes, 45, 4), [4, 0]);
+    assert.deepEqual(stringModelFingering(openNotes, 63, 4), [1, 4]);
+    assert.deepEqual(stringModelFingering(openNotes, 86, 4), [0, 22]);
+    assert.deepEqual(stringModelFingering(openNotes, 38, 4), [5, -2]);
+});
+
+
+test('stringModelInstrument', () => {
+    // A note's samples, at its dynamic's force, scaled by the instrument's level
+    const instrument = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, data);
+    assert.deepEqual(Object.keys(instrument), ['settings', 'data', 'held', 'dynamic', 'samples']);
+    assert.equal(instrument.held, false);
+    assert.equal(instrument.dynamic(0.4), 1);
+    const mf = instrument.samples(52, 1, 44100, {'seconds': 0.1});
+    const pp = instrument.samples(52, 0, 44100, {'seconds': 0.1});
+    const ff = instrument.samples(52, 2, 44100, {'seconds': 0.1});
+    assert.equal(mf.length, 4410);
+    assert.equal(rms(pp) < rms(mf) && rms(mf) < rms(ff), true);
+    const direct = renderNote(inst, 3, 2, 'mf', {'seconds': 0.1, 'force': data.values.pluckForce.mf});
+    assert.equal(Math.abs(mf[100] - 2 * direct.samples[100]) < 1e-6, true);
+
+    // The player's controls - a pluck nearer the bridge is brighter, and a note's length is the longest by default
+    const nearBridge = stringModelInstrument({'player': {'pluckPosition': 0.04}, 'reach': 4, 'level': 2}, data);
+    assert.notDeepEqual(nearBridge.samples(52, 1, 44100, {'seconds': 0.1}), mf);
+    assert.equal(instrument.samples(88, 0.5, 8000).length, 8 * 8000);
+});

@@ -14,7 +14,7 @@ import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'n
 import {Worker} from 'node:worker_threads';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
-import {circuitAnalog, circuitResponse, noteModes, stringConstants} from './engine.mjs';
+import {circuitAnalog, circuitResponse, noteModes, stringConstants} from '../../lib/instruments/stringModel.js';
 import {exactCases} from './exact.mjs';
 
 const HERE = new URL('.', import.meta.url).pathname;
@@ -26,8 +26,8 @@ const sha = (text) => createHash('sha256').update(text).digest('hex');
 const read = (path) => readFileSync(path, 'utf8');
 
 // The files that produce a run - their hashes are its log, and the engine's are its notes' cache key
-const ENGINE_FILES = ['engine.mjs', 'instrument.mjs', 'describe.mjs', '../dsp.mjs'];
-const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'worker.mjs', 'audibility.mjs', 'exact.mjs', 'thresholds.json', '../eguitar/analyzePiano.mjs'];
+const ENGINE_FILES = ['../../lib/instruments/stringModel.js', 'instrument.mjs', 'describe.mjs', '../dsp.mjs'];
+const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'worker.mjs', 'audibility.mjs', 'exact.mjs', 'thresholds.json'];
 
 const instrumentName = process.argv[2] ?? 'strat';
 const inst = readInstrument(instrumentPath(instrumentName));

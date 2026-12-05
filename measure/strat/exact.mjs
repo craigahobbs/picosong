@@ -19,10 +19,10 @@
 //
 // usage: node exact.mjs  -> its report (or exactCases(inst) from the workbench)
 
-import {SR, circuitAnalog, circuitDigital, circuitResponse, noteModes, renderNote, stringConstants} from './engine.mjs';
+import {circuitAnalog, circuitDigital, circuitResponse, modelSampleRate as SR, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, readThresholds} from './audibility.mjs';
-import {analyzeNote} from '../eguitar/analyzePiano.mjs';
+import {describe} from './describe.mjs';
 import {dB} from '../dsp.mjs';
 
 export function exactCases(inst, log = () => {}) {
@@ -117,29 +117,27 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         `linear: relative change over 3 s ${dl.toExponential(2)}; with the tension's modulation (its stretch energy included): ${dt.toExponential(2)}`);
 }
 
-// 4. A known loss gives its known decay - as the measuring pipeline reads it
+// 4. A known loss gives its known decay - as the workbench's description reads it (describe.mjs)
 {
     const lines = [];
     let worst = 0;
     for (const [lossOnly, ix] of [['bridge', 5], ['bridge', 2], ['air', 0], ['air', 5]]) {
         const opts = {...bare, 'noLoss': false, lossOnly, 'seconds': 5};
         const {samples, modes} = renderNote(inst, ix, 0, 'mf', opts);
-        const s = stringConstants(inst, ix);
-        const pitch = 12 * Math.log2(s.f0 / 440) + 69;
-        const analysis = analyzeNote(samples, pitch);
+        const description = describe(samples, modes);
         const ratios = [];
-        for (const p of analysis.partials.slice(0, 20)) {
+        for (const p of description.partials.slice(0, 20)) {
             const mode = modes.find((m) => m.n === p.n && m.direction === 'z');
             const expected = -mode.sigma * 20 / Math.LN10;
-            if (expected > -0.05) { continue; }
-            ratios.push(p.slope1 / expected);
+            if (expected > -0.05 || p.levels[1] < Math.max(...description.partials.map((q) => q.levels[1])) - 60) { continue; }
+            ratios.push(p.decay1 / expected);
         }
         ratios.sort((a, b) => a - b);
         const med = ratios[ratios.length >> 1];
         worst = Math.max(worst, Math.abs(med - 1));
         lines.push(`${lossOnly} alone, ${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]}: measured fade / known fade, median ${med.toFixed(4)} (${ratios[0].toFixed(3)} to ${ratios[ratios.length - 1].toFixed(3)}, ${ratios.length} partials)`);
     }
-    check('4. a known loss gives its known decay (read by the pipeline\'s analyzeNote)', worst < 0.02, lines.join('; '));
+    check('4. a known loss gives its known decay (read by the workbench\'s description)', worst < 0.02, lines.join('; '));
 }
 
 // 5. The circuit

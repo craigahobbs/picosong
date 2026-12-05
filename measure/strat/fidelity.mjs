@@ -10,7 +10,7 @@ import {SR} from '../dsp.mjs';
 import {describe} from './describe.mjs';
 import {inharmonicityThreshold, noteDistance, readThresholds} from './audibility.mjs';
 import {instrumentPath, readInstrument} from './instrument.mjs';
-import {renderNote} from './engine.mjs';
+import {renderNote} from '../../lib/instruments/stringModel.js';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
 
 const OPEN = [64, 59, 55, 50, 45, 40];

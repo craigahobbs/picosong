@@ -15,8 +15,9 @@ await instrumentsLoad();
 // The instruments' names, by kind - the plucked instruments, the held, and the struck
 const pluckedNames = [
     'piano', 'honkyTonkPiano', 'guitar', 'acousticGuitar', 'uprightBass', 'bass', 'slapBass', 'electricGuitar',
-    'mutedGuitar', 'steelGuitar', 'banjo', 'mandolin', 'ukulele', 'harpsichord', 'harp', 'pizzicato', 'sitar', 'electricGuitarModel'
+    'mutedGuitar', 'steelGuitar', 'banjo', 'mandolin', 'ukulele', 'harpsichord', 'harp', 'pizzicato', 'sitar'
 ];
+const modeledNames = ['electricGuitarModel'];
 const heldNames = [
     'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica',
     'mutedTrumpet', 'oboe', 'panFlute', 'pipeOrgan', 'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
@@ -112,9 +113,11 @@ test('noteDynamic', () => {
 
 
 test('instrumentNames', () => {
-    // The instruments - the plucked, the held, and the struck, the drum kit, and the computed (the electric piano and
-    // the organ) - each is an instrument, however its notes are made
-    assert.deepEqual(instrumentNames, [...pluckedNames, ...heldNames, ...struckNames, 'drums', 'electricPiano', 'organ'].sort());
+    // The instruments - the plucked, the held, and the struck, the modeled, the drum kit, and the computed (the electric
+    // piano and the organ) - each is an instrument, however its notes are made
+    assert.deepEqual(
+        instrumentNames, [...pluckedNames, ...heldNames, ...struckNames, ...modeledNames, 'drums', 'electricPiano', 'organ'].sort()
+    );
     assert.equal(instrumentHitSeconds, hitSecondsMax);
     assert.equal(noteSecondsMax, 8);
     for (const name of instrumentNames) {
