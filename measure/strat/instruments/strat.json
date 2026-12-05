@@ -802,17 +802,17 @@
                     "source": "Zollner 1.5.3 (p. 1-36): \"the transverse forces often reach 5 N (or even 10 N occasionally)\"; 1.5.1: a pluck 6 - 10 cm from the bridge, 1000 - 2000 N/m, a typical 2 mm - about 2 - 4 N; 1.5.3 (p. 1-37, an Ovation's open E4): \"2 N forms the limit of linear operation\". Cuzzucoli & Lombardo, ICMC 1997: 1 - 5 N (a classical guitarist's finger - seen in search results only). No instrumented pick has been measured. (An earlier source text, \"typical picking forces 1 - 5 N\", isn't Zollner's words.)"
                 },
                 "releaseTime": {
-                    "value": 0.0007,
+                    "value": 0.00035,
                     "unit": "s",
                     "status": "player",
                     "uncertainty": {
                         "range": [
-                            0.0004,
-                            0.001
+                            0.000085,
+                            0.0005
                         ],
-                        "basis": "the published range"
+                        "basis": "the release times whose free edge is the reading's interval's ends (0.17 and 0.31 ms) - one motor-driven pick, a light pluck; a player's picks vary more"
                     },
-                    "source": "Zollner 1.5 ('the very last millisecond'); Woodhouse 2004"
+                    "source": "Brauchler, Ziegler & Eberhard, Acta Acustica 4, 9 (2020), Fig. 14: a guitar string on rigid saddles plucked by a motor-driven pick (0.46 mm), its velocity 15 mm from the middle - its free edges 0.24 +- 0.07 ms, which a raised-cosine release of 0.345 ms leaves (the benchmark brauchler2020-release). Was 0.7 ms (0.4 - 1.0) from Zollner 1.5 ('the very last millisecond') and Woodhouse 2004 - not a measurement of the release's duration."
                 },
                 "releaseAngle": {
                     "value": 25,

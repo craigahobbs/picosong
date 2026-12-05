@@ -67,21 +67,26 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         const F = partValue('pluckForce').mf;
         const tau = Math.round(partValue('releaseTime') * SR) / SR;
         const {samples} = renderNote(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'releaseTime': tau});
-        for (const n of [1, 2, 3, 5, 8, 13]) {
+        const expectedOf = (n) => {
             const f = n * c / (2 * L);
             const k = n * Math.PI / L, w = 2 * Math.PI * f;
             // The raised-cosine release's transfer: pi^2 cos(w tau / 2) / (pi^2 - (w tau)^2)
             const release = Math.abs(Math.PI ** 2 * Math.cos(w * tau / 2) / (Math.PI ** 2 - (w * tau) ** 2));
-            const expected = partValue('pickupTransfer') * w * (F * Math.sin(k * xp) / (s.mu * L / 2 * w * w)) * Math.abs(Math.sin(k * xpu)) * release;
-            // A partial that the release left 30 dB down is measured through its neighbours' leakage - left out
-            if (expected < 1e-6 || release < 0.03) { continue; }
+            return {f, 'expected': Math.abs(partValue('pickupTransfer') * w * (F * Math.sin(k * xp) / (s.mu * L / 2 * w * w)) * Math.sin(k * xpu) * release)};
+        };
+        const strongest = Math.max(...Array.from({'length': 20}, (_, n) => expectedOf(n + 1).expected));
+        for (const n of [1, 2, 3, 5, 8, 13]) {
+            const {f, expected} = expectedOf(n);
+            // A partial 30 dB below the note's strongest (the release's and the pickup's place's) is measured through its
+            // neighbours' leakage - left out
+            if (expected < strongest * 10 ** (-30 / 20)) { continue; }
             const p = partialAt(samples, 2000, f);
             worstF = Math.max(worstF, Math.abs(p.frequency / f - 1));
             worstL = Math.max(worstL, Math.abs(dB(p.amplitude / expected)));
         }
     }
     check('1. ideal string: f_n = n c / 2L, levels = the static deflection, released over the release time (raised cosine), at the pickup', worstF < 1e-6 && worstL < 0.05,
-        `largest frequency error ${(worstF * 1e6).toFixed(3)} ppm, largest level error ${worstL.toFixed(4)} dB (E2 open, G3 7th fret, E4 12th fret; partials 1-13 within 30 dB of the release\'s level)`);
+        `largest frequency error ${(worstF * 1e6).toFixed(3)} ppm, largest level error ${worstL.toFixed(4)} dB (E2 open, G3 7th fret, E4 12th fret; partials 1-13 within 30 dB of the strongest)`);
 }
 
 // 2. The stiff string
