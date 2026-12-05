@@ -1,0 +1,313 @@
+// The workbench - one command runs everything: the exact cases, every benchmark (benchmarks/*.json), and the two tables
+// (importance: each part switched off in turn; uncertainty: each constant moved across its range), every error and
+// every movement in hearing's units (thresholds.json, audibility.mjs); then it compares the run with the previous one
+// (what moved), and logs it with the files that produced it (runs/<time>/).
+//
+// Notes are rendered in parallel (worker.mjs) and cached by what made them (cache/notes/ - not kept; a run with nothing
+// changed renders nothing).
+//
+// usage: node workbench.mjs [instrument]   (default: strat)  -> runs/<time>/report.md, results.json, manifest.json
+
+import {createHash} from 'node:crypto';
+import {cpus} from 'node:os';
+import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
+import {Worker} from 'node:worker_threads';
+import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
+import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
+import {circuitAnalog, circuitResponse, noteModes, stringConstants} from './engine.mjs';
+import {exactCases} from './exact.mjs';
+
+const HERE = new URL('.', import.meta.url).pathname;
+const NAMES = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
+const DYNAMICS = ['pp', 'mf', 'ff'];
+const FRETS = [0, 5, 12];
+const SECONDS = 3;
+const sha = (text) => createHash('sha256').update(text).digest('hex');
+const read = (path) => readFileSync(path, 'utf8');
+
+// The files that produce a run - their hashes are its log, and the engine's are its notes' cache key
+const ENGINE_FILES = ['engine.mjs', 'instrument.mjs', 'describe.mjs', '../dsp.mjs'];
+const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'worker.mjs', 'audibility.mjs', 'exact.mjs', 'thresholds.json', '../eguitar/analyzePiano.mjs'];
+
+const instrumentName = process.argv[2] ?? 'strat';
+const inst = readInstrument(instrumentPath(instrumentName));
+const thresholds = readThresholds();
+const benchmarkFiles = readdirSync(`${HERE}benchmarks`).filter((name) => name.endsWith('.json')).sort();
+const manifest = {
+    'instrument': instrumentName,
+    'files': Object.fromEntries([...RUN_FILES, `instruments/${instrumentName}.json`, ...benchmarkFiles.map((name) => `benchmarks/${name}`)]
+        .map((file) => [file, sha(read(HERE + file)).slice(0, 16)]))
+};
+const engineKey = sha(ENGINE_FILES.map((file) => read(HERE + file)).join('\n'));
+const started = Date.now();
+const log = [];
+const say = (line = '') => { log.push(line); console.log(line); };
+
+// The worker pool
+const pool = (() => {
+    const size = Math.max(1, cpus().length - 2);
+    const workers = Array.from({'length': size}, () => new Worker(new URL('worker.mjs', import.meta.url)));
+    const queue = [], waiting = new Map();
+    let busy = 0, rendered = 0, cached = 0;
+    const idle = [...workers];
+    for (const worker of workers) {
+        worker.on('message', ({key, description}) => {
+            waiting.get(key).forEach((resolve) => resolve(description));
+            waiting.delete(key);
+            busy -= 1; idle.push(worker);
+            pump();
+        });
+    }
+    function pump() {
+        while (idle.length && queue.length) {
+            const job = queue.shift();
+            busy += 1;
+            idle.pop().postMessage(job);
+        }
+    }
+    return {
+        'note': (variant, ix, fret, dynamic) => {
+            const key = sha(JSON.stringify([engineKey, variant.resolved(), ix, fret, dynamic, SECONDS])).slice(0, 32);
+            const path = `${HERE}cache/notes/${key}.json`;
+            if (existsSync(path)) { cached += 1; return Promise.resolve(JSON.parse(read(path))); }
+            if (waiting.has(key)) { return new Promise((resolve) => waiting.get(key).push(resolve)); }
+            rendered += 1;
+            return new Promise((resolve) => {
+                waiting.set(key, [resolve]);
+                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], ix, fret, dynamic, 'seconds': SECONDS, key});
+                pump();
+            });
+        },
+        'stats': () => ({rendered, cached}),
+        'close': () => Promise.all(workers.map((worker) => worker.terminate()))
+    };
+})();
+
+// The notes of the tables: each string's frets, at each dynamic - for a variant of the instrument
+const NOTES = [];
+for (let ix = 0; ix < 6; ix++) { for (const fret of FRETS) { for (const dynamic of DYNAMICS) { NOTES.push({ix, fret, dynamic}); } } }
+const notesOf = (variant) => Promise.all(NOTES.map(({ix, fret, dynamic}) => pool.note(variant, ix, fret, dynamic)));
+
+// A variant's movement from the instrument, per string and dynamic - each attribute's largest over the frets, in
+// thresholds; and its largest anywhere
+function movement(centre, other) {
+    const cells = {};
+    let worst = {'units': 0, 'attribute': null, 'note': null};
+    NOTES.forEach((note, k) => {
+        const d = noteDistance(centre[k], other[k], thresholds, note);
+        const cell = `${NAMES[note.ix]} ${note.dynamic}`;
+        cells[cell] ??= {};
+        for (const [attribute, units] of Object.entries(d)) {
+            if (units === null) { continue; }
+            cells[cell][attribute] = Math.max(cells[cell][attribute] ?? 0, units);
+            if (units > worst.units) { worst = {units, attribute, 'note': `${NAMES[note.ix]} fret ${note.fret} ${note.dynamic}`}; }
+        }
+    });
+    return {cells, worst};
+}
+
+// ---- The benchmarks
+// A benchmark's setup: its paper's instrument, with the tested constants taken from the instrument under test
+function setupOf(bench, under, overrides = {}) {
+    const spec = structuredClone(bench.setup);
+    const tested = {};
+    for (const [name, index] of Object.entries(bench.tests ?? {})) {
+        tested[name] = index === null ? under.value(name) : [under.value(name)[index]];
+    }
+    const setup = new Instrument(spec);
+    return setup.with({'overrides': Object.fromEntries(Object.entries({...tested, ...overrides}).filter(([name]) => setup.has(name)))});
+}
+
+const EVALUATORS = {
+    // Each case's mode: its Q (pi f / sigma) or its T30 (30 dB / its decay), against the measured
+    'modes': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        return m.cases.map((c) => {
+            const caseOverrides = {...setupOverrides, ...(c.overrides ?? {})};
+            if (c.G !== undefined) { caseOverrides.supportAdmittance = {'z': [[1, c.G, 0]], 'y': [[1, c.G, 0]]}; }
+            const setup = setupOf(bench, under, caseOverrides);
+            const {modes} = noteModes(setup, m.string ?? 0, c.fret ?? m.fret ?? 0);
+            const n = c.n ?? m.n, direction = c.direction ?? m.direction;
+            const mode = modes.find((x) => x.n === n && x.direction === direction);
+            const quantity = m.quantity;
+            const model = quantity === 'Q' ? Math.PI * mode.frequency / mode.sigma : 30 / (mode.sigma * 20 / Math.LN10);
+            // The decay rate's ratio, model over measured (Q and T30 both go as 1 / rate)
+            const ratio = c[quantity] / model;
+            const range = c.range ? c.range.map((r) => c[quantity] / r) : null;
+            return {'label': c.label ?? `fret ${c.fret ?? m.fret ?? 0} partial ${n} ${direction}`, 'measured': c[quantity], 'model': model, quantity,
+                'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': range ? range.map((r) => benchmarkUnits('decay', r, thresholds)) : null, 'error': `decay rate x${ratio.toFixed(2)}`};
+        });
+    },
+    'inharmonicity': (bench, under) => {
+        const setup = setupOf(bench, under);
+        const s = stringConstants(setup, bench.measured.string);
+        const f0 = s.f0;
+        return [{'label': 'B', 'measured': bench.measured.B, 'model': s.B, 'units': benchmarkUnits('inharmonicity', {'model': s.B, 'measured': bench.measured.B, f0}, thresholds),
+            'error': `B ${((s.B / bench.measured.B - 1) * 100).toFixed(1)}%`, 'rangeUnits': null}];
+    },
+    'circuit': (bench, under) => {
+        const analog = (load) => circuitAnalog(under, load);
+        return bench.measured.cases.map((c) => {
+            const a = analog({'R': c.R, 'C': c.C});
+            const h0 = Math.hypot(...circuitResponse(a, 0));
+            const level = 20 * Math.log10(Math.hypot(...circuitResponse(a, c.f)) / h0);
+            return {'label': c.label, 'measured': c.peak, 'model': level, 'units': benchmarkUnits('level', level - c.peak, thresholds), 'error': `${(level - c.peak).toFixed(1)} dB`, 'rangeUnits': null};
+        });
+    },
+    'flux': (bench, under) => {
+        const Delta = under.value('pickupFluxLaw').Delta;
+        return bench.measured.cases.map((c) => {
+            const G = Delta + c.d, N = 4096;
+            let r1 = 0, i1 = 0, r2 = 0, i2 = 0;
+            for (let k = 0; k < N; k++) {
+                const ph = 2 * Math.PI * k / N, x = c.amplitude * Math.sin(ph), v = c.amplitude * Math.cos(ph);
+                const e = v * (G / (G - x)) ** 2;
+                r1 += e * Math.cos(ph); i1 += e * Math.sin(ph); r2 += e * Math.cos(2 * ph); i2 += e * Math.sin(2 * ph);
+            }
+            const level = 20 * Math.log10(Math.hypot(r2, i2) / Math.hypot(r1, i1));
+            return {'label': `${(c.amplitude * 1e3).toFixed(2)} mm at ${(c.d * 1e3).toFixed(1)} mm`, 'measured': c.level, 'model': level,
+                'units': benchmarkUnits('partialLevel', level - c.level, thresholds), 'error': `${(level - c.level).toFixed(1)} dB`, 'rangeUnits': null};
+        });
+    }
+};
+
+function runBenchmark(bench, under, setupOverrides = {}) {
+    const cases = EVALUATORS[bench.kind](bench, under, setupOverrides);
+    const within = cases.filter((c) => c.units <= 1).length;
+    // A case the measurement can't decide: its own interval reaches beyond the threshold, and the model is inside it
+    const undecided = cases.filter((c) => c.units > 1 && c.rangeUnits && c.rangeUnits.some((r) => r >= c.units)).length;
+    const sorted = cases.map((c) => c.units).sort((a, b) => a - b);
+    return {cases, within, undecided, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
+}
+
+// ---- The run
+const results = {'instrument': instrumentName, 'exact': [], 'benchmarks': {}, 'importance': {}, 'uncertainty': {}};
+say(`# Workbench run - ${instrumentName}, ${new Date(started).toISOString()}`);
+
+say('\n## Exact cases\n');
+results.exact = exactCases(inst, () => {}).map(({name, pass, detail}) => ({name, pass, detail}));
+for (const c of results.exact) { say(`- ${c.pass ? 'PASS' : 'FAIL'} ${c.name}\n  - ${c.detail}`); }
+
+say('\n## Benchmarks (errors in thresholds - 1 is the threshold of hearing)\n');
+const benches = benchmarkFiles.map((name) => JSON.parse(read(`${HERE}benchmarks/${name}`)));
+for (const bench of benches) {
+    const r = runBenchmark(bench, inst);
+    // The setup's own uncertainty (a constant of the paper's that it doesn't state): each end
+    const ends = {};
+    if (bench.setup) {
+        for (const u of new Instrument(bench.setup).uncertain()) {
+            ends[u.label] = ['low', 'high'].map((end) => runBenchmark(bench, inst, u[end]).worst);
+        }
+    }
+    results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {})};
+    say(`### ${bench.name} - ${r.within} of ${r.count} within the threshold${r.undecided ? `; ${r.undecided} more that the measurement can't decide` : ''}; median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
+    say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);
+    for (const [label, [lo, hi]] of Object.entries(ends)) { say(`- the setup's ${label} at its ends: worst ${lo.toFixed(2)} / ${hi.toFixed(2)}`); }
+    say('');
+    say('| case | measured | model | error | thresholds |');
+    say('|---|---|---|---|---|');
+    for (const c of r.cases) {
+        const fmt = (x) => (typeof x === 'number' ? (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 1 ? x.toFixed(2) : x.toExponential(2)) : x);
+        say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${c.rangeUnits ? ` (its interval ${c.rangeUnits.map((x) => x.toFixed(1)).join(' to ')})` : ''} |`);
+    }
+    say('');
+}
+
+say('## Importance - each part switched off: how far the output moves (thresholds; the largest over frets 0, 5, 12)\n');
+const centre = await notesOf(inst);
+for (const part of inst.switchable()) {
+    const other = await notesOf(inst.with({'off': [part]}));
+    results.importance[part] = movement(centre, other);
+}
+const cellNames = [];
+for (const name of NAMES) { for (const dynamic of DYNAMICS) { cellNames.push(`${name} ${dynamic}`); } }
+const table = (rows) => {
+    say(`| | ${cellNames.join(' | ')} | largest |`);
+    say(`|---|${cellNames.map(() => '---').join('|')}|---|`);
+    for (const [label, m] of rows) {
+        const cells = cellNames.map((cell) => {
+            const values = Object.entries(m.cells[cell] ?? {});
+            if (!values.length) { return '-'; }
+            const [attribute, units] = values.reduce((a, b) => (b[1] > a[1] ? b : a));
+            return units < 0.1 ? '0' : `${units.toFixed(1)} ${ABBREVIATIONS[attribute] ?? attribute}`;
+        });
+        say(`| ${label} | ${cells.join(' | ')} | ${m.worst.units.toFixed(1)} ${m.worst.attribute ?? ''} (${m.worst.note ?? ''}) |`);
+    }
+};
+const ABBREVIATIONS = {'pitch': 'P', 'glide': 'G', 'inharmonicity': 'B', 'decay': 'D', 'decayLate': 'DL', 'level': 'L', 'spectrum': 'S', 'onset': 'O'};
+table(Object.entries(results.importance));
+say(`\n(each cell: the largest attribute's thresholds, and which - ${Object.entries(ABBREVIATIONS).map(([k, v]) => `${v} ${k}`).join(', ')})`);
+
+say('\n## Uncertainty - each constant at its range\'s ends: how far the output moves, and each benchmark that tests it\n');
+const rows = [];
+for (const u of inst.uncertain()) {
+    const ends = {};
+    for (const end of ['low', 'high']) {
+        const variant = inst.with({'overrides': u[end]});
+        const other = await notesOf(variant);
+        const m = movement(centre, other);
+        const benchMoves = {};
+        for (const bench of benches.filter((b) => u.constant in (b.tests ?? {}))) {
+            benchMoves[bench.name] = runBenchmark(bench, variant).worst;
+        }
+        ends[end] = {...m, 'benchmarks': benchMoves};
+    }
+    const worst = ends.low.worst.units >= ends.high.worst.units ? ends.low : ends.high;
+    results.uncertainty[u.label] = {'part': u.part, 'status': u.status, 'basis': u.basis, ends};
+    rows.push([u.label, worst, ends, u.status]);
+}
+say('The guitar\'s constants:\n');
+table(rows.filter((row) => row[3] !== 'player').map(([label, worst]) => [label, worst]));
+say('\nThe player\'s gesture (a performance\'s, not the guitar\'s - its range is what players do, not an uncertainty to measure away):\n');
+table(rows.filter((row) => row[3] === 'player').map(([label, worst]) => [label, worst]));
+say('\nBenchmarks that test an uncertain constant - their worst error at its ends (thresholds):\n');
+for (const [label, , ends] of rows) {
+    const names = Object.keys(ends.low.benchmarks);
+    if (!names.length) { continue; }
+    say(`- ${label}: ${names.map((name) => `${name} ${ends.low.benchmarks[name].toFixed(2)} (low) / ${ends.high.benchmarks[name].toFixed(2)} (high), centre ${results.benchmarks[name].worst.toFixed(2)}`).join('; ')}`);
+}
+
+// ---- What moved since the previous run
+const RUNS = `${HERE}runs/`;
+mkdirSync(RUNS, {'recursive': true});
+const previous = readdirSync(RUNS).filter((name) => existsSync(`${RUNS}${name}/results.json`)).sort().pop();
+say('\n## Since the previous run\n');
+if (previous) {
+    const before = JSON.parse(read(`${RUNS}${previous}/results.json`));
+    const beforeManifest = JSON.parse(read(`${RUNS}${previous}/manifest.json`));
+    const changedFiles = Object.keys({...manifest.files, ...beforeManifest.files}).filter((file) => manifest.files[file] !== beforeManifest.files[file]);
+    say(`Previous: ${previous}. Files changed: ${changedFiles.join(', ') || 'none'}`);
+    const moved = [];
+    for (const c of results.exact) {
+        const b = before.exact.find((x) => x.name === c.name);
+        if (!b) { moved.push(`exact: new - ${c.name} (${c.pass ? 'pass' : 'FAIL'})`); } else if (b.pass !== c.pass) { moved.push(`exact: ${c.name} ${b.pass ? 'pass' : 'FAIL'} -> ${c.pass ? 'pass' : 'FAIL'}`); }
+    }
+    for (const [name, r] of Object.entries(results.benchmarks)) {
+        const b = before.benchmarks[name];
+        if (!b) { moved.push(`benchmark ${name}: new (${r.within} of ${r.count}, worst ${r.worst.toFixed(2)})`); continue; }
+        if (b.within !== r.within || Math.abs(b.worst - r.worst) > 0.05 || Math.abs(b.median - r.median) > 0.05) {
+            moved.push(`benchmark ${name}: ${b.within} -> ${r.within} of ${r.count} within; median ${b.median.toFixed(2)} -> ${r.median.toFixed(2)}; worst ${b.worst.toFixed(2)} -> ${r.worst.toFixed(2)}`);
+        }
+    }
+    for (const kind of ['importance', 'uncertainty']) {
+        for (const [label, r] of Object.entries(results[kind])) {
+            const worstOf = (x) => (kind === 'importance' ? x.worst.units : Math.max(x.ends.low.worst.units, x.ends.high.worst.units));
+            const b = before[kind][label];
+            if (!b) { moved.push(`${kind} ${label}: new (${worstOf(r).toFixed(2)})`); continue; }
+            if (Math.abs(worstOf(b) - worstOf(r)) > 0.1) { moved.push(`${kind} ${label}: ${worstOf(b).toFixed(2)} -> ${worstOf(r).toFixed(2)}`); }
+        }
+    }
+    say(moved.length ? moved.map((line) => `- ${line}`).join('\n') : 'Nothing moved.');
+} else {
+    say('No previous run.');
+}
+
+const stats = pool.stats();
+await pool.close();
+say(`\n(${stats.rendered} notes rendered, ${stats.cached} from the cache; ${((Date.now() - started) / 1000).toFixed(0)} s)`);
+const stamp = new Date(started).toISOString().replace(/[:.]/g, '-');
+mkdirSync(`${RUNS}${stamp}`, {'recursive': true});
+writeFileSync(`${RUNS}${stamp}/manifest.json`, JSON.stringify(manifest, null, 1));
+writeFileSync(`${RUNS}${stamp}/results.json`, JSON.stringify(results));
+writeFileSync(`${RUNS}${stamp}/report.md`, `${log.join('\n')}\n`);
+console.log(`-> runs/${stamp}/report.md`);

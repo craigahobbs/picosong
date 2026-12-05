@@ -1,0 +1,709 @@
+{
+    "name": "strat",
+    "about": "A Stratocaster-type solid-body electric guitar: hardtail bridge, 25.5-inch scale, bolt-on maple neck, new D'Addario EXL110 strings (10-46), Zollner's measured Stratocaster '72 bridge pickup, a 250 kOhm volume pot, 3 m of cable, and a 1 MOhm input. Its output is the input's voltage - dry and mono.",
+    "statuses": {
+        "measured": "a published measurement of the part (or the material) in isolation",
+        "specified": "a maker's specification, or our own choice of the part",
+        "derived": "computed from the part's construction (the derivation says how, and what measured part checks it)",
+        "similar": "the nearest isolated measurement of a similar part, its uncertainty widened to cover the difference",
+        "player": "a performance's gesture, within a published range - not a property of the guitar",
+        "assembled": "a measured outcome of an assembled instrument - breaks the rules of evidence; to be replaced"
+    },
+    "parts": {
+        "strings": {
+            "on": true,
+            "switchable": false,
+            "about": "the six strings: their mass, their stiffness, and their stretch",
+            "constants": {
+                "unitWeight": {
+                    "value": [
+                        0.0003956,
+                        0.0006686,
+                        0.0011433,
+                        0.0022628,
+                        0.0042795,
+                        0.0068246
+                    ],
+                    "unit": "kg/m",
+                    "status": "specified",
+                    "uncertainty": {
+                        "relative": 0.02,
+                        "basis": "assumed manufacturing tolerance - no tolerance is published"
+                    },
+                    "source": "D'Addario unit weights PL010 PL013 PL017 NW026 NW036 NW046 (EverTune tension chart)"
+                },
+                "gauge": {
+                    "value": [
+                        0.000254,
+                        0.00033,
+                        0.000432,
+                        0.00066,
+                        0.000914,
+                        0.001168
+                    ],
+                    "unit": "m",
+                    "status": "specified",
+                    "source": "EXL110 gauges .010 .013 .017 .026w .036w .046w"
+                },
+                "wound": {
+                    "value": [
+                        false,
+                        false,
+                        false,
+                        true,
+                        true,
+                        true
+                    ],
+                    "unit": "-",
+                    "status": "specified",
+                    "source": "EXL110: three plain, three nickel-wound"
+                },
+                "openNote": {
+                    "value": [
+                        64,
+                        59,
+                        55,
+                        50,
+                        45,
+                        40
+                    ],
+                    "unit": "MIDI note",
+                    "status": "specified",
+                    "source": "standard tuning, A4 = 440 Hz"
+                },
+                "length": {
+                    "value": [
+                        0.649,
+                        0.65,
+                        0.652,
+                        0.651,
+                        0.652,
+                        0.65
+                    ],
+                    "unit": "m",
+                    "status": "measured",
+                    "uncertainty": {
+                        "absolute": 0.001,
+                        "basis": "the table's last digit"
+                    },
+                    "source": "Mohamad, Dixon & Harte, JASA 142(6) 2017, Table I - a Squier Stratocaster's measured string lengths"
+                },
+                "steelModulus": {
+                    "value": 200000000000,
+                    "unit": "Pa",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            180000000000,
+                            220000000000
+                        ],
+                        "basis": "Zollner 1.2: steel 200 - 220 GPa; cores as low as 180 GPa"
+                    },
+                    "source": "Zollner 1.2; Pate, Le Carrou & Fabre, JASA 135 (2014), Table I - a wound string's core"
+                },
+                "woundCoreRatio": {
+                    "value": [
+                        null,
+                        null,
+                        null,
+                        0.584,
+                        0.481,
+                        0.422
+                    ],
+                    "unit": "core / outer diameter",
+                    "status": "derived",
+                    "uncertainty": {
+                        "ranges": [
+                            null,
+                            null,
+                            null,
+                            [
+                                0.567,
+                                0.601
+                            ],
+                            [
+                                0.467,
+                                0.495
+                            ],
+                            [
+                                0.409,
+                                0.434
+                            ]
+                        ],
+                        "basis": "the core's modulus, 200 vs 180 GPa"
+                    },
+                    "source": "Grimes, PLoS ONE 9(7) 2014, Tables 1-2: each wound string's measured effective modulus over its outer area is its core's, E_core A_core"
+                },
+                "plainModulus": {
+                    "value": [
+                        178700000000,
+                        188400000000,
+                        177600000000
+                    ],
+                    "unit": "Pa",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.03,
+                        "basis": "Grimes's stated scatter, about 3%"
+                    },
+                    "source": "Grimes 2014, Table 2: Ernie Ball plain .010 .013 .017 (tin-plated high-carbon steel), measured on a tensile tester"
+                },
+                "axialStiffness": {
+                    "value": [
+                        9170,
+                        17000,
+                        26300,
+                        22000,
+                        28700,
+                        35900
+                    ],
+                    "unit": "N (EA)",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.05,
+                        "basis": "Grimes's area and modulus, each about 3%"
+                    },
+                    "source": "Grimes 2014, Tables 1-2: measured area times measured effective modulus"
+                }
+            }
+        },
+        "air": {
+            "on": true,
+            "about": "air friction on the string (Valette): sigma = R / (2 mu), R = 2 pi eta + 2 pi d sqrt(pi eta rho f)",
+            "constants": {
+                "airViscosity": {
+                    "value": 0.000018,
+                    "unit": "kg/(m s)",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.0000175,
+                            0.0000185
+                        ],
+                        "basis": "15 - 30 degrees C"
+                    },
+                    "source": "air at 20 degrees C"
+                },
+                "airDensity": {
+                    "value": 1.2,
+                    "unit": "kg/m^3",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            1.15,
+                            1.25
+                        ],
+                        "basis": "15 - 30 degrees C, sea level"
+                    },
+                    "source": "air at 20 degrees C"
+                }
+            }
+        },
+        "plainLoss": {
+            "on": true,
+            "about": "a plain steel string's internal loss (Valette): Q^-1 = 4 pi^2 mu E I delta f^2 / T^2 + 1 / Q_disl",
+            "constants": {
+                "plainLossAngle": {
+                    "value": 0.00275,
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.001,
+                            0.0045
+                        ],
+                        "basis": "the two isolated measurements of a plain .017 (0.43 mm) steel string on the same rigid frame: Pate's 1e-3 (assumed, consistent with his points below 1 kHz, where it hardly matters) and Issanchou's 4.5e-3 (fitted to modes up to 7.2 kHz) - the range's centre; the .010 and .013 aren't measured (similar parts)"
+                    },
+                    "source": "Pate, Le Carrou & Fabre, JASA 135 (2014), Section III (an EXL110 G3, 0.629 m, 69.4 N, on a heavy rigid frame); Issanchou et al., JSV 393 (2017), Table 1 (a D'Addario G3, 1.002 m, 180.5 N, the same frame)"
+                },
+                "plainDislocationQ": {
+                    "value": 5213,
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            4926,
+                            5500
+                        ],
+                        "basis": "Issanchou's 1 / 2.03e-4 and Pate's 5500 - the range's centre"
+                    },
+                    "source": "Pate et al. 2014 (Q_disl, fitted to the isolated G3); Issanchou et al. 2017 (Q_te, fitted to the isolated G3)"
+                }
+            }
+        },
+        "woundLoss": {
+            "on": true,
+            "about": "a wound string's internal loss, in Valette's form: its bending loss (a loss angle on the core's stiffness) and its frequency-independent loss (the winding's friction, 1 / Q) - no isolated guitar wound string is measured, so both are the nearest isolated measurements of similar parts, their ranges widened",
+            "constants": {
+                "woundLossAngle": {
+                    "value": [
+                        null,
+                        null,
+                        null,
+                        0.024,
+                        0.024,
+                        0.024
+                    ],
+                    "unit": "-",
+                    "status": "similar",
+                    "uncertainty": {
+                        "ranges": [
+                            null,
+                            null,
+                            null,
+                            [
+                                0.0045,
+                                0.13
+                            ],
+                            [
+                                0.0045,
+                                0.13
+                            ],
+                            [
+                                0.0045,
+                                0.13
+                            ]
+                        ],
+                        "basis": "from the plain steel core's own (Issanchou's 4.5e-3: the core alone, no winding) to the wound cello strings' eta_B (Mansour et al., to 0.13) - the centre geometric (a loss factor's range across 30 times)"
+                    },
+                    "source": "Mansour, Woodhouse & Scavone, Acta Acustica 102 (2016), Table 1: D'Addario Kaplan KS510 cello strings on a rigid granite base, eta_B 0.047 - 0.13; Issanchou et al. 2017 (the plain core)"
+                },
+                "woundQ": {
+                    "value": [
+                        null,
+                        null,
+                        null,
+                        4880,
+                        4880,
+                        4880
+                    ],
+                    "unit": "-",
+                    "status": "similar",
+                    "uncertainty": {
+                        "ranges": [
+                            null,
+                            null,
+                            null,
+                            [
+                                1430,
+                                16700
+                            ],
+                            [
+                                1430,
+                                16700
+                            ],
+                            [
+                                1430,
+                                16700
+                            ]
+                        ],
+                        "basis": "the cello strings' eta_F (1.2 - 2.3e-4) widened three times each way, to 0.6e-4 - 7e-4, for a nickel round winding on a hex core at a guitar's tension - the centre geometric"
+                    },
+                    "source": "Mansour, Woodhouse & Scavone 2016, Table 1: eta_F 1.2 - 2.3e-4 (wound cello strings, isolated); no isolated round-wound guitar string is published (Pate 2014 and Valette 1995 give the form, Q_W^-1 = delta_W, without a value)"
+                }
+            }
+        },
+        "tensionModulation": {
+            "on": true,
+            "about": "the string's stretch raises its tension (Kirchhoff - Carrier: dT = EA/4 sum k^2 q^2) - couples the modes and the two directions, glides the pitch, and stiffens the static deflection under the pick",
+            "constants": {}
+        },
+        "bridge": {
+            "on": true,
+            "about": "the hardtail bridge's admittance at the saddle: a conductance, and a spring",
+            "constants": {
+                "bridgeStiffness": {
+                    "value": 1330000,
+                    "unit": "N/m",
+                    "status": "derived",
+                    "uncertainty": {
+                        "relative": 0.3,
+                        "basis": "one point read from a figure"
+                    },
+                    "source": "Fleischer 2001: a hardtail Stratocaster bridge's |Y| rises to 0.0033 s/kg at 700 Hz - a spring, k = omega / |Y|"
+                },
+                "bridgeConductance": {
+                    "value": 0.00045,
+                    "unit": "s/kg",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.0001,
+                            0.002
+                        ],
+                        "basis": "the hardtail Strat's bridge (Fleischer 2001: G never above about 0.001) and 24 Strat-like guitars' bridges free-free (Pate et al., Applied Acoustics 2015: 0.001 - 0.002, flat to 2 kHz) - the centre geometric"
+                    },
+                    "source": "Fleischer 2001 (a hardtail Stratocaster, its bridge |Y| and G); Pate, Le Carrou, Navarret & Dubois, Applied Acoustics 2015, Fig. 1 (Strat-like guitars, strings damped, impact hammer); Zollner 7.11 Fig. 7.124 (a vibrato Strat's saddle - its 500 - 800 Hz peaks are the vibrato's springs, which a hardtail hasn't)"
+                }
+            }
+        },
+        "neck": {
+            "on": true,
+            "about": "the neck's bending and torsion modes, seen at the nut or the fret (Pate 2014 eqs. 19-20: each mode damps a string's partials by T G / L and shifts them by Zc Im(Y) / (n pi))",
+            "constants": {
+                "neckModes": {
+                    "value": [
+                        {
+                            "name": "bending 1",
+                            "frequency": 64,
+                            "damping": 0.0293,
+                            "shape": 1,
+                            "nut": null
+                        },
+                        {
+                            "name": "bending 2 (with torsion)",
+                            "frequency": 196.5,
+                            "damping": 0.0196,
+                            "shape": 2,
+                            "nut": [
+                                0.0092,
+                                null,
+                                0.013,
+                                null,
+                                null,
+                                0.02
+                            ]
+                        },
+                        {
+                            "name": "torsion (with bending 2)",
+                            "frequency": 251.5,
+                            "damping": 0.0274,
+                            "shape": 2,
+                            "nut": [
+                                0.013,
+                                null,
+                                null,
+                                null,
+                                null,
+                                null
+                            ],
+                            "torsion": true
+                        },
+                        {
+                            "name": "bending 3",
+                            "frequency": 458,
+                            "damping": 0.0148,
+                            "shape": 3,
+                            "nut": [
+                                0.017,
+                                null,
+                                0.013,
+                                null,
+                                null,
+                                null
+                            ]
+                        }
+                    ],
+                    "unit": "Hz, -, s/kg",
+                    "status": "measured",
+                    "uncertainty": {
+                        "fields": {
+                            "frequency": 0.09,
+                            "damping": 0.4,
+                            "peak": 0.5
+                        },
+                        "basis": "24 Strat-like guitars' neck modes differ 11 - 18% in frequency and 28 - 77% in damping (Pate et al. 2015, Table 3) - half of each spread; the nut peaks read from figures, a hardtail Strat's on an SRV's modes"
+                    },
+                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV: a Squier's modal damping"
+                },
+                "neckInPlane": {
+                    "value": {
+                        "frequencyRatio": 1.9,
+                        "conductanceRatio": 0.5
+                    },
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "fields": {
+                            "frequencyRatio": 0.05,
+                            "conductanceRatio": 0.4
+                        },
+                        "basis": "'about'"
+                    },
+                    "source": "Fleischer 2001: in-plane conductance about half the vertical, at about 1.9 - 2 times the frequency"
+                },
+                "neckBeamLength": {
+                    "value": 0.88,
+                    "unit": "m",
+                    "status": "derived",
+                    "uncertainty": {
+                        "range": [
+                            0.86,
+                            0.9
+                        ],
+                        "basis": "the lengths that put the third mode's node between frets 2.5 and 3.5 (0.53 - 0.56 m from the bridge) with the nut near its antinode"
+                    },
+                    "source": "a pinned-free beam (pinned at the bridge) whose third mode matches Fleischer 2001's measured Stratocaster operating shape at 458 Hz: \"an extra node near fret 3, large at the nut and around fret 10\" (F01 4.3). Its second mode's node then falls near the 8th - 9th fret (Fleischer: \"near or above fret 12\") - the beam is the derivation's weak point. (Its earlier value, 0.935 m, was a Les Paul's nodes - a similar part, with the Strat's own measurement available.)"
+                },
+                "stringSpacingNut": {
+                    "value": 0.03525,
+                    "unit": "m (E2 to E4)",
+                    "status": "specified",
+                    "source": "Fender pre-slotted Strat nut: 35.25 mm"
+                }
+            }
+        },
+        "pickup": {
+            "on": true,
+            "switchable": false,
+            "about": "the bridge pickup: where it is, how high, and its transfer",
+            "constants": {
+                "pickupPosition": {
+                    "value": [
+                        0.038,
+                        0.041,
+                        0.045,
+                        0.046,
+                        0.049,
+                        0.049
+                    ],
+                    "unit": "m from the saddle",
+                    "status": "measured",
+                    "uncertainty": {
+                        "absolute": 0.001,
+                        "basis": "the table's last digit"
+                    },
+                    "source": "Mohamad, Dixon & Harte 2017, Table I"
+                },
+                "pickupHeight": {
+                    "value": [
+                        0.002,
+                        0.00208,
+                        0.00216,
+                        0.00224,
+                        0.00232,
+                        0.0024
+                    ],
+                    "unit": "m",
+                    "status": "specified",
+                    "uncertainty": {
+                        "absolute": 0.0004,
+                        "basis": "a setup's tolerance, 1/64 inch"
+                    },
+                    "source": "Fender owner's manual: vintage pickups 6/64 inch bass side, 5/64 inch treble side"
+                },
+                "pickupTransfer": {
+                    "value": 0.21,
+                    "unit": "V s/m",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.2,
+                        "basis": "read from a figure"
+                    },
+                    "source": "Zollner Fig. 5.10.7: the Strat pickup's voltage per string velocity"
+                }
+            }
+        },
+        "aperture": {
+            "on": true,
+            "about": "the pickup's window along the string: it loses the short wavelengths, exp(-(k / k0)^power)",
+            "constants": {
+                "pickupAperture": {
+                    "value": {
+                        "k0": 1176,
+                        "power": 1.26
+                    },
+                    "unit": "1/m, -",
+                    "status": "derived",
+                    "uncertainty": {
+                        "fields": {
+                            "k0": 0.15
+                        },
+                        "basis": "two points read from a figure"
+                    },
+                    "source": "Zollner 5.4.4, Fig. 5.4.22: a Strat pickup at 2 mm loses 1.5 dB at 5 kHz and 6 dB at 15 kHz on E2 - the curve through the two points"
+                }
+            }
+        },
+        "pickupNonlinearity": {
+            "on": true,
+            "about": "the pickup's flux law: the voltage is the velocity times ((Delta + d) / (Delta + d - x))^2",
+            "constants": {
+                "pickupFluxLaw": {
+                    "value": {
+                        "Delta": 0.0043
+                    },
+                    "unit": "m",
+                    "status": "measured",
+                    "uncertainty": {
+                        "fields": {
+                            "Delta": 0.2
+                        },
+                        "basis": "fitted by Zollner to his measurement"
+                    },
+                    "source": "Zollner 5.8: the Strat pickup's flux, Delta = 4.3 mm"
+                }
+            }
+        },
+        "pickupInPlane": {
+            "on": true,
+            "about": "the pickup's sensitivity to the string's in-plane motion",
+            "constants": {
+                "pickupInPlaneRatio": {
+                    "value": 0.1,
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.05,
+                            0.2
+                        ],
+                        "basis": "'about'"
+                    },
+                    "source": "Zollner 5.11: motion parallel to the pickup gives about 1/10 of the output"
+                }
+            }
+        },
+        "circuit": {
+            "on": true,
+            "about": "the pickup's equivalent circuit ((L || Rq) + R, || C), loaded by the volume pot, the cable, and the input",
+            "constants": {
+                "pickupR": {
+                    "value": 5880,
+                    "unit": "Ohm",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.02,
+                        "basis": "an ohmmeter's"
+                    },
+                    "source": "Zollner 5.15 / Z53: Fender Stratocaster '72 #17492"
+                },
+                "pickupL": {
+                    "value": 2.19,
+                    "unit": "H",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.05,
+                        "basis": "a fit's"
+                    },
+                    "source": "Zollner 5.15 / Z53: Fender Stratocaster '72 #17492"
+                },
+                "pickupRq": {
+                    "value": 1000000,
+                    "unit": "Ohm",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.3,
+                        "basis": "a fit's eddy-current loss"
+                    },
+                    "source": "Zollner 5.15 / Z53: Fender Stratocaster '72 #17492"
+                },
+                "pickupC": {
+                    "value": 1.33e-10,
+                    "unit": "F",
+                    "status": "measured",
+                    "uncertainty": {
+                        "relative": 0.1,
+                        "basis": "a fit's"
+                    },
+                    "source": "Zollner 5.15 / Z53: Fender Stratocaster '72 #17492"
+                },
+                "volumePot": {
+                    "value": 250000,
+                    "unit": "Ohm",
+                    "status": "specified",
+                    "uncertainty": {
+                        "relative": 0.2,
+                        "basis": "a pot's tolerance, 20%"
+                    },
+                    "source": "Fender American Standard Stratocaster parts list"
+                },
+                "cable": {
+                    "value": 3.9e-10,
+                    "unit": "F",
+                    "status": "specified",
+                    "uncertainty": {
+                        "relative": 0.1,
+                        "basis": "a cable's specification"
+                    },
+                    "source": "ours: 3 m of Mogami W2524, 130 pF/m"
+                },
+                "inputR": {
+                    "value": 1000000,
+                    "unit": "Ohm",
+                    "status": "specified",
+                    "source": "ours: a 1 MOhm instrument input"
+                },
+                "inputC": {
+                    "value": 0,
+                    "unit": "F",
+                    "status": "specified",
+                    "source": "ours: no added capacitance"
+                }
+            }
+        },
+        "player": {
+            "on": true,
+            "switchable": false,
+            "about": "the pick: a force at the pluck point, in a direction, released over the release time - a performance's gesture",
+            "constants": {
+                "pluckPosition": {
+                    "value": 0.09,
+                    "unit": "m from the saddle",
+                    "status": "player",
+                    "uncertainty": {
+                        "range": [
+                            0.06,
+                            0.12
+                        ],
+                        "basis": "the published range"
+                    },
+                    "source": "Zollner 1.5.1: 6 - 10 cm; Pate 2014: typically 12 cm"
+                },
+                "pluckForce": {
+                    "value": {
+                        "pp": 1.5,
+                        "mf": 3.5,
+                        "ff": 7.5
+                    },
+                    "unit": "N",
+                    "status": "player",
+                    "uncertainty": {
+                        "ranges": {
+                            "pp": [
+                                1,
+                                2
+                            ],
+                            "mf": [
+                                2,
+                                5
+                            ],
+                            "ff": [
+                                5,
+                                10
+                            ]
+                        },
+                        "basis": "the published range"
+                    },
+                    "source": "Zollner 1.5.3 (p. 1-36): \"the transverse forces often reach 5 N (or even 10 N occasionally)\"; 1.5.1: a pluck 6 - 10 cm from the bridge, 1000 - 2000 N/m, a typical 2 mm - about 2 - 4 N; 1.5.3 (p. 1-37, an Ovation's open E4): \"2 N forms the limit of linear operation\". Cuzzucoli & Lombardo, ICMC 1997: 1 - 5 N (a classical guitarist's finger - seen in search results only). No instrumented pick has been measured. (An earlier source text, \"typical picking forces 1 - 5 N\", isn't Zollner's words.)"
+                },
+                "releaseTime": {
+                    "value": 0.0007,
+                    "unit": "s",
+                    "status": "player",
+                    "uncertainty": {
+                        "range": [
+                            0.0004,
+                            0.001
+                        ],
+                        "basis": "the published range"
+                    },
+                    "source": "Zollner 1.5 ('the very last millisecond'); Woodhouse 2004"
+                },
+                "releaseAngle": {
+                    "value": 25,
+                    "unit": "degrees from the fretboard plane",
+                    "status": "player",
+                    "uncertainty": {
+                        "range": [
+                            7,
+                            43
+                        ],
+                        "basis": "the published range"
+                    },
+                    "source": "Chadefaux 2012 (harp, 7 - 43 degrees); Chadefaux 2013 (harpsichord 17 - 20); Mustonen 2014 (bass plectrum about 20)"
+                }
+            }
+        }
+    }
+}

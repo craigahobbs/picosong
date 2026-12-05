@@ -1,0 +1,24 @@
+# Benchmarks
+
+Each file is a published laboratory experiment, reproduced like for like: its paper's own parts and setup (`setup`, an
+instrument of its own), what it measured (`measured`), and how (`how`). `tests` names the constants of the instrument
+under test that the experiment measures - the same kind of part (a plain steel string's loss, its modulus, the
+pickup's circuit): the setup takes those from the instrument (a number: that string's value), and everything else
+from the paper. `kind` is the evaluator (`../workbench.mjs`).
+
+Every error is expressed in hearing's units (`../thresholds.json`): a benchmark agrees where its error is within the
+threshold. Where the measurement's own spread (its interval) is wider than the threshold, it can't tell - that's said.
+
+## Not reproducible like for like
+
+- Pate 2014, the decay per fret (Fig. 12, Fig. 11 but at frets 9 and 12): the per-fret conductance isn't published (Fig. 7
+  is a waterfall; Annexe H of his thesis has the replicas' modal frequencies and damping, but not their masses).
+- Fleischer & Zwicker 1996, a Stratocaster SRV's dead spots: its admittance is a normalized |Y| measured on a foam table,
+  the 2001 conductances are 3.16 times too large in every figure, and its strings are unnamed.
+- Zollner 7.7, Fig. 7.66, a Stratocaster's open strings' decays: that guitar's neck and bridge admittances aren't
+  published. (It was the wound strings' loss, an input - an assembled instrument's outcome; it's neither now.)
+- Zollner 1.5.3, Fig. 1.39, pp against ff: the forces weren't measured, and Zollner attributes the difference to the
+  string striking the frets - a part the model doesn't have.
+- Barbancho et al. 2012, electric guitars' B: strings and guitars unnamed.
+- Zollner 4.11, the magnet's damping (an E2 fundamental 0.70 dB/s without a magnet, 0.78 at 2.5 mm): on a guitar whose
+  other losses aren't published - a difference that could be a part's input, not a test.

@@ -2,7 +2,7 @@
 // range, at mf and at ff
 // usage: node calSongs.mjs <instrument> ...
 import {readFileSync, writeFileSync} from 'node:fs';
-import {instruments} from '../../lib/music.js';
+import {instrumentsByName, instrumentsExperimental} from '../../lib/music.js';
 import {validateSong} from '../../lib/model.js';
 import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 
@@ -19,7 +19,7 @@ const base = originals.songs[0];
 
 const songs = {};
 for (const name of process.argv.slice(2)) {
-    const instrument = instruments.find((i) => i.name === name);
+    const instrument = instrumentsByName[name];
     const [low, high] = [number(instrument.low), number(instrument.high)];
     const from = low + Math.round((high - low) * 0.2), to = high - Math.round((high - low) * 0.2);
     const scale = [];
@@ -46,7 +46,8 @@ for (const name of process.argv.slice(2)) {
         },
         'form': [{'section': 'A'}, {'section': 'B'}]
     };
-    const errors = validateSong(song);
+    // an experimental instrument's song isn't valid (it's not in the song model) - the page renders it all the same
+    const errors = instrumentsExperimental.some((i) => i.name === name) ? [] : validateSong(song);
     if (errors.length) { console.log(name, errors.slice(0, 3)); }
     songs[`cal-${name}`] = song;
 }

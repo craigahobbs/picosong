@@ -37,6 +37,32 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
   scrape's fine envelope, which the measured hit matches without a grain of its own)
 - `epiano/` - the electric piano's prototypes (it's computed)
 - `steelDrum/` - the steel drum's data, computed (`pdata.mjs` writes `lib/instruments/steelDrum.js`)
+- `bars/` - an experiment: instruments of struck bars built from their physics and voiced from published measurements
+  of the sound - the modeled glockenspiel and celesta. No recording is an input - recordings only score a model
+  (`score.mjs`). An instrument's voicing (`static/data/bars/<instrument>-voicing.json` - its controls' values, each from
+  its source, said in `constants.mjs`; the voicing page, `#view=voicing`, is a tool to hear them) is its source of truth: `voice.mjs
+  <instrument>` reads it and the instrument's structure (`static/data/bars/<instrument>.json`), through the page's own
+  model (`static/app/bars.js`), and writes `lib/instruments/<instrument>Model.js` - in a second, byte for byte, without
+  the solvers. `structure.mjs <instrument>` computes the structure (the physics - each note's bar's modes, the strike's
+  pulses, the radiation, the noise, and the resonator's coupling - minutes, from the boundary element method's cache,
+  `bem.json`), and the voicing's starting values, from physics, when there's no voicing (or with `--start`).
+  `constants.mjs` - every constant, its source, and its status (published, published-sound, derived, or estimated).
+  `score.mjs` - the score: a model's perceptual distance (the ear model's, `ear.mjs` - the attack, the balance of tones,
+  and the decay) from real instruments' takes, note by note and dynamic by dynamic, against the distance between two
+  real instruments; it judges, and nothing it finds is fed back into a control. The research
+  tools, which the pipeline doesn't need: `bar.mjs` (a bar's modes, and a mallet's or a felt hammer's contact), `bem.mjs`
+  (the radiation, by a boundary element method, and its checks), `instrument.mjs` (a note's model), `compare.mjs` (a
+  model against the measured instrument's takes - for diagnosis, neither a pass nor a fail), `validate.mjs` (the
+  mallets' measurement pipeline run on a model's synthesized hits, against the data that made them), and `bdata.mjs`
+  (the old, unvoiced pipeline - don't run it: it would overwrite the voiced modules)
+- `strat/` - an experiment: a solid-body electric guitar simulated from its parts and joints, judged only by exact cases
+  and by published laboratory experiments reproduced like for like, every error in hearing's units. Its inputs are
+  properties of parts in isolation (`instruments/strat.json` - every part, each constant's value, status, uncertainty,
+  and source); `engine.mjs` is the simulation, and `node workbench.mjs` runs everything - the exact cases, the
+  benchmarks (`benchmarks/`), and the importance and uncertainty tables - and logs each run (`runs/`). It's compiled as a
+  recording is: `compile.mjs` renders its notes (into `dl/notes/`, a cache) and measures them with copies of the
+  electric guitar's steps (`prep.mjs`, `analyzePiano.mjs`, `knock.mjs`), `gmodel.mjs build` builds them, and `glib.mjs`
+  writes `lib/instruments/electricGuitarModel.js` - see `strat/README.md`
 - `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.mjs`), rendered in headless Chrome
   (`render.sh`, `timing.sh` - a stream's first block, served by `server.mjs` with the builds to compare laid out beside
   it), and compared (`aweight.mjs` - the A-weighted loudness against the old sound, `pops.mjs` - clicks, `rough.mjs` -
@@ -45,3 +71,6 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 
 The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
 Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales, a music box, Macsat-Rd's celesta, and timohanes' pan pipe on Freesound (CC0). Only measurements of them are in `lib/instruments/`.
+The modeled electric guitar (`strat/`) was once scored against EGFxSet's clean notes (Hegel Pedroza, Gerardo Meza, and
+Iran R. Roman, ISMIR 2022 - https://zenodo.org/records/7044411 - CC BY 4.0) - no longer: their measurements and scores
+are kept in `strat/retired/`, unused, and nothing of them is in `lib/instruments/`.

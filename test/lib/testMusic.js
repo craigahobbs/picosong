@@ -2,7 +2,7 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    chordQualities, drums, drumsTime, instruments, instrumentsByName, instrumentsStrummed, levels,
+    chordQualities, drums, drumsTime, instruments, instrumentsByName, instrumentsExperimental, instrumentsStrummed, levels,
     pitchClassSemitones, pitchClasses, pitchNames, pitchNumbers, pitches
 } from '../../lib/music.js';
 import {strict as assert} from 'node:assert';
@@ -35,6 +35,17 @@ test('instruments', () => {
     assert.equal(instrumentsByName.brass.notes, 4);
     assert.equal(instrumentsByName.trumpet.breath, 12);
     assert.equal('breath' in instrumentsByName.brass, false);
+
+    // An experimental instrument is an instrument by name, but not one of the song model's instruments
+    assert.deepEqual(
+        instrumentsExperimental.map((instrument) => instrument.name), ['glockenspielModel', 'celestaModel', 'electricGuitarModel']
+    );
+    for (const instrument of instrumentsExperimental) {
+        assert.equal(instrumentsByName[instrument.name], instrument);
+        assert.equal(instruments.includes(instrument), false);
+        assert.equal(songTypes.Instrument.enum.values.some((value) => value.name === instrument.name), false);
+        assert.equal(pitchNumbers[instrument.low] < pitchNumbers[instrument.high], true, instrument.name);
+    }
 });
 
 

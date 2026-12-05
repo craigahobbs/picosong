@@ -1,0 +1,191 @@
+[
+ {
+  "name": "string",
+  "compare": "the plain strings' loss model (air friction, Pate's delta = 1e-3 and Q_disl = 5500) against (a) Pate 2014's isolated EXL110 G3 (Fig. 5) - an input, a consistency check; (b) Issanchou et al. 2017's isolated D'Addario .017 at 1.002 m, 180.5 N (Fig. 11) - independent; (c) Zollner's Stratocaster with new 10-46 strings, open, the plain strings' T30 per partial (Fig. 7.66) - the model's whole guitar, independent",
+  "agreement": "(a) within Pate's 95% interval, +-250; (b) within Issanchou's stated Q error, 25%; (c) T30 within a factor of 1.5 (read from a figure; brand unknown; two makers' new strings differ 1.75 times on one Strat)",
+  "pass": false,
+  "summary": "(a) agrees, (b) disagrees, (c) disagrees (* outside a factor of 1.5)",
+  "lines": [
+   "(a) Pate G3 - f: measured / model Q: 196: 2100/2014, 300: 2400/2362, 400: 2600/2598, 500: 2800/2778, 600: 3000/2922, 750: 3200/3091, 950: 3400/3260 -> agrees",
+   "(b) Issanchou - f: measured / model Q: 196: 1850/2098 (13%), 392: 1650/2673 (62%), 600: 2600/3019 (16%), 1200: 3300/3537 (7%), 3250: 3900/4089 (5%), 7000: 2800/4117 (47%) -> disagrees",
+   "(c) Zollner Strat E4 T30 measured/model (s): f0: 6.5/5.0, 500: 5/3.5, 1000: 5/2.7*, 2000: 3/1.7*, 3000: 2.3/1.2*, 5000: 1.7/0.8*, 8000: 1/0.5*",
+   "(c) Zollner Strat B3 T30 measured/model (s): f0: 10/4.3*, 500: 7/4.7*, 1000: 6/3.2*, 2000: 3.5/1.9*, 3000: 2.8/1.3*, 5000: 1.8/0.8*, 8000: 1/0.5*",
+   "(c) Zollner Strat G3 T30 measured/model (s): f0: 13/1.9*, 500: 10/5.2*, 1000: 8/3.6*, 2000: 5/2.0*, 3000: 3.5/1.4*, 5000: 2.3/0.7*, 8000: 1.2/0.4*"
+  ]
+ },
+ {
+  "name": "coupling",
+  "compare": "the joints' coupling (Pate eq. 20 - the engine's sigma = T G / L) with Pate 2014's own measured conductances at the G3 string's 9th and 12th frets (Fig. 8: Re Y_zz 8.83e-4, Re Y_yy 1.83e-2 at the 9th; Re Y_zz 1.78e-2, Re Y_yy 2.71e-4 at the 12th) and the isolated string's Q there (Fig. 9: 1900, 2200), against Pate's measured Q per direction with a capo (Fig. 9: 9th z 1650, y 450; 12th z 500, y 2000)",
+  "agreement": "within 25% (Pate's figure, read approximately; their identification error)",
+  "pass": false,
+  "summary": "the coupling formula with Pate's measured conductances (as read from his figures)",
+  "lines": [
+   "fret 9 z: measured Q 1650, model 1461 (-11%)",
+   "fret 9 y: measured Q 450, model 263 (-42%)",
+   "fret 12 z: measured Q 500, model 274 (-45%)",
+   "fret 12 y: measured Q 2000, model 1988 (-1%)",
+   "Pate's Eq. (20), from its text: 1/Q = 1/Q0 + c^2 rho_L Re Y / (pi L f_n) - the engine's sigma = T G / L exactly (c^2 rho_L = T), and the perturbation of an end with an admittance gives it too. Pate reports that Eq. (20) with these data agrees with his measured Q's, so a common factor of about 1.8 is most likely in the values read from his Figs. 8 and 9, not in the formula"
+  ]
+ },
+ {
+  "name": "fret",
+  "compare": "our guitar's G3 T30 per fret (0-22; the pickup's signal low-passed at 1 kHz, its energy decay curve from 2 s, regressed - Pate's method) against Pate 2014's measured T30 per fret on a Les Paul Junior replica (Fig. 12) - a different guitar: its neck's modes, and so its dead spots, are its own",
+  "agreement": "the open string and the frets away from either guitar's dead spots within 30% of Pate's (one model's guitars differ 16-77% in their modes' damping - Pate thesis Table 10.3); a dead spot (T30 under 0.6 of its neighbours') wherever our neck's modes meet the note - its fret need not be Pate's 12th",
+  "pass": false,
+  "summary": "8 of 22 frets (away from dead spots) within 30% of Pate's; our dead spots at frets none",
+  "lines": [
+   "fret: Pate / ours (s): 0: 7.65/6.45, 1: 7.23/6.51, 2: 7.16/6.32, 3: 6.84/4.91, 4: 6.93/7.16, 5: 6.28/8.11, 6: 6.07/8.23, 7: 6.65/7.84, 8: 6/7.45, 9: 5.01/7.15, 10: 5/6.93, 11: 3.91/6.07, 12: 2/6.34, 13: 4.22/6.01, 14: 3.3/5.91, 15: 2.99/4.94, 16: 2.39/4.92, 17: 2.46/4.68, 18: 2.55/5.62, 19: 2.01/5.92, 20: 1.99/5.55, 21: 2/4.76, 22: 1.7/4.03"
+  ],
+  "ours": [
+   6.454758138279303,
+   6.514452088109639,
+   6.321753890974351,
+   4.907178904999001,
+   7.163802150242484,
+   8.10761232436958,
+   8.226455270039258,
+   7.836179649490919,
+   7.44722227563463,
+   7.150864818293711,
+   6.926454183584717,
+   6.066706048196724,
+   6.341535517019351,
+   6.008029227923332,
+   5.909844338424161,
+   4.944110314643039,
+   4.919856675338766,
+   4.684232151239735,
+   5.619584160630645,
+   5.92342147928156,
+   5.546307675454503,
+   4.763962606839581,
+   4.0314815763806084
+  ]
+ },
+ {
+  "name": "deadspots",
+  "compare": "our guitar's dead spots (each string, frets 0-21; the neck pickup, the whole signal's T30 from its energy decay curve - Fleischer's broadband level, fitted from the start) against Fleischer & Zwicker 1996's dead spots on a Stratocaster SRV (16 named: E2 8; A2 2 5 10 14; D3 4 6 9; G3 1 5 11; B3 2 10; E4 2 6 13) - our neck's mode frequencies are Fleischer's Strat's (an input), its decays are not",
+  "agreement": "at least half of Fleischer's dead spots found within a fret on the same string (a dead spot: T30 under 0.7 of the mean of its two neighbours on each side); and the dead spots' depth (T30 over the higher neighbour's) about 0.4-0.5",
+  "pass": false,
+  "summary": "0 of 16 of Fleischer's dead spots found; ours 7 in all; median depth 0.47",
+  "lines": [
+   "E4: Fleischer 2 6 13 | ours - | T30 4.1 3.8 4.0 4.3 4.2 2.7 3.0 3.4 2.4 2.6 3.1 3.3 3.3 3.3 3.2 3.0 2.7 2.8 2.8 2.7 2.6 2.4",
+   "B3: Fleischer 2 10 | ours 18 | T30 4.7 4.4 4.4 4.7 5.6 6.2 6.2 5.8 5.2 4.7 3.3 4.4 4.0 4.8 4.7 4.4 4.0 3.2 1.8 2.5 3.6 3.5",
+   "G3: Fleischer 1 5 11 | ours 3 17 | T30 6.6 6.8 6.2 4.7 6.8 7.8 8.2 8.0 7.6 7.4 7.2 5.7 6.3 6.2 6.2 4.6 4.3 2.1 3.7 3.8 4.2 4.7",
+   "D3: Fleischer 4 6 9 | ours 11 19 | T30 16.7 15.8 14.7 14.0 11.9 13.1 11.5 15.5 14.6 14.0 12.8 5.8 10.1 11.8 10.3 8.5 11.8 11.4 9.8 4.6 7.5 6.3",
+   "A2: Fleischer 2 5 10 14 | ours - | T30 16.5 12.6 14.1 14.5 13.8 13.1 13.1 16.6 16.6 16.1 12.8 12.7 14.3 16.2 10.5 11.6 9.0 8.9 8.7 8.4 8.4 8.1",
+   "E2: Fleischer 8 | ours 14 18 | T30 16.5 13.5 11.5 18.2 15.2 14.4 15.8 16.0 16.3 15.4 14.4 13.6 12.2 9.9 5.0 9.4 15.0 14.2 6.4 10.9 13.5 11.8"
+  ]
+ },
+ {
+  "name": "squier",
+  "compare": "the joints' coupling with Fleischer 2006's measured conductance at each fret of a Squier's D3 string (Abb. 75; frets 0-10) and our D3's own losses, against his measured T30 of its first two partials (an assumed .026 string at our tension: the report names no gauge)",
+  "agreement": "within a factor of 1.5 where the conductance is at least 0.002 s/kg (where the coupling, not the string, sets the decay); the others reported",
+  "pass": false,
+  "summary": "5 of 11 partials where the conductance is at least 0.002 s/kg within a factor of 1.5",
+  "lines": [
+   "fret 0: partial 1: G 0.0003, measured 12 s, model 17.9 s (G < 0.002); partial 2: G 0.0007, measured 10.6 s, model 10.0 s (G < 0.002)",
+   "fret 1: partial 1: G 0.0015, measured 9.6 s, model 9.6 s (G < 0.002); partial 2: G 0.0007, measured 11.1 s, model 9.3 s (G < 0.002)",
+   "fret 2: partial 1: G 0.0076, measured 8.3 s, model 2.8 s *; partial 2: G 0.0007, measured 10.1 s, model 8.7 s (G < 0.002)",
+   "fret 3: partial 1: G 0.01, measured 6 s, model 2.1 s *; partial 2: G 0.0007, measured 8.7 s, model 8.1 s (G < 0.002)",
+   "fret 4: partial 1: G 0.0036, measured 8.2 s, model 4.5 s *; partial 2: G 0.001, measured 8.5 s, model 9.1 s (G < 0.002)",
+   "fret 5: partial 1: G 0.0055, measured 4.6 s, model 3.1 s *; partial 2: G 0.001, measured 7.9 s, model 8.7 s (G < 0.002)",
+   "fret 6: partial 1: G 0.0065, measured 2.8 s, model 2.5 s; partial 2: G 0.003, measured 3.4 s, model 4.5 s",
+   "fret 7: partial 1: G 0.0055, measured 6.1 s, model 2.8 s *; partial 2: G 0.0154, measured 1.6 s, model 1.1 s",
+   "fret 8: partial 1: G 0.001, measured 8.1 s, model 8.3 s (G < 0.002); partial 2: G 0.005, measured 2.4 s, model 2.7 s",
+   "fret 9: partial 1: G 0.0002, measured 9 s, model 12.6 s (G < 0.002); partial 2: G 0.0025, measured 3.6 s, model 4.2 s",
+   "fret 10: partial 1: G 0.0001, measured 7.9 s, model 12.6 s (G < 0.002); partial 2: G 0.006, measured 4.4 s, model 1.9 s *"
+  ]
+ },
+ {
+  "name": "circuit",
+  "compare": "the pickup's circuit (Zollner's Strat '72 equivalent circuit: 5880 Ohm, 2.19 H || 1 MOhm, 133 pF) under the four loads of Zollner's laser-vibrometer measurement (Fig. 5.10.7: 330k/0 pF +5 dB at ~9 kHz, 330k/700 pF +9.5 dB at ~3.8 kHz, 110k/700 pF +4.5 dB at ~3.3 kHz, 110k/330 pF +2.6 dB at ~4.2 kHz); and a Strat under Zollner's cable loads (Fig. 9.15, the standard 111.4 kOhm with 150 pF more: 1200 pF +5.5 dB at ~2.5 kHz, 600 +4.5 at ~3.3, 300 +3 at ~4.3, 0 pF -3 dB at ~7-8 kHz)",
+  "agreement": "each peak within 1.5 dB and its frequency within 10% (read from figures; the laser measurement includes the aperture, about 1 dB at 10 kHz, and Fig. 9.15's pickup may not be the '72)",
+  "pass": true,
+  "summary": "every peak within 1.5 dB and 10%",
+  "lines": [
+   "330k / 0 pF: measured +5 dB at 9000 Hz; model +5.5 dB at 8628 Hz",
+   "330k / 700 pF: measured +9.5 dB at 3800 Hz; model +10.1 dB at 3654 Hz",
+   "110k / 700 pF: measured +4.5 dB at 3300 Hz; model +4.6 dB at 3435 Hz",
+   "110k / 330 pF: measured +2.6 dB at 4200 Hz; model +3.1 dB at 4313 Hz",
+   "111k / 1350 pF: measured +5.5 dB at 2500 Hz; model +5.9 dB at 2654 Hz",
+   "111k / 750 pF: measured +4.5 dB at 3300 Hz; model +4.9 dB at 3353 Hz",
+   "111k / 450 pF: measured +3 dB at 4300 Hz; model +3.8 dB at 3982 Hz",
+   "111k / 150 pF (no cable): measured -3 dB at ~7-8 kHz; model -0.8 dB at 7.5 kHz (its peak 1.8 dB at 4970 Hz)"
+  ]
+ },
+ {
+  "name": "nonlinear",
+  "compare": "the pickup's flux law (Zollner's, Delta = 4.3 mm: the voltage is the velocity times ((Delta + d) / (Delta + d - x))^2) - its second harmonic re its first, for a sinusoidal string motion toward the pole - against Zollner's measured grid (Fig. 5.8.3: at 0.4 mm amplitude, d = 0.5 / 2 / 3.5 / 5 mm: -19 / -25 / -27 / -30 dB; at d = 2 mm, amplitude 0.08 / 0.3 / 0.5 / 1.2 mm: -38 / -26 / -21 / -15 dB)",
+  "agreement": "within 3 dB at each point (read from a figure)",
+  "pass": true,
+  "summary": "every point within 3 dB",
+  "lines": [
+   "amplitude 0.40 mm, d 0.5 mm: measured -19 dB, model -21.6 dB",
+   "amplitude 0.40 mm, d 2.0 mm: measured -25 dB, model -23.9 dB",
+   "amplitude 0.40 mm, d 3.5 mm: measured -27 dB, model -25.8 dB",
+   "amplitude 0.40 mm, d 5.0 mm: measured -30 dB, model -27.3 dB",
+   "amplitude 0.08 mm, d 2.0 mm: measured -38 dB, model -37.9 dB",
+   "amplitude 0.30 mm, d 2.0 mm: measured -26 dB, model -26.4 dB",
+   "amplitude 0.50 mm, d 2.0 mm: measured -21 dB, model -22.0 dB",
+   "amplitude 1.20 mm, d 2.0 mm: measured -15 dB, model -14.3 dB"
+  ]
+ },
+ {
+  "name": "aperture",
+  "compare": "the pickup's aperture loss (its curve through Zollner's 2-mm points - an input) against Zollner's Z60 at 3 mm on E2 (-1 dB at 3 kHz, -2 to -3 dB at 5 kHz, -5 to -6.5 dB at 10 kHz) - the window widens about 1 mm on each side at 4 mm, so 3 mm loses a little more than 2 mm",
+  "agreement": "information only: our pickup sits at 2.0-2.4 mm, and this checks the curve's shape between and beyond its two points",
+  "pass": null,
+  "summary": "the 2-mm curve on E2: 3 kHz -0.8 dB, 5 kHz -1.5 dB, 10 kHz -3.6 dB, 15 kHz -6.0 dB - Z60 at 3 mm: -1, -2 to -3, -5 to -6.5"
+ },
+ {
+  "name": "magnet",
+  "compare": "our E2 open string's fundamental decay - which leaves out the magnet's pull - against Zollner's measured E2 fundamental without a magnet (Fig. 4.56: 0.70 dB/s; 0.78 at 2.5 mm, 2.0 at 1 mm)",
+  "agreement": "within 30% of 0.70 dB/s (an E2 on a guitar of Zollner's; its strings' make unknown)",
+  "pass": false,
+  "summary": "model 1.20 dB/s (air 0.42, the string's own 0.43, bridge 0.31, nut 0.04)"
+ },
+ {
+  "name": "dynamics",
+  "compare": "our guitar plucked pp and ff (the forces' centres, 1.5 and 7.5 N, and their bands' ends), E2 string at the 5th fret, plucked 13 cm from the bridge, the neck pickup - the partials' levels over 0.05 - 0.42 s - against Zollner Fig. 1.39 (a Strat, the same note and place: ff over pp +7 dB at the fundamental, +39 dB at 4 kHz); and the open B3's 8th harmonic against Mohamad et al. 2017 (mf -3 dB, pp -8 dB re ff; their figures' normalization unstated)",
+  "agreement": "Zollner: the fundamental's rise within 3 dB of 7, the 4-kHz partials' within 6 dB of 39 (read from a figure; one player). Mohamad: information",
+  "pass": false,
+  "summary": "the centres disagree",
+  "lines": [
+   "centres (1.5 N, 7.5 N): ff over pp at the fundamental 9.6 dB (Zollner +7), at 3.5-4.5 kHz 15.0 dB (Zollner +39)",
+   "widest (1 N, 10 N): ff over pp at the fundamental 13.4 dB (Zollner +7), at 3.5-4.5 kHz 26.5 dB (Zollner +39)",
+   "narrowest (2 N, 5 N): ff over pp at the fundamental 6.0 dB (Zollner +7), at 3.5-4.5 kHz 11.2 dB (Zollner +39)",
+   "Mohamad: the open B3's 8th harmonic re ff - mf -5.4 dB (measured -3), pp -15.6 dB (measured -8)"
+  ]
+ },
+ {
+  "name": "inharmonicity",
+  "compare": "our strings' B (their stiffness: Grimes's measured moduli; the wound strings' cores from them) against Barbancho et al. 2012's measured averages for electric guitars (Table II: E4 1.50e-5, B3 5.02e-5, G3 8.27e-5, D3 5.30e-5, A2 9.04e-5, E2 1.56e-4; several guitars, strings unnamed)",
+  "agreement": "within 50% (Barbancho: \"larger differences can be found among different models of electric guitars\"; the sets' gauges unknown, and B goes as the gauge squared)",
+  "pass": true,
+  "summary": "every string within 50%",
+  "lines": [
+   "E4: measured 1.50e-5, model 1.18e-5 (-21%)",
+   "B3: measured 5.02e-5, model 3.72e-5 (-26%)",
+   "G3: measured 8.27e-5, model 9.44e-5 (14%)",
+   "D3: measured 5.30e-5, model 6.10e-5 (15%)",
+   "A2: measured 9.04e-5, model 9.67e-5 (7%)",
+   "E2: measured 1.56e-4, model 1.73e-4 (11%)"
+  ]
+ },
+ {
+  "name": "pluck",
+  "compare": "the pluck at its centre (9 cm, 3.5 N) against Zollner 1.5.1: \"about 6 - 10 cm from the bridge, with a lateral stiffness of about 1000 - 2000 N/m ... a typical displacement of 2 mm, the potential excitation energy will be around 2 - 4 mWs\"",
+  "agreement": "information: the string's stiffness at the pluck point, and the displacement and the energy at each dynamic's force",
+  "pass": null,
+  "summary": "the pluck's stiffness, displacement, and energy",
+  "lines": [
+   "E4: stiffness 934 N/m; pp 1.6 mm, 1.2 mJ; mf 3.7 mm, 6.6 mJ; ff 8.0 mm, 30.1 mJ",
+   "B3: stiffness 889 N/m; pp 1.7 mm, 1.3 mJ; mf 3.9 mm, 6.9 mJ; ff 8.4 mm, 31.6 mJ",
+   "G3: stiffness 963 N/m; pp 1.6 mm, 1.2 mJ; mf 3.6 mm, 6.4 mJ; ff 7.8 mm, 29.2 mJ",
+   "D3: stiffness 1066 N/m; pp 1.4 mm, 1.1 mJ; mf 3.3 mm, 5.7 mJ; ff 7.0 mm, 26.4 mJ",
+   "A2: stiffness 1135 N/m; pp 1.3 mm, 1.0 mJ; mf 3.1 mm, 5.4 mJ; ff 6.6 mm, 24.8 mJ",
+   "E2: stiffness 1010 N/m; pp 1.5 mm, 1.1 mJ; mf 3.5 mm, 6.1 mJ; ff 7.4 mm, 27.8 mJ"
+  ]
+ }
+]

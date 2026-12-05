@@ -1,0 +1,16 @@
+{
+    "name": "zollner-fluxlaw",
+    "paper": "Zollner, Physics of the Electric Guitar, 5.8 (Fig. 5.8.3)",
+    "kind": "flux",
+    "about": "The pickup's flux law - the instrument's (Zollner's, Delta = 4.3 mm, fitted by him to this measurement: a consistency check) - its second harmonic re its first for a sinusoidal motion toward the pole, against Zollner's measured grid.",
+    "tests": {"pickupFluxLaw": null},
+    "measured": {
+        "how": "read from Fig. 5.8.3 (+-1 dB)",
+        "cases": [
+            {"amplitude": 0.4e-3, "d": 0.5e-3, "level": -19}, {"amplitude": 0.4e-3, "d": 2e-3, "level": -25},
+            {"amplitude": 0.4e-3, "d": 3.5e-3, "level": -27}, {"amplitude": 0.4e-3, "d": 5e-3, "level": -30},
+            {"amplitude": 0.08e-3, "d": 2e-3, "level": -38}, {"amplitude": 0.3e-3, "d": 2e-3, "level": -26},
+            {"amplitude": 0.5e-3, "d": 2e-3, "level": -21}, {"amplitude": 1.2e-3, "d": 2e-3, "level": -15}
+        ]
+    }
+}

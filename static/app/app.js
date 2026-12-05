@@ -129,6 +129,8 @@ function stateNew() {
  * @property {module:app/sounds.Sounds} sounds - The sound check's sounds
  * @property {?Promise} loading - The instruments' data's loading, in the background - null until the application runs
  * @property {string} soundsInstrument - The sound check's instrument
+ * @property {?(module:app/voicing.Voicing|Promise)} voicing - The voicing page - null until it's first shown, and the
+ *     promise of its module's import until it's imported
  * @property {?module:app/genres.Genres} genres - The styles' guides - null if they can't be fetched
  * @property {module:app/app~Original[]} originals - The Plunk Originals - those that could be fetched
  * @property {Object} params - The URL's parameters
@@ -164,6 +166,7 @@ export class Plunk {
         this.sounds = new Sounds(window, this.output);
         this.loading = null;
         this.soundsInstrument = soundsInstrument;
+        this.voicing = null;
     }
 
     /**
@@ -359,7 +362,8 @@ export class Plunk {
             const ixOriginal = original !== null && original < this.originals.length ? original : null;
             return {'name': 'originals', 'ixAlbum': null, ixOriginal};
         }
-        const isView = view === 'playing' || view === 'sounds' || view === 'docs' || (view === 'create' && this.genres !== null);
+        const isView = view === 'playing' || view === 'sounds' || view === 'docs' || view === 'voicing' ||
+            (view === 'create' && this.genres !== null);
         return {'name': isView ? view : 'library', 'ixAlbum': null, 'ixOriginal': null};
     }
 
@@ -406,6 +410,7 @@ export class Plunk {
             'originals': () => (ixOriginal !== null ? originalElements(this, ixOriginal) : originalsElements(this)),
             'create': () => createElements(this),
             'sounds': () => soundsElements(this),
+            'voicing': () => this.voicingElements(),
             'docs': () => docsElements((header) => paramsHref({'view': 'docs', header}))
         };
         renderElements(document.getElementById('plunk-view'), views[name]());
@@ -420,6 +425,23 @@ export class Plunk {
                 focusElement.setSelectionRange(...selection);
             }
         }
+    }
+
+    // The voicing page's element model - an experiment, not one of the tabs: its module is imported when it's first
+    // shown (it isn't one of the page's first requests), and its first instrument is opened
+    voicingElements() {
+        if (this.voicing === null) {
+            this.voicing = import('./voicing.js').then(async ({Voicing}) => {
+                const voicing = new Voicing(this);
+                await voicing.open(voicing.instrument.name);
+                this.voicing = voicing;
+                this.render();
+            });
+        }
+        if (this.voicing instanceof Promise) {
+            return {'html': 'p', 'attr': {'class': 'text'}, 'elem': {'text': 'Loading the voicing page\u2026'}};
+        }
+        return this.voicing.elements();
     }
 
     // Get the views' tabs - each tab's view's name, its text, and its URL parameters. The create view's prompts are

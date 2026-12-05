@@ -1,0 +1,48 @@
+{
+    "name": "pate2014-coupled",
+    "paper": "Pate, Le Carrou & Fabre, JASA 135(5) 2014, Section IV, Figs. 8, 9 and 11, eq. (20)",
+    "kind": "modes",
+    "about": "The joint's coupling: Pate's G3 on his Les Paul Junior replica, at the 9th and the 12th frets (a capo), its neck's measured conductance at each (Fig. 8 - the only two that are given, each at the note's fundamental, in both directions), the same string's isolated Q in the same series (Fig. 9), against its mounted Q per direction (Fig. 9, and Fig. 11's playing conditions). The engine's joint is eq. (20), sigma = T G / L with L the vibrating length (rederived - a wave's reflection; exact case 9 checks it against the coupled string's exact modes).",
+    "tests": {},
+    "setup": {
+        "name": "pate2014-g3-mounted",
+        "about": "Pate's G3 (Table I) at a fret; its own loss as measured isolated (Fig. 9); the neck at the fret as a measured admittance (Fig. 8); the bridge as rigid (Pate's model)",
+        "parts": {
+            "strings": {"switchable": false, "constants": {
+                "unitWeight": {"value": [1.143e-3], "unit": "kg/m", "status": "measured", "source": "Pate 2014 Table I (T / c^2)"},
+                "gauge": {"value": [0.432e-3], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
+                "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
+                "openFrequency": {"value": [195.89], "unit": "Hz", "status": "measured", "source": "c / 2L"},
+                "length": {"value": [0.629], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
+                "plainModulus": {"value": [2.0e11], "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
+                "steelModulus": {"value": 2.0e11, "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
+                "axialStiffness": {"value": [2.93e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
+            }},
+            "measuredLoss": {"constants": {
+                "isolatedQ": {"value": [[[100, 1910]]], "unit": "[[Hz, Q]] per string", "status": "measured", "source": "Pate 2014 Fig. 9 (each case's own)"}
+            }},
+            "support": {"constants": {
+                "supportAdmittance": {"value": {"z": [[100, 0, 0]], "y": [[100, 0, 0]]}, "unit": "[[Hz, G s/kg, B s/kg]] per direction", "status": "measured", "source": "Pate 2014 Fig. 8 (each case's own)"}
+            }}
+        }
+    },
+    "measured": {
+        "quantity": "Q", "string": 0, "n": 1,
+        "how": "Fig. 9 read at 12x (95% intervals); Fig. 11 (playing conditions, +-20); Fig. 8's conductances quoted (the susceptance isn't given - the shift isn't tested)",
+        "cases": [
+            {"label": "fret 9 z (Fig. 9)", "fret": 9, "direction": "z", "Q": 1680, "range": [1540, 1800],
+                "overrides": {"isolatedQ": [[[100, 1910]]], "supportAdmittance": {"z": [[100, 8.83e-4, 0]], "y": [[100, 1.83e-2, 0]]}}},
+            {"label": "fret 9 y (Fig. 9)", "fret": 9, "direction": "y", "Q": 495, "range": [470, 520],
+                "overrides": {"isolatedQ": [[[100, 1910]]], "supportAdmittance": {"z": [[100, 8.83e-4, 0]], "y": [[100, 1.83e-2, 0]]}}},
+            {"label": "fret 12 z (Fig. 9)", "fret": 12, "direction": "z", "Q": 530, "range": [515, 565],
+                "overrides": {"isolatedQ": [[[100, 2236]]], "supportAdmittance": {"z": [[100, 1.78e-2, 0]], "y": [[100, 2.71e-4, 0]]}}},
+            {"label": "fret 12 y (Fig. 9)", "fret": 12, "direction": "y", "Q": 1945, "range": [1850, 2045],
+                "overrides": {"isolatedQ": [[[100, 2236]]], "supportAdmittance": {"z": [[100, 1.78e-2, 0]], "y": [[100, 2.71e-4, 0]]}}},
+            {"label": "fret 9 y (Fig. 11, playing)", "fret": 9, "direction": "y", "Q": 445, "range": [425, 465],
+                "overrides": {"isolatedQ": [[[100, 1910]]], "supportAdmittance": {"z": [[100, 8.83e-4, 0]], "y": [[100, 1.83e-2, 0]]}}},
+            {"label": "fret 12 z (Fig. 11, playing)", "fret": 12, "direction": "z", "Q": 379, "range": [359, 399],
+                "overrides": {"isolatedQ": [[[100, 2236]]], "supportAdmittance": {"z": [[100, 1.78e-2, 0]], "y": [[100, 2.71e-4, 0]]}}}
+        ],
+        "note": "Pate's own model arrows in Fig. 9 (1633, 410, 480, 2035) are reproduced to 1% by eq. (20) with L = 0.629 m, the open string's length, at both frets; with the vibrating length eq. (20) gives 1470, 265, 270 (pate_issanchou.md). His thesis's Chapter 7 shows the same factor of about 2 (its xi = 1/4Q against a measured 1/2Q)."
+    }
+}

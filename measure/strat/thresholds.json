@@ -1,0 +1,34 @@
+{
+    "about": "The thresholds of an audible difference, the workbench's units (audibility.mjs). Each with its source, its conditions, how it was read, and its status: 'plucked' - measured on plucked-string tones (verified from the paper); 'cited' - a general psychoacoustic value cited by a plucked-string study, not measured on plucked tones; 'general' - a general value, not verified from its paper here; 'borrowed' - no study found for the attribute, another's threshold standing in. The research notes: bench-lit/audibility.md (the scratchpad's).",
+    "thresholds": {
+        "pitch": {
+            "value": 3.5, "unit": "cents", "status": "cited",
+            "source": "Jarvelainen, \"Perception of attributes in real and synthetic string instrument sounds\", HUT Report 68 (2003), background chapter: pitch discrimination 0.1 - 0.2% near 1 - 2 kHz (citing others) - 0.2% is 3.5 cents. Larger at low frequencies; not measured on plucked tones."
+        },
+        "glide": {
+            "value": 0.1, "unit": "ERB (the initial frequency deviation, re the ERB at the fundamental)", "status": "plucked",
+            "source": "Jarvelainen & Valimaki, \"Audibility of initial pitch glides in string instrument sounds\", ICMC 2001, pp. 282 - 285: 20-harmonic tones with guitar-like decays, 2.0 s, 5 subjects, 75% correct - the initial deviation at threshold 3.1 / 4.4 / 5.4 / 11.7 Hz at 116.5 / 196 / 349 / 659 Hz, 0.083 - 0.122 ERB, about 0.10 pooled, no significant effect of f0; the glide's time constant (0.23 - 0.39 s) had none either."
+        },
+        "decay": {
+            "shorter": -0.25, "longer": 0.45, "unit": "the overall decay time's relative change", "status": "plucked",
+            "source": "Tolonen & Jarvelainen, \"Perceptual study of decay parameters in plucked string synthesis\", AES 109th Convention (2000), Preprint 5205: a commuted-waveguide classical guitar at G3 and F4, 5 subjects, 50% 'different' - 2.0 s tones: inaudible from about 0.70 - 0.79 to 1.43 - 1.50 times the reference decay time (0.6 s tones: 0.56 - 0.65 to 2.4 - 5.6). The loop filter's frequency dependence: inaudible from about 0.83 to 1.16 times its coefficient (0.69 - 1.54 by condition). Woodhouse et al., Acta Acustica 98 (2012) 475 - 486: a guitar string's damping parameters must change by about 3 times (eta_B) or 2.4 times (eta_F) to be heard."
+        },
+        "inharmonicity": {
+            "points": [[55, 5.8e-7], [82.4, 1.3e-6], [220, 3.3e-5], [392, 5.5e-5], [1108.7, 1.2e-3]],
+            "unit": "B at threshold, at a fundamental (Hz) - log-log between the points", "status": "plucked",
+            "source": "Jarvelainen, Valimaki & Karjalainen, ICMC 1999, pp. 359 - 362 (4 subjects, 50%), 1.5 s tones: the B at which inharmonicity is detected, against a harmonic tone (fit ln B = 2.54 ln f0 - 24.6). A detection threshold used here for B's differences. Karjalainen & Jarvelainen, Forum Acusticum 2005: real nylon strings' inharmonicity audible on strings 3 and 6 but not 1, and not at all with the pluck's transient."
+        },
+        "level": {
+            "value": 1.0, "unit": "dB (the note's level)", "status": "general",
+            "source": "the intensity discrimination of tones at moderate levels, about 0.5 - 1.5 dB (e.g. Jesteadt, Wier & Green, JASA 61 (1977)) - not verified from the paper here, and no plucked-tone study was found. The note's overall level is also the player's and the amplifier's."
+        },
+        "partialLevel": {
+            "value": 2.0, "range": 30, "unit": "dB (one ERB band's level change re the note's, within 30 dB of the loudest band)", "status": "general",
+            "source": "profile analysis - a change in one component of a complex's spectrum is heard at about 1 - 2 dB (Green, Profile Analysis, 1988) - not verified here; no per-partial threshold was found for plucked tones (McAdams, Beauchamp & Meneguzzi, JASA 105 (1999) give discrimination rates, not a per-partial dB). Jarvelainen & Karjalainen, ISMA 2002: of two equal polarizations' components, one can fall about 7 dB unnoticed - a component's level is heard far less finely in a decaying tone than in a steady one; 2 dB is the strict end."
+        },
+        "onset": {
+            "value": 2.0, "range": 30, "unit": "dB (an ERB band's level change re the onset's, its first 23 ms)", "status": "borrowed",
+            "source": "no study of the audibility of a plucked tone's attack or pluck point was found - the spectral threshold (partialLevel) stands in."
+        }
+    }
+}

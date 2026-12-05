@@ -1,0 +1,47 @@
+{
+    "name": "fleischer2006-squier",
+    "paper": "Fleischer, \"Dead Spots of Electric Guitars and Basses\" (Neubiberg, Beitraege zur Vibro- und Psychoakustik 1/06, 2006), Abb. 74-77, pp. 115-119",
+    "kind": "modes",
+    "about": "The joint's coupling, per fret: a Squier Bullet's D3 string, frets 0-10, the neck's conductance measured at the D3 string's support point at each fret at its first two partials' frequencies (the guitar held seated, normal to the board), against the same string's measured T30 of its first two partials. The string's own loss is Fleischer's estimate of its internal loss (Abb. 76: a loss factor of 0.0004). The report names no gauge or tension: the setup's tension is a typical D3's, with its range.",
+    "tests": {},
+    "setup": {
+        "name": "fleischer2006-squier-d3",
+        "about": "a D3 at 0.65 m (\"etwa 65 cm\"), 146.83 Hz, its tension 77 N (62 - 92 N: the D3s of 9-42 to 11-49 sets); its own loss a constant Q of 2500 (Fleischer's 0.0004); the bridge rigid (its G under 0.002 s/kg, and unmeasured at the D3's partials)",
+        "parts": {
+            "strings": {"switchable": false, "constants": {
+                "unitWeight": {"value": [2.113e-3], "unit": "kg/m", "status": "derived", "source": "T / (2 L f)^2 at 77 N",
+                    "uncertainty": {"ranges": [[1.702e-3, 2.525e-3]], "basis": "62 - 92 N"}},
+                "gauge": {"value": [0.66e-3], "unit": "m", "status": "specified", "source": "a .026 wound D3 (unused: the loss is measured)"},
+                "wound": {"value": [true], "unit": "-", "status": "specified", "source": "a wound D3"},
+                "openFrequency": {"value": [146.83], "unit": "Hz", "status": "specified", "source": "D3"},
+                "length": {"value": [0.65], "unit": "m", "status": "measured", "source": "Fleischer 2006 p. 9"},
+                "woundCoreRatio": {"value": [0.5], "unit": "-", "status": "specified", "source": "unused (only the B, which isn't tested)"},
+                "steelModulus": {"value": 2.0e11, "unit": "Pa", "status": "specified", "source": "steel"},
+                "axialStiffness": {"value": [2.2e4], "unit": "N", "status": "specified", "source": "unused"}
+            }},
+            "measuredLoss": {"constants": {
+                "isolatedQ": {"value": [[[100, 2500]]], "unit": "[[Hz, Q]]", "status": "measured", "source": "Fleischer 2006 Abb. 76: loss factor 0.0004"}
+            }},
+            "support": {"constants": {
+                "supportAdmittance": {"value": {"z": [[100, 0, 0]], "y": [[100, 0, 0]]}, "unit": "[[Hz, G, B]]", "status": "measured", "source": "each case's"}
+            }}
+        }
+    },
+    "measured": {
+        "quantity": "T30", "string": 0, "direction": "z",
+        "how": "Abb. 75 (G) and Abb. 77 (T30 = 3.45 tau, the 30 dB time), read from the figures (fleischer.md); quoted where Fleischer's text gives the value. The 6th fret's first partial: the text 2.1 s, the figure's label 2.9 s, the plot 2.7 s.",
+        "cases": [
+            {"fret": 0, "n": 1, "T30": 12.0, "G": 0.0003}, {"fret": 0, "n": 2, "T30": 10.6, "G": 0.0007},
+            {"fret": 1, "n": 1, "T30": 9.6, "G": 0.0022}, {"fret": 1, "n": 2, "T30": 11.1, "G": 0.0011},
+            {"fret": 2, "n": 1, "T30": 8.3, "G": 0.0081}, {"fret": 2, "n": 2, "T30": 10.1, "G": 0.0011},
+            {"fret": 3, "n": 1, "T30": 6.1, "G": 0.010}, {"fret": 3, "n": 2, "T30": 8.7, "G": 0.0009},
+            {"fret": 4, "n": 1, "T30": 8.25, "G": 0.0034}, {"fret": 4, "n": 2, "T30": 8.6, "G": 0.0005},
+            {"fret": 5, "n": 1, "T30": 4.6, "G": 0.0057}, {"fret": 5, "n": 2, "T30": 7.9, "G": 0.0005},
+            {"fret": 6, "n": 1, "T30": 2.7, "range": [2.1, 2.9], "G": 0.0068}, {"fret": 6, "n": 2, "T30": 3.4, "G": 0.0041},
+            {"fret": 7, "n": 1, "T30": 6.1, "G": 0.0056}, {"fret": 7, "n": 2, "T30": 1.6, "G": 0.0154},
+            {"fret": 8, "n": 1, "T30": 8.1, "G": 0.0012}, {"fret": 8, "n": 2, "T30": 2.35, "G": 0.0051},
+            {"fret": 9, "n": 1, "T30": 9.0, "G": 0.0003}, {"fret": 9, "n": 2, "T30": 3.6, "G": 0.0026},
+            {"fret": 10, "n": 1, "T30": 8.2, "range": [7.9, 8.5], "G": 0.0001}, {"fret": 10, "n": 2, "T30": 4.35, "G": 0.0007}
+        ]
+    }
+}

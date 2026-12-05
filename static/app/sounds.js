@@ -4,7 +4,7 @@
 /** @module app/sounds */
 
 import {Synth, synthLoad, synthTail} from 'plunk/lib/synth.js';
-import {drums, instruments, instrumentsByName, pitchNumbers} from 'plunk/lib/music.js';
+import {drums, instruments, instrumentsByName, instrumentsExperimental, pitchNumbers} from 'plunk/lib/music.js';
 import {buttonElements} from './elements.js';
 
 
@@ -244,7 +244,7 @@ export function soundsElements(app) {
             {
                 'html': 'select',
                 'attr': {'id': 'plunk-instrument', 'class': 'input'},
-                'elem': instruments.map((other) => ({
+                'elem': [...instruments, ...instrumentsExperimental].map((other) => ({
                     'html': 'option',
                     'attr': {'value': other.name, 'selected': other === instrument ? '' : null},
                     'elem': {'text': `${other.name} - ${other.group}`}

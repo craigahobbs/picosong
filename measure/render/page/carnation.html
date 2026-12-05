@@ -1,6 +1,29 @@
 <!DOCTYPE html><html><body><script type="module">
 const which = new URL(location.href).searchParams.get('build');
 const index = await import(`/${which}/plunk/lib/index.js`);
+// A song of an experimental instrument (lib/music.js) isn't a valid song - it's rendered as index.stream and index.render
+// render a song, without their argument checks
+const music = await import(`/${which}/plunk/lib/music.js`);
+const experimental = new Set((music.instrumentsExperimental ?? []).map((instrument) => instrument.name));
+const isExperimental = (song) => Object.values(song.voices).some((voice) => experimental.has(voice.instrument));
+async function* stream(song) {
+    if (!isExperimental(song)) {
+        yield* index.stream(song);
+        return;
+    }
+    const audio = (await import(`/${which}/plunk/lib/play.js`)).renderAudio(song);
+    for (let ixBlock = 0; ; ixBlock++) {
+        while (ixBlock >= audio.blocks.length && !audio.done && audio.error === null) {
+            await new Promise((resolve) => { const unlisten = audio.listen(() => { unlisten(); resolve(); }); });
+        }
+        if (audio.error !== null) { throw audio.error; }
+        if (ixBlock >= audio.blocks.length) { return; }
+        yield audio.blocks[ixBlock].channels;
+    }
+}
+const render = async (song) => (isExperimental(song)
+    ? {'channels': await (await import(`/${which}/plunk/lib/render.js`)).renderSong(song, globalThis), 'sampleRate': 44100}
+    : index.render(song));
 try {
     const songs = await (await fetch('/page/carnation.json')).json();
     const log = [];
@@ -8,11 +31,11 @@ try {
         let start = performance.now();
         let first = null;
         const blocks = [];
-        for await (const block of index.stream(song)) { first ??= performance.now() - start; blocks.push(block); }
+        for await (const block of stream(song)) { first ??= performance.now() - start; blocks.push(block); }
         const joined = [0, 1].map((c) => { const total = blocks.reduce((n, b) => n + b[c].length, 0); const out = new Float32Array(total); let at = 0; for (const b of blocks) { out.set(b[c], at); at += b[c].length; } return out; });
         await fetch(`/save/carnation-${which}-${name}-stream.wav`, {'method': 'POST', 'body': index.toWav(joined, 44100)});
         const streamed = performance.now() - start;
-        const {channels, sampleRate} = await index.render(song);
+        const {channels, sampleRate} = await render(song);
         let peak = 0;
         for (const samples of channels) { for (const value of samples) { peak = Math.max(peak, Math.abs(value)); } }
         log.push(`${name}: first block ${first.toFixed(0)} ms, streamed ${streamed.toFixed(0)} ms, ${(channels[0].length / sampleRate).toFixed(1)} s, peak ${peak.toFixed(2)}`);

@@ -1,0 +1,44 @@
+{
+    "name": "issanchou2017",
+    "paper": "Issanchou, Bilbao, Le Carrou, Touze & Doare, \"A modal-based approach to the nonlinear vibration of strings against a unilateral obstacle\", JSV 393 (2017) 229-251, Table 1 and Fig. 11",
+    "kind": "modes",
+    "about": "A D'Addario plain G3 (0.43 mm) at 1.002 m and 180.5 N on Cuesta and Valette's measurement frame (an I-beam in sand, clamped ends - rigid), plucked at mid-string by a breaking wire; each mode's Q to 3.9 kHz (9 measurements, ESPRIT). The plain string's loss constants are tested: the instrument's (Pate's, from a G3 at 69 N) predict this string at 180 N - independent evidence of whether they transfer. Issanchou's own fitted constants (delta 4.5e-3, 1/Q 2.03e-4) are the setup's, for the form's check.",
+    "tests": {"plainLossAngle": null, "plainDislocationQ": null},
+    "setup": {
+        "name": "issanchou2017-g3",
+        "about": "Issanchou's G3 (Table 1): L 1.002 m, d 0.43 mm, T 180.5 N, mu 1.17e-3 kg/m, B 1.78e-5 (fitted to the measured frequencies) - E = B T L^2 / (pi^2 I) = 1.95e11 Pa",
+        "parts": {
+            "strings": {"switchable": false, "constants": {
+                "unitWeight": {"value": [1.17e-3], "unit": "kg/m", "status": "measured", "source": "Issanchou 2017 Table 1"},
+                "gauge": {"value": [0.43e-3], "unit": "m", "status": "measured", "source": "Issanchou 2017 Table 1"},
+                "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
+                "openFrequency": {"value": [196.0], "unit": "Hz", "status": "measured", "source": "sqrt(T / mu) / 2L"},
+                "length": {"value": [1.002], "unit": "m", "status": "measured", "source": "Issanchou 2017 Table 1"},
+                "plainModulus": {"value": [1.95e11], "unit": "Pa", "status": "derived", "source": "from Issanchou's fitted B"},
+                "steelModulus": {"value": 1.95e11, "unit": "Pa", "status": "derived", "source": "from Issanchou's fitted B"},
+                "axialStiffness": {"value": [2.83e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
+            }},
+            "air": {"constants": {
+                "airViscosity": {"value": 1.8e-5, "unit": "kg/(m s)", "status": "measured", "source": "Issanchou 2017"},
+                "airDensity": {"value": 1.2, "unit": "kg/m^3", "status": "measured", "source": "Issanchou 2017"}
+            }},
+            "plainLoss": {"constants": {
+                "plainLossAngle": {"value": 4.5e-3, "unit": "-", "status": "measured", "source": "Issanchou 2017 (fitted to Fig. 11)"},
+                "plainDislocationQ": {"value": 4926, "unit": "-", "status": "measured", "source": "Issanchou 2017: Q_te^-1 = 2.03e-4 (fitted to Fig. 11)"}
+            }}
+        }
+    },
+    "measured": {
+        "quantity": "Q", "string": 0, "fret": 0, "direction": "z",
+        "how": "read from Fig. 11 (about +-3 in Q per pixel, frequency +-1.5%); the 95% range is the measurement's. Mode 2 sits at the pluck's node (barely excited, the least reliable).",
+        "cases": [
+            {"n": 1, "Q": 1845, "range": [1800, 1880]}, {"n": 2, "Q": 1665, "range": [1590, 1725]}, {"n": 3, "Q": 2635, "range": [2330, 2945]},
+            {"n": 4, "Q": 2870, "range": [2580, 3155]}, {"n": 5, "Q": 3295, "range": [2930, 3675]}, {"n": 6, "Q": 3290, "range": [3040, 3560]},
+            {"n": 7, "Q": 3405, "range": [3245, 3575]}, {"n": 8, "Q": 3610, "range": [3440, 3770]}, {"n": 9, "Q": 3055, "range": [2890, 3240]},
+            {"n": 10, "Q": 3055, "range": [2845, 3260]}, {"n": 11, "Q": 3365, "range": [3260, 3470]}, {"n": 12, "Q": 3535, "range": [3380, 3680]},
+            {"n": 13, "Q": 3055, "range": [2955, 3170]}, {"n": 14, "Q": 3830, "range": [3620, 4045]}, {"n": 15, "Q": 3545, "range": [3400, 3660]},
+            {"n": 16, "Q": 3600, "range": [3400, 3860]}, {"n": 17, "Q": 3910, "range": [3685, 4085]}, {"n": 18, "Q": 4000, "range": [3615, 4400]},
+            {"n": 19, "Q": 3530, "range": [3380, 3710]}, {"n": 20, "Q": 3945, "range": [3590, 4290]}
+        ]
+    }
+}

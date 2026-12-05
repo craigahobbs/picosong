@@ -1,0 +1,323 @@
+// Stage 1: the engine's exact cases - each part checked against its known answer.
+//
+// 1. An ideal string's modes (no stiffness, no losses): f_n = n c / 2L, and each partial's level is the released
+//    static deflection's, seen at the pickup point
+// 2. A stiff string's inharmonicity: f_n = n f0 sqrt(1 + B n^2)
+// 3. Energy is conserved with the losses off - with and without the tension's modulation
+// 4. A known loss gives its known decay - a frequency-independent one (the bridge's conductance alone, sigma = T G / L)
+//    and a frequency-dependent one (air friction alone), as the measuring pipeline reads them
+// 5. The circuit's known response - the digital filter against the analog circuit, and the analog circuit's algebra
+//    against its impedances computed directly
+// 6. Reciprocity - the pluck point and the pickup point swapped give the same output
+// 7. The stretched string's statics - a point force's deflection, with the tension that the deflection adds
+//    (a triangle: F = (T0 + dT) a (1/x + 1/(L - x)), dT = EA (a^2 / 2) (1/x + 1/(L - x)) / L)
+// 8. The energy audit - each loss mechanism's share of the energy that a note loses, per string
+//
+// 9. A string on a support with one resonance (a mass, a spring, and a damper): the coupled system's exact modes (the
+//    roots of tan(kL) = i Zc Y(omega)) against the joints' perturbation (Pate eq. 20: sigma = T G / L, and the shift),
+//    from weak coupling to strong - where the perturbation holds
+//
+// usage: node exact.mjs  -> its report (or exactCases(inst) from the workbench)
+
+import {SR, circuitAnalog, circuitDigital, circuitResponse, noteModes, renderNote, stringConstants} from './engine.mjs';
+import {instrumentPath, readInstrument} from './instrument.mjs';
+import {benchmarkUnits, readThresholds} from './audibility.mjs';
+import {analyzeNote} from '../eguitar/analyzePiano.mjs';
+import {dB} from '../dsp.mjs';
+
+export function exactCases(inst, log = () => {}) {
+const partValue = (name) => inst.value(name);
+const results = [];
+function check(name, pass, detail) {
+    results.push({name, pass, detail});
+    log(`${pass ? 'PASS' : 'FAIL'}  ${name}\n      ${detail}`);
+}
+
+// A partial's precise frequency and amplitude: the Hann-windowed correlation at two times, the phase's advance
+function partialAt(samples, start, frequency, size = 32768, gap = 4096) {
+    const at = (offset, f) => {
+        let re = 0, im = 0, wsum = 0;
+        for (let i = 0; i < size; i++) {
+            const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / size);
+            const x = samples[start + offset + i] * w;
+            const ph = 2 * Math.PI * f * (start + offset + i) / SR;
+            re += x * Math.cos(ph); im -= x * Math.sin(ph);
+            wsum += w;
+        }
+        return [Math.atan2(im, re), 2 * Math.hypot(re, im) / wsum];
+    };
+    const [p1] = at(0, frequency), [p2] = at(gap, frequency);
+    let dp = p2 - p1;
+    dp -= 2 * Math.PI * Math.round(dp / (2 * Math.PI));
+    const f = frequency - dp / (2 * Math.PI * gap / SR);
+    return {'frequency': f, 'amplitude': at(0, f)[1]};
+}
+
+const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear': true, 'noAperture': true, 'noCircuit': true,
+    'angle': 90, 'direction': 'z', 'releaseTime': 0, 'seconds': 1.6};
+
+// 1. The ideal string
+{
+    let worstF = 0, worstL = 0;
+    for (const [ix, fret] of [[5, 0], [2, 7], [0, 12]]) {
+        const s = stringConstants(inst, ix);
+        const L = s.length * 2 ** (-fret / 12);
+        const c = Math.sqrt(s.tension / s.mu);
+        const xp = partValue('pluckPosition'), xpu = partValue('pickupPosition')[ix];
+        const F = partValue('pluckForce').mf;
+        const tau = Math.round(partValue('releaseTime') * SR) / SR;
+        const {samples} = renderNote(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'releaseTime': tau});
+        for (const n of [1, 2, 3, 5, 8, 13]) {
+            const f = n * c / (2 * L);
+            const k = n * Math.PI / L, w = 2 * Math.PI * f;
+            // The raised-cosine release's transfer: pi^2 cos(w tau / 2) / (pi^2 - (w tau)^2)
+            const release = Math.abs(Math.PI ** 2 * Math.cos(w * tau / 2) / (Math.PI ** 2 - (w * tau) ** 2));
+            const expected = partValue('pickupTransfer') * w * (F * Math.sin(k * xp) / (s.mu * L / 2 * w * w)) * Math.abs(Math.sin(k * xpu)) * release;
+            // A partial that the release left 30 dB down is measured through its neighbours' leakage - left out
+            if (expected < 1e-6 || release < 0.03) { continue; }
+            const p = partialAt(samples, 2000, f);
+            worstF = Math.max(worstF, Math.abs(p.frequency / f - 1));
+            worstL = Math.max(worstL, Math.abs(dB(p.amplitude / expected)));
+        }
+    }
+    check('1. ideal string: f_n = n c / 2L, levels = the static deflection, released over the release time (raised cosine), at the pickup', worstF < 1e-6 && worstL < 0.05,
+        `largest frequency error ${(worstF * 1e6).toFixed(3)} ppm, largest level error ${worstL.toFixed(4)} dB (E2 open, G3 7th fret, E4 12th fret; partials 1-13 within 30 dB of the release\'s level)`);
+}
+
+// 2. The stiff string
+{
+    let worst = 0;
+    for (const ix of [0, 2, 5]) {
+        const s = stringConstants(inst, ix);
+        const f0 = Math.sqrt(s.tension / s.mu) / (2 * s.length);
+        const {samples} = renderNote(inst, ix, 0, 'mf', bare);
+        for (const n of [1, 4, 10, 20, 30]) {
+            const f = n * f0 * Math.sqrt(1 + s.B * n * n);
+            if (f > 15000) { continue; }
+            const p = partialAt(samples, 2000, f);
+            if (p.amplitude < 1e-7) { continue; }
+            worst = Math.max(worst, Math.abs(1200 * Math.log2(p.frequency / f)));
+        }
+    }
+    check('2. stiff string: f_n = n f0 sqrt(1 + B n^2), B = pi^2 EI / (T L^2)', worst < 0.01,
+        `largest error ${worst.toFixed(5)} cents (E4, G3, E2 open; partials 1-30)`);
+}
+
+// 3. Energy conserved with the losses off
+{
+    const linear = renderNote(inst, 5, 0, 'mf', {...bare, 'noTension': true, 'energyEvery': 441, 'seconds': 3, 'direction': undefined, 'angle': 20});
+    const tens = renderNote(inst, 5, 0, 'mf', {...bare, 'noTension': false, 'energyEvery': 441, 'seconds': 3, 'direction': undefined, 'angle': 20});
+    const drift = (e) => {
+        const after = e.slice(2);
+        const lo = Math.min(...after), hi = Math.max(...after);
+        return (hi - lo) / after[0];
+    };
+    const dl = drift(linear.energy), dt = drift(tens.energy);
+    check('3. energy conserved with the losses off (E2 open, mf, both directions)', dl < 1e-9 && dt < 1e-3,
+        `linear: relative change over 3 s ${dl.toExponential(2)}; with the tension's modulation (its stretch energy included): ${dt.toExponential(2)}`);
+}
+
+// 4. A known loss gives its known decay - as the measuring pipeline reads it
+{
+    const lines = [];
+    let worst = 0;
+    for (const [lossOnly, ix] of [['bridge', 5], ['bridge', 2], ['air', 0], ['air', 5]]) {
+        const opts = {...bare, 'noLoss': false, lossOnly, 'seconds': 5};
+        const {samples, modes} = renderNote(inst, ix, 0, 'mf', opts);
+        const s = stringConstants(inst, ix);
+        const pitch = 12 * Math.log2(s.f0 / 440) + 69;
+        const analysis = analyzeNote(samples, pitch);
+        const ratios = [];
+        for (const p of analysis.partials.slice(0, 20)) {
+            const mode = modes.find((m) => m.n === p.n && m.direction === 'z');
+            const expected = -mode.sigma * 20 / Math.LN10;
+            if (expected > -0.05) { continue; }
+            ratios.push(p.slope1 / expected);
+        }
+        ratios.sort((a, b) => a - b);
+        const med = ratios[ratios.length >> 1];
+        worst = Math.max(worst, Math.abs(med - 1));
+        lines.push(`${lossOnly} alone, ${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]}: measured fade / known fade, median ${med.toFixed(4)} (${ratios[0].toFixed(3)} to ${ratios[ratios.length - 1].toFixed(3)}, ${ratios.length} partials)`);
+    }
+    check('4. a known loss gives its known decay (read by the pipeline\'s analyzeNote)', worst < 0.02, lines.join('; '));
+}
+
+// 5. The circuit
+{
+    const analog = circuitAnalog(inst);
+    const digital = circuitDigital(analog);
+    const respDigital = (f) => {
+        const w = 2 * Math.PI * f / SR;
+        const [b0, b1, b2, a1, a2] = digital;
+        const zr = Math.cos(w), zi = -Math.sin(w), z2r = Math.cos(2 * w), z2i = -Math.sin(2 * w);
+        const nr = b0 + b1 * zr + b2 * z2r, ni = b1 * zi + b2 * z2i;
+        const dr = 1 + a1 * zr + a2 * z2r, di = a1 * zi + a2 * z2i;
+        return Math.hypot(nr, ni) / Math.hypot(dr, di);
+    };
+    // The impedances directly: Zs = R + (sL || Rq), Zp = (1 / sC) || Rl, H = Zp / (Zs + Zp)
+    const pu = {'R': partValue('pickupR'), 'L': partValue('pickupL'), 'Rq': partValue('pickupRq'), 'C': partValue('pickupC')};
+    const Rl = 1 / (1 / partValue('volumePot') + 1 / partValue('inputR'));
+    const C = pu.C + partValue('cable') + partValue('inputC');
+    const direct = (f) => {
+        const w = 2 * Math.PI * f;
+        const cdiv = (ar, ai, br, bi) => { const d = br * br + bi * bi; return [(ar * br + ai * bi) / d, (ai * br - ar * bi) / d]; };
+        // sL || Rq = (sL Rq) / (sL + Rq)
+        const [pr, pi] = cdiv(0, w * pu.L * pu.Rq, pu.Rq, w * pu.L);
+        const zs = [pu.R + pr, pi];
+        // Zp = Rl / (1 + s Rl C)
+        const zp = cdiv(Rl, 0, 1, w * Rl * C);
+        const [hr, hi] = cdiv(zp[0], zp[1], zs[0] + zp[0], zs[1] + zp[1]);
+        return Math.hypot(hr, hi);
+    };
+    let worstAlg = 0, worstDig = 0;
+    const lines = [];
+    for (const f of [50, 200, 1000, 2000, 3000, 4000, 5000, 7000, 10000, 15000]) {
+        const [re, im] = circuitResponse(analog, f);
+        const a = Math.hypot(re, im);
+        worstAlg = Math.max(worstAlg, Math.abs(dB(a / direct(f))));
+        if (f <= 10000) { worstDig = Math.max(worstDig, Math.abs(dB(respDigital(f) / a))); }
+        lines.push(`${f} Hz ${dB(a / Math.hypot(...circuitResponse(analog, 50))).toFixed(2)}`);
+    }
+    // The rendered note's partials through the circuit, against the same note without it: H(f) / H(0)
+    const opts = {...bare, 'noLoss': true, 'noShift': true, 'seconds': 1.6};
+    const withC = renderNote(inst, 5, 0, 'mf', {...opts, 'noCircuit': false}).samples;
+    const without = renderNote(inst, 5, 0, 'mf', {...opts, 'noCircuit': true}).samples;
+    const s5 = stringConstants(inst, 5);
+    let worstModal = 0;
+    for (const n of [1, 6, 12, 24, 36, 48, 60, 90, 120]) {
+        const f = n * s5.f0 * Math.sqrt(1 + s5.B * n * n);
+        const a = partialAt(withC, 2000, f), b = partialAt(without, 2000, f);
+        if (b.amplitude < 1e-6) { continue; }
+        const [re, im] = circuitResponse(analog, f);
+        const h = Math.hypot(re, im) / Math.hypot(...circuitResponse(analog, 0));
+        worstModal = Math.max(worstModal, Math.abs(dB(a.amplitude / b.amplitude / h)));
+    }
+    check('5. the circuit: its algebra against its impedances; the rendered partials\' gains against H(f) (the modes\' exact gains)',
+        worstAlg < 1e-9 && worstModal < 0.05,
+        `algebra: largest difference ${worstAlg.toExponential(1)} dB; rendered partials (E2, to 10 kHz): largest ${worstModal.toFixed(4)} dB; the digital filter (used only on the pickup's nonlinear excess): largest ${worstDig.toFixed(2)} dB to 10 kHz; the loaded response re 50 Hz: ${lines.join(', ')}; resonance ${analog.resonance.toFixed(0)} Hz`);
+}
+
+// 6. Reciprocity
+{
+    let worst = 0;
+    for (const [ix, fret, a, b] of [[5, 0, 0.09, 0.049], [2, 5, 0.12, 0.045], [0, 12, 0.06, 0.038]]) {
+        const opts = {...bare, 'noLoss': false, 'noShift': false, 'releaseTime': partValue('releaseTime'), 'seconds': 1};
+        const one = renderNote(inst, ix, fret, 'mf', {...opts, 'pluckAt': a, 'pickupAt': b}).samples;
+        const two = renderNote(inst, ix, fret, 'mf', {...opts, 'pluckAt': b, 'pickupAt': a}).samples;
+        let peak = 0, diff = 0;
+        for (let i = 0; i < one.length; i++) { peak = Math.max(peak, Math.abs(one[i])); diff = Math.max(diff, Math.abs(one[i] - two[i])); }
+        worst = Math.max(worst, diff / peak);
+    }
+    check('6. reciprocity: the pluck and the pickup points swapped give the same output (point pickup, linear)', worst < 1e-5,
+        `largest difference ${worst.toExponential(2)} of the peak (E2 open, G3 5th fret, E4 12th fret)`);
+}
+
+// 7. The statics
+{
+    let worst = 0;
+    const lines = [];
+    for (const [ix, fret, force] of [[5, 0, 7.5], [0, 0, 7.5], [3, 5, 3.5], [5, 5, 10]]) {
+        const s = stringConstants(inst, ix), L = s.length * 2 ** (-fret / 12), x = partValue('pluckPosition');
+        const g = 1 / x + 1 / (L - x);
+        // Solve F = (T0 + EA a^2 g / (2L)) a g for a (bisection)
+        let lo = 0, hi = force / (s.tension * g);
+        for (let i = 0; i < 200; i++) {
+            const a = 0.5 * (lo + hi);
+            if ((s.tension + s.EA * a * a * g / (2 * L)) * a * g > force) { hi = a; } else { lo = a; }
+        }
+        const r = renderNote(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'noTension': false, force, 'seconds': 0.01});
+        const dTexact = s.EA * lo * lo * g / (2 * L);
+        const err = Math.max(Math.abs(r.static.deflection / lo - 1), Math.abs(r.static.tension / dTexact - 1));
+        worst = Math.max(worst, err);
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ${force} N: ${(lo * 1e3).toFixed(3)} mm / ${(r.static.deflection * 1e3).toFixed(3)} mm, +${dTexact.toFixed(2)} N / +${r.static.tension.toFixed(2)} N (linear ${(force / (s.tension * g) * 1e3).toFixed(2)} mm)`);
+    }
+    check('7. the stretched string\'s statics: a point force\'s deflection and the tension it adds (exact / engine; the modes\' truncation at 18 kHz)', worst < 0.02,
+        `largest relative error ${worst.toExponential(2)}; ${lines.join('; ')}`);
+}
+
+// 8. The energy audit
+{
+    const names = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
+    log('\n8. The energy audit: each mechanism\'s share of the energy a note loses (open strings, mf, the centre guitar)');
+    log('   string   | whole note: air  internal  bridge  neck | fundamental: air  internal  bridge  neck | air\'s share, partials 2-5');
+    for (const fret of [0, 5]) {
+        for (let ix = 0; ix < 6; ix++) {
+            const {s, L, modes} = noteModes(inst, ix, fret);
+            const xp = partValue('pluckPosition'), F = partValue('pluckForce').mf, angle = partValue('releaseAngle') * Math.PI / 180;
+            const sums = {'air': 0, 'internal': 0, 'bridge': 0, 'neck': 0}, fund = {...sums}, low = {...sums};
+            for (const m of modes) {
+                const part = m.direction === 'z' ? Math.sin(angle) : Math.cos(angle);
+                const stat = F * part * Math.sin(m.k * xp) / (s.mu * L / 2 * m.omega ** 2);
+                const energy = 0.5 * s.mu * L / 2 * m.omega ** 2 * stat ** 2;
+                for (const name of Object.keys(sums)) {
+                    const share = energy * m.losses[name] / m.sigma;
+                    sums[name] += share;
+                    if (m.n === 1) { fund[name] += share; }
+                    if (m.n >= 2 && m.n <= 5) { low[name] += share; }
+                }
+            }
+            const pct = (o) => {
+                const total = Object.values(o).reduce((a, b) => a + b, 0);
+                return Object.keys(o).map((k) => `${(100 * o[k] / total).toFixed(0).padStart(3)}%`).join(' ');
+            };
+            const lowTotal = Object.values(low).reduce((a, b) => a + b, 0);
+            log(`   ${names[ix]} fret ${fret} |   ${pct(sums)} |   ${pct(fund)} |   ${(100 * low.air / lowTotal).toFixed(0)}%`);
+        }
+    }
+}
+// 9. The coupled string - exact against the perturbation
+{
+    const lines = [];
+    let worstWeak = 0;
+    const thr = readThresholds();
+    // A support with one resonance: Y(w) = i w / (K - M w^2 + i w C) - its peak conductance 1 / C at w0 = sqrt(K / M)
+    // Pate's G3 at its 9th fret on its neck's mode (about 333 Hz, 2% damping, peak 0.018 s/kg), then that mode's mass
+    // divided down, toward strong coupling
+    const T = 69.43, mu = 1.143e-3, L = 0.629 * 2 ** (-9 / 12), c = Math.sqrt(T / mu), Zc = Math.sqrt(T * mu);
+    const f1 = c / (2 * L);
+    for (const [label, detune, massScale] of [['on the resonance', 0, 1], ['10 Hz off', 10, 1], ['on, mass / 3', 0, 1 / 3], ['on, mass / 10', 0, 0.1]]) {
+        const w0 = 2 * Math.PI * (f1 + detune), xi = 0.02;
+        const M = massScale / (2 * xi * w0 * 0.018), K = M * w0 * w0, C = 2 * xi * w0 * M;
+        const Y = (wr, wi) => {
+            // i w / (K - M w^2 + i w C), w complex
+            const w2r = wr * wr - wi * wi, w2i = 2 * wr * wi;
+            const dr = K - M * w2r - C * wi, di = -M * w2i + C * wr;
+            const nr = -wi, ni = wr;
+            const d = dr * dr + di * di;
+            return [(nr * dr + ni * di) / d, (ni * dr - nr * di) / d];
+        };
+        // The perturbation: sigma = T Re Y(w1) / L; df/f = Zc Im Y / pi
+        const [g, b] = Y(2 * Math.PI * f1, 0);
+        const sigmaP = T * g / L, fP = f1 * (1 + Zc * b / Math.PI);
+        // Exact: solve tan(w L / c) = i Zc Y(w) near the string's first mode (Newton, complex; w = wr + i wi, e^{i w t})
+        const F = (wr, wi) => {
+            const xr = wr * L / c, xi2 = wi * L / c;
+            // tan(x) for complex x
+            const den = Math.cos(2 * xr) + Math.cosh(2 * xi2);
+            const tr = Math.sin(2 * xr) / den, ti = Math.sinh(2 * xi2) / den;
+            const [yr, yi] = Y(wr, wi);
+            return [tr - (-Zc * yi), ti - Zc * yr];
+        };
+        let wr = 2 * Math.PI * fP, wi = sigmaP;
+        for (let it = 0; it < 60; it++) {
+            const [fr, fi] = F(wr, wi), h = 1e-6 * wr;
+            const [ar, ai] = F(wr + h, wi);
+            const jr = (ar - fr) / h, ji = (ai - fi) / h;
+            const d = jr * jr + ji * ji;
+            wr -= (fr * jr + fi * ji) / d; wi -= (fi * jr - fr * ji) / d;
+        }
+        const ratio = wi / sigmaP, shift = 1200 * Math.log2(wr / (2 * Math.PI) / fP);
+        // In hearing's units: the decay time's change, and the pitch's
+        const decayUnits = benchmarkUnits('decay', ratio, thr), pitchUnits = Math.abs(shift) / thr.pitch.value;
+        if (massScale === 1) { worstWeak = Math.max(worstWeak, decayUnits, pitchUnits); }
+        lines.push(`${label}: exact sigma / eq. 20's ${ratio.toFixed(3)} (${decayUnits.toFixed(2)} decay thresholds), frequency ${shift >= 0 ? '+' : ''}${shift.toFixed(2)} cents from the perturbation's (${pitchUnits.toFixed(2)} pitch thresholds)`);
+    }
+    check('9. the coupled string, exact against the joints\' perturbation (Pate eq. 20) - a string on one resonance, weak (Pate\'s 9th fret) to strong coupling', worstWeak < 1, `${lines.join('; ')} - the perturbation's error at the guitar's coupling (the first two) is inaudible - its decay time's and its pitch's within hearing's thresholds: the exact root's frequency is complex, and a decaying string sees the resonance's admittance a little higher`);
+}
+return results;
+}
+
+if (process.argv[1] === new URL(import.meta.url).pathname) {
+    const results = exactCases(readInstrument(instrumentPath('strat')), console.log);
+    console.log(`\n${results.filter((r) => r.pass).length} of ${results.length} exact cases pass`);
+}

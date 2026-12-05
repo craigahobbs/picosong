@@ -162,7 +162,7 @@ test('soundsElements', () => {
 
     // The instruments - the sound check's instrument is selected
     const [select] = findElements(elements, 'id', 'plunk-instrument');
-    assert.equal(select.elem.length, 63);
+    assert.equal(select.elem.length, 66);
     assert.deepEqual(
         select.elem[0], {'html': 'option', 'attr': {'value': 'piano', 'selected': null}, 'elem': {'text': 'piano - Keyboards'}}
     );

@@ -1,0 +1,117 @@
+// An instrument - one declarative file (instruments/<name>.json, or a benchmark's setup): its parts, each with an on/off
+// switch, and each part's constants with their value, unit, status, uncertainty, and source.
+//
+// An Instrument is a file's spec with overrides (constants' values) and parts switched off - a variant. The engine reads
+// every value through it (value, on), so a benchmark's instrument is its paper's own parts, and never this guitar's.
+
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+
+export function readInstrument(path) {
+    return new Instrument(JSON.parse(readFileSync(path, 'utf8')));
+}
+export function instrumentPath(name) {
+    return new URL(`instruments/${name}.json`, import.meta.url).pathname;
+}
+
+export class Instrument {
+    constructor(spec, overrides = {}, off = []) {
+        this.spec = spec;
+        this.overrides = overrides;
+        this.off = new Set(off);
+        this.index = new Map();
+        for (const [part, p] of Object.entries(spec.parts)) {
+            for (const [name, constant] of Object.entries(p.constants ?? {})) {
+                if (this.index.has(name)) { throw new Error(`${spec.name}: the constant ${name} is in two parts`); }
+                this.index.set(name, {part, constant});
+            }
+        }
+        for (const name of Object.keys(overrides)) {
+            if (!this.index.has(name)) { throw new Error(`${spec.name}: no constant ${name} to override`); }
+        }
+        for (const part of this.off) {
+            if (!(part in spec.parts)) { throw new Error(`${spec.name}: no part ${part} to switch off`); }
+            if (spec.parts[part].switchable === false) { throw new Error(`${spec.name}: the part ${part} can't be switched off`); }
+        }
+    }
+
+    get name() { return this.spec.name; }
+
+    // A variant: more overrides, more parts off
+    with({overrides = {}, off = []} = {}) {
+        return new Instrument(this.spec, {...this.overrides, ...overrides}, [...this.off, ...off]);
+    }
+
+    has(name) { return this.index.has(name); }
+
+    value(name) {
+        if (name in this.overrides) { return this.overrides[name]; }
+        const entry = this.index.get(name);
+        if (!entry) { throw new Error(`${this.spec.name}: no constant ${name}`); }
+        return entry.constant.value;
+    }
+
+    // Whether a part is in the instrument and switched on
+    on(part) {
+        const p = this.spec.parts[part];
+        return p !== undefined && p.on !== false && !this.off.has(part);
+    }
+
+    parts() { return Object.keys(this.spec.parts); }
+    switchable() { return this.parts().filter((part) => this.spec.parts[part].switchable !== false && this.on(part)); }
+    constants() { return [...this.index].map(([name, {part, constant}]) => ({name, part, ...constant})); }
+
+    // Each uncertain constant's ends - [{constant, label, low, high}], each end an overrides object. A constant whose
+    // uncertainty is by field (an object's, or each of an array's objects') has one entry for each field.
+    uncertain() {
+        const out = [];
+        for (const {name, part, value, uncertainty, status} of this.constants()) {
+            if (!uncertainty || !this.on(part)) { continue; }
+            const u = uncertainty;
+            const scale = (v, f) => (v === null ? null : Array.isArray(v) ? v.map((x) => scale(x, f)) : v * f);
+            const shift = (v, d) => (v === null ? null : Array.isArray(v) ? v.map((x) => shift(x, d)) : v + d);
+            const end = (k) => {
+                if (u.relative !== undefined) { return scale(value, k ? 1 + u.relative : 1 - u.relative); }
+                if (u.absolute !== undefined) { return shift(value, k ? u.absolute : -u.absolute); }
+                if (u.range !== undefined) { return Array.isArray(value) ? value.map(() => u.range[k]) : u.range[k]; }
+                if (u.ranges !== undefined) {
+                    if (Array.isArray(value)) { return value.map((v, ix) => (u.ranges[ix] ? u.ranges[ix][k] : v)); }
+                    return Object.fromEntries(Object.keys(value).map((key) => [key, u.ranges[key] ? u.ranges[key][k] : value[key]]));
+                }
+                if (u.scale !== undefined) { return {...value, 'scale': u.scale[k]}; }
+                return undefined;
+            };
+            if (u.fields !== undefined) {
+                for (const [field, rel] of Object.entries(u.fields)) {
+                    const fieldEnd = (k) => {
+                        const f = k ? 1 + rel : 1 - rel;
+                        const move = (o) => {
+                            const copy = {...o};
+                            // 'peak' scales the nut's measured peaks (the neck's modes)
+                            if (field === 'peak') { copy.nut = o.nut === null ? null : o.nut.map((x) => (x === null ? null : x * f)); } else { copy[field] = o[field] * f; }
+                            return copy;
+                        };
+                        return Array.isArray(value) ? value.map(move) : move(value);
+                    };
+                    out.push({'constant': name, part, status, 'label': `${name}.${field}`, 'basis': u.basis, 'low': {[name]: fieldEnd(0)}, 'high': {[name]: fieldEnd(1)}});
+                }
+                continue;
+            }
+            const low = end(0), high = end(1);
+            if (low === undefined) { continue; }
+            out.push({'constant': name, part, status, 'label': name, 'basis': u.basis, 'low': {[name]: low}, 'high': {[name]: high}});
+        }
+        return out;
+    }
+
+    // What the engine reads, resolved - for a cache's key
+    resolved() {
+        const values = {};
+        for (const name of this.index.keys()) { values[name] = this.value(name); }
+        const on = Object.fromEntries(this.parts().map((part) => [part, this.on(part)]));
+        return {'name': this.spec.name, values, on};
+    }
+    hash() {
+        return createHash('sha256').update(JSON.stringify(this.resolved())).digest('hex').slice(0, 16);
+    }
+}

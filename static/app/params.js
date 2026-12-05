@@ -62,6 +62,7 @@ enum View
     create
     sounds
     docs
+    voicing
 `);
 
 

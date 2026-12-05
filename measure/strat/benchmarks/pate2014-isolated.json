@@ -1,0 +1,46 @@
+{
+    "name": "pate2014-isolated",
+    "paper": "Pate, Le Carrou & Fabre, \"Predicting the decay time of solid body electric guitar tones\", JASA 135(5) 2014, Section III, Fig. 5 (p. 3049)",
+    "kind": "modes",
+    "about": "An EXL110 plain G3 on a heavy, rigid, damped measurement frame (rigid ends - the isolated string), shortened to each fret's length; each fundamental's Q (8 measurements, 95% interval), against the plain string's loss model (air friction, a loss angle, and a constant Q). Pate fitted Q_disl to these very points, and the instrument's plain-string loss constants are his - a consistency check, not independent evidence.",
+    "tests": {"plainLossAngle": null, "plainDislocationQ": null},
+    "setup": {
+        "name": "pate2014-g3",
+        "about": "Pate's G3 (Table I): d 0.432 mm, L 0.629 m, T 69.43 N, c 246.43 m/s (rho_L = T / c^2 = 1.143e-3 kg/m; the table's 1.1e-3 has two digits), E 2e11 Pa",
+        "parts": {
+            "strings": {"switchable": false, "constants": {
+                "unitWeight": {"value": [1.143e-3], "unit": "kg/m", "status": "measured", "source": "Pate 2014 Table I (T / c^2)"},
+                "gauge": {"value": [0.432e-3], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
+                "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
+                "openFrequency": {"value": [195.89], "unit": "Hz", "status": "measured", "source": "c / 2L, Pate 2014 Table I"},
+                "length": {"value": [0.629], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
+                "plainModulus": {"value": [2.0e11], "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
+                "steelModulus": {"value": 2.0e11, "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
+                "axialStiffness": {"value": [2.93e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
+            }},
+            "air": {"constants": {
+                "airViscosity": {"value": 1.8e-5, "unit": "kg/(m s)", "status": "measured", "source": "Pate 2014"},
+                "airDensity": {"value": 1.2, "unit": "kg/m^3", "status": "measured", "source": "Pate 2014"}
+            }},
+            "plainLoss": {"constants": {
+                "plainLossAngle": {"value": 1e-3, "unit": "-", "status": "measured", "source": "Pate 2014 (Valette's typical value)"},
+                "plainDislocationQ": {"value": 5500, "unit": "-", "status": "measured", "source": "Pate 2014 (fitted to Fig. 5)"}
+            }}
+        }
+    },
+    "measured": {
+        "quantity": "Q", "string": 0, "direction": "z", "n": 1,
+        "how": "read from Fig. 5 (about +-20 in Q), each fret's fundamental; the 95% interval is the measurement's",
+        "cases": [
+            {"fret": 0, "Q": 2130, "range": [1980, 2280]}, {"fret": 1, "Q": 2130, "range": [2055, 2210]},
+            {"fret": 2, "Q": 2200, "range": [2105, 2300]}, {"fret": 3, "Q": 2210, "range": [2025, 2400]},
+            {"fret": 4, "Q": 2205, "range": [2010, 2400]}, {"fret": 5, "Q": 2210, "range": [2080, 2330]},
+            {"fret": 6, "Q": 2220, "range": [2100, 2335]}, {"fret": 7, "Q": 2330, "range": [2165, 2495]},
+            {"fret": 8, "Q": 2445, "range": [2300, 2590]}, {"fret": 9, "Q": 2400, "range": [2320, 2485]},
+            {"fret": 10, "Q": 2510, "range": [2455, 2580]}, {"fret": 11, "Q": 2535, "range": [2410, 2655]},
+            {"fret": 12, "Q": 2550, "range": [2355, 2765]}, {"fret": 13, "Q": 2505, "range": [2350, 2650]},
+            {"fret": 14, "Q": 2625, "range": [2370, 2880]}
+        ],
+        "note": "Pate's Fig. 9 measured the same isolated string again (15 measurements): 1910 at the 9th fret's length and 2236 at the 12th's - 20% and 12% below these. The isolated Q's reproducibility is about +-15%."
+    }
+}

@@ -2,7 +2,7 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
-import {drums, instruments, instrumentsByName} from '../../lib/music.js';
+import {drums, instruments, instrumentsByName, instrumentsExperimental} from '../../lib/music.js';
 import {instrumentGet, instrumentNames} from '../../lib/instruments/index.js';
 import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
@@ -548,9 +548,12 @@ test('Synth.playNote, buffers', () => {
 
 
 test('Synth.playNote, instruments', () => {
-    // The synthesizer's instruments are the instruments
-    assert.deepEqual(synthInstruments.toSorted(), instruments.map((instrument) => instrument.name).sort());
-    assert.equal(synthInstruments.length, 63);
+    // The synthesizer's instruments are the instruments, and the experimental instruments
+    assert.deepEqual(
+        synthInstruments.toSorted(),
+        [...instruments, ...instrumentsExperimental].map((instrument) => instrument.name).sort()
+    );
+    assert.equal(synthInstruments.length, 66);
 
     // An instrument is defined once, by its name: what a songwriter knows of it (lib/music.js), how it's played (the
     // synthesizer's), and what it sounds like - its source, the instrument module of its name (lib/instruments/), but for

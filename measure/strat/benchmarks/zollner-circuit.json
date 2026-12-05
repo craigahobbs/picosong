@@ -1,0 +1,19 @@
+{
+    "name": "zollner-circuit",
+    "paper": "Zollner, Physics of the Electric Guitar, 5.10 (Fig. 5.10.7) and 9.x (Fig. 9.15)",
+    "kind": "circuit",
+    "about": "The pickup's circuit - the instrument's (Zollner's Stratocaster '72 #17492: 5880 Ohm, 2.19 H || 1 MOhm, 133 pF) - under Zollner's own loads: the laser vibrometer's string-to-voltage transfer (Fig. 5.10.7) and a Strat under cable loads (Fig. 9.15, 111.4 kOhm with 150 pF of its own). The error is the model's level at each measured peak's frequency against the measured peak's level.",
+    "tests": {"pickupR": null, "pickupL": null, "pickupRq": null, "pickupC": null},
+    "measured": {
+        "how": "read from figures (peak +-0.5 dB, frequency +-5%); the laser measurement includes the aperture (about 1 dB at 10 kHz); Fig. 9.15's pickup may not be the '72",
+        "cases": [
+            {"label": "330k / 0 pF (Fig. 5.10.7)", "R": 330e3, "C": 0, "peak": 5, "f": 9000},
+            {"label": "330k / 700 pF (Fig. 5.10.7)", "R": 330e3, "C": 700e-12, "peak": 9.5, "f": 3800},
+            {"label": "110k / 700 pF (Fig. 5.10.7)", "R": 110e3, "C": 700e-12, "peak": 4.5, "f": 3300},
+            {"label": "110k / 330 pF (Fig. 5.10.7)", "R": 110e3, "C": 330e-12, "peak": 2.6, "f": 4200},
+            {"label": "111k / 1350 pF (Fig. 9.15)", "R": 111.4e3, "C": 1350e-12, "peak": 5.5, "f": 2500},
+            {"label": "111k / 750 pF (Fig. 9.15)", "R": 111.4e3, "C": 750e-12, "peak": 4.5, "f": 3300},
+            {"label": "111k / 450 pF (Fig. 9.15)", "R": 111.4e3, "C": 450e-12, "peak": 3, "f": 4300}
+        ]
+    }
+}

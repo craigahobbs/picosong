@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {instrumentGet, instrumentNames, instrumentsLoad} from '../../lib/instruments/index.js';
+import {instrumentGet, instrumentNames, instrumentSet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 
@@ -61,4 +61,20 @@ test('instrumentsLoad', async () => {
     for (const name of instrumentNames.filter((instrumentName) => instrumentName !== 'drums')) {
         assert.equal(instrumentGet(name).samples(60, 1, 44100, {'seconds': 0.05}).length, 2205, name);
     }
+});
+
+
+test('instrumentSet', async () => {
+    // An instrument that's set is loaded in place of its module's - and loading it doesn't import its module
+    const instrument = {'held': false, 'data': []};
+    instrumentSet('glockenspielModel', instrument);
+    assert.equal(instrumentGet('glockenspielModel'), instrument);
+    await instrumentsLoad(['glockenspielModel']);
+    assert.equal(instrumentGet('glockenspielModel'), instrument);
+
+    // An instrument that's set as its module is imported is the one that's set
+    const loading = instrumentsLoad(['celestaModel']);
+    instrumentSet('celestaModel', instrument);
+    await loading;
+    assert.equal(instrumentGet('celestaModel'), instrument);
 });

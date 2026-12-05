@@ -300,6 +300,10 @@ test('parseSongMarkdown, voice errors', () => {
     assert.deepEqual(parseSongMarkdown(`${header}## Voices\nx: zzzzzzzzzzzz 0.5\n`).errors[0],
         'Line 7: "zzzzzzzzzzzz" is not an instrument');
 
+    // An experimental instrument isn't a song's - nor one to suggest
+    assert.deepEqual(parseSongMarkdown(`${header}## Voices\nx: glockenspielModel 0.5\n`).errors[0],
+        'Line 7: "glockenspielModel" is not an instrument - did you mean "glockenspiel"?');
+
     // A voice can't be named "chords" - a section's "chords:" line is its chords
     assert.deepEqual(parseSongMarkdown(`${header}## Voices\nchords: piano 0.5\n## Drums\nchords: 0.5\n`).errors.slice(0, 2), [
         'Line 7: A voice can\'t be named "chords" - a section\'s "chords:" line is its chords',

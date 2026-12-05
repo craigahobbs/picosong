@@ -15,14 +15,15 @@ await instrumentsLoad();
 // The instruments' names, by kind - the plucked instruments, the held, and the struck
 const pluckedNames = [
     'piano', 'honkyTonkPiano', 'guitar', 'acousticGuitar', 'uprightBass', 'bass', 'slapBass', 'electricGuitar',
-    'mutedGuitar', 'steelGuitar', 'banjo', 'mandolin', 'ukulele', 'harpsichord', 'harp', 'pizzicato', 'sitar'
+    'mutedGuitar', 'steelGuitar', 'banjo', 'mandolin', 'ukulele', 'harpsichord', 'harp', 'pizzicato', 'sitar', 'electricGuitarModel'
 ];
 const heldNames = [
     'accordion', 'bassoon', 'brass', 'cello', 'choir', 'clarinet', 'flute', 'frenchHorn', 'harmonica',
     'mutedTrumpet', 'oboe', 'panFlute', 'pipeOrgan', 'saxophone', 'strings', 'trombone', 'trumpet', 'tuba', 'violin', 'whistle'
 ];
 const struckNames = [
-    'marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'steelDrum', 'celesta'
+    'marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'steelDrum', 'celesta',
+    'glockenspielModel', 'celestaModel'
 ];
 
 
