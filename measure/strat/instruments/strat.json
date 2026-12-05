@@ -585,8 +585,8 @@
             }
         },
         "aperture": {
-            "on": true,
-            "about": "the pickup's window along the string: it loses the short wavelengths, exp(-(k / k0)^power)",
+            "on": false,
+            "about": "the pickup's window along the string: it loses the short wavelengths, exp(-(k / k0)^power) - off (rule 10): switched off, it moves the output by at most 0.2 thresholds (the workbench's importance table, 2026-12-05) - the circuit's resonance and the pluck's shape remove the short wavelengths first",
             "constants": {
                 "pickupAperture": {
                     "value": {
