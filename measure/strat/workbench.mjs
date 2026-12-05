@@ -189,6 +189,16 @@ say('\n## Exact cases\n');
 results.exact = exactCases(inst, () => {}).map(({name, pass, detail}) => ({name, pass, detail}));
 for (const c of results.exact) { say(`- ${c.pass ? 'PASS' : 'FAIL'} ${c.name}\n  - ${c.detail}`); }
 
+// What plays is the model: the library's instrument's data is this instrument file's, resolved (module.mjs), and its
+// notes are the exact renders (fidelity.mjs checks every note)
+if (instrumentName === 'strat') {
+    const {electricGuitarModel} = await import('../../lib/instruments/electricGuitarModel.js');
+    const {values, on} = inst.resolved();
+    const same = JSON.stringify({values, on}) === JSON.stringify({'values': electricGuitarModel.data.values, 'on': electricGuitarModel.data.on});
+    results.plays = same;
+    say(`- ${same ? 'PASS' : 'FAIL'} what plays: the library's instrument's data is this file's${same ? '' : ' - run module.mjs'}`);
+}
+
 say('\n## Benchmarks (errors in thresholds - 1 is the threshold of hearing)\n');
 const benches = benchmarkFiles.map((name) => JSON.parse(read(`${HERE}benchmarks/${name}`)));
 for (const bench of benches) {
