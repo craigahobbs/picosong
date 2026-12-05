@@ -322,6 +322,18 @@ test('renderNote, frets', () => {
     assert.notDeepEqual(struck.samples, renderNote(fretless, 5, 0, 'ff', {'seconds': 0.3}).samples);
     assert.equal(renderNote(fretless, 5, 0, 'ff', {'seconds': 0.01}).contacts, null);
 
+    // The strikes over time - each fret's contact begun, in windows; the same render
+    const timed = renderNote(frets, 5, 0, 'ff', {'seconds': 0.3, 'contactEvery': 441});
+    assert.equal(timed.contactTimeline.length, Math.ceil(0.3 * modelSampleRate / 441));
+    assert.equal(timed.contactTimeline.reduce((sum, count) => sum + count, 0) > 0, true);
+    assert.equal(timed.contactImpulse.length, timed.contactTimeline.length);
+    assert.equal(timed.contactImpulse.every((impulse, wx) => (impulse > 0) === (timed.contactTimeline[wx] > 0) || impulse > 0), true);
+    assert.equal(timed.contactImpulse.reduce((sum, impulse) => sum + impulse, 0) > 0, true);
+    assert.deepEqual(timed.samples, struck.samples);
+    assert.equal(struck.contactTimeline, null);
+    assert.equal(struck.contactImpulse, null);
+    assert.equal(renderNote(fretless, 5, 0, 'ff', {'seconds': 0.01, 'contactEvery': 441}).contactTimeline, null);
+
     // Energy is conserved through the contacts with the losses off, with the tension's modulation and without
     const conserved = (options) => {
         const {energy, contacts} = renderNote(frets, 3, 5, null, {

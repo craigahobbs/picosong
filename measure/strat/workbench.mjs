@@ -8,10 +8,11 @@
 //
 // usage: node workbench.mjs [instrument]   (default: strat)  -> runs/<time>/report.md, results.json, manifest.json
 
-import {createHash} from 'node:crypto';
-import {cpus} from 'node:os';
+import {ENGINE_FILES, createPool} from './pool.mjs';
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
-import {Worker} from 'node:worker_threads';
+import {meanDescription, realizations, struck} from './ensemble.mjs';
+import {STRIKE_SPANS} from './worker.mjs';
+import {createHash} from 'node:crypto';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
 import {circuitAnalog, circuitResponse, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
@@ -28,8 +29,10 @@ const sha = (text) => createHash('sha256').update(text).digest('hex');
 const read = (path) => readFileSync(path, 'utf8');
 
 // The files that produce a run - their hashes are its log, and the engine's are its notes' cache key
-const ENGINE_FILES = ['../../lib/instruments/stringModel.js', 'instrument.mjs', 'describe.mjs', '../dsp.mjs'];
-const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'worker.mjs', 'audibility.mjs', 'exact.mjs', 'thresholds.json'];
+const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'pool.mjs', 'ensemble.mjs', 'audibility.mjs', 'exact.mjs', 'thresholds.json'];
+// The ensemble's size, for a note that strikes the frets (ensembleSize.mjs: from 16 to 32 its floor halves, and
+// doubling 32 moves its mean by 0.5 thresholds or less on all but one note)
+const ENSEMBLE = 32;
 
 const instrumentName = process.argv[2] ?? 'strat';
 const inst = readInstrument(instrumentPath(instrumentName));
@@ -40,55 +43,29 @@ const manifest = {
     'files': Object.fromEntries([...RUN_FILES, `instruments/${instrumentName}.json`, ...benchmarkFiles.map((name) => `benchmarks/${name}`)]
         .map((file) => [file, sha(read(HERE + file)).slice(0, 16)]))
 };
-const engineKey = sha(ENGINE_FILES.map((file) => read(HERE + file)).join('\n'));
 const started = Date.now();
 const log = [];
 const say = (line = '') => { log.push(line); console.log(line); };
-
-// The worker pool
-const pool = (() => {
-    const size = Math.max(1, cpus().length - 2);
-    const workers = Array.from({'length': size}, () => new Worker(new URL('worker.mjs', import.meta.url)));
-    const queue = [], waiting = new Map();
-    let busy = 0, rendered = 0, cached = 0;
-    const idle = [...workers];
-    for (const worker of workers) {
-        worker.on('message', ({key, description}) => {
-            waiting.get(key).forEach((resolve) => resolve(description));
-            waiting.delete(key);
-            busy -= 1; idle.push(worker);
-            pump();
-        });
-    }
-    function pump() {
-        while (idle.length && queue.length) {
-            const job = queue.shift();
-            busy += 1;
-            idle.pop().postMessage(job);
-        }
-    }
-    return {
-        'note': (variant, ix, fret, dynamic) => {
-            const key = sha(JSON.stringify([engineKey, variant.resolved(), ix, fret, dynamic, SECONDS])).slice(0, 32);
-            const path = `${HERE}cache/notes/${key}.json`;
-            if (existsSync(path)) { cached += 1; return Promise.resolve(JSON.parse(read(path))); }
-            if (waiting.has(key)) { return new Promise((resolve) => waiting.get(key).push(resolve)); }
-            rendered += 1;
-            return new Promise((resolve) => {
-                waiting.set(key, [resolve]);
-                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], ix, fret, dynamic, 'seconds': SECONDS, key});
-                pump();
-            });
-        },
-        'stats': () => ({rendered, cached}),
-        'close': () => Promise.all(workers.map((worker) => worker.terminate()))
-    };
-})();
+const pool = createPool({'seconds': SECONDS});
 
 // The notes of the tables: each string's frets, at each dynamic - for a variant of the instrument
 const NOTES = [];
 for (let ix = 0; ix < 6; ix++) { for (const fret of FRETS) { for (const dynamic of DYNAMICS) { NOTES.push({ix, fret, dynamic}); } } }
 const notesOf = (variant) => Promise.all(NOTES.map(({ix, fret, dynamic}) => pool.note(variant, ix, fret, dynamic)));
+
+// A note's ensemble (ensemble.mjs) - its realizations' mean description
+const ensembleOf = async (variant, {ix, fret, dynamic}, seed = 1) =>
+    meanDescription(await Promise.all(realizations(variant, ENSEMBLE, seed).map((v) => pool.note(v, ix, fret, dynamic))));
+
+// Two variants' notes, to compare: each note's single renders, or - where either strikes the frets (chaotic) - their
+// ensembles
+async function comparable(centreVariant, otherVariant) {
+    const [a, b] = await Promise.all([notesOf(centreVariant), notesOf(otherVariant)]);
+    const pairs = await Promise.all(NOTES.map(async (note, k) => ((struck(a[k]) || struck(b[k]))
+        ? Promise.all([ensembleOf(centreVariant, note), ensembleOf(otherVariant, note)]) : [a[k], b[k]])));
+    return [pairs.map((pair) => pair[0]), pairs.map((pair) => pair[1])];
+}
+const moved = async (centreVariant, otherVariant) => movement(...await comparable(centreVariant, otherVariant));
 
 // A variant's movement from the instrument, per string and dynamic - each attribute's largest over the frets, in
 // thresholds; and its largest anywhere
@@ -406,11 +383,31 @@ for (const bench of benches) {
     say(`- ${same ? 'PASS' : 'FAIL'} the benchmarks run in the reverse order give identical results\n`);
 }
 
-say('## Importance - each part switched off: how far the output moves (thresholds; the largest over frets 0, 5, 12)\n');
 const centre = await notesOf(inst);
+// Which notes strike the frets, and when - each note's strikes (a fret's contact begun) in spans of time, its ensemble's
+// mean; a note is struck at its attack only (all before 0.1 s), late (after 0.1 s, none after 1 s), or throughout
+if (inst.on('frets')) {
+    say(`## The frets - which notes strike them, and when (strikes per span, the mean of ${ENSEMBLE} realizations)\n`);
+    const spans = STRIKE_SPANS.slice(0, -1).map((from, k) => `${from}-${STRIKE_SPANS[k + 1]} s`);
+    say(`| note | ${spans.join(' | ')} | regime |`);
+    say(`|---|${spans.map(() => '---').join('|')}|---|`);
+    results.regime = {};
+    for (const [k, note] of NOTES.entries()) {
+        if (!struck(centre[k])) { results.regime[`${NAMES[note.ix]} fret ${note.fret} ${note.dynamic}`] = 'clean'; continue; }
+        const {strikes} = await ensembleOf(inst, note);
+        const after = (time) => strikes.some((count, sx) => STRIKE_SPANS[sx] >= time && count >= 0.5);
+        const regime = after(1) ? 'throughout' : after(0.1) ? 'late' : 'attack';
+        results.regime[`${NAMES[note.ix]} fret ${note.fret} ${note.dynamic}`] = regime;
+        say(`| ${NAMES[note.ix]} fret ${note.fret} ${note.dynamic} | ${strikes.map((count) => count.toFixed(0)).join(' | ')} | ${regime} |`);
+    }
+    const counts = {};
+    for (const regime of Object.values(results.regime)) { counts[regime] = (counts[regime] ?? 0) + 1; }
+    say(`\n${Object.entries(counts).map(([regime, count]) => `${regime}: ${count}`).join(', ')} (of ${NOTES.length} notes)\n`);
+}
+
+say('## Importance - each part switched off: how far the output moves (thresholds; the largest over frets 0, 5, 12)\n');
 for (const part of inst.switchable()) {
-    const other = await notesOf(inst.with({'off': [part]}));
-    results.importance[part] = movement(centre, other);
+    results.importance[part] = await moved(inst, inst.with({'off': [part]}));
 }
 const cellNames = [];
 for (const name of NAMES) { for (const dynamic of DYNAMICS) { cellNames.push(`${name} ${dynamic}`); } }
@@ -428,12 +425,12 @@ const table = (rows) => {
     }
 };
 const ABBREVIATIONS = {'pitch': 'P', 'glide': 'G', 'inharmonicity': 'B', 'decay': 'D', 'decayLate': 'DL', 'level': 'L', 'spectrum': 'S', 'onset': 'O'};
-// The realization's floor: a note that strikes the frets strikes them differently after any change, however small - the
-// frets' relief moved by a micrometre (nothing a player could hear or a luthier set) moves it this far; a part's
-// importance under this floor, on such a note, is its realization's, not the part's
+// The ensemble's floor: a note that strikes the frets is judged by its ensemble, and two independent ensembles of the
+// same note differ by this much - a movement under it, on such a note, is the ensemble's, not the part's
 if (inst.on('frets')) {
-    const nudged = await notesOf(inst.with({'overrides': {'relief': inst.value('relief') + 1e-6}}));
-    results.importance['(the realization: the relief moved 1 um)'] = movement(centre, nudged);
+    const pairs = await Promise.all(NOTES.map(async (note, k) => (struck(centre[k])
+        ? Promise.all([ensembleOf(inst, note, 1), ensembleOf(inst, note, 2)]) : [centre[k], centre[k]])));
+    results.importance[`(the ensemble's floor: two independent ensembles of ${ENSEMBLE})`] = movement(pairs.map((p) => p[0]), pairs.map((p) => p[1]));
 }
 table(Object.entries(results.importance));
 say(`\n(each cell: the largest attribute's thresholds, and which - ${Object.entries(ABBREVIATIONS).map(([k, v]) => `${v} ${k}`).join(', ')})`);
@@ -442,10 +439,9 @@ say(`\n(each cell: the largest attribute's thresholds, and which - ${Object.entr
 if (inst.on('frets')) {
     say('\nWith the frets off - each part\'s own effect, apart from whether a note strikes the frets:\n');
     const fretless = inst.with({'off': ['frets']});
-    const centreFretless = await notesOf(fretless);
     results.importanceFretless = {};
     for (const part of fretless.switchable()) {
-        results.importanceFretless[part] = movement(centreFretless, await notesOf(fretless.with({'off': [part]})));
+        results.importanceFretless[part] = await moved(fretless, fretless.with({'off': [part]}));
     }
     table(Object.entries(results.importanceFretless));
 }
@@ -456,8 +452,7 @@ for (const u of inst.uncertain()) {
     const ends = {};
     for (const end of ['low', 'high']) {
         const variant = inst.with({'overrides': u[end]});
-        const other = await notesOf(variant);
-        const m = movement(centre, other);
+        const m = await moved(inst, variant);
         const benchMoves = {};
         for (const bench of benches.filter((b) => u.constant in (b.tests ?? {}))) {
             benchMoves[bench.name] = runBenchmark(bench, variant).worst;
