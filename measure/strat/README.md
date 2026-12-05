@@ -22,13 +22,61 @@ its parts and their joints, so that its construction - and so its sound - is our
 
 Its output is the pickup's signal - the direct signal, dry and mono, before any amplifier, room, or stereo placement.
 
+## The main model and its experimental parts
+
+A part belongs in the main model only when it passes its isolated validation and the assembled instrument still behaves
+physically with it on. The frets don't yet (a hard pluck buzzes for seconds), and the plectrum doesn't, so both are off -
+experimental parts, worked on beside the main model. With the frets off, the main model plays only what it plays
+honestly: a pluck that could reach a fret is refused (`renderNote` throws), not rendered wrong. Each string's limit at
+each fret - the largest pluck that reaches no fret, rendered with the frets on at the player's gesture's range - is the
+frets part's `contactLimit` (`limits.mjs`, cached). The playing instrument's ff is a note's limit, and its pp and mf are
+in their proportions.
+
+## The regimes
+
+The guitar is finished in three regimes, in order, each reported on its own so that one can't obscure another. Every
+benchmark, table row, and construction experiment is tagged with the regime it tests (a benchmark's `regime`).
+
+- **(a) soft** - the string stays clear of the frets, and its stretch is negligible
+- **(b) medium** - the pitch glides (the tension's modulation is audible), but nothing touches
+- **(c) loud** - the string strikes the frets (the frets part on - experimental)
+
+## The definition of done (per regime)
+
+A regime is done when all of these hold for its notes:
+
+1. Every part-level benchmark of the regime is within its threshold.
+2. The assembled-guitar tests of the regime (published measurements of a whole Strat - Zollner's open-string decays,
+   say) are within their thresholds. They only judge: a failure starts a search for the part that's wrong (rule 9),
+   never a tuning of a constant to it.
+3. No constant's range is audible - or, for each that is, the measurement that would settle it is stated (`rig/`). The
+   player's gesture (the pluck's force, angle, and position) is exempt: it's the player's, not the guitar's.
+4. The construction experiments of the regime move the sound in the expected direction - each one's expected direction
+   written down before it's run.
+5. The exact cases pass, and the playing resolution is within one threshold of the converged reference.
+6. What plays is the model: the playing instrument's notes are within one threshold of the engine's exact path
+   (`fidelity.mjs`).
+7. The regime's boundary is enforced and tested: a note outside it is refused, and a note at the boundary doesn't touch
+   the frets with the frets on.
+8. The regime's own importance table has been read by rule 10: the parts below audibility switched off, and the constants
+   they made matter revisited.
+9. Render speed fits songs: a song's notes render faster than real time on one core.
+10. The pipelines are repeatable byte for byte; no existing instrument's sound changed (every instrument's notes hashed
+    before and after); the tests, the lint, and the coverage pass.
+
 ## The workbench
 
-`node workbench.mjs` runs everything - the exact cases, every benchmark, the importance table (each part switched off
-in turn) and the uncertainty table (each constant at its range's ends), each in hearing's units - and compares the run
-with the previous one. Each run is logged in `runs/<time>/` (`report.md`, `results.json`, and `manifest.json` - the
-hashes of the files that produced it). Notes are rendered in parallel (`worker.mjs`) and cached by what made them
-(`cache/notes/`, not kept): a run with nothing changed renders nothing.
+`node workbench.mjs` runs the main model - the exact cases, every benchmark of regimes (a) and (b), the importance
+table (each part switched off in turn) and the uncertainty table (each constant at its range's ends), each in hearing's
+units, and regime (a)'s plain strings' summary - and compares the run with the previous one of the same parts. Each
+run is logged in `runs/<time>/` (`report.md`, `results.json`, and `manifest.json` - the hashes of the files that
+produced it). Notes are rendered in parallel (`worker.mjs`) and cached by what made them (`cache/notes/`, not kept): a
+run with nothing changed renders nothing, and takes minutes.
+
+The experimental parts are each opted into by a flag: `--frets` (regime (c) - its notes and their ensembles, its
+benchmarks, the frets' exact cases (10 - 12), and the frets' constants in the uncertainty table) and `--plectrum` (the
+plectrum's benchmark, `brauchler2020-plectrum`). Their results are cached by what made them (`cache/results/`, not
+kept), so a run that opts in again with nothing of theirs changed doesn't wait on them.
 
 - `instruments/strat.json` - the guitar, declared: its parts (each with an on/off switch), and each part's constants -
   value, unit, status, uncertainty, and source
@@ -57,6 +105,9 @@ hashes of the files that produced it). Notes are rendered in parallel (`worker.m
 - `experiments.mjs` - the construction experiments (`instruments/experiments/*.json` - each one change of the instrument,
   its expected directions written before it's run, and what was found): their notes against the instrument's ->
   `experiments.md`
+- `limits.mjs` - the main model's contact limits (the frets part's `contactLimit`): each string's, at each fret
+- `plainloss.mjs` - the plain strings' internal loss, fitted to the nearest isolated measurement of a plain steel string's
+  partials (Zollner's wire on a stone table - `benchmarks/zollner-wire.json`)
 - `rig/` - the specification of a rigid string bench, and the measurements the model needs next (its section 9)
 - `retired/compile/` - the old compile path (the model's notes measured by the electric guitar's pipeline as recordings
   are, and built as a measured instrument), retired: the note format couldn't hold what the model does

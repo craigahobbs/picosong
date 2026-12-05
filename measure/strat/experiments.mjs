@@ -1,7 +1,10 @@
-// The construction experiments: each a one-change instrument file (instruments/experiments/*.json - the change, and
-// what it's expected to do, written before it was run, and what was found - each result against its expectation,
-// explained), its notes against the instrument's, in hearing's units (the
-// largest attribute's change, audibility.mjs), and each expected quantity's change - and whether it went the expected way.
+// The construction experiments: each a one-change instrument file (instruments/experiments/*.json - the change, and,
+// for each regime it's run in, what it's expected to do, written before it was run, and what was found - each result
+// against its expectation, explained), its notes against the instrument's, in hearing's units (the largest attribute's
+// change, audibility.mjs), and each expected quantity's change - and whether it went the expected way. A regime's
+// notes (README.md): (a) the plain strings plucked softly (REGIME_A_FORCE - clear of the frets, the stretch under a
+// threshold), the frets off; (c) the old notes at mf and ff, the frets on (experimental). An expectation may be of the
+// open notes, or the fretted ones, only ("notes").
 //
 // usage: node experiments.mjs [name ...]  -> experiments.md
 
@@ -10,11 +13,14 @@ import {instrumentPath, readInstrument} from './instrument.mjs';
 import {noteDistance, readThresholds} from './audibility.mjs';
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {describe} from './describe.mjs';
+import {REGIME_A_FORCE} from './worker.mjs';
 import {fft} from '../dsp.mjs';
 
 const HERE = new URL('.', import.meta.url).pathname;
-const NOTES = [[5, 0], [5, 5], [2, 0], [0, 0], [0, 7]];
-const DYNAMICS = ['mf', 'ff'];
+const REGIMES = {
+    'a': {'notes': [[0, 0], [0, 7], [1, 0], [1, 5], [2, 0], [2, 12]], 'dynamics': ['a'], 'on': []},
+    'c': {'notes': [[5, 0], [5, 5], [2, 0], [0, 0], [0, 7]], 'dynamics': ['mf', 'ff'], 'on': ['frets']}
+};
 const NAMES = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
 const thr = readThresholds();
 const base = readInstrument(instrumentPath('strat'));
@@ -35,7 +41,8 @@ function brightness(samples) {
 }
 
 function measure(inst, ix, fret, dynamic) {
-    const note = renderNote(inst, ix, fret, dynamic, {'seconds': 2.6});
+    const note = dynamic === 'a' ? renderNote(inst, ix, fret, null, {'force': REGIME_A_FORCE, 'seconds': 2.6}) :
+        renderNote(inst, ix, fret, dynamic, {'seconds': 2.6});
     const d = describe(note.samples, note.modes);
     return {d, 'quantities': {
         'brightness': brightness(note.samples),
@@ -49,33 +56,43 @@ const UNITS = {'brightness': 'Hz', 'level': 'dB', 'inharmonicity': '', 'glide': 
 
 const wanted = process.argv.slice(2);
 const files = readdirSync(`${HERE}instruments/experiments`).filter((file) => file.endsWith('.json')).sort();
+const describeNotes = (r) => `${r.notes.map(([ix, fret]) => `${NAMES[ix]} fret ${fret}`).join(', ')}; ${r.dynamics.map((d) => (d === 'a' ? `${REGIME_A_FORCE} N` : d)).join(', ')}`;
 const lines = ['# Construction experiments', '',
-    `Each changes one thing of the instrument (instruments/experiments/), its expected direction written first; its notes (${NOTES.map(([ix, fret]) => `${NAMES[ix]} fret ${fret}`).join(', ')}; ${DYNAMICS.join(', ')}) against the instrument's.`, ''];
+    'Each changes one thing of the instrument (instruments/experiments/), its expected direction written first - for each regime it\'s run in; its notes against the instrument\'s.', '',
+    ...Object.entries(REGIMES).map(([regime, r]) => `- regime (${regime}): ${describeNotes(r)}${r.on.length ? ` - the ${r.on.join(', ')} on` : ''}`), ''];
 const baseline = new Map();
-for (const [ix, fret] of NOTES) { for (const dynamic of DYNAMICS) { baseline.set(`${ix} ${fret} ${dynamic}`, measure(base, ix, fret, dynamic)); } }
+const variantOf = (inst, regime) => (REGIMES[regime].on.length ? inst.with({'on': REGIMES[regime].on}) : inst);
+for (const [regime, r] of Object.entries(REGIMES)) {
+    for (const [ix, fret] of r.notes) { for (const dynamic of r.dynamics) { baseline.set(`${regime} ${ix} ${fret} ${dynamic}`, measure(variantOf(base, regime), ix, fret, dynamic)); } }
+}
 for (const file of files) {
     const ex = JSON.parse(readFileSync(`${HERE}instruments/experiments/${file}`, 'utf8'));
     if (wanted.length && !wanted.includes(ex.name)) { continue; }
-    const variant = base.with({'overrides': ex.overrides});
+    lines.push(`## ${ex.name} - ${ex.change}`, '');
+    for (const run of [...ex.runs].sort((a, b) => a.regime.localeCompare(b.regime))) {
+    const {notes, dynamics} = REGIMES[run.regime];
+    const variant = variantOf(base.with({'overrides': ex.overrides}), run.regime);
     let worst = {'units': 0};
-    const changes = Object.fromEntries(ex.expected.map((e) => [e.quantity, []]));
-    for (const [ix, fret] of NOTES) {
-        for (const dynamic of DYNAMICS) {
-            const a = baseline.get(`${ix} ${fret} ${dynamic}`), b = measure(variant, ix, fret, dynamic);
+    const changes = run.expected.map(() => []);
+    for (const [ix, fret] of notes) {
+        for (const dynamic of dynamics) {
+            const a = baseline.get(`${run.regime} ${ix} ${fret} ${dynamic}`), b = measure(variant, ix, fret, dynamic);
             const dist = noteDistance(a.d, b.d, thr);
+            const label = dynamic === 'a' ? '' : ` ${dynamic}`;
             for (const [attribute, units] of Object.entries(dist)) {
-                if (typeof units === 'number' && units > worst.units) { worst = {units, attribute, 'note': `${NAMES[ix]} fret ${fret} ${dynamic}`}; }
+                if (typeof units === 'number' && units > worst.units) { worst = {units, attribute, 'note': `${NAMES[ix]} fret ${fret}${label}`}; }
             }
-            for (const e of ex.expected) {
+            run.expected.forEach((e, ex2) => {
+                if ((e.notes === 'open' && fret !== 0) || (e.notes === 'fretted' && fret === 0)) { return; }
                 const [x, y] = [a.quantities[e.quantity], b.quantities[e.quantity]];
-                changes[e.quantity].push({'note': `${NAMES[ix]} ${fret} ${dynamic}`, 'from': x, 'to': y, 'change': e.quantity === 'level' ? y - x : (y - x) / Math.abs(x || 1)});
-            }
+                changes[ex2].push({'note': `${NAMES[ix]} ${fret}${label}`, 'from': x, 'to': y, 'change': e.quantity === 'level' ? y - x : (y - x) / Math.abs(x || 1)});
+            });
         }
     }
-    lines.push(`## ${ex.name} - ${ex.change}`, '', `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
+    lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
     lines.push('| expected | why | went that way | the notes (before -> after) |', '|---|---|---|---|');
-    for (const e of ex.expected) {
-        const list = changes[e.quantity];
+    run.expected.forEach((e, ex2) => {
+        const list = changes[ex2];
         const sign = (c) => (Math.abs(c.change) < 1e-9 ? 0 : Math.sign(c.change));
         // Unchanged: within its threshold (a level's, 1 dB; another's, 1%)
         const within = (c) => Math.abs(c.change) < (e.quantity === 'level' ? thr.level.value : 0.01);
@@ -83,11 +100,13 @@ for (const file of files) {
         const agree = list.filter((c) => (e.direction === 'unchanged' ? within(c) : sign(c) === want)).length;
         const flat = e.direction === 'unchanged' ? 0 : list.filter((c) => sign(c) === 0).length;
         const fmt = (v) => (e.quantity === 'inharmonicity' ? v.toExponential(2) : e.quantity === 'contacts' ? String(v) : v.toFixed(1));
-        lines.push(`| ${e.quantity} ${e.direction} | ${e.why} | ${agree} of ${list.length}${flat ? ` (${flat} unchanged)` : ''} | ${list.map((c) => `${c.note}: ${fmt(c.from)} -> ${fmt(c.to)}${UNITS[e.quantity] ? ` ${UNITS[e.quantity]}` : ''}`).join('; ')} |`);
-    }
+        const which = e.notes ? ` (${e.notes} notes)` : '';
+        lines.push(`| ${e.quantity} ${e.direction}${which} | ${e.why} | ${agree} of ${list.length}${flat ? ` (${flat} unchanged)` : ''} | ${list.map((c) => `${c.note}: ${fmt(c.from)} -> ${fmt(c.to)}${UNITS[e.quantity] ? ` ${UNITS[e.quantity]}` : ''}`).join('; ')} |`);
+    });
     lines.push('');
     // What was learned of it, after it was run - each change against its expectation, explained
-    if (ex.found) { lines.push(`Found: ${ex.found}`, ''); }
-    console.log(lines.slice(-ex.expected.length - 8).join('\n'));
+    if (run.found) { lines.push(`Found: ${run.found}`, ''); }
+    console.log(lines.slice(-run.expected.length - 8).join('\n'));
+    }
 }
 if (!wanted.length) { writeFileSync(`${HERE}experiments.md`, lines.join('\n') + '\n'); }

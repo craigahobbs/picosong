@@ -2,7 +2,8 @@
 // files, the instrument's resolved values and switches, the note, its seconds): cache/notes/ - not kept; a note that's
 // in the cache isn't rendered again.
 //
-// createPool({seconds}) -> {note(variant, ix, fret, dynamic), stats(), close()}
+// createPool({seconds}) -> {note(variant, ix, fret, dynamic), stats(), close()} - a dynamic is the player's (pp, mf, ff), or
+// a regime's pluck (worker.mjs)
 
 import {existsSync, readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -44,7 +45,7 @@ export function createPool({seconds}) {
             rendered += 1;
             return new Promise((resolve) => {
                 waiting.set(key, [resolve]);
-                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], ix, fret, dynamic, seconds, key});
+                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], 'on': [...variant.onParts], ix, fret, dynamic, seconds, key});
                 pump();
             });
         },

@@ -55,14 +55,15 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
   model against the measured instrument's takes - for diagnosis, neither a pass nor a fail), `validate.mjs` (the
   mallets' measurement pipeline run on a model's synthesized hits, against the data that made them), and `bdata.mjs`
   (the old, unvoiced pipeline - don't run it: it would overwrite the voiced modules)
-- `strat/` - an experiment: a solid-body electric guitar simulated from its parts and joints, judged only by exact cases
-  and by published laboratory experiments reproduced like for like, every error in hearing's units. Its inputs are
-  properties of parts in isolation (`instruments/strat.json` - every part, each constant's value, status, uncertainty,
-  and source); `engine.mjs` is the simulation, and `node workbench.mjs` runs everything - the exact cases, the
-  benchmarks (`benchmarks/`), and the importance and uncertainty tables - and logs each run (`runs/`). It's compiled as a
-  recording is: `compile.mjs` renders its notes (into `dl/notes/`, a cache) and measures them with copies of the
-  electric guitar's steps (`prep.mjs`, `analyzePiano.mjs`, `knock.mjs`), `gmodel.mjs build` builds them, and `glib.mjs`
-  writes `lib/instruments/electricGuitarModel.js` - see `strat/README.md`
+- `strat/` - an experiment: a solid-body electric guitar simulated from its parts and joints, judged by exact cases,
+  by published laboratory experiments reproduced like for like, and by published measurements of whole Strats (as tests
+  only), every error in hearing's units. Its inputs are properties of parts in isolation (`instruments/strat.json` -
+  every part, each constant's value, status, uncertainty, and source); the simulation is the library's engine
+  (`lib/instruments/stringModel.js`), and `node workbench.mjs` runs everything - the exact cases, the benchmarks
+  (`benchmarks/`), and the importance and uncertainty tables, each regime's - and logs each run (`runs/`). Its
+  pipelines: `plainloss.mjs` (the plain strings' loss, from an isolated wire's partials), `limits.mjs` (each string's
+  contact limit at each fret, cached - a stronger pluck is refused), and `module.mjs`, which writes
+  `lib/instruments/electricGuitarModel.js` - see `strat/README.md`
 - `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.mjs`), rendered in headless Chrome
   (`render.sh`, `timing.sh` - a stream's first block, served by `server.mjs` with the builds to compare laid out beside
   it), and compared (`aweight.mjs` - the A-weighted loudness against the old sound, `pops.mjs` - clicks, `rough.mjs` -

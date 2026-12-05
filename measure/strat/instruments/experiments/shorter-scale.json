@@ -2,16 +2,39 @@
     "name": "shorter-scale",
     "base": "strat",
     "change": "a 24.75-inch scale for 25.5 (every string x0.971 - the frets with it; the pickups and the pluck kept from the bridge)",
-    "expected": [
+    "runs": [
         {
-            "quantity": "inharmonicity",
-            "direction": "up",
-            "why": "B = pi^2 EI / (T L^2), and T falls as L^2 at the same pitch: B as L^-4"
+            "regime": "c",
+            "expected": [
+                {
+                    "quantity": "inharmonicity",
+                    "direction": "up",
+                    "why": "B = pi^2 EI / (T L^2), and T falls as L^2 at the same pitch: B as L^-4"
+                },
+                {
+                    "quantity": "glide",
+                    "direction": "up",
+                    "why": "a slacker string swings wider for the same force"
+                }
+            ],
+            "found": "The glide's exceptions are the frets' (E2 open ff, E4 open ff): with the frets off, every note's glide rises (10 of 10 - E2 open ff 35.7 -> 41.6 cents)."
         },
         {
-            "quantity": "glide",
-            "direction": "up",
-            "why": "a slacker string swings wider for the same force"
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "inharmonicity",
+                    "direction": "up",
+                    "why": "B = pi^2 EI / (T L^2), and T falls as L^2 at the same pitch: B as L^-4"
+                },
+                {
+                    "quantity": "glide",
+                    "direction": "up",
+                    "why": "a slacker string swings wider for the same force"
+                }
+            ],
+            "found": "As expected on every note: the inharmonicity up (by 12 - 13%) and the glide up (or the same, at 0.1 cents on E4 open, rounded)."
         }
     ],
     "overrides": {
@@ -23,6 +46,5 @@
             0.6328,
             0.6309
         ]
-    },
-    "found": "The glide's exceptions are the frets' (E2 open ff, E4 open ff): with the frets off, every note's glide rises (10 of 10 - E2 open ff 35.7 -> 41.6 cents)."
+    }
 }

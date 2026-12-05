@@ -1,5 +1,7 @@
 {
     "name": "brauchler2020-plectrum",
+    "regime": "a",
+    "experimental": "plectrum",
     "paper": "Brauchler, Ziegler & Eberhard, \"Examination of polarization coupling in a plucked musical instrument string via experiments and simulations\", Acta Acustica 4, 9 (2020), Figs. 9, 14",
     "kind": "plectrum",
     "about": "The plectrum part, like for like: Brauchler's string (as brauchler2020-release) plucked at its middle by the plectrum's mechanics - a motor-driven thin standard pick (0.46 mm), clamped (no grip's compliance), moved slowly across the string. The pick's material, its free length, its edge, its friction, and the mechanism's angle and depth aren't given: the setup is one draw of them that leaves the measured detachment force and direction (0.166 N, 51 degrees below the plane - fitted, as Brauchler fitted his model's), sampled over their ranges (measure/strat/plectrum/), and its unknowns' ranges are the setup's uncertainty. What's compared is what the release leaves on the string: the first free edge of its velocity 15 mm beside the middle (as brauchler2020-release reads it), in the audible difference between the notes whose raised-cosine releases leave the model's edge and the measured. The release's first rise (0.45 ms) is in the label - with the pick's mechanics it's the model's, too.",

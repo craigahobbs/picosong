@@ -11,12 +11,14 @@ import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js'
 import test from 'node:test';
 
 
-// The modeled electric guitar's data, and its values
+// The modeled electric guitar's data, and its values - without its contact limits, so that the engine's tests pluck at
+// any force (the limits, and the refusal of a pluck beyond them, are tested on their own)
 const {data} = electricGuitarModel;
-const inst = modelValues(data);
+const unlimited = {...data, 'values': Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'contactLimit'))};
+const inst = modelValues(unlimited);
 
 // A model with its parts switched (on, or off)
-const switched = (on, overrides = {}) => modelValues({...data, 'on': {...data.on, ...on}}, overrides);
+const switched = (on, overrides = {}) => modelValues({...unlimited, 'on': {...data.on, ...on}}, overrides);
 
 // A model with its nonlinear parts off, and no in-plane modes' coupling - the fastest
 const plectrumOn = (overrides = {}) => switched({'plectrum': true}, overrides);
@@ -31,10 +33,10 @@ const rms = (samples) => Math.sqrt(samples.reduce((sum, sample) => sum + sample 
 test('modelValues', () => {
     assert.equal(inst.has('unitWeight'), true);
     assert.equal(inst.has('openFrequency'), false);
-    assert.equal(modelValues(data, {'openFrequency': [200]}).has('openFrequency'), true);
+    assert.equal(modelValues(unlimited, {'openFrequency': [200]}).has('openFrequency'), true);
     assert.equal(inst.on('neck'), true);
     assert.equal(inst.on('support'), false);
-    assert.equal(modelValues(data, {'pluckPosition': 0.1}).value('pluckPosition'), 0.1);
+    assert.equal(modelValues(unlimited, {'pluckPosition': 0.1}).value('pluckPosition'), 0.1);
     assert.throws(() => inst.value('nothing'), {'message': 'strat: no constant nothing'});
 });
 
@@ -51,7 +53,7 @@ test('stringConstants', () => {
     assert.equal(e4.core, e4.outer);
 
     // A benchmark's string is its frequency's
-    const bench = modelValues({...data, 'values': {...data.values, 'openFrequency': [200, 0, 0, 0, 0, 0]}});
+    const bench = modelValues({...unlimited, 'values': {...unlimited.values, 'openFrequency': [200, 0, 0, 0, 0, 0]}});
     assert.equal(stringConstants(bench, 0).f0, 200);
 });
 
@@ -81,7 +83,7 @@ test('handRatio', () => {
     assert.equal(Math.abs(handRatio(inst, 'bending 3', (frets[1] + frets[2]) / 2) - (table[1] + table[2]) / 2) < 1e-12, true);
 
     // Its scale scales its excess over 1
-    const half = modelValues(data, {'handDamping': {...data.values.handDamping, 'scale': 0.5}});
+    const half = modelValues(unlimited, {'handDamping': {...data.values.handDamping, 'scale': 0.5}});
     assert.equal(Math.abs(handRatio(half, 'bending 3', 0) - (1 + 0.5 * (table[0] - 1))) < 1e-12, true);
 
     // The hand damps the neck's modes, and lowers their peaks; without it, the neck is free
@@ -93,8 +95,8 @@ test('handRatio', () => {
     }
 
     // The nut's peaks were measured held - without the measurement's hand, they're free as measured
-    const values = Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'nutPeakHandFret'));
-    const asMeasured = neckModes(modelValues({...data, values, 'on': {...data.on, 'hand': false}}), 0);
+    const values = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => name !== 'nutPeakHandFret'));
+    const asMeasured = neckModes(modelValues({...unlimited, values, 'on': {...data.on, 'hand': false}}), 0);
     const bending3 = (modes) => modes.find((mode) => mode.name === 'bending 3' && mode.direction === 'z');
     const ratio = handRatio(inst, 'bending 3', data.values.nutPeakHandFret);
     assert.equal(Math.abs(bending3(neckModes(switched({'hand': false}), 0)).peak / bending3(asMeasured).peak - ratio) < 1e-9, true);
@@ -217,7 +219,8 @@ test('renderNote', () => {
 
     // A release whose rate is a mode's frequency (its exact solution's singular point)
     const tuned = modelValues({
-        ...data, 'on': {...data.on, 'tensionModulation': false}, 'values': {...data.values, 'openFrequency': [220.5, 0, 0, 0, 0, 0]}
+        ...unlimited, 'on': {...data.on, 'tensionModulation': false},
+        'values': {...unlimited.values, 'openFrequency': [220.5, 0, 0, 0, 0, 0]}
     });
     const singularOptions = {'seconds': 0.01, 'releaseTime': 100 / modelSampleRate, 'noStiffness': true, 'noShift': true};
     const singular = renderNote(tuned, 0, 0, 'mf', singularOptions);
@@ -232,17 +235,17 @@ test('renderNote', () => {
     assert.notDeepEqual(withAperture.samples, renderNote(inst, 0, 0, 'mf', {'seconds': 0.05}).samples);
 
     // The pickup selection - one pickup, or two in parallel (their mean); the bridge pickup, without a selection
-    const pickup = (selection) => renderNote(modelValues(data, {'pickupSelection': selection}), 3, 0, 'ff', {'seconds': 0.05}).samples;
+    const pickup = (selection) => renderNote(modelValues(unlimited, {'pickupSelection': selection}), 3, 0, 'ff', {'seconds': 0.05}).samples;
     const bridge = renderNote(inst, 3, 0, 'ff', {'seconds': 0.05}).samples;
     assert.deepEqual(pickup('bridge'), bridge);
     assert.notDeepEqual(pickup('neck'), bridge);
     assert.deepEqual(renderNote(inst, 3, 0, 'ff', {'seconds': 0.05, 'pickupAt': data.values.pickupPosition[3]}).samples, bridge);
     assert.notDeepEqual(pickup('bridge+middle'), bridge);
-    const linearModel = modelValues({...data, 'on': {...data.on, 'pickupNonlinearity': false}}, {'pickupSelection': 'middle+neck'});
+    const linearModel = modelValues({...unlimited, 'on': {...data.on, 'pickupNonlinearity': false}}, {'pickupSelection': 'middle+neck'});
     const linearPair = renderNote(linearModel, 3, 0, 'mf', {'seconds': 0.05});
     assert.equal(linearPair.samples.every((sample) => Number.isFinite(sample)), true);
-    const values = Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'pickupSelection'));
-    assert.deepEqual(renderNote(modelValues({...data, values}), 3, 0, 'ff', {'seconds': 0.05}).samples, bridge);
+    const values = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => name !== 'pickupSelection'));
+    assert.deepEqual(renderNote(modelValues({...unlimited, values}), 3, 0, 'ff', {'seconds': 0.05}).samples, bridge);
 
     // Five seconds, by default
     assert.equal(renderNote(linearOff(), 0, 19, 'pp').samples.length, 5 * modelSampleRate);
@@ -258,7 +261,7 @@ test('pickModes', () => {
     assert.equal(pick.modes.every((mode) => mode.omega / (2 * Math.PI) <= 60000), true);
     const lowest = pick.modes[0].omega / (2 * Math.PI);
     assert.equal(lowest > 100 && lowest < 20000, true);
-    assert.equal(pickModes(modelValues(data, {'pickGrip': 50})).modes[0].omega > pick.modes[0].omega, true);
+    assert.equal(pickModes(modelValues(unlimited, {'pickGrip': 50})).modes[0].omega > pick.modes[0].omega, true);
 
     // Its width - its outline's: the tip's arc, then its sides
     assert.equal(pick.width(pick.length), 0);
@@ -309,12 +312,16 @@ test('plectrumPluck, plectrumDepth, plectrumFrets', () => {
     assert.throws(() => renderNote(picker, 3, 0, 'mf', {'seconds': 0.01, 'pickDepth': -0.005}), /The pick doesn't pluck the string/);
 
     // The frets the string strikes as the pick pushes it - the note's; none with the frets off, or no obstacles
-    const frets = plectrumFrets(picker, 5, 5);
-    assert.deepEqual(frets.x, fretObstacles(picker, 5, 5).map((ob) => ob.x));
-    assert.deepEqual([frets.stiffness, frets.alpha], [contactLaw(picker, 5).stiffness, contactLaw(picker, 5).alpha]);
-    assert.deepEqual(plectrumFrets(picker, 5, 5, {'contactStiffness': 1e9, 'contactExponent': 1}).alpha, 1);
-    assert.equal(plectrumFrets(switched({'plectrum': true, 'frets': false}), 5, 5), null);
-    assert.equal(plectrumFrets(picker, 5, 5, {'obstacles': []}), null);
+    const fretted = switched({'plectrum': true, 'frets': true});
+    const frets = plectrumFrets(fretted, 5, 5);
+    assert.deepEqual(frets.x, fretObstacles(fretted, 5, 5).map((ob) => ob.x));
+    assert.deepEqual([frets.stiffness, frets.alpha], [contactLaw(fretted, 5).stiffness, contactLaw(fretted, 5).alpha]);
+    assert.deepEqual(plectrumFrets(fretted, 5, 5, {'contactStiffness': 1e9, 'contactExponent': 1}).alpha, 1);
+    assert.equal(plectrumFrets(picker, 5, 5), null);
+    assert.equal(plectrumFrets(fretted, 5, 5, {'obstacles': []}), null);
+    // A note plucked with the frets on - the string leaves the pick free, its frets' contacts counted
+    const pickedFretted = renderNote(fretted, 3, 0, 'mf', {...fast, 'seconds': 0.01});
+    assert.equal(pickedFretted.contacts.length, data.values.fretCount);
 
     // A hard pluck on the low E pushes the string onto the frets - they hold it, as the pick lets it go
     const {'s': lowE, 'L': lowLength, 'modes': lowModes} = noteModes(picker, 5, 5);
@@ -350,21 +357,22 @@ test('fretObstacles, contactLaw', () => {
     assert.equal(stopped[0].gap < open[5].gap, true);
 
     // A measured profile - each fret's distance from the nut, and its gap
-    const profiled = modelValues(data, {'fretProfile': [[0.05, 0.0006], [0.1, 0.0009]]});
+    const profiled = modelValues(unlimited, {'fretProfile': [[0.05, 0.0006], [0.1, 0.0009]]});
     assert.deepEqual(fretObstacles(profiled, 5, 0).map((ob) => [ob.fret, Math.round(ob.gap * 1e6)]), [[1, 600], [2, 900]]);
 
     // Hertz's law - stiffer for a thicker string, and times the factor
     const plain = contactLaw(inst, 0), wound = contactLaw(inst, 5);
     assert.equal(plain.alpha, 1.5);
     assert.equal(wound.stiffness > plain.stiffness, true);
-    assert.equal(Math.abs(contactLaw(modelValues(data, {'contactStiffnessFactor': 2}), 0).stiffness / plain.stiffness - 2) < 1e-12, true);
+    const doubled = contactLaw(modelValues(unlimited, {'contactStiffnessFactor': 2}), 0);
+    assert.equal(Math.abs(doubled.stiffness / plain.stiffness - 2) < 1e-12, true);
 });
 
 
 test('pickupSensitivity', () => {
     // A plain string's sensitivity is its area's, re the reference string, at the reference distance
     const {pickupPosition, pickupHeight, pickupReferenceGauge, pickupReferenceHeight, pickupFluxLaw, gauge} = data.values;
-    const atReference = modelValues(data, {'pickupHeight': pickupHeight.map(() => pickupReferenceHeight)});
+    const atReference = modelValues(unlimited, {'pickupHeight': pickupHeight.map(() => pickupReferenceHeight)});
     const plain = pickupSensitivity(atReference, 0, 0, pickupPosition[0]);
     assert.equal(Math.abs(plain.sensitivity - (gauge[0] / pickupReferenceGauge) ** 2) < 1e-12, true);
     assert.equal(plain.distance, pickupReferenceHeight);
@@ -376,7 +384,7 @@ test('pickupSensitivity', () => {
     assert.equal(Math.abs(wound.sensitivity - area / pickupReferenceGauge ** 2) < 1e-12, true);
 
     // Farther from the pole, the flux law's 1 / (Delta + d)^2
-    const fartherModel = modelValues(data, {'pickupHeight': pickupHeight.map(() => pickupReferenceHeight + 0.001)});
+    const fartherModel = modelValues(unlimited, {'pickupHeight': pickupHeight.map(() => pickupReferenceHeight + 0.001)});
     const farther = pickupSensitivity(fartherModel, 0, 0, pickupPosition[0]);
     const {Delta} = pickupFluxLaw;
     const law = ((Delta + pickupReferenceHeight) / (Delta + pickupReferenceHeight + 0.001)) ** 2;
@@ -387,12 +395,12 @@ test('pickupSensitivity', () => {
     const open = pickupSensitivity(inst, 0, 0, pickupPosition[0]);
     assert.equal(fretted.distance < open.distance, true);
     assert.equal(fretted.sensitivity > open.sensitivity, true);
-    const profiled = modelValues(data, {'fretProfile': [[0.05, 0.0006], [0.1, 0.0009]]});
+    const profiled = modelValues(unlimited, {'fretProfile': [[0.05, 0.0006], [0.1, 0.0009]]});
     assert.equal(pickupSensitivity(profiled, 0, 1, pickupPosition[0]).distance < pickupHeight[0], true);
 
     // A guitar without a neck's construction (a bench's string) - the pickup's height
-    const values = Object.fromEntries(Object.entries(data.values).filter(([name]) => !['fretCount', 'fretProfile'].includes(name)));
-    assert.equal(pickupSensitivity(modelValues({...data, values}), 0, 12, pickupPosition[0]).distance, pickupHeight[0]);
+    const values = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => !['fretCount', 'fretProfile'].includes(name)));
+    assert.equal(pickupSensitivity(modelValues({...unlimited, values}), 0, 12, pickupPosition[0]).distance, pickupHeight[0]);
 
     // With the part off: 1, at the pickup's height
     const partOff = pickupSensitivity(switched({'pickupSensitivity': false}), 0, 12, pickupPosition[0]);
@@ -475,6 +483,45 @@ test('stringModelFingering', () => {
 });
 
 
+test('renderNote, contact limits', () => {
+    // With the frets part off, a pluck stronger than the note's limit (the largest that reaches no fret) is refused
+    const limited = modelValues(data);
+    const {contactLimit, fretCount} = data.values;
+    const [, , [, , , , , limit]] = contactLimit;
+    assert.equal(data.on.frets, false);
+    assert.equal(contactLimit.length, 6);
+    assert.equal(contactLimit.every((row) => row.length === fretCount + 1 && row.every((force) => force > 0)), true);
+    assert.throws(
+        () => renderNote(limited, 2, 5, null, {'force': limit * 1.01, 'seconds': 0.01}),
+        {
+            'message': `The model doesn't play string 2 at fret 5 with ${(limit * 1.01).toFixed(2)} N - above ${limit.toFixed(2)} N ` +
+                'it would reach the frets, and the frets part is off'
+        }
+    );
+    assert.throws(() => renderNote(limited, 0, 0, 'mf', {'seconds': 0.01}), /The model doesn't play string 0 at fret 0/);
+    assert.throws(() => renderNote(limited, 0, 30, null, {'force': 0.1, 'seconds': 0.01}), /above 0.00 N/);
+
+    // At the limit it plays - and, with the frets on, it reaches none of them
+    assert.equal(renderNote(limited, 2, 5, null, {'force': limit, 'seconds': 0.01}).contacts, null);
+    const fretted = modelValues({...data, 'on': {...data.on, 'frets': true}});
+    assert.equal(renderNote(fretted, 2, 5, null, {'force': limit, 'seconds': 0.5}).contacts.every((count) => count === 0), true);
+
+    // Beyond it, with refusing off (an experiment of the engine's), or with the frets on
+    assert.equal(renderNote(limited, 2, 5, null, {'force': limit * 2, 'seconds': 0.01, 'refuse': false}).samples.length, 441);
+    assert.equal(renderNote(fretted, 2, 5, null, {'force': limit * 2, 'seconds': 0.01}).samples.length, 441);
+});
+
+
+test('noteModes, capo', () => {
+    // A capo's mass on the neck, in series with its admittance - it moves the modes' losses near the neck's modes
+    const capo = switched({'capo': true}, {'capoMass': 0.04});
+    const free = noteModes(inst, 2, 0).modes, held = noteModes(capo, 2, 0).modes;
+    assert.equal(held.length, free.length);
+    assert.notDeepEqual(held.map((mode) => mode.losses.neck), free.map((mode) => mode.losses.neck));
+    assert.equal(held.every((mode) => Number.isFinite(mode.sigma) && mode.sigma > 0), true);
+});
+
+
 test('stringModelInstrument', () => {
     // A note's samples, at its dynamic's force, scaled by the instrument's level
     const instrument = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, data);
@@ -486,18 +533,30 @@ test('stringModelInstrument', () => {
     const ff = instrument.samples(52, 2, 44100, {'seconds': 0.1});
     assert.equal(mf.length, 4410);
     assert.equal(rms(pp) < rms(mf) && rms(mf) < rms(ff), true);
-    const direct = renderNote(inst, 3, 2, 'mf', {'seconds': 0.1, 'force': data.values.pluckForce.mf});
+    // (its dynamics within the note's contact limit: ff at it, and pp and mf in their proportions)
+    const {pluckForce, contactLimit} = data.values;
+    const scale = Math.min(1, contactLimit[3][2] / pluckForce.ff);
+    assert.equal(scale < 1, true);
+    const direct = renderNote(modelValues(data), 3, 2, null, {'seconds': 0.1, 'force': pluckForce.mf * scale});
     assert.equal(Math.abs(mf[100] - 2 * direct.samples[100]) < 1e-6, true);
+    const atLimit = renderNote(modelValues(data), 3, 2, null, {'seconds': 0.1, 'force': contactLimit[3][2]});
+    assert.equal(Math.abs(ff[100] - 2 * atLimit.samples[100]) < 1e-6, true);
+
+    // Without contact limits (or with the frets on), its dynamics are the player's forces
+    const unlimitedInstrument = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, unlimited);
+    const unlimitedDirect = renderNote(inst, 3, 2, null, {'seconds': 0.1, 'force': pluckForce.mf});
+    const unlimitedMf = unlimitedInstrument.samples(52, 1, 44100, {'seconds': 0.1});
+    assert.equal(Math.abs(unlimitedMf[100] - 2 * unlimitedDirect.samples[100]) < 1e-6, true);
 
     // With the plectrum, a note's dynamic is its pick's depth
     const picking = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, {...data, 'on': {...data.on, 'plectrum': true}});
     const pickedPp = picking.samples(52, 0, 44100, {'seconds': 0.1}), pickedFf = picking.samples(52, 2, 44100, {'seconds': 0.1});
     assert.equal(rms(pickedPp) < rms(picking.samples(52, 1, 44100, {'seconds': 0.1})) && rms(pickedPp) < rms(pickedFf), true);
-    const pickedDirect = renderNote(plectrumOn(), 3, 2, 'mf', {'seconds': 0.1, 'pickDepth': data.values.pickDepth.mf});
+    const pickedDirect = renderNote(plectrumOn(), 3, 2, null, {'seconds': 0.1, 'pickDepth': data.values.pickDepth.mf});
     assert.equal(Math.abs(picking.samples(52, 1, 44100, {'seconds': 0.1})[100] - 2 * pickedDirect.samples[100]) < 1e-6, true);
 
     // The player's controls - a pluck nearer the bridge is brighter, and a note's length is the longest by default
     const nearBridge = stringModelInstrument({'player': {'pluckPosition': 0.04}, 'reach': 4, 'level': 2}, data);
     assert.notDeepEqual(nearBridge.samples(52, 1, 44100, {'seconds': 0.1}), mf);
-    assert.equal(instrument.samples(88, 0.5, 8000).length, 8 * 8000);
+    assert.equal(instrument.samples(76, 0.5, 8000).length, 8 * 8000);
 });

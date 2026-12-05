@@ -1,9 +1,11 @@
 {
     "name": "pate2014-isolated",
+    "regime": "a",
     "paper": "Pate, Le Carrou & Fabre, \"Predicting the decay time of solid body electric guitar tones\", JASA 135(5) 2014, Section III, Fig. 5 (p. 3049)",
     "kind": "modes",
-    "about": "An EXL110 plain G3 on a heavy, rigid, damped measurement frame (rigid ends - the isolated string), shortened to each fret's length; each fundamental's Q (8 measurements, 95% interval), against the plain string's loss model (air friction, a loss angle, and a constant Q). Pate fitted Q_disl to these very points, and the instrument's plain-string loss constants are his - a consistency check, not independent evidence.",
-    "tests": {"plainLossAngle": null, "plainDislocationQ": null},
+    "about": "An EXL110 plain G3 on a heavy, rigid, damped measurement frame (rigid ends - the isolated string), shortened to each fret's length; each fundamental's Q (8 measurements, 95% interval), against the plain string's loss model (air friction, a loss angle, and a constant Q). Pate fitted Q_disl to these very points, and the instrument's plain-string loss constants are his - a consistency check, not independent evidence. Not a test of the instrument's plain-string loss (since plainloss.mjs): the string is on the IJLRA frame (Cuesta and Valette's), whose ends' losses weren't measured - in Pate's fundamentals (the string shortened) they grow with the fundamental as a constant Q's do, and can't be told from it; and the constant Q of about 5000 that both fit, alone, loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays). So it tests the loss's form, with its own fitted constants - the string and the frame together. It would test the string's if the frame's end admittance were measured (rig/README.md).",
+    "role": "form",
+    "tests": {},
     "setup": {
         "name": "pate2014-g3",
         "about": "Pate's G3 (Table I): d 0.432 mm, L 0.629 m, T 69.43 N, c 246.43 m/s (rho_L = T / c^2 = 1.143e-3 kg/m; the table's 1.1e-3 has two digits), E 2e11 Pa",

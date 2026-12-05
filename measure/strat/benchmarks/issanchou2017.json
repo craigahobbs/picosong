@@ -1,9 +1,11 @@
 {
     "name": "issanchou2017",
+    "regime": "a",
     "paper": "Issanchou, Bilbao, Le Carrou, Touze & Doare, \"A modal-based approach to the nonlinear vibration of strings against a unilateral obstacle\", JSV 393 (2017) 229-251, Table 1 and Fig. 11",
     "kind": "modes",
-    "about": "A D'Addario plain G3 (0.43 mm) at 1.002 m and 180.5 N on Cuesta and Valette's measurement frame (an I-beam in sand, clamped ends - rigid), plucked at mid-string by a breaking wire; each mode's Q to 3.9 kHz (9 measurements, ESPRIT). The plain string's loss constants are tested: the instrument's (Pate's, from a G3 at 69 N) predict this string at 180 N - independent evidence of whether they transfer. Issanchou's own fitted constants (delta 4.5e-3, 1/Q 2.03e-4) are the setup's, for the form's check.",
-    "tests": {"plainLossAngle": null, "plainDislocationQ": null},
+    "about": "A D'Addario plain G3 (0.43 mm) at 1.002 m and 180.5 N on Cuesta and Valette's measurement frame (an I-beam in sand, clamped ends - rigid), plucked at mid-string by a breaking wire; each mode's Q to 3.9 kHz (9 measurements, ESPRIT). The plain string's loss constants are tested: the instrument's (Pate's, from a G3 at 69 N) predict this string at 180 N - independent evidence of whether they transfer. Issanchou's own fitted constants (delta 4.5e-3, 1/Q 2.03e-4) are the setup's, for the form's check. Not a test of the instrument's plain-string loss (since plainloss.mjs): the string is on the IJLRA frame (Cuesta and Valette's), whose ends' losses weren't measured - in Pate's fundamentals (the string shortened) they grow with the fundamental as a constant Q's do, and can't be told from it; and the constant Q of about 5000 that both fit, alone, loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays). So it tests the loss's form, with its own fitted constants - the string and the frame together. It would test the string's if the frame's end admittance were measured (rig/README.md).",
+    "role": "form",
+    "tests": {},
     "setup": {
         "name": "issanchou2017-g3",
         "about": "Issanchou's G3 (Table 1): L 1.002 m, d 0.43 mm, T 180.5 N, mu 1.17e-3 kg/m, B 1.78e-5 (fitted to the measured frequencies) - E = B T L^2 / (pi^2 I) = 1.95e11 Pa",

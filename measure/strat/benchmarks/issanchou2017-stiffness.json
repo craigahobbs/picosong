@@ -1,5 +1,6 @@
 {
     "name": "issanchou2017-stiffness",
+    "regime": "a",
     "paper": "Issanchou et al., JSV 393 (2017), Table 1 and Fig. 10",
     "kind": "inharmonicity",
     "about": "The plain G3's stiffness: Issanchou's D'Addario G3 (0.43 mm, 1.002 m, 180.5 N) - its B fitted to its measured mode frequencies (36 modes to 7.2 kHz, model error under 0.2%). The instrument's plain-string modulus is tested (Grimes's measured Ernie Ball .017, the instrument's G3's): the string's stiffness is the steel's and the gauge's.",

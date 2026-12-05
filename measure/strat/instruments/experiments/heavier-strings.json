@@ -2,21 +2,49 @@
     "name": "heavier-strings",
     "base": "strat",
     "change": "a set one gauge heavier (.011 for .010: every gauge x1.1 - the mass and the axial stiffness x1.21, the tension to the same pitch)",
-    "expected": [
+    "runs": [
         {
-            "quantity": "inharmonicity",
-            "direction": "up",
-            "why": "EI grows as d^4, the tension as d^2: B as d^2"
+            "regime": "c",
+            "expected": [
+                {
+                    "quantity": "inharmonicity",
+                    "direction": "up",
+                    "why": "EI grows as d^4, the tension as d^2: B as d^2"
+                },
+                {
+                    "quantity": "glide",
+                    "direction": "down",
+                    "why": "the same force moves a tighter string less"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "unchanged",
+                    "why": "Zollner 3.2: at the same force, the displacement falls as the tension rises (as the area), and the pickup's voltage rises as the area - no dependence on the diameter (added after the first run, with the pickup's sensitivity to the string, before its run)"
+                }
+            ],
+            "found": "The level is unchanged at mf (within 1 dB on every note), as Zollner says. The ff notes that are louder (E4 fret 7, G3 open, E2 fret 5) strike the frets - the heavier strings' contacts differ (their gaps and their swing). E2 open ff's glide is the frets' too: with the frets off, every note's glide falls (10 of 10 - E2 open ff 35.7 -> 27.6 cents)."
         },
         {
-            "quantity": "glide",
-            "direction": "down",
-            "why": "the same force moves a tighter string less"
-        },
-        {
-            "quantity": "level",
-            "direction": "unchanged",
-            "why": "Zollner 3.2: at the same force, the displacement falls as the tension rises (as the area), and the pickup's voltage rises as the area - no dependence on the diameter (added after the first run, with the pickup's sensitivity to the string, before its run)"
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "inharmonicity",
+                    "direction": "up",
+                    "why": "EI grows as d^4, the tension as d^2: B as d^2"
+                },
+                {
+                    "quantity": "glide",
+                    "direction": "down",
+                    "why": "the same force moves a tighter string less"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "unchanged",
+                    "why": "Zollner 3.2: at the same force, the displacement falls as the tension rises (as the area), and the pickup's voltage rises as the area"
+                }
+            ],
+            "found": "As expected but one glide: the glide fell on 5 notes of 6, and on the sixth it didn't - in this regime every glide is under 2 cents, far under a threshold, so a change this small is at the description's resolution. The level is unchanged on every note (within 0.1 dB), as Zollner says; the inharmonicity is the audible change (1.4 thresholds on G3 fret 12)."
         }
     ],
     "overrides": {
@@ -44,6 +72,5 @@
             34727,
             43439
         ]
-    },
-    "found": "The level is unchanged at mf (within 1 dB on every note), as Zollner says. The ff notes that are louder (E4 fret 7, G3 open, E2 fret 5) strike the frets - the heavier strings' contacts differ (their gaps and their swing). E2 open ff's glide is the frets' too: with the frets off, every note's glide falls (10 of 10 - E2 open ff 35.7 -> 27.6 cents)."
+    }
 }

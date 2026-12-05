@@ -1,8 +1,9 @@
 {
     "name": "pate2014-coupled",
+    "regime": "a",
     "paper": "Pate, Le Carrou & Fabre, JASA 135(5) 2014, Section IV, Figs. 8, 9 and 11, eq. (20)",
     "kind": "modes",
-    "about": "The joint's coupling: Pate's G3 on his Les Paul Junior replica, at the 9th and the 12th frets (a capo), its neck's measured conductance at each (Fig. 8 - the only two that are given, each at the note's fundamental, in both directions), the same string's isolated Q in the same series (Fig. 9), against its mounted Q per direction (Fig. 9, and Fig. 11's playing conditions). The engine's joint is eq. (20), sigma = T G / L with L the vibrating length (rederived - a wave's reflection; exact case 9 checks it against the coupled string's exact modes).",
+    "about": "The joint's coupling: Pate's G3 on his Les Paul Junior replica, at the 9th and the 12th frets (a capo), its neck's measured conductance at each (Fig. 8 - the only two that are given, each at the note's fundamental, in both directions), the same string's isolated Q in the same series (Fig. 9), against its mounted Q per direction (Fig. 9, and Fig. 11's playing conditions). The engine's joint is eq. (20), sigma = T G / L with L the vibrating length (rederived - a wave's reflection; exact case 9 checks it against the coupled string's exact modes). Fig. 9's capo is a mass on the neck at the fret (the setup's capo part), its mass unknown - typical capos' range.",
     "tests": {},
     "setup": {
         "name": "pate2014-g3-mounted",
@@ -167,6 +168,25 @@
                         }
                     }
                 }
+            },
+            "capo": {
+                "about": "the capo that held Fig. 9's notes (Pate: 'with a capo') - a mass clamped on the neck at the fret, in series with the neck's admittance there (Fig. 8's, measured free, without it): Y / (1 + i omega m Y). Fig. 11's notes were fingered - no capo.",
+                "on": false,
+                "constants": {
+                    "capoMass": {
+                        "value": 0.04,
+                        "unit": "kg",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.025,
+                                0.06
+                            ],
+                            "basis": "the paper names no capo: typical capos' masses - a Shubb Lite (aluminium) under 30 g; a Kyser Quick-Change (aluminium and a steel spring) 64 - 73 g shipped, in its packaging"
+                        },
+                        "source": "Thomann's Shubb L1 listing ('under 30 g'); zZounds's Kyser KG6 listings (shipping weight 0.14 - 0.16 lb)"
+                    }
+                }
             }
         }
     },
@@ -210,7 +230,10 @@
                             ]
                         ]
                     }
-                }
+                },
+                "on": [
+                    "capo"
+                ]
             },
             {
                 "label": "fret 9 y (Fig. 9)",
@@ -246,7 +269,10 @@
                             ]
                         ]
                     }
-                }
+                },
+                "on": [
+                    "capo"
+                ]
             },
             {
                 "label": "fret 12 z (Fig. 9)",
@@ -282,7 +308,10 @@
                             ]
                         ]
                     }
-                }
+                },
+                "on": [
+                    "capo"
+                ]
             },
             {
                 "label": "fret 12 y (Fig. 9)",
@@ -318,7 +347,10 @@
                             ]
                         ]
                     }
-                }
+                },
+                "on": [
+                    "capo"
+                ]
             },
             {
                 "label": "fret 9 y (Fig. 11, playing)",

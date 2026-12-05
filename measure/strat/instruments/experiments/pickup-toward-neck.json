@@ -2,16 +2,39 @@
     "name": "pickup-toward-neck",
     "base": "strat",
     "change": "the bridge pickup moved 20 mm toward the neck",
-    "expected": [
+    "runs": [
         {
-            "quantity": "brightness",
-            "direction": "down",
-            "why": "the pickup sees less of the short wavelengths - their nodes are nearer the bridge"
+            "regime": "c",
+            "expected": [
+                {
+                    "quantity": "brightness",
+                    "direction": "down",
+                    "why": "the pickup sees less of the short wavelengths - their nodes are nearer the bridge"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "up",
+                    "why": "the string swings wider away from the bridge"
+                }
+            ],
+            "found": "As expected but one level (E2 fret 5 ff, -0.3 dB - its fret contacts)."
         },
         {
-            "quantity": "level",
-            "direction": "up",
-            "why": "the string swings wider away from the bridge"
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "brightness",
+                    "direction": "down",
+                    "why": "the pickup sees less of the short wavelengths - their nodes are nearer the bridge"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "up",
+                    "why": "the string swings wider away from the bridge"
+                }
+            ],
+            "found": "As expected on every note: darker (by 9 - 14%) and 2.0 - 3.0 dB louder."
         }
     ],
     "overrides": {
@@ -23,6 +46,5 @@
             0.069,
             0.069
         ]
-    },
-    "found": "As expected but one level (E2 fret 5 ff, -0.3 dB - its fret contacts)."
+    }
 }

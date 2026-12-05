@@ -1,5 +1,6 @@
 {
     "name": "fleischer2006-squier",
+    "regime": "a",
     "paper": "Fleischer, \"Dead Spots of Electric Guitars and Basses\" (Neubiberg, Beitraege zur Vibro- und Psychoakustik 1/06, 2006), Abb. 74-77, pp. 115-119",
     "kind": "modes",
     "about": "The joint's coupling, per fret: a Squier Bullet's D3 string, frets 0-10, the neck's conductance measured at the D3 string's support point at each fret at its first two partials' frequencies (the guitar held seated, normal to the board), against the same string's measured T30 of its first two partials. The string's own loss is Fleischer's estimate of its internal loss (Abb. 76: a loss factor of 0.0004). The report names no gauge or tension: the setup's tension is a typical D3's, with its range. The state: its conductance was measured with the guitar held seated and the left hand around the neck near the measurement point (F06 pp. 14, 23: 'Die linke Hand umfasste den Hals nahe der jeweiligen Messstelle'), so the hand is in the measured G - the setup has no hand part. The decays' conditions (who played, how it was held, finger or capo) aren't stated.",

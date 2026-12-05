@@ -2,11 +2,41 @@
     "name": "action-raised",
     "base": "strat",
     "change": "the action 0.4 mm higher at the 17th fret (2.0 mm for 1.6)",
-    "expected": [
+    "runs": [
         {
-            "quantity": "contacts",
-            "direction": "down",
-            "why": "the string has further to go to reach the frets"
+            "regime": "c",
+            "expected": [
+                {
+                    "quantity": "contacts",
+                    "direction": "down",
+                    "why": "the string has further to go to reach the frets"
+                }
+            ],
+            "found": "Raising the action at the 17th fret keeps the nut's height (actionNut): the string's line pivots at the nut. On the open notes at ff the contacts move toward frets 1 - 3, whose gaps don't change (0.50 mm at the first fret), and beyond the 4th fret they fall (E2: 271 -> 175 samples) or hold (G3: 82 -> 82). Less contact where the gap grew; a raised nut too would be the whole string higher."
+        },
+        {
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "contacts",
+                    "direction": "unchanged",
+                    "why": "regime (a): the string reaches no fret either way"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "up",
+                    "notes": "fretted",
+                    "why": "a fretted string pivots on its fret's top toward the pickup's pole (the open string's height over it is the setup's); with a higher action the fret is further below the open string's line, so the fretted string is nearer the pole"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "unchanged",
+                    "notes": "open",
+                    "why": "the open string's height over the pickup is the setup's, whatever the action"
+                }
+            ],
+            "found": "As expected on every note (contacts none; the fretted notes 0.1 dB louder, the open ones unchanged) - and inaudible (0.1 thresholds): in this regime the action only moves a fretted string's height over the pickup, by a few hundredths of a millimetre."
         }
     ],
     "overrides": {
@@ -18,6 +48,5 @@
             0.002,
             0.002
         ]
-    },
-    "found": "Raising the action at the 17th fret keeps the nut's height (actionNut): the string's line pivots at the nut. On the open notes at ff the contacts move toward frets 1 - 3, whose gaps don't change (0.50 mm at the first fret), and beyond the 4th fret they fall (E2: 271 -> 175 samples) or hold (G3: 82 -> 82). Less contact where the gap grew; a raised nut too would be the whole string higher."
+    }
 }

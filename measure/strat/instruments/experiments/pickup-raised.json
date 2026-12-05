@@ -2,16 +2,39 @@
     "name": "pickup-raised",
     "base": "strat",
     "change": "the pickup 1 mm lower under the strings (its height +1 mm)",
-    "expected": [
+    "runs": [
         {
-            "quantity": "level",
-            "direction": "down",
-            "why": "the flux through the coil falls with the distance"
+            "regime": "c",
+            "expected": [
+                {
+                    "quantity": "level",
+                    "direction": "down",
+                    "why": "the flux through the coil falls with the distance"
+                },
+                {
+                    "quantity": "brightness",
+                    "direction": "down",
+                    "why": "less of the pickup nonlinearity's harmonics"
+                }
+            ],
+            "found": "Before the pickup's sensitivity was a part (its first run), the level moved 0.1 dB - the transfer didn't see the height; that run's finding made the part. The brightness's change is under 0.5% either way: the flux law's harmonics are too weak at 1 mm to move the centroid - the expectation's direction was a guess at a change too small to see."
         },
         {
-            "quantity": "brightness",
-            "direction": "down",
-            "why": "less of the pickup nonlinearity's harmonics"
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "level",
+                    "direction": "down",
+                    "why": "the flux through the coil falls with the distance"
+                },
+                {
+                    "quantity": "brightness",
+                    "direction": "unchanged",
+                    "why": "a soft pluck's swing is small beside the pole's distance: the flux law's harmonics are too weak to move the centroid either way"
+                }
+            ],
+            "found": "As expected on every note: 2.5 - 2.6 dB quieter, and the brightness unchanged (within 0.03%) - a soft pluck's swing is too small beside the pole's distance for the flux law's harmonics to matter."
         }
     ],
     "overrides": {
@@ -23,6 +46,5 @@
             0.00332,
             0.0034
         ]
-    },
-    "found": "Before the pickup's sensitivity was a part (its first run), the level moved 0.1 dB - the transfer didn't see the height; that run's finding made the part. The brightness's change is under 0.5% either way: the flux law's harmonics are too weak at 1 mm to move the centroid - the expectation's direction was a guess at a change too small to see."
+    }
 }

@@ -33,14 +33,19 @@
 import {circuitAnalog, circuitDigital, circuitResponse, modelSampleRate as SR, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
+import {LIMIT_SECONDS, contactLimits} from './limits.mjs';
+import {REGIME_A_FORCE} from './worker.mjs';
 import {glide} from './strike.mjs';
 import {describe} from './describe.mjs';
 import {dB} from '../dsp.mjs';
 
-export function exactCases(instrument, log = () => {}) {
+// options.frets: the frets part's own cases too (10 - 12 - an experimental part's: the workbench's --frets)
+export function exactCases(instrument, log = () => {}, limitsComputed = null, options = {}) {
 // The pickup's sensitivity to the string is a gain of the string's and its height's (its law is the unit tests') - the
 // cases compare the output with the string's motion at the pickup
 const inst = instrument.with({'off': ['pickupSensitivity', 'plectrum']});
+// (the cases are experiments of the engine's: a pluck beyond a note's contact limit is rendered, not refused)
+const render = (variant, ix, fret, dynamic, options) => renderNote(variant, ix, fret, dynamic, {'refuse': false, ...options});
 const partValue = (name) => inst.value(name);
 const results = [];
 function check(name, pass, detail) {
@@ -81,7 +86,7 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         const xp = partValue('pluckPosition'), xpu = partValue('pickupPosition')[ix];
         const F = partValue('pluckForce').mf;
         const tau = Math.round(partValue('releaseTime') * SR) / SR;
-        const {samples} = renderNote(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'releaseTime': tau});
+        const {samples} = render(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'releaseTime': tau});
         const expectedOf = (n) => {
             const f = n * c / (2 * L);
             const k = n * Math.PI / L, w = 2 * Math.PI * f;
@@ -110,7 +115,7 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
     for (const ix of [0, 2, 5]) {
         const s = stringConstants(inst, ix);
         const f0 = Math.sqrt(s.tension / s.mu) / (2 * s.length);
-        const {samples} = renderNote(inst, ix, 0, 'mf', bare);
+        const {samples} = render(inst, ix, 0, 'mf', bare);
         for (const n of [1, 4, 10, 20, 30]) {
             const f = n * f0 * Math.sqrt(1 + s.B * n * n);
             if (f > 15000) { continue; }
@@ -125,8 +130,8 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
 
 // 3. Energy conserved with the losses off
 {
-    const linear = renderNote(inst, 5, 0, 'mf', {...bare, 'noTension': true, 'energyEvery': 441, 'seconds': 3, 'direction': undefined, 'angle': 20});
-    const tens = renderNote(inst, 5, 0, 'mf', {...bare, 'noTension': false, 'energyEvery': 441, 'seconds': 3, 'direction': undefined, 'angle': 20});
+    const linear = render(inst, 5, 0, 'mf', {...bare, 'noTension': true, 'energyEvery': 441, 'seconds': 3, 'direction': undefined, 'angle': 20});
+    const tens = render(inst, 5, 0, 'mf', {...bare, 'noTension': false, 'energyEvery': 441, 'seconds': 3, 'direction': undefined, 'angle': 20});
     const drift = (e) => {
         const after = e.slice(2);
         const lo = Math.min(...after), hi = Math.max(...after);
@@ -143,7 +148,7 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
     let worst = 0;
     for (const [lossOnly, ix] of [['bridge', 5], ['bridge', 2], ['air', 0], ['air', 5]]) {
         const opts = {...bare, 'noLoss': false, lossOnly, 'seconds': 5};
-        const {samples, modes} = renderNote(inst, ix, 0, 'mf', opts);
+        const {samples, modes} = render(inst, ix, 0, 'mf', opts);
         const description = describe(samples, modes);
         const ratios = [];
         for (const p of description.partials.slice(0, 20)) {
@@ -198,8 +203,8 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
     }
     // The rendered note's partials through the circuit, against the same note without it: H(f) / H(0)
     const opts = {...bare, 'noLoss': true, 'noShift': true, 'seconds': 1.6};
-    const withC = renderNote(inst, 5, 0, 'mf', {...opts, 'noCircuit': false}).samples;
-    const without = renderNote(inst, 5, 0, 'mf', {...opts, 'noCircuit': true}).samples;
+    const withC = render(inst, 5, 0, 'mf', {...opts, 'noCircuit': false}).samples;
+    const without = render(inst, 5, 0, 'mf', {...opts, 'noCircuit': true}).samples;
     const s5 = stringConstants(inst, 5);
     let worstModal = 0;
     for (const n of [1, 6, 12, 24, 36, 48, 60, 90, 120]) {
@@ -220,8 +225,8 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
     let worst = 0;
     for (const [ix, fret, a, b] of [[5, 0, 0.09, 0.049], [2, 5, 0.12, 0.045], [0, 12, 0.06, 0.038]]) {
         const opts = {...bare, 'noLoss': false, 'noShift': false, 'releaseTime': partValue('releaseTime'), 'seconds': 1};
-        const one = renderNote(inst, ix, fret, 'mf', {...opts, 'pluckAt': a, 'pickupAt': b}).samples;
-        const two = renderNote(inst, ix, fret, 'mf', {...opts, 'pluckAt': b, 'pickupAt': a}).samples;
+        const one = render(inst, ix, fret, 'mf', {...opts, 'pluckAt': a, 'pickupAt': b}).samples;
+        const two = render(inst, ix, fret, 'mf', {...opts, 'pluckAt': b, 'pickupAt': a}).samples;
         let peak = 0, diff = 0;
         for (let i = 0; i < one.length; i++) { peak = Math.max(peak, Math.abs(one[i])); diff = Math.max(diff, Math.abs(one[i] - two[i])); }
         worst = Math.max(worst, diff / peak);
@@ -243,7 +248,7 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
             const a = 0.5 * (lo + hi);
             if ((s.tension + s.EA * a * a * g / (2 * L)) * a * g > force) { hi = a; } else { lo = a; }
         }
-        const r = renderNote(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'noTension': false, force, 'seconds': 0.01});
+        const r = render(inst, ix, fret, 'mf', {...bare, 'noStiffness': true, 'noTension': false, force, 'seconds': 0.01});
         const dTexact = s.EA * lo * lo * g / (2 * L);
         const err = Math.max(Math.abs(r.static.deflection / lo - 1), Math.abs(r.static.tension / dTexact - 1));
         worst = Math.max(worst, err);
@@ -333,12 +338,12 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
     check('9. the coupled string, exact against the joints\' perturbation (Pate eq. 20) - a string on one resonance, weak (Pate\'s 9th fret) to strong coupling', worstWeak < 1, `${lines.join('; ')} - the perturbation's error at the guitar's coupling (the first two) is inaudible - its decay time's and its pitch's within hearing's thresholds: the exact root's frequency is complex, and a decaying string sees the resonance's admittance a little higher`);
 }
 // 10. Cabannes's obstacle
-{
+if (options.frets) {
     const ix = 5, str = stringConstants(inst, ix);
     const f0 = Math.sqrt(str.tension / str.mu) / (2 * str.length);
     const fundamental = (resolution) => {
         const sampleRate = SR * resolution;
-        const {samples} = renderNote(inst, ix, 0, null, {...bare, 'noStiffness': true, 'angle': -90, 'force': 0.3, 'pluckAt': str.length / 2,
+        const {samples} = render(inst, ix, 0, null, {...bare, 'noStiffness': true, 'angle': -90, 'force': 0.3, 'pluckAt': str.length / 2,
             'pickupAt': 0.01, sampleRate, 'seconds': 0.5, 'obstacles': [{'x': str.length / 2, 'gap': 0}], 'contactStiffness': 1e13,
             'contactExponent': 1.5, 'modeFrequencyMax': 18000 * resolution});
         // The strongest frequency below 2 f0: a Hann-windowed DFT, scanned and refined
@@ -374,12 +379,12 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
 }
 
 // 11. Energy through repeated contacts
-{
+if (options.frets) {
     const contactOn = inst.with({'on': ['frets']});
     const lines = [];
     let worst = 0;
     for (const [ix, fret, force] of [[5, 0, 6], [3, 5, 6], [0, 0, 3]]) {
-        const r = renderNote(contactOn, ix, fret, null, {...bare, 'obstacles': undefined, 'noTension': false, force, 'angle': -60, 'direction': undefined,
+        const r = render(contactOn, ix, fret, null, {...bare, 'obstacles': undefined, 'noTension': false, force, 'angle': -60, 'direction': undefined,
             'energyEvery': 1, 'seconds': 2});
         const start = 10, e0 = r.energy[start];
         const drift = Math.max(...r.energy.slice(start).map((e) => Math.abs(e / e0 - 1)));
@@ -390,13 +395,13 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
 }
 
 // 12. The reach
-{
+if (options.frets) {
     const contactOn = inst.with({'on': ['frets']});
     const lines = [];
     let same = true;
     for (const [ix, fret, dyn] of [[5, 0, 'ff'], [3, 2, 'ff'], [0, 0, 'ff'], [5, 3, 'mf']]) {
-        const gated = renderNote(contactOn, ix, fret, dyn, {'seconds': 1.5});
-        const always = renderNote(contactOn, ix, fret, dyn, {'seconds': 1.5, 'contactAlways': true});
+        const gated = render(contactOn, ix, fret, dyn, {'seconds': 1.5});
+        const always = render(contactOn, ix, fret, dyn, {'seconds': 1.5, 'contactAlways': true});
         const identical = gated.samples.every((value, tx) => value === always.samples[tx]);
         same = same && identical;
         lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ${dyn}: ${gated.contacts.reduce((a, b) => a + b, 0)} contacts, ${identical ? 'identical' : 'different'}`);
@@ -409,10 +414,13 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
     const times = [0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.2, 1.6];
     const lines = [];
     let worst = 0;
+    // (the plucks the main model plays: regime (a)'s, and its strongest - each note's contact limit, regime (b))
+    const plucks = (ix, fret) => [['a', REGIME_A_FORCE], ['b', inst.has('contactLimit') ? inst.value('contactLimit')[ix][fret] : 7.5]];
     for (const [ix, fret] of [[5, 0], [2, 0], [1, 5], [0, 12]]) {
-        const opts = {'seconds': 2, 'noNonlinear': true};
-        const playback = renderNote(inst, ix, fret, 'ff', opts);
-        const fine = renderNote(inst, ix, fret, 'ff', {...opts, 'sampleRate': 8 * SR});
+      for (const [regime, force] of plucks(ix, fret)) {
+        const opts = {'seconds': 2, 'noNonlinear': true, force};
+        const playback = render(inst, ix, fret, null, opts);
+        const fine = render(inst, ix, fret, null, {...opts, 'sampleRate': 8 * SR});
         const converged = Float64Array.from({'length': playback.samples.length}, (_, tx) => fine.samples[8 * tx]);
         const f0 = playback.modes[0].frequency;
         const [a, b] = [playback.samples, converged].map((u) => glide(u, SR, f0, times));
@@ -422,14 +430,35 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         const others = ['glide', 'decay', 'level', 'spectrum', 'onset'];
         const largest = others.reduce((best, key) => (d[key] > d[best] ? key : best), others[0]);
         worst = Math.max(worst, trace, d[largest]);
-        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ff: the glide's trace ${trace.toFixed(2)}, its ${largest} ${d[largest].toFixed(2)}`);
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} (${regime}, ${force} N): the glide's trace ${trace.toFixed(2)}, its ${largest} ${d[largest].toFixed(2)}`);
+      }
     }
-    check('13. the tension\'s modulation at playback\'s resolution against its converged render (in thresholds)', worst < 1, lines.join('; '));
+    check('13. the tension\'s modulation at playback\'s resolution against its converged render, at the plucks the main model plays (in thresholds)', worst < 1, lines.join('; '));
+}
+// 14. The main model's boundary: the stored contact limits are the pipeline's (limits.mjs - from its cache, or computed),
+// a note at its limit, with the frets on, reaches no fret (over the limit's rendering, at the gesture's centre), and a
+// stronger one is refused with the frets off
+if (instrument.has('contactLimit')) {
+    const lines = [];
+    let pass = JSON.stringify(limitsComputed) === JSON.stringify(instrument.value('contactLimit'));
+    lines.push(pass ? 'the stored limits are limits.mjs\'s' : 'the stored limits differ from limits.mjs\'s - run it with --write');
+    const contactOn = instrument.with({'on': ['frets']});
+    for (const [ix, fret] of [[0, 0], [1, 7], [2, 12], [2, 16], [5, 5]]) {
+        const limit = instrument.value('contactLimit')[ix][fret];
+        const at = renderNote(contactOn, ix, fret, null, {'force': limit, 'seconds': LIMIT_SECONDS});
+        const touches = at.contacts.reduce((sum, count) => sum + count, 0);
+        let refused = false;
+        try { renderNote(instrument, ix, fret, null, {'force': limit * 1.01, 'seconds': 0.01}); } catch { refused = true; }
+        pass = pass && touches === 0 && refused;
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at ${limit} N: ${touches} contacts, ${refused ? 'above it refused' : 'above it NOT refused'}`);
+    }
+    check('14. the main model\'s boundary: the limits are the pipeline\'s, a note at its limit reaches no fret, and a stronger one is refused', pass, lines.join('; '));
 }
 return results;
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const results = exactCases(readInstrument(instrumentPath('strat')), console.log);
+    const strat = readInstrument(instrumentPath('strat'));
+    const results = exactCases(strat, console.log, await contactLimits(strat), {'frets': process.argv.includes('--frets')});
     console.log(`\n${results.filter((r) => r.pass).length} of ${results.length} exact cases pass`);
 }

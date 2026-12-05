@@ -204,30 +204,30 @@
             "about": "a plain steel string's internal loss (Valette): Q^-1 = 4 pi^2 mu E I delta f^2 / T^2 + 1 / Q_disl",
             "constants": {
                 "plainLossAngle": {
-                    "value": 0.00275,
+                    "value": 0.000095,
                     "unit": "-",
-                    "status": "measured",
+                    "status": "similar",
                     "uncertainty": {
                         "range": [
-                            0.001,
-                            0.0045
+                            0.000027,
+                            0.00032
                         ],
-                        "basis": "the two isolated measurements of a plain .017 (0.43 mm) steel string on the same rigid frame: Pate's 1e-3 (assumed, consistent with his points below 1 kHz, where it hardly matters) and Issanchou's 4.5e-3 (fitted to modes up to 7.2 kHz) - the range's centre; the .010 and .013 aren't measured (similar parts)"
+                        "basis": "the fit's 95% interval, widened 3x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)"
                     },
-                    "source": "Pate, Le Carrou & Fabre, JASA 135 (2014), Section III (an EXL110 G3, 0.629 m, 69.4 N, on a heavy rigid frame); Issanchou et al., JSV 393 (2017), Table 1 (a D'Addario G3, 1.002 m, 180.5 N, the same frame)"
+                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity"
                 },
                 "plainDislocationQ": {
-                    "value": 5213,
+                    "value": 36200,
                     "unit": "-",
-                    "status": "measured",
+                    "status": "similar",
                     "uncertainty": {
                         "range": [
-                            4926,
-                            5500
+                            10000,
+                            130000
                         ],
-                        "basis": "Issanchou's 1 / 2.03e-4 and Pate's 5500 - the range's centre"
+                        "basis": "the fit's 95% interval, widened 3x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)"
                     },
-                    "source": "Pate et al. 2014 (Q_disl, fitted to the isolated G3); Issanchou et al. 2017 (Q_te, fitted to the isolated G3)"
+                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity"
                 }
             }
         },
@@ -534,8 +534,8 @@
             }
         },
         "frets": {
-            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Validated alone first: Cabannes's obstacle and energy through repeated contacts (exact cases 10 - 12), and Issanchou's bass on its frets, like for like (issanchou2018-frets - its glide within the threshold).",
-            "on": true,
+            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Validated alone first: Cabannes's obstacle and energy through repeated contacts (exact cases 10 - 12), and Issanchou's bass on its frets, like for like (issanchou2018-frets - its glide within the threshold). Off in the main model: the assembled instrument doesn't yet behave physically with it on (a hard pluck buzzes for seconds - regime (c), experimental). Off, its geometry still sets the main model's contact limits (contactLimit, limits.mjs): a pluck that would reach a fret is refused.",
+            "on": false,
             "constants": {
                 "fretCount": {
                     "value": 21,
@@ -695,6 +695,157 @@
                         ],
                         "basis": "the wrap's contact isn't a cylinder's - a decade either way, until a benchmark settles it"
                     }
+                },
+                "contactLimit": {
+                    "value": [
+                        [
+                            1.86,
+                            1.7,
+                            1.68,
+                            1.65,
+                            1.63,
+                            1.61,
+                            1.58,
+                            1.56,
+                            1.54,
+                            1.52,
+                            1.49,
+                            1.43,
+                            1.41,
+                            1.39,
+                            1.37,
+                            1.37,
+                            1.37,
+                            1.39,
+                            1.37,
+                            1.37,
+                            1.35,
+                            3.6
+                        ],
+                        [
+                            1.78,
+                            1.52,
+                            1.54,
+                            1.56,
+                            1.56,
+                            1.47,
+                            1.33,
+                            1.26,
+                            1.22,
+                            1.12,
+                            1.09,
+                            1.37,
+                            1.1,
+                            1.07,
+                            1.1,
+                            1.15,
+                            1.2,
+                            1.26,
+                            1.26,
+                            1.17,
+                            1.17,
+                            3.6
+                        ],
+                        [
+                            1.94,
+                            0.998,
+                            1.03,
+                            1.04,
+                            1.06,
+                            1.09,
+                            1.14,
+                            1.14,
+                            1.15,
+                            1.12,
+                            1.1,
+                            1.09,
+                            1.07,
+                            1.09,
+                            1.06,
+                            0.984,
+                            0.956,
+                            0.984,
+                            0.97,
+                            0.97,
+                            1.01,
+                            3.6
+                        ],
+                        [
+                            2.08,
+                            1.47,
+                            1.52,
+                            1.37,
+                            1.26,
+                            1.26,
+                            1.1,
+                            1.22,
+                            1.12,
+                            1.19,
+                            1.2,
+                            1.19,
+                            1.12,
+                            1.12,
+                            1.15,
+                            1.06,
+                            0.998,
+                            0.998,
+                            1.01,
+                            1.04,
+                            1.17,
+                            3.6
+                        ],
+                        [
+                            2.21,
+                            1.56,
+                            1.41,
+                            1.2,
+                            1.22,
+                            1.28,
+                            1.26,
+                            1.1,
+                            0.97,
+                            0.97,
+                            1.12,
+                            0.956,
+                            0.943,
+                            1.03,
+                            1.24,
+                            0.998,
+                            0.956,
+                            0.998,
+                            1.06,
+                            1.04,
+                            1.09,
+                            3.6
+                        ],
+                        [
+                            1.94,
+                            1.03,
+                            0.903,
+                            0.916,
+                            1.04,
+                            0.998,
+                            0.84,
+                            0.77,
+                            0.727,
+                            0.738,
+                            0.804,
+                            0.828,
+                            0.877,
+                            0.943,
+                            0.943,
+                            1.22,
+                            0.852,
+                            0.864,
+                            0.877,
+                            1.19,
+                            0.984,
+                            3.6
+                        ]
+                    ],
+                    "unit": "N (each string - E4 first - at frets 0 to 21)",
+                    "status": "derived",
+                    "source": "the largest pluck that strikes no fret, rendered with the frets on for 5 s at the player's angle's and position's range's ends and centre, less 10% (limits.mjs) - with the frets part off, a stronger pluck is refused"
                 }
             }
         },

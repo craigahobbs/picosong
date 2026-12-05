@@ -1,5 +1,6 @@
 {
     "name": "zollner-circuit",
+    "regime": "a",
     "paper": "Zollner, Physics of the Electric Guitar, 5.10 (Fig. 5.10.7) and 9.x (Fig. 9.15)",
     "kind": "circuit",
     "about": "The pickup's circuit - the instrument's (Zollner's Stratocaster '72 #17492: 5880 Ohm, 2.19 H || 1 MOhm, 133 pF) - under Zollner's own loads: the laser vibrometer's string-to-voltage transfer (Fig. 5.10.7) and a Strat under cable loads (Fig. 9.15, 111.4 kOhm with 150 pF of its own). The error is the model's level at each measured peak's frequency against the measured peak's level.",

@@ -884,10 +884,37 @@ the guitar alone - none is a recording of a whole instrument.
 | 2 | Pitch glide against pluck amplitude, on a steel string | The tension's modulation is the model's (its importance is 14 - 60 thresholds at ff), but no controlled measurement of glide against amplitude on a steel string was found: Issanchou's (1.48 mm, `issanchou2017-glide`) is one amplitude, where the glide is the stiff string's, and Woodhouse's harp (2022, "a little over 2%") is nylon, its amplitude unmeasured | Wire-break plucks at mid-string (§3.4) at 0.5, 1, 2, 3, and 5 mm, on the plain G3 and the wound E2; the fundamental traced from the z sensor (`../strike.mjs`'s `glide`), as `issanchou2017-glide` does. |
 | 3 | The pickup's sensitivity to these strings - the winding's magnetic effectiveness | `windingEfficiency` (0.17, range 0.08 - 0.33, from one Fender string of Zollner's) moves the wound strings' level by up to 3 thresholds | A Stratocaster pickup under the string at 2.0 and 3.0 mm from its pole, its output with the sensors' velocity, on a wire-break pluck's fundamental - the plain G3 and B3 against the wound D3, A2, and E2 (Zollner 3.2's shaker method, with the string at tension). |
 | 4 | Fret contact on a guitar's own neck | `issanchou2018-frets` is a bass's neck; its highs at 44.1 kHz are 4 - 8 dB above the converged render's - the playback's resolution (the next job, rule 9), but the neck's own setup (relief, fret crowns) is the maker's published one, not measured | The neck alone, clamped to the plate at its heel, a string tensioned over it at its scale; the z sensor near the bridge end; a wire-break pluck at 1 - 3 mm - Issanchou's experiment on this guitar's neck (her thesis, ch. 5). |
+| 5 | A plain guitar string's partials on rigid supports - the plain strings' own loss | The plain strings' internal loss (`plainLoss`) is fitted to the nearest isolated measurement, Zollner's 0.7 mm steel wire on a stone table (`../plainloss.mjs`: Q 36,200, loss angle 9.5e-5), its range widened 3x each way (Q 10,000 - 130,000) - the wire isn't a guitar string. The IJLRA frame's measurements (Paté 2014, Issanchou 2017 - a constant Q of about 5000) aren't used: the frame's ends' losses weren't measured, and that Q alone loses more than Zollner's assembled Strats' plain strings lose in all (`zollner-strat-decays`). On the plain strings in regime (a) its range moves the output 4.5 thresholds - the largest of any constant of the strings' own; only the neck's modes' frequencies move it more (5.4 - their range is the spread between necks, which only this guitar's own neck, measured, would settle) | Plain .010, .013, and .017 strings (the instrument's brand - Ernie Ball, tin-plated high-carbon steel) at a guitar's tension and scale: each partial's decay to 8 kHz (§5.5), in two polarizations; and the terminations' own admittance (§2.3), so that what's left is the string's. The same strings at 2.6x the tension (as Issanchou's) would say whether the loss depends on the stress. |
 
 The measurements' order is the uncertainty table's and the benchmarks' (rule 9): 1 is the largest error the model has
 (and 1b, the constants that its spread comes from), 2 tests a part that's important and unbenchmarked, 3 is a
-constant's range, and 4 replaces a setup's specified values with measured ones.
+constant's range, 4 replaces a setup's specified values with measured ones, and 5 settles the plain strings' loss - the
+largest audible range left in regime (a) but the neck's specimen spread (the workbench's regime (a) summary).
+
+### Regime (c) - recorded for when the frets are worked on again (not worked on now)
+
+- Before any new part: the duration of contact benchmarked like for like on Issanchou's bass measurement (its strikes
+  ending at 35 and 50 ms - `issanchou2018-frets`'s setup). If the model matches there, a guitar's long buzz is its
+  setup's and its gesture's, not the contact's.
+- The split between the two directions of motion is the model's missing physics: the saddle, the nut or a fret's crown,
+  and the magnet's pull. The magnet's pull follows from the flux law already in the pickup part (no new constant) -
+  derive its stiffness, and check it against Zollner's measurements of the magnet's effect (4.11 - a stiffness of -1 to
+  -30 N/m, shifts of several hertz, Fig. 4.51).
+- The literature search's results (measured splits, contact losses, buzz durations):
+  - Issanchou et al., JSV 2017: the lossless penalty contact validated (alpha 1.5, K 1e13); Hunt - Crossley damping
+    rejected (beta 0); the in-plane motion damped in 0.025 s by friction only when the string rests on its obstacle
+    (a regularized Tresca law; A 0.12 N/m in the preprint, 120 in the thesis); restitution 0 against 1 indistinguishable
+    (under 1% of the energy). On the fretted bass the in-plane motion persists for about 1 s (thesis p. 96, A 900 N/m).
+  - Issanchou et al., Applied Acoustics 2018: collisions in the attack only; case B's transfer of energy lasts about
+    0.09 s.
+  - Zollner 1.5.3: 2 N is the limit of linear operation (an Ovation's open E4); 1.5.4: late hits at 200 and 350 ms, the
+    plane of vibration rotating; 7.12.2: a Telecaster's bounces - contacts may stop by 0.1 s or go on past 1 s, the
+    parallel mode "energy storage"; 4.11: the magnets' stiffness -1 to -30 N/m, shifts of several hertz - and the
+    "Stratitis" was the nut's groove, not the magnets.
+  - Woodhouse 2004: the split "a few Hz" (about 2 cents), the parallel mode's length about 0.8 mm longer (rolling on the
+    fret or the saddle); the body's coupling about 0.1 Hz.
+  - Bräuchler, DAGA 2019: about 0.25 Hz (computed; measured slightly smaller). Feinberg & Yang 2018: about 5 Hz near a
+    disk magnet.
 
 ## Sources
 

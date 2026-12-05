@@ -1,5 +1,6 @@
 {
     "name": "zollner-fluxlaw",
+    "regime": "a",
     "paper": "Zollner, Physics of the Electric Guitar, 5.8 (Fig. 5.8.3)",
     "kind": "flux",
     "about": "The pickup's flux law - the instrument's (Zollner's, Delta = 4.3 mm, fitted by him to this measurement: a consistency check) - its second harmonic re its first for a sinusoidal motion toward the pole, against Zollner's measured grid.",
