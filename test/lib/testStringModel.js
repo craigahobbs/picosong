@@ -3,7 +3,8 @@
 
 import {
     bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate, modelValues,
-    neckAdmittance, neckModes, noteModes, pickupSensitivity, renderNote, stringConstants, stringModelFingering, stringModelInstrument
+    neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity, plectrumDepth, plectrumFrets, plectrumPluck, renderNote,
+    stringConstants, stringModelFingering, stringModelInstrument
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -18,6 +19,9 @@ const inst = modelValues(data);
 const switched = (on, overrides = {}) => modelValues({...data, 'on': {...data.on, ...on}}, overrides);
 
 // A model with its nonlinear parts off, and no in-plane modes' coupling - the fastest
+const plectrumOn = (overrides = {}) => switched({'plectrum': true}, overrides);
+
+// The linear model
 const linearOff = () => switched({'tensionModulation': false, 'pickupNonlinearity': false});
 
 // A signal's RMS
@@ -178,8 +182,16 @@ test('renderNote', () => {
     assert.equal(note.samples instanceof Float32Array, true);
     assert.equal(rms(note.samples) > 1e-3 && rms(note.samples) < 1, true);
     assert.equal(note.static.tension > 0, true);
+    assert.equal(note.pluck, null);
     assert.equal(note.tension, null);
     assert.equal(note.energy, null);
+
+    // With the plectrum, the note starts as the string leaves the pick - it isn't held
+    const picked = renderNote(plectrumOn(), 5, 0, 'mf', {'seconds': 0.2});
+    assert.equal(picked.static.tension, 0);
+    assert.equal(picked.pluck.force > 1 && picked.pluck.force < 10, true);
+    assert.equal(picked.pluck.depth, data.values.pickDepth.mf);
+    assert.equal(rms(picked.samples) > 1e-3 && rms(picked.samples) < 1, true);
 
     // Harder is louder
     const ff = renderNote(inst, 5, 0, 'ff', {'seconds': 0.2});
@@ -234,6 +246,88 @@ test('renderNote', () => {
 
     // Five seconds, by default
     assert.equal(renderNote(linearOff(), 0, 19, 'pp').samples.length, 5 * modelSampleRate);
+});
+
+
+test('pickModes', () => {
+    // The pick's bending modes - the lowest a few kilohertz, held by the grip; a stiffer grip raises them
+    const pick = pickModes(inst);
+    assert.equal(pick.length, data.values.pickFreeLength);
+    assert.equal(pick.modes.length > 0 && pick.modes.length <= 6, true);
+    assert.equal(pick.modes.every((mode, mx) => mx === 0 || mode.omega >= pick.modes[mx - 1].omega), true);
+    assert.equal(pick.modes.every((mode) => mode.omega / (2 * Math.PI) <= 60000), true);
+    const lowest = pick.modes[0].omega / (2 * Math.PI);
+    assert.equal(lowest > 100 && lowest < 20000, true);
+    assert.equal(pickModes(modelValues(data, {'pickGrip': 50})).modes[0].omega > pick.modes[0].omega, true);
+
+    // Its width - its outline's: the tip's arc, then its sides
+    assert.equal(pick.width(pick.length), 0);
+    assert.equal(pick.width(pick.length - 0.0001) > 0, true);
+    assert.equal(pick.width(0) > pick.width(pick.length / 2), true);
+
+    // Fewer terms, and a lower frequency limit
+    assert.equal(pickModes(inst, {'pickTerms': 3, 'pickModeFrequencyMax': 1e9}).modes.length, 3);
+    assert.equal(pickModes(inst, {'pickModeFrequencyMax': 1}).modes.length, 0);
+});
+
+
+test('plectrumPluck, plectrumDepth, plectrumFrets', () => {
+    const picker = plectrumOn();
+    const {'s': str, 'L': vibrating, modes} = noteModes(picker, 3, 0);
+    const fast = {'plectrumOversample': 8};
+    const xPluck = data.values.pluckPosition;
+
+    // The string slips off the pick: its state then, the force, and the step's velocity there
+    const pluck = plectrumPluck(picker, str, modes, vibrating, xPluck, data.values.pickDepth.mf, {...fast, 'pickProbe': 0.3});
+    assert.equal(pluck.q.length, modes.length);
+    assert.equal(pluck.v.length, modes.length);
+    assert.equal(pluck.force > 1 && pluck.force < 10, true);
+    assert.equal(pluck.fall >= 0 && pluck.fall < 0.001, true);
+    assert.equal(pluck.seconds > 0, true);
+    assert.equal(pluck.dt, 1 / (modelSampleRate * 8));
+    assert.equal(pluck.probe.vy.length, pluck.probe.vz.length);
+    assert.equal(pluck.probe.vy.length > pluck.peak, true);
+    assert.equal(plectrumPluck(picker, str, modes, vibrating, xPluck, data.values.pickDepth.mf, fast).probe, null);
+
+    // Deeper is harder
+    const deeper = plectrumPluck(picker, str, modes, vibrating, xPluck, data.values.pickDepth.ff, fast);
+    assert.equal(deeper.force > pluck.force, true);
+
+    // A pick that misses the string, or never reaches it
+    assert.equal(plectrumPluck(picker, str, modes, vibrating, xPluck, -0.005, fast), null);
+    assert.equal(plectrumPluck(plectrumOn({'pickSpeed': 1e-4}), str, modes, vibrating, xPluck, 0, {'plectrumOversample': 1}), null);
+
+    // The depth for a force - the shallowest found that plucks with it, or more, and a shallower one plucks with less
+    const depth = plectrumDepth(picker, str, modes, vibrating, xPluck, 5, fast);
+    assert.equal(plectrumPluck(picker, str, modes, vibrating, xPluck, depth, fast).force >= 5, true);
+    const shallower = plectrumPluck(picker, str, modes, vibrating, xPluck, depth - 1e-6, fast);
+    assert.equal(shallower === null || shallower.force < 5, true);
+
+    // A note at a force - the depth that plucks with it; a note at a depth that misses the string throws
+    const atForce = renderNote(picker, 3, 0, null, {...fast, 'seconds': 0.01, 'force': 5});
+    assert.equal(atForce.pluck.force >= 5 && atForce.pluck.depth > 0, true);
+    assert.throws(() => renderNote(picker, 3, 0, 'mf', {'seconds': 0.01, 'pickDepth': -0.005}), /The pick doesn't pluck the string/);
+
+    // The frets the string strikes as the pick pushes it - the note's; none with the frets off, or no obstacles
+    const frets = plectrumFrets(picker, 5, 5);
+    assert.deepEqual(frets.x, fretObstacles(picker, 5, 5).map((ob) => ob.x));
+    assert.deepEqual([frets.stiffness, frets.alpha], [contactLaw(picker, 5).stiffness, contactLaw(picker, 5).alpha]);
+    assert.deepEqual(plectrumFrets(picker, 5, 5, {'contactStiffness': 1e9, 'contactExponent': 1}).alpha, 1);
+    assert.equal(plectrumFrets(switched({'plectrum': true, 'frets': false}), 5, 5), null);
+    assert.equal(plectrumFrets(picker, 5, 5, {'obstacles': []}), null);
+
+    // A hard pluck on the low E pushes the string onto the frets - they hold it, as the pick lets it go
+    const {'s': lowE, 'L': lowLength, 'modes': lowModes} = noteModes(picker, 5, 5);
+    const hard = plectrumPluck(picker, lowE, lowModes, lowLength, 0.13, 0.003, {'pickFrets': frets});
+    const through = plectrumPluck(picker, lowE, lowModes, lowLength, 0.13, 0.003);
+    const below = (state) => Math.max(...frets.x.map((xx, jx) => state.q.reduce(
+        (sum, qq, mx) => sum + (lowModes[mx].direction === 'z' ? Math.sin(lowModes[mx].k * xx) * qq : 0), 0
+    ) - frets.gap[jx]));
+    assert.equal(below(through) > 1e-4, true);
+    assert.equal(below(hard) < 1e-5, true);
+
+    // A release time overrides the plectrum
+    assert.equal(renderNote(picker, 3, 0, 'mf', {'seconds': 0.01, 'releaseTime': 0.0003}).pluck, null);
 });
 
 
@@ -394,6 +488,13 @@ test('stringModelInstrument', () => {
     assert.equal(rms(pp) < rms(mf) && rms(mf) < rms(ff), true);
     const direct = renderNote(inst, 3, 2, 'mf', {'seconds': 0.1, 'force': data.values.pluckForce.mf});
     assert.equal(Math.abs(mf[100] - 2 * direct.samples[100]) < 1e-6, true);
+
+    // With the plectrum, a note's dynamic is its pick's depth
+    const picking = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, {...data, 'on': {...data.on, 'plectrum': true}});
+    const pickedPp = picking.samples(52, 0, 44100, {'seconds': 0.1}), pickedFf = picking.samples(52, 2, 44100, {'seconds': 0.1});
+    assert.equal(rms(pickedPp) < rms(picking.samples(52, 1, 44100, {'seconds': 0.1})) && rms(pickedPp) < rms(pickedFf), true);
+    const pickedDirect = renderNote(plectrumOn(), 3, 2, 'mf', {'seconds': 0.1, 'pickDepth': data.values.pickDepth.mf});
+    assert.equal(Math.abs(picking.samples(52, 1, 44100, {'seconds': 0.1})[100] - 2 * pickedDirect.samples[100]) < 1e-6, true);
 
     // The player's controls - a pluck nearer the bridge is brighter, and a note's length is the longest by default
     const nearBridge = stringModelInstrument({'player': {'pluckPosition': 0.04}, 'reach': 4, 'level': 2}, data);

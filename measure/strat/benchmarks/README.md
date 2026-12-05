@@ -22,6 +22,12 @@ into the benchmark's `measured.analysis` - the run reads only that. Where the pa
 described too (`analysisSimulated`) - the model class's reference, which tells an error of the class from an error of
 the engine.
 
+A benchmark of a part that's in the instrument file but off (`brauchler2020-plectrum`: the plectrum's mechanics) tests
+the part alone, on its paper's setup - its unknowns (the paper's pick's material, length, edge, friction, and speed)
+are its setup's constants with ranges, and what the paper measured of the mechanism's own settings (its detachment's
+force and direction) fits the settings it didn't give, for every setup the run tries (`../plectrum.mjs`). A part
+is switched on in the guitar only once its benchmark passes.
+
 ## Not reproducible like for like
 
 - Pate 2014, the decay per fret (Fig. 12, Fig. 11 but at frets 9 and 12): the per-fret conductance isn't published (Fig. 7

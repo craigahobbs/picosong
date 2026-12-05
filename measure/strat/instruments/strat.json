@@ -952,6 +952,221 @@
                 }
             }
         },
+        "plectrum": {
+            "on": false,
+            "about": "the plectrum (Brauchler, Ziegler & Eberhard 2020; Pate et al. 2017; Perng 2012): a pick of its material, its thickness, its outline (a standard 351 shape), and its edge's rounding, held by the player's grip and moved across the string by the hand at a speed, an angle, and a depth - the string slides along its face and slips off its edge (Hertz's contact, Coulomb's friction), and the note starts as it leaves. The release's duration, its force, and its direction are its outcomes, not inputs (plectrumPluck). Validated alone first: Brauchler's string, like for like, its pick's unknowns sampled (measure/strat/plectrum/). Off, the pick is the player's force, released over the release time - and it's off until it passes brauchler2020-plectrum (rig/README.md section 9, items 1 and 1b).",
+            "constants": {
+                "pickModulus": {
+                    "value": 2900000000,
+                    "unit": "Pa",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            2600000000,
+                            3100000000
+                        ],
+                        "basis": "acetal's published flexural and tensile moduli (420 kpsi, 2.9 GPa; a nylon pick's, 410 kpsi, is within it)"
+                    },
+                    "source": "DuPont Delrin 100 (acetal homopolymer - Dunlop's Tortex is an acetal): tensile modulus 2.9 - 3.1 GPa; Inside Guitar, 'Guitar pick durability: comparing plastics' (acetal 420 kpsi, nylon 6/6 410 kpsi flexural)"
+                },
+                "pickDensity": {
+                    "value": 1410,
+                    "unit": "kg/m^3",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            1390,
+                            1420
+                        ],
+                        "basis": "acetal's grades"
+                    },
+                    "source": "DuPont Delrin's data sheets: 1.41 - 1.42 g/cm^3"
+                },
+                "pickPoisson": {
+                    "value": 0.35,
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.3,
+                            0.4
+                        ],
+                        "basis": "acetal's published values"
+                    },
+                    "source": "acetal homopolymer's data sheets: 0.35 - 0.37"
+                },
+                "pickLoss": {
+                    "value": 0.03,
+                    "unit": "-",
+                    "status": "similar",
+                    "uncertainty": {
+                        "range": [
+                            0.01,
+                            0.1
+                        ],
+                        "basis": "no mechanical loss factor of acetal at kilohertz was found; a semicrystalline polymer's below its glass transition - widened"
+                    },
+                    "source": "not measured - the rig's (rig/README.md section 9)"
+                },
+                "pickThickness": {
+                    "value": 0.00073,
+                    "unit": "m",
+                    "status": "specified",
+                    "uncertainty": {
+                        "range": [
+                            0.0005,
+                            0.00114
+                        ],
+                        "basis": "Tortex's gauges, 0.50 - 1.14 mm - the player's choice"
+                    },
+                    "source": "a medium pick: Tortex 0.73 mm"
+                },
+                "pickOutlineRadius": {
+                    "value": 0.004,
+                    "unit": "m",
+                    "status": "specified",
+                    "uncertainty": {
+                        "range": [
+                            0.003,
+                            0.005
+                        ],
+                        "basis": "read from a standard pick's outline - no published dimensions"
+                    },
+                    "source": "a standard (351) pick's tip: its outline's radius"
+                },
+                "pickOutlineAngle": {
+                    "value": 35,
+                    "unit": "degrees",
+                    "status": "specified",
+                    "uncertainty": {
+                        "range": [
+                            30,
+                            40
+                        ],
+                        "basis": "read from a standard pick's outline"
+                    },
+                    "source": "a standard (351) pick's sides: their half-angle at the tip"
+                },
+                "pickEdgeRadius": {
+                    "value": 0.00005,
+                    "unit": "m",
+                    "status": "specified",
+                    "uncertainty": {
+                        "range": [
+                            0.00002,
+                            0.00015
+                        ],
+                        "basis": "a die-cut edge, to a beveled or worn one"
+                    },
+                    "source": "the edge's corners' rounding (Tortex's edge is beveled)"
+                },
+                "pickFriction": {
+                    "value": 0.2,
+                    "unit": "-",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.1,
+                            0.3
+                        ],
+                        "basis": "acetal on steel, dry: the data sheets' 0.19 - 0.2 (a range of grades and tests, 0.1 - 0.45)"
+                    },
+                    "source": "DuPont Delrin 100AF data sheet: dynamic, dry, against steel, 0.19; Delrin 150: 0.2 (40 psi, 50 fpm)"
+                },
+                "pickStaticFriction": {
+                    "value": 0.3,
+                    "unit": "-",
+                    "status": "similar",
+                    "uncertainty": {
+                        "range": [
+                            0.2,
+                            0.45
+                        ],
+                        "basis": "acetal's static and dynamic coefficients are close ('largely free of slip-stick' - DuPont); Brauchler's slips show a static excess"
+                    },
+                    "source": "DuPont: Delrin's static and dynamic coefficients are closer than most plastics'; Brauchler 2020, Fig. 9 (slips before the release)"
+                },
+                "pickGrip": {
+                    "value": 0.5,
+                    "unit": "N m/rad",
+                    "status": "similar",
+                    "uncertainty": {
+                        "range": [
+                            0.1,
+                            2
+                        ],
+                        "basis": "two finger pads, compressed across the pick's held length (fingertip pulp stiffness 1 - 5 N/mm at 1 - 4 N) - no grip on a pick is measured"
+                    },
+                    "source": "estimated from the finger pad's stiffness (Serina et al. 1997, as cited); a robotic hand's pick grasp, 0.06 - 0.2 N/mm at the pick (PMC11671752), is far softer. The rig's to measure (rig/README.md section 9)"
+                },
+                "pickFreeLength": {
+                    "value": 0.006,
+                    "unit": "m",
+                    "status": "player",
+                    "uncertainty": {
+                        "range": [
+                            0.003,
+                            0.01
+                        ],
+                        "basis": "the pick's tip beyond the fingers - a player's choice"
+                    },
+                    "source": "a player's grip: 3 - 10 mm of the tip showing"
+                },
+                "pickAngle": {
+                    "value": -10,
+                    "unit": "degrees from the fretboard's normal (negative: the tip trailing)",
+                    "status": "player",
+                    "uncertainty": {
+                        "range": [
+                            -30,
+                            0
+                        ],
+                        "basis": "a player's choice"
+                    },
+                    "source": "a player's grip"
+                },
+                "pickSpeed": {
+                    "value": 1,
+                    "unit": "m/s",
+                    "status": "player",
+                    "uncertainty": {
+                        "range": [
+                            0.3,
+                            3
+                        ],
+                        "basis": "a player's stroke"
+                    },
+                    "source": "a player's stroke - not measured"
+                },
+                "pickDepth": {
+                    "value": {
+                        "pp": 0.000066483,
+                        "mf": 0.00042485,
+                        "ff": 0.0022197
+                    },
+                    "unit": "m (the tip below the string's centre)",
+                    "status": "player",
+                    "uncertainty": {
+                        "ranges": {
+                            "pp": [
+                                0.000039469,
+                                0.00016708
+                            ],
+                            "mf": [
+                                0.00016708,
+                                0.00095344
+                            ],
+                            "ff": [
+                                0.00095344,
+                                0.003175
+                            ]
+                        },
+                        "basis": "the depths that pluck the open D string with pluckForce's ranges (plectrum.mjs --depths)"
+                    },
+                    "source": "the depths that pluck the open D string at 9 cm with pluckForce's values (plectrumDepth: the force that holds the string where it leaves the pick) - plectrum.mjs --depths"
+                }
+            }
+        },
         "player": {
             "on": true,
             "switchable": false,

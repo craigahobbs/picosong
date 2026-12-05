@@ -1,0 +1,341 @@
+{
+    "name": "brauchler2020-plectrum",
+    "paper": "Brauchler, Ziegler & Eberhard, \"Examination of polarization coupling in a plucked musical instrument string via experiments and simulations\", Acta Acustica 4, 9 (2020), Figs. 9, 14",
+    "kind": "plectrum",
+    "about": "The plectrum part, like for like: Brauchler's string (as brauchler2020-release) plucked at its middle by the plectrum's mechanics - a motor-driven thin standard pick (0.46 mm), clamped (no grip's compliance), moved slowly across the string. The pick's material, its free length, its edge, its friction, and the mechanism's angle and depth aren't given: the setup is one draw of them that leaves the measured detachment force and direction (0.166 N, 51 degrees below the plane - fitted, as Brauchler fitted his model's), sampled over their ranges (measure/strat/plectrum/), and its unknowns' ranges are the setup's uncertainty. What's compared is what the release leaves on the string: the first free edge of its velocity 15 mm beside the middle (as brauchler2020-release reads it), in the audible difference between the notes whose raised-cosine releases leave the model's edge and the measured. The release's first rise (0.45 ms) is in the label - with the pick's mechanics it's the model's, too.",
+    "tests": {
+        "plainLossAngle": null,
+        "plainDislocationQ": null
+    },
+    "setup": {
+        "name": "brauchler2020-plectrum-string",
+        "about": "Brauchler, Ziegler & Eberhard's string (p. 2, p. 7): a plain steel string of a guitar set (Harley Benton Valuestrings 010, the third string), d 0.43 mm, clamped between two brass saddles 0.65 m apart, no body ('saddle vibration at least two orders of magnitude smaller than the string's'); f0 189 Hz measured in the release's session, T 70 N (Eq. 2: rho pi (L d f0)^2, rho 7900 kg/m^3); E 210 GPa (the paper's model's)",
+        "parts": {
+            "strings": {
+                "switchable": false,
+                "constants": {
+                    "unitWeight": {
+                        "value": [
+                            0.001147
+                        ],
+                        "unit": "kg/m",
+                        "status": "measured",
+                        "source": "rho pi d^2 / 4, rho 7900 kg/m^3 (the paper's)"
+                    },
+                    "gauge": {
+                        "value": [
+                            0.00043
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Brauchler 2020, p. 2"
+                    },
+                    "wound": {
+                        "value": [
+                            false
+                        ],
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "plain"
+                    },
+                    "openFrequency": {
+                        "value": [
+                            189
+                        ],
+                        "unit": "Hz",
+                        "status": "measured",
+                        "source": "Brauchler 2020, p. 7: 'f0 = 189 Hz has been measured'"
+                    },
+                    "length": {
+                        "value": [
+                            0.65
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Brauchler 2020, p. 2"
+                    },
+                    "plainModulus": {
+                        "value": [
+                            210000000000
+                        ],
+                        "unit": "Pa",
+                        "status": "measured",
+                        "source": "as the strings above"
+                    },
+                    "steelModulus": {
+                        "value": 210000000000,
+                        "unit": "Pa",
+                        "status": "measured",
+                        "source": "as the strings above"
+                    },
+                    "axialStiffness": {
+                        "value": [
+                            30500
+                        ],
+                        "unit": "N",
+                        "status": "derived",
+                        "source": "E pi d^2 / 4"
+                    }
+                }
+            },
+            "air": {
+                "constants": {
+                    "airViscosity": {
+                        "value": 0.000018,
+                        "unit": "kg/(m s)",
+                        "status": "measured",
+                        "source": "Pate 2014"
+                    },
+                    "airDensity": {
+                        "value": 1.2,
+                        "unit": "kg/m^3",
+                        "status": "measured",
+                        "source": "Pate 2014"
+                    }
+                }
+            },
+            "plainLoss": {
+                "constants": {
+                    "plainLossAngle": {
+                        "value": 0.001,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Pate 2014 (Valette's typical value)"
+                    },
+                    "plainDislocationQ": {
+                        "value": 5500,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Pate 2014 (fitted to Fig. 5)"
+                    }
+                }
+            },
+            "player": {
+                "about": "the paper's pluck (p. 7, Eq. 3): a static force, its direction and magnitude fitted - (-0.104, -0.130) N, 0.166 N; the release time is the instrument's (tested)",
+                "constants": {
+                    "pluckPosition": {
+                        "value": 0.325,
+                        "unit": "m",
+                        "status": "specified",
+                        "source": "'the string is plucked in the middle' (p. 6)"
+                    },
+                    "pluckForce": {
+                        "value": {
+                            "pp": 0.166,
+                            "mf": 0.166,
+                            "ff": 0.166
+                        },
+                        "unit": "N",
+                        "status": "fitted",
+                        "source": "Eq. 3: |(-0.104, -0.130)| N"
+                    },
+                    "releaseAngle": {
+                        "value": 90,
+                        "unit": "degrees",
+                        "status": "specified",
+                        "source": "one polarization - the horizontal velocity's square wave (Fig. 14, top), the force's component in it"
+                    },
+                    "releaseTime": {
+                        "value": 0.0007,
+                        "unit": "s",
+                        "status": "player",
+                        "source": "the instrument's (tested)"
+                    }
+                }
+            },
+            "pickup": {
+                "about": "the laser vibrometer (Polytec OFV 303, 15 mm beside the middle): the string's velocity there, linear - the engine's pickup without its circuit, its flux law, or its aperture (the evaluator's options); its height and transfer are read but don't shape the velocity",
+                "constants": {
+                    "pickupHeight": {
+                        "value": [
+                            0.002
+                        ],
+                        "unit": "m",
+                        "status": "specified",
+                        "source": "unused (a vibrometer has no gap)"
+                    },
+                    "pickupTransfer": {
+                        "value": 1,
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "a scale - the rise is a ratio"
+                    }
+                }
+            },
+            "plectrum": {
+                "on": true,
+                "about": "Brauchler's motor-driven pick: its unknowns at their ranges' middles, and the mechanism's angle and depth fitted to the measured detachment force and direction (plectrum.mjs) - for every setup the evaluator runs, its ends' too",
+                "constants": {
+                    "pickModulus": {
+                        "value": 2200000000,
+                        "unit": "Pa",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                1300000000,
+                                3100000000
+                            ],
+                            "basis": "not given - a celluloid pick's (1.3 - 2.6 GPa) to an acetal's; the range's middle"
+                        },
+                        "source": "not given - a celluloid pick's (1.3 - 2.6 GPa), to an acetal's"
+                    },
+                    "pickDensity": {
+                        "value": 1410,
+                        "unit": "kg/m^3",
+                        "status": "similar",
+                        "source": "not given - a celluloid or an acetal pick's"
+                    },
+                    "pickPoisson": {
+                        "value": 0.35,
+                        "unit": "-",
+                        "status": "similar",
+                        "source": "not given - a polymer's"
+                    },
+                    "pickLoss": {
+                        "value": 0.05,
+                        "unit": "-",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.01,
+                                0.1
+                            ],
+                            "basis": "not given - a polymer's"
+                        },
+                        "source": "not given"
+                    },
+                    "pickThickness": {
+                        "value": 0.00046,
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Brauchler 2020, p. 2: \"a thin standard plectrum with thickness dpl = 0.46 mm\""
+                    },
+                    "pickOutlineRadius": {
+                        "value": 0.004,
+                        "unit": "m",
+                        "status": "similar",
+                        "source": "a standard pick's"
+                    },
+                    "pickOutlineAngle": {
+                        "value": 35,
+                        "unit": "degrees",
+                        "status": "similar",
+                        "source": "a standard pick's"
+                    },
+                    "pickEdgeRadius": {
+                        "value": 0.00006,
+                        "unit": "m",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.00002,
+                                0.0001
+                            ],
+                            "basis": "not given - a die-cut edge's"
+                        },
+                        "source": "not given - a die-cut edge's"
+                    },
+                    "pickFriction": {
+                        "value": 0.2,
+                        "unit": "-",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.1,
+                                0.3
+                            ],
+                            "basis": "not given - a polymer on steel"
+                        },
+                        "source": "not given - a polymer on steel"
+                    },
+                    "pickStaticFriction": {
+                        "value": 0.3,
+                        "unit": "-",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.2,
+                                0.45
+                            ],
+                            "basis": "not given - at least the kinetic; Fig. 9's slips show a static excess"
+                        },
+                        "source": "not given - Fig. 9's slips show a static excess"
+                    },
+                    "pickGrip": {
+                        "value": 1000,
+                        "unit": "N m/rad",
+                        "status": "specified",
+                        "source": "clamped in the mechanism"
+                    },
+                    "pickFreeLength": {
+                        "value": 0.0115,
+                        "unit": "m",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.008,
+                                0.015
+                            ],
+                            "basis": "not given - the mechanism's clamp"
+                        },
+                        "source": "not given"
+                    },
+                    "pickAngle": {
+                        "value": -23,
+                        "unit": "degrees from the string's normal",
+                        "status": "similar",
+                        "source": "fitted with the depth to the measured detachment force and direction (plectrum.mjs; Fig. 10 / Eq. 3) - for each setup the evaluator runs"
+                    },
+                    "pickSpeed": {
+                        "value": 0.0175,
+                        "unit": "m/s",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.005,
+                                0.03
+                            ],
+                            "basis": "not given - Fig. 9: the string moved about 6 mm/s before the release"
+                        },
+                        "source": "not given - Fig. 9: the string moved about 6 mm/s before the release"
+                    },
+                    "pickDepth": {
+                        "value": {
+                            "pp": 0.0000745912,
+                            "mf": 0.0000745912,
+                            "ff": 0.0000745912
+                        },
+                        "unit": "m",
+                        "status": "similar",
+                        "source": "fitted with the angle (plectrum.mjs)"
+                    },
+                    "stringPoisson": {
+                        "value": 0.29,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "steel's"
+                    }
+                }
+            }
+        }
+    },
+    "measured": {
+        "how": "read from Fig. 14 (top, the horizontal velocity, the measured mean - blue), enlarged: 34.5 px per ms; its levels from the gridlines (+-200 mm/s). The release's step: from 10% of its plateau (about 200 mm/s) to 90% in 0.45 +- 0.1 ms; the first free edge (+180 to -180 mm/s, near 2.6 ms) in 0.24 +- 0.07 ms - the model's edge is read as 90% to -90% at its steepest slope (1.8 plateau / slope), which a ringing edge doesn't lengthen. Figs. 8 - 10 and 14 are of the session at 189 Hz (Fig. 14's period about 5.2 ms); Figs. 3 and 5 of another, at 227 Hz.",
+        "position": 0.31,
+        "sampleRate": 100000,
+        "seconds": 0.02,
+        "rise": 0.00045,
+        "riseRange": [
+            0.00035,
+            0.00055
+        ],
+        "edge": 0.00024,
+        "edgeRange": [
+            0.00017,
+            0.00031
+        ],
+        "force": 0.166,
+        "direction": 51.3
+    },
+    "setupUncertain": []
+}

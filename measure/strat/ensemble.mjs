@@ -14,7 +14,10 @@ export const GESTURE_JITTER = {
     'pluckPosition': {'absolute': 2e-5},
     'pluckForce': {'relative': 0.001},
     'releaseAngle': {'absolute': 0.02},
-    'releaseTime': {'relative': 0.002}
+    'releaseTime': {'relative': 0.002},
+    'pickDepth': {'absolute': 1e-6},
+    'pickAngle': {'absolute': 0.02},
+    'pickSpeed': {'relative': 0.002}
 };
 
 // A seeded generator (mulberry32) - uniform in [0, 1)
@@ -35,6 +38,9 @@ export function realizations(inst, count, seed = 1) {
     for (let rx = 0; rx < count; rx++) {
         const overrides = {};
         for (const [name, jitter] of Object.entries(GESTURE_JITTER)) {
+            if (!inst.has(name)) {
+                continue;
+            }
             const value = inst.value(name);
             const move = (v) => {
                 const u = 2 * random() - 1;
