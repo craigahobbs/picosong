@@ -1,0 +1,212 @@
+{
+    "name": "issanchou2017-glide",
+    "paper": "Issanchou, Bilbao, Le Carrou, Touze & Doare, \"A modal-based approach to the nonlinear vibration of strings against a unilateral obstacle\", JSV 393 (2017) 229-251 - its case without the obstacle (Fig. 12), and Issanchou's thesis's companion sound of it (the measured displacement)",
+    "kind": "glide",
+    "about": "A plucked string's pitch over time, like for like: a D'Addario electric guitar's plain G3 on a rigid bench (the Cuesta - Valette bench - no guitar), plucked at its middle by a wire that breaks, 1.48 mm, its displacement measured 1 cm from its end. Its fundamental, traced (YIN - strike.mjs) over 2.5 s, relative to its own at 0.6 - 0.9 s - the same estimator for the model's displacement there, so that what's compared is the string's: its tension's modulation (Kirchhoff - Carrier: about 0.3 cents at this amplitude), and its stiffness's sharp partials fading (an estimator of the period sees them early). The amplitude is the measured first plateau (2.95e-5 m at 1 cm, x 0.501 / 0.01). The error at each time: the difference in Hz in glide thresholds (0.1 ERB). It tests the instrument's G3's axial stiffness (its tension's modulation), with the string's losses its own (Issanchou's fitted). What it can tell: the tension's modulation is about 0.07 cents of the trace at this amplitude (the model's with it off moves 0.07 cents; twice the axial stiffness, 0.07; twice the amplitude, 0.2-0.4) - the trace is the stiff string's sharp partials fading, read by the period's estimator (with the stiffness off it's flat). So it validates the string's stiffness and losses through the estimator, and bounds the tension's glide at a quiet pluck; it can't test the glide's growth with the pluck's strength - no controlled measurement of that on a steel string was found (Woodhouse's harp, 2022: 'a little over 2%' from a strong finger pluck of unmeasured amplitude, on nylon). The rig's to measure.",
+    "tests": {
+        "axialStiffness": 2
+    },
+    "setup": {
+        "name": "issanchou2017-g3-plucked",
+        "about": "Issanchou's G3 (Table 1): L 1.002 m, d 0.43 mm, T 180.5 N, mu 1.17e-3 kg/m, B 1.78e-5 (fitted to the measured frequencies) - E = B T L^2 / (pi^2 I) = 1.95e11 Pa; plucked at its middle by a copper wire pulled until it broke (z), its displacement measured 1 cm from its end",
+        "parts": {
+            "strings": {
+                "switchable": false,
+                "constants": {
+                    "unitWeight": {
+                        "value": [
+                            0.00117
+                        ],
+                        "unit": "kg/m",
+                        "status": "measured",
+                        "source": "Issanchou 2017 Table 1"
+                    },
+                    "gauge": {
+                        "value": [
+                            0.00043
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Issanchou 2017 Table 1"
+                    },
+                    "wound": {
+                        "value": [
+                            false
+                        ],
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "plain"
+                    },
+                    "openFrequency": {
+                        "value": [
+                            196
+                        ],
+                        "unit": "Hz",
+                        "status": "measured",
+                        "source": "sqrt(T / mu) / 2L"
+                    },
+                    "length": {
+                        "value": [
+                            1.002
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Issanchou 2017 Table 1"
+                    },
+                    "plainModulus": {
+                        "value": [
+                            195000000000
+                        ],
+                        "unit": "Pa",
+                        "status": "derived",
+                        "source": "from Issanchou's fitted B"
+                    },
+                    "steelModulus": {
+                        "value": 195000000000,
+                        "unit": "Pa",
+                        "status": "derived",
+                        "source": "from Issanchou's fitted B"
+                    },
+                    "axialStiffness": {
+                        "value": [
+                            28300
+                        ],
+                        "unit": "N",
+                        "status": "derived",
+                        "source": "E pi d^2 / 4"
+                    }
+                }
+            },
+            "air": {
+                "constants": {
+                    "airViscosity": {
+                        "value": 1.8e-05,
+                        "unit": "kg/(m s)",
+                        "status": "measured",
+                        "source": "Issanchou 2017"
+                    },
+                    "airDensity": {
+                        "value": 1.2,
+                        "unit": "kg/m^3",
+                        "status": "measured",
+                        "source": "Issanchou 2017"
+                    }
+                }
+            },
+            "plainLoss": {
+                "constants": {
+                    "plainLossAngle": {
+                        "value": 0.0045,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Issanchou 2017 (fitted to Fig. 11)"
+                    },
+                    "plainDislocationQ": {
+                        "value": 4926,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Issanchou 2017: Q_te^-1 = 2.03e-4 (fitted to Fig. 11)"
+                    }
+                }
+            },
+            "tensionModulation": {
+                "constants": {}
+            },
+            "player": {
+                "constants": {
+                    "pluckPosition": {
+                        "value": 0.501,
+                        "unit": "m from the bridge",
+                        "status": "measured",
+                        "source": "the string's middle (JSV17 p. 17)"
+                    },
+                    "pluckForce": {
+                        "value": {
+                            "pp": 1,
+                            "mf": 1,
+                            "ff": 1
+                        },
+                        "unit": "N",
+                        "status": "specified",
+                        "source": "set by the measured displacement"
+                    },
+                    "releaseAngle": {
+                        "value": 90,
+                        "unit": "degrees",
+                        "status": "specified",
+                        "source": "z only (the wire pulled normal to the bench)"
+                    },
+                    "releaseTime": {
+                        "value": 0,
+                        "unit": "s",
+                        "status": "specified",
+                        "source": "a wire's break - instant"
+                    }
+                }
+            },
+            "pickup": {
+                "about": "the optical fork, 1 cm from the string's end (z): the string's displacement",
+                "constants": {
+                    "pickupPosition": {
+                        "value": [
+                            0.01
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "JSV17 p. 18"
+                    },
+                    "pickupHeight": {
+                        "value": [
+                            0.002
+                        ],
+                        "unit": "m",
+                        "status": "specified",
+                        "source": "unused"
+                    },
+                    "pickupTransfer": {
+                        "value": 1,
+                        "unit": "-",
+                        "status": "specified",
+                        "source": "unused (the displacement)"
+                    }
+                }
+            }
+        }
+    },
+    "measured": {
+        "how": "the thesis's companion sound (../issanchou2018/fetch.sh - the Internet Archive's copy, checked): the measured displacement, 44.1 kHz, its release 20000 samples in; described by measured-glide.mjs (written into 'analysis')",
+        "file": "expe_no_obst",
+        "string": 0,
+        "fret": 0,
+        "seconds": 2.6,
+        "guess": 196,
+        "amplitude": 0.00148,
+        "glideTimes": [
+            0.01,
+            0.02,
+            0.05,
+            0.1,
+            0.2,
+            0.4,
+            1,
+            1.5,
+            2,
+            2.5
+        ],
+        "analysis": {
+            "reference": 195.833,
+            "glide": [
+                0.0029518,
+                0.0027923,
+                0.0023957,
+                0.0019096,
+                0.0011975,
+                0.00037415,
+                -0.00016747,
+                -0.00064026,
+                -0.00075385,
+                -0.00039431
+            ]
+        }
+    }
+}

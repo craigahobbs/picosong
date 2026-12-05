@@ -230,6 +230,22 @@ const EVALUATORS = {
     // measurement is (strike.mjs) - the glide (each time's fundamental re its own late one; its error the largest, in
     // Hz re the glide's threshold, 0.1 ERB) and each band's change from the first case, less the fundamental band's
     'strike': (bench, under, setupOverrides = {}) => strikeCases(bench, setupOf(bench, under, setupOverrides)),
+    // A plucked string's pitch over time: its fundamental traced (strike.mjs), relative to its own late one - each time's
+    // difference from the measurement's, in Hz, in glide thresholds (0.1 ERB)
+    'glide': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        const setup = setupOf(bench, under, setupOverrides);
+        const [render] = strikeRenders({...bench, 'measured': {...m, 'cases': [{'amplitude': m.amplitude}]}}, setup);
+        const g = glide(render.samples, 44100, m.guess, m.glideTimes);
+        const cents = (relative) => 1200 * Math.log2(1 + relative);
+        const erb = 24.7 * (4.37 * m.analysis.reference / 1000 + 1);
+        return m.glideTimes.map((time, tx) => {
+            const measured = cents(m.analysis.glide[tx]), model = cents(g.relative[tx]);
+            const hz = Math.abs(g.relative[tx] * g.reference - m.analysis.glide[tx] * m.analysis.reference);
+            return {'label': `${(time * 1e3).toFixed(0)} ms (cents re the fundamental at 0.6 - 0.9 s)`, measured, model,
+                'error': `${(model - measured).toFixed(2)} cents`, 'units': hz / erb / thresholds.glide.value, 'rangeUnits': null};
+        });
+    },
     'flux': (bench, under) => {
         const Delta = under.value('pickupFluxLaw').Delta;
         return bench.measured.cases.map((c) => {
