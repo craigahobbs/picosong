@@ -16,6 +16,7 @@ import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
 import {circuitAnalog, circuitResponse, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {spectrum} from '../dsp.mjs';
+import {describe} from './describe.mjs';
 import {exactCases} from './exact.mjs';
 
 const HERE = new URL('.', import.meta.url).pathname;
@@ -113,7 +114,9 @@ function setupOf(bench, under, overrides = {}, on = []) {
     const spec = structuredClone(bench.setup);
     const tested = {};
     for (const [name, index] of Object.entries(bench.tests ?? {})) {
-        tested[name] = index === null ? under.value(name) : [under.value(name)[index]];
+        const value = under.value(name);
+        if (index !== null && (!Array.isArray(value) || value[index] === undefined)) { throw new Error(`${bench.name}: ${name} has no value ${index}`); }
+        tested[name] = index === null ? value : [value[index]];
     }
     const setup = new Instrument(spec);
     return setup.with({'overrides': Object.fromEntries(Object.entries({...tested, ...overrides}).filter(([name]) => setup.has(name))), on});
@@ -179,6 +182,48 @@ const EVALUATORS = {
             return {'label': `${c.band} Hz (the fundamental: measured +${measuredFundamental.toFixed(1)}, model +${fundamental.toFixed(1)} dB)`, measured, model,
                 'units': benchmarkUnits('partialLevel', model - measured, thresholds), 'error': `${(model - measured).toFixed(1)} dB`, 'rangeUnits': null};
         });
+    },
+    // A pluck's release seen through the string, near its middle: the edges of its velocity's square wave. What the
+    // release leaves on the string is its free edges' width (the first edge after the release - 90% to -90% of the
+    // plateau, at the edge's steepest slope, which ringing doesn't fool); the first step's rise (10% to 90%) includes the
+    // pick's slipping off, which the model's release (from rest) hasn't - it's information. The error: the audible
+    // difference between the setup's note (its velocity there) at the model's release time and at the one whose free
+    // edge is the measured.
+    'release': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        const setup = setupOf(bench, under, setupOverrides);
+        const options = {'noCircuit': true, 'noNonlinear': true, 'noAperture': true, 'direction': 'z', 'pickupAt': m.position, 'force': setup.value('pluckForce').mf};
+        const velocity = (releaseTime) => renderNote(setup, 0, 0, null, {...options, releaseTime, 'sampleRate': m.sampleRate, 'seconds': m.seconds}).samples;
+        const at = (t) => Math.round(t * m.sampleRate);
+        const shape = (samples) => {
+            const sign = Math.sign(samples.slice(at(0.0008), at(0.002)).reduce((x, y) => x + y, 0));
+            const v = samples.map((x) => x * sign);
+            const plateau = v.slice(at(0.0008), at(0.002)).reduce((x, y) => x + y, 0) / (at(0.002) - at(0.0008));
+            const cross = (level) => { let k = 0; while (k < v.length && v[k] < level) { k += 1; } return k; };
+            const rise = (cross(0.9 * plateau) - cross(0.1 * plateau)) / m.sampleRate;
+            let slope = 0;
+            for (let k = at(0.002); k < at(0.0033); k++) { slope = Math.max(slope, v[k] - v[k + 1]); }
+            return {rise, 'edge': 1.8 * plateau / slope / m.sampleRate};
+        };
+        const releaseTime = setup.value('releaseTime');
+        const model = shape(velocity(releaseTime));
+        // The release time whose free edge is a given one (the edge widens with it)
+        const matching = (edge) => {
+            let lo = 0, hi = 0.003;
+            for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (shape(velocity(mid)).edge < edge) { lo = mid; } else { hi = mid; } }
+            return (lo + hi) / 2;
+        };
+        const heard = (time) => {
+            const {samples, modes} = renderNote(setup, 0, 0, null, {...options, 'releaseTime': time, 'seconds': 2.6});
+            return describe(samples, modes);
+        };
+        const reference = heard(releaseTime);
+        const units = (time) => Math.max(...Object.values(noteDistance(reference, heard(time), thresholds)).filter((x) => x !== null));
+        const matched = matching(m.edge);
+        const ms = (x) => `${(x * 1e3).toFixed(2)} ms`;
+        return [{'label': `the first free edge (the release's first rise: measured ${ms(m.rise)}, model ${ms(model.rise)} - with the pick's slip); the release time that matches: ${ms(matched)}`,
+            'measured': m.edge * 1e3, 'model': model.edge * 1e3, 'error': `release ${ms(releaseTime)} - its edge ${ms(model.edge)} against ${ms(m.edge)}`,
+            'units': units(matched), 'rangeUnits': m.edgeRange.map((r) => units(matching(r)))}];
     },
     'flux': (bench, under) => {
         const Delta = under.value('pickupFluxLaw').Delta;
@@ -251,6 +296,14 @@ for (const bench of benches) {
         say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${c.rangeUnits ? ` (its interval ${c.rangeUnits.map((x) => x.toFixed(1)).join(' to ')})` : ''} |`);
     }
     say('');
+}
+
+// The benchmarks are independent of each other: run again in the reverse order, every case is the same
+{
+    const again = [...benches].reverse().map((bench) => [bench.name, runBenchmark(bench, inst).cases]);
+    const same = again.every(([name, cases]) => JSON.stringify(cases) === JSON.stringify(results.benchmarks[name].cases));
+    results.orderIndependent = same;
+    say(`- ${same ? 'PASS' : 'FAIL'} the benchmarks run in the reverse order give identical results\n`);
 }
 
 say('## Importance - each part switched off: how far the output moves (thresholds; the largest over frets 0, 5, 12)\n');
@@ -326,7 +379,8 @@ if (previous) {
         const b = before.benchmarks[name];
         if (!b) { moved.push(`benchmark ${name}: new (${r.within} of ${r.count}, worst ${r.worst.toFixed(2)})`); continue; }
         if (b.within !== r.within || Math.abs(b.worst - r.worst) > 0.05 || Math.abs(b.median - r.median) > 0.05) {
-            moved.push(`benchmark ${name}: ${b.within} -> ${r.within} of ${r.count} within; median ${b.median.toFixed(2)} -> ${r.median.toFixed(2)}; worst ${b.worst.toFixed(2)} -> ${r.worst.toFixed(2)}`);
+            const f = (x) => (typeof x === 'number' ? x.toFixed(2) : 'none');
+            moved.push(`benchmark ${name}: ${b.within} -> ${r.within} of ${r.count} within; median ${f(b.median)} -> ${f(r.median)}; worst ${f(b.worst)} -> ${f(r.worst)}`);
         }
     }
     for (const kind of ['importance', 'uncertainty']) {
