@@ -9,6 +9,12 @@ from the paper. `kind` is the evaluator (`../workbench.mjs`).
 Every error is expressed in hearing's units (`../thresholds.json`): a benchmark agrees where its error is within the
 threshold. Where the measurement's own spread (its interval) is wider than the threshold, it can't tell - that's said.
 
+A benchmark whose experiment is one guitar changed in one way only (`zollner-dynamics`: plucked lightly, then
+strongly) has no setup of its own: its setup is the instrument under test, set as the paper's (`overrides`), and what
+it compares is the change - the instrument's linear parts divide out of it. What the paper didn't measure (the
+forces) is its `setupUncertain`, whose ends the run reports. A part that the model doesn't have is no reason to leave
+an experiment out - its error is the next job (rule 9).
+
 ## Not reproducible like for like
 
 - Pate 2014, the decay per fret (Fig. 12, Fig. 11 but at frets 9 and 12): the per-fret conductance isn't published (Fig. 7
@@ -17,8 +23,6 @@ threshold. Where the measurement's own spread (its interval) is wider than the t
   the 2001 conductances are 3.16 times too large in every figure, and its strings are unnamed.
 - Zollner 7.7, Fig. 7.66, a Stratocaster's open strings' decays: that guitar's neck and bridge admittances aren't
   published. (It was the wound strings' loss, an input - an assembled instrument's outcome; it's neither now.)
-- Zollner 1.5.3, Fig. 1.39, pp against ff: the forces weren't measured, and Zollner attributes the difference to the
-  string striking the frets - a part the model doesn't have.
 - Barbancho et al. 2012, electric guitars' B: strings and guitars unnamed.
 - Zollner 4.11, the magnet's damping (an E2 fundamental 0.70 dB/s without a magnet, 0.78 at 2.5 mm): on a guitar whose
   other losses aren't published - a difference that could be a part's input, not a test.

@@ -14,7 +14,8 @@ import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'n
 import {Worker} from 'node:worker_threads';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
-import {circuitAnalog, circuitResponse, noteModes, stringConstants} from '../../lib/instruments/stringModel.js';
+import {circuitAnalog, circuitResponse, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
+import {spectrum} from '../dsp.mjs';
 import {exactCases} from './exact.mjs';
 
 const HERE = new URL('.', import.meta.url).pathname;
@@ -155,6 +156,30 @@ const EVALUATORS = {
             return {'label': c.label, 'measured': c.peak, 'model': level, 'units': benchmarkUnits('level', level - c.peak, thresholds), 'error': `${(level - c.peak).toFixed(1)} dB`, 'rangeUnits': null};
         });
     },
+    // One guitar plucked lightly and strongly (the instrument under test, set as the paper's): each third-octave band's
+    // rise, less the fundamental's, against the measured
+    'dynamics': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        const forces = Object.fromEntries(bench.setupUncertain.map((u) => [u.name, setupOverrides[u.name] ?? u.value]));
+        const setup = under.with({'overrides': bench.overrides});
+        const bandsOf = (force) => {
+            const {samples} = renderNote(setup, m.string, m.fret, null, {force, 'seconds': m.seconds});
+            const size = 65536, mag = spectrum(samples, 0, size), binHz = 44100 / size;
+            return (band) => {
+                let energy = 0;
+                for (let k = Math.ceil(band * 2 ** (-1 / 6) / binHz); k <= Math.floor(band * 2 ** (1 / 6) / binHz); k++) { energy += mag[k] ** 2; }
+                return 10 * Math.log10(energy);
+            };
+        };
+        const light = bandsOf(forces.light), strong = bandsOf(forces.strong);
+        const rise = (band) => strong(band) - light(band);
+        const fundamental = rise(m.fundamental.band), measuredFundamental = m.fundamental.strong - m.fundamental.light;
+        return m.cases.map((c) => {
+            const measured = c.strong - c.light - measuredFundamental, model = rise(c.band) - fundamental;
+            return {'label': `${c.band} Hz (the fundamental: measured +${measuredFundamental.toFixed(1)}, model +${fundamental.toFixed(1)} dB)`, measured, model,
+                'units': benchmarkUnits('partialLevel', model - measured, thresholds), 'error': `${(model - measured).toFixed(1)} dB`, 'rangeUnits': null};
+        });
+    },
     'flux': (bench, under) => {
         const Delta = under.value('pickupFluxLaw').Delta;
         return bench.measured.cases.map((c) => {
@@ -209,6 +234,10 @@ for (const bench of benches) {
         for (const u of new Instrument(bench.setup, {}, [], (bench.measured.cases ?? []).flatMap((c) => c.on ?? [])).uncertain()) {
             ends[u.label] = ['low', 'high'].map((end) => runBenchmark(bench, inst, u[end]).worst);
         }
+    }
+    // A setup that's the instrument under test has its own uncertain quantities (a force the paper didn't measure)
+    for (const u of bench.setupUncertain ?? []) {
+        ends[u.label] = u.range.map((value) => runBenchmark(bench, inst, {[u.name]: value}).worst);
     }
     results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {})};
     say(`### ${bench.name} - ${r.within} of ${r.count} within the threshold${r.undecided ? `; ${r.undecided} more that the measurement can't decide` : ''}; median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);

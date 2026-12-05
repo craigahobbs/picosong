@@ -1,0 +1,24 @@
+{
+    "name": "zollner-dynamics",
+    "paper": "Zollner, Physics of the Electric Guitar, 1.5.3 'String-bouncing', Fig. 1.39 (p. 1-40)",
+    "kind": "dynamics",
+    "about": "One guitar, one string, one place, one pickup - only the pluck's force changes: a Stratocaster's neck pickup, its E2 (42 mil) fretted at the 5th fret, plucked with a plectrum 13 cm from the bridge, from lightly to strongly; the open E2's clearance to the last fret 2.3 mm. The guitar's linear parts (its neck, its bridge, its strings' losses, its circuit) are the same in both plucks, so they divide out of the difference: what's tested is what depends on the force - the release, the tension's modulation, the pickup's flux law, and (Zollner's attribution) the string striking the frets: 'already at medium picking strength, the string bounces off the frets'. The error is each third-octave band's rise from the lightest pluck to the strongest, less the fundamental's (the spectrum's change of shape - in a linear string it's 0 at any forces). The forces weren't measured: the lightest is below the fret-contact knee (Zollner's Ovation: '2 N forms the limit of linear operation'), the strongest 'very strong' ('the transverse forces often reach 5 N (or even 10 N occasionally)'). Not like Zollner's: the instrument's E2 is its own set's (46 mil, not 42), and its neck pickup and pluck point are set to his.",
+    "tests": {"axialStiffness": null, "pickupFluxLaw": null, "pickupHeight": null, "releaseTime": null, "releaseAngle": null},
+    "overrides": {"pickupSelection": "neck", "pluckPosition": 0.13},
+    "setupUncertain": [
+        {"label": "the lightest pluck's force", "name": "light", "value": 1, "range": [0.5, 2], "basis": "below the knee - Zollner's Ovation's linear limit, 2 N"},
+        {"label": "the strongest pluck's force", "name": "strong", "value": 7.5, "range": [5, 10], "basis": "Zollner: 'often reach 5 N (or even 10 N occasionally)'"}
+    ],
+    "measured": {
+        "how": "read from Fig. 1.39's third-octave levels (+-1 dB each - so a band's rise less the fundamental's +-2 dB): the lightest and the strongest of its four plucks; 10 kHz is below the plot (30 dB) at the lightest. Zollner: 'the level-difference between light and very strong plucking is no less than 39 dB at 4 kHz, the fundamental changes only by 7 dB'",
+        "string": 5, "fret": 5, "seconds": 1.5,
+        "fundamental": {"band": 110, "light": 80, "strong": 86.5},
+        "cases": [
+            {"band": 500, "light": 63, "strong": 86},
+            {"band": 1000, "light": 58, "strong": 75},
+            {"band": 2500, "light": 52, "strong": 75},
+            {"band": 4000, "light": 43, "strong": 82},
+            {"band": 6300, "light": 30, "strong": 65}
+        ]
+    }
+}
