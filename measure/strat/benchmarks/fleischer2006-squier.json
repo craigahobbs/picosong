@@ -3,7 +3,7 @@
     "regime": "a",
     "paper": "Fleischer, \"Dead Spots of Electric Guitars and Basses\" (Neubiberg, Beitraege zur Vibro- und Psychoakustik 1/06, 2006), Abb. 74-77, pp. 115-119",
     "kind": "modes",
-    "about": "The joint's coupling, per fret: a Squier Bullet's D3 string, frets 0-10, the neck's conductance measured at the D3 string's support point at each fret at its first two partials' frequencies (the guitar held seated, normal to the board), against the same string's measured T30 of its first two partials. The string's own loss is Fleischer's estimate of its internal loss (Abb. 76: a loss factor of 0.0004). The report names no gauge or tension: the setup's tension is a typical D3's, with its range. The state: its conductance was measured with the guitar held seated and the left hand around the neck near the measurement point (F06 pp. 14, 23: 'Die linke Hand umfasste den Hals nahe der jeweiligen Messstelle'), so the hand is in the measured G - the setup has no hand part. The decays' conditions (who played, how it was held, finger or capo) aren't stated.",
+    "about": "The joint's coupling, per fret: a Squier Bullet's D3 string, frets 0-10, the neck's conductance measured at the D3 string's support point at each fret at its first two partials' frequencies (the guitar held seated, normal to the board), against the same string's measured T30 of its first two partials. The string's own loss is Fleischer's estimate of its internal loss (Abb. 76: a loss factor of 0.0004). The report names no gauge or tension: the setup's tension is a typical D3's, with its range. The state: its conductance was measured with the guitar held seated and the left hand around the neck near the measurement point (F06 pp. 14, 23: 'Die linke Hand umfasste den Hals nahe der jeweiligen Messstelle'), so the hand is in the measured G - the setup has no hand part. The decays' conditions (who played, how it was held, finger or capo) aren't stated. The decays are the pickup's signal, both directions of the string's motion: so each case's model is the sum's 30 dB time (measured.signal, measured.inPlane), and where the measured time is within the model's over the measurement's unknowns - the pluck's direction, the pickup's in-plane ratio, the in-plane conductance - the case is one the measurement can't decide.",
     "tests": {},
     "setup": {
         "name": "fleischer2006-squier-d3",
@@ -131,6 +131,17 @@
     },
     "measured": {
         "quantity": "T30",
+        "signal": {
+            "how": "Abb. 77's waterfalls are the pickup's signal ('Abklingen des Tonabnehmersignals'): each partial's level is both directions' - the vertical's, and the in-plane's through the pickup. Who plucked, and in which direction, isn't stated: the pluck's angle from the board is the gesture's range (the instrument's releaseAngle), and the pickup's in-plane ratio Zollner's (5.11, the instrument's pickupInPlaneRatio)",
+            "pluckAngle": [7, 25, 43],
+            "inPlaneRatio": [0.05, 0.1, 0.2]
+        },
+        "inPlane": {
+            "how": "The Squier's in-plane conductance isn't measured. Fleischer 2001's (a Stratocaster's): about half the vertical's, at about 1.9 - 2 times the frequency (the instrument's neckInPlane, its range). So a second partial's in-plane conductance is the ratio times the vertical's near its fundamental, at the same fret (Abb. 75's first partial); a first partial's is the ratio times the vertical's at 77 - 141 Hz (its frequency / 1.9), which Abb. 74's curves (frets 0, 3, 6, 7, 10) put under 0.001 s/kg",
+            "frequencyRatio": 1.9,
+            "conductanceRatio": [0.3, 0.5, 0.7],
+            "belowFundamental": [0, 0.0005, 0.001]
+        },
         "string": 0,
         "direction": "z",
         "how": "Abb. 75 (G) and Abb. 77 (T30 = 3.45 tau, the 30 dB time), read from the figures (fleischer.md); quoted where Fleischer's text gives the value. The 6th fret's first partial: the text 2.1 s, the figure's label 2.9 s, the plot 2.7 s.",

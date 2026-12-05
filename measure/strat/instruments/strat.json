@@ -86,7 +86,8 @@
                         "absolute": 0.001,
                         "basis": "the table's last digit"
                     },
-                    "source": "Mohamad, Dixon & Harte, JASA 142(6) 2017, Table I - a Squier Stratocaster's measured string lengths"
+                    "source": "Mohamad, Dixon & Harte, JASA 142(6) 2017, Table I - a Squier Stratocaster's measured string lengths",
+                    "kind": "construction"
                 },
                 "steelModulus": {
                     "value": 200000000000,
@@ -214,7 +215,8 @@
                         ],
                         "basis": "the fit's 95% interval, widened 3x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)"
                     },
-                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity"
+                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity",
+                    "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
                 },
                 "plainDislocationQ": {
                     "value": 36200,
@@ -227,7 +229,8 @@
                         ],
                         "basis": "the fit's 95% interval, widened 3x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)"
                     },
-                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity"
+                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity",
+                    "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
                 }
             }
         },
@@ -320,7 +323,8 @@
                         "relative": 0.3,
                         "basis": "one point read from a figure"
                     },
-                    "source": "Fleischer 2001: a hardtail Stratocaster bridge's |Y| rises to 0.0033 s/kg at 700 Hz - a spring, k = omega / |Y|"
+                    "source": "Fleischer 2001: a hardtail Stratocaster bridge's |Y| rises to 0.0033 s/kg at 700 Hz - a spring, k = omega / |Y|",
+                    "measurement": "rig/README.md section 9, row 6 - the hardtail bridge's admittance at each saddle, to 8 kHz"
                 },
                 "bridgeConductance": {
                     "value": 0.00045,
@@ -333,7 +337,8 @@
                         ],
                         "basis": "the hardtail Strat's bridge (Fleischer 2001: G never above about 0.001) and 24 Strat-like guitars' bridges free-free (Pate et al., Applied Acoustics 2015: 0.001 - 0.002, flat to 2 kHz) - the centre geometric"
                     },
-                    "source": "Fleischer 2001 (a hardtail Stratocaster, its bridge |Y| and G); Pate, Le Carrou, Navarret & Dubois, Applied Acoustics 2015, Fig. 1 (Strat-like guitars, strings damped, impact hammer); Zollner 7.11 Fig. 7.124 (a vibrato Strat's saddle - its 500 - 800 Hz peaks are the vibrato's springs, which a hardtail hasn't)"
+                    "source": "Fleischer 2001 (a hardtail Stratocaster, its bridge |Y| and G); Pate, Le Carrou, Navarret & Dubois, Applied Acoustics 2015, Fig. 1 (Strat-like guitars, strings damped, impact hammer); Zollner 7.11 Fig. 7.124 (a vibrato Strat's saddle - its 500 - 800 Hz peaks are the vibrato's springs, which a hardtail hasn't)",
+                    "measurement": "rig/README.md section 9, row 6 - the hardtail bridge's admittance at each saddle, to 8 kHz"
                 }
             }
         },
@@ -404,7 +409,8 @@
                         },
                         "basis": "24 Strat-like guitars' neck modes differ 11 - 18% in frequency and 28 - 77% in damping (Pate et al. 2015, Table 3) - half of each spread; the nut peaks read from figures, a hardtail Strat's on an SRV's modes"
                     },
-                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV (p. 100): a Squier's modal damping on a guitar stand - its percentages are loss factors (p. 97: 'die relative Halbwertsbreite ... entspricht dem Kennverlustfaktor bzw. dem doppelten Lehr’schen Dämpfungsmaß'), so the damping ratio is half of each (corrected - it was read as the damping ratio)"
+                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV (p. 100): a Squier's modal damping on a guitar stand - its percentages are loss factors (p. 97: 'die relative Halbwertsbreite ... entspricht dem Kennverlustfaktor bzw. dem doppelten Lehr’schen Dämpfungsmaß'), so the damping ratio is half of each (corrected - it was read as the damping ratio)",
+                    "kind": "construction"
                 },
                 "neckInPlane": {
                     "value": {
@@ -420,7 +426,8 @@
                         },
                         "basis": "'about'"
                     },
-                    "source": "Fleischer 2001: in-plane conductance about half the vertical, at about 1.9 - 2 times the frequency"
+                    "source": "Fleischer 2001: in-plane conductance about half the vertical, at about 1.9 - 2 times the frequency",
+                    "kind": "construction"
                 },
                 "neckBeamLength": {
                     "value": 0.88,
@@ -433,7 +440,8 @@
                         ],
                         "basis": "the lengths that put the third mode's node between frets 2.5 and 3.5 (0.53 - 0.56 m from the bridge) with the nut near its antinode"
                     },
-                    "source": "a pinned-free beam (pinned at the bridge) whose third mode matches Fleischer 2001's measured Stratocaster operating shape at 458 Hz: \"an extra node near fret 3, large at the nut and around fret 10\" (F01 4.3). Its second mode's node then falls near the 8th - 9th fret (Fleischer: \"near or above fret 12\") - the beam is the derivation's weak point. (Its earlier value, 0.935 m, was a Les Paul's nodes - a similar part, with the Strat's own measurement available.)"
+                    "source": "a pinned-free beam (pinned at the bridge) whose third mode matches Fleischer 2001's measured Stratocaster operating shape at 458 Hz: \"an extra node near fret 3, large at the nut and around fret 10\" (F01 4.3). Its second mode's node then falls near the 8th - 9th fret (Fleischer: \"near or above fret 12\") - the beam is the derivation's weak point. (Its earlier value, 0.935 m, was a Les Paul's nodes - a similar part, with the Strat's own measurement available.)",
+                    "kind": "construction"
                 },
                 "stringSpacingNut": {
                     "value": 0.03525,
@@ -529,7 +537,8 @@
                             1.6
                         ],
                         "basis": "the ratios' excess over 1 across the methods (operational vs hammer), the postures (standing vs sitting), and the two free references - mode 6 at the 12th fret: 1.6 to 3.7"
-                    }
+                    },
+                    "kind": "gesture"
                 }
             }
         },
@@ -554,7 +563,8 @@
                             0.0004
                         ],
                         "basis": "Fender's radii's specifications (0.004 - 0.012 inch); Zollner Fig. 7.150a: a USA Standard Strat's relief at four truss-rod settings"
-                    }
+                    },
+                    "kind": "construction"
                 },
                 "reliefFret": {
                     "value": 8,
@@ -602,7 +612,8 @@
                             ]
                         ],
                         "basis": "Fender's other radii's specifications (4/64 - 5/64 inch) and a lower 'shred' setup (3/64)"
-                    }
+                    },
+                    "kind": "construction"
                 },
                 "actionFret": {
                     "value": 17,
@@ -650,7 +661,8 @@
                             ]
                         ],
                         "basis": "0.010 - 0.030 inch, low to high nut setups"
-                    }
+                    },
+                    "kind": "construction"
                 },
                 "fretCrownRadius": {
                     "value": 0.0009,
@@ -869,7 +881,8 @@
                         "absolute": 0.001,
                         "basis": "the table's last digit"
                     },
-                    "source": "Mohamad, Dixon & Harte 2017, Table I"
+                    "source": "Mohamad, Dixon & Harte 2017, Table I",
+                    "kind": "construction"
                 },
                 "pickupPositionMiddle": {
                     "value": [
@@ -886,7 +899,8 @@
                     "uncertainty": {
                         "absolute": 0.001,
                         "basis": "the table's last digit"
-                    }
+                    },
+                    "kind": "construction"
                 },
                 "pickupPositionNeck": {
                     "value": [
@@ -903,7 +917,8 @@
                     "uncertainty": {
                         "absolute": 0.001,
                         "basis": "the table's last digit"
-                    }
+                    },
+                    "kind": "construction"
                 },
                 "pickupHeight": {
                     "value": [
@@ -917,10 +932,43 @@
                     "unit": "m",
                     "status": "specified",
                     "uncertainty": {
-                        "absolute": 0.0004,
-                        "basis": "a setup's tolerance, 1/64 inch"
+                        "ranges": [
+                            [
+                                0.002,
+                                0.0024
+                            ],
+                            [
+                                0.002,
+                                0.00248
+                            ],
+                            [
+                                0.002,
+                                0.00256
+                            ],
+                            [
+                                0.002,
+                                0.00264
+                            ],
+                            [
+                                0.002,
+                                0.00272
+                            ],
+                            [
+                                0.002,
+                                0.0028
+                            ]
+                        ],
+                        "basis": "a setup's tolerance, 1/64 inch - its low end no nearer than the flux law's validated range"
                     },
-                    "source": "Fender owner's manual: vintage pickups 6/64 inch bass side, 5/64 inch treble side"
+                    "source": "Fender owner's manual: vintage pickups 6/64 inch bass side, 5/64 inch treble side",
+                    "kind": "construction",
+                    "validated": {
+                        "range": [
+                            0.002,
+                            0.0035
+                        ],
+                        "basis": "the flux law (pickupFluxLaw - Zollner's, its Delta fitted by him to his grid) is within hearing's threshold of his measured grid at 2.0 and 3.5 mm from the pole, and misses at 0.5 and 5 mm (zollner-fluxlaw): a height outside 2.0 - 3.5 mm would need the law measured there"
+                    }
                 },
                 "pickupTransfer": {
                     "value": 0.21,
@@ -930,7 +978,8 @@
                         "relative": 0.2,
                         "basis": "read from a figure"
                     },
-                    "source": "Zollner Fig. 5.10.7: the Strat pickup's voltage per string velocity"
+                    "source": "Zollner Fig. 5.10.7: the Strat pickup's voltage per string velocity",
+                    "measurement": "rig/README.md section 9, row 3 - the pickup's output against the string's measured velocity"
                 }
             }
         },
@@ -1002,7 +1051,8 @@
                         ],
                         "basis": "one string's measurement (Fender's E2 cores, 0.4 mm, a core / outer ratio about 0.38, nickel, nickel-plated steel, and stainless wraps within 1 dB), widened: the strings here are other makers', their core / outer ratios 0.42 - 0.58"
                     },
-                    "source": "Zollner 3.2: a wound string's winding adds six times its core's area, and doubles its voltage - 1/6 of the winding's area is effective (its layers touch only at narrow edges)"
+                    "source": "Zollner 3.2: a wound string's winding adds six times its core's area, and doubles its voltage - 1/6 of the winding's area is effective (its layers touch only at narrow edges)",
+                    "measurement": "rig/README.md section 9, row 3 - the plain strings against the wound"
                 }
             }
         },
@@ -1021,7 +1071,8 @@
                         ],
                         "basis": "'about'"
                     },
-                    "source": "Zollner 5.11: motion parallel to the pickup gives about 1/10 of the output"
+                    "source": "Zollner 5.11: motion parallel to the pickup gives about 1/10 of the output",
+                    "measurement": "rig/README.md section 9, row 3 - the pickup's output for motion along its face against motion toward it"
                 }
             }
         },
@@ -1077,7 +1128,8 @@
                         "relative": 0.2,
                         "basis": "a pot's tolerance, 20%"
                     },
-                    "source": "Fender American Standard Stratocaster parts list"
+                    "source": "Fender American Standard Stratocaster parts list",
+                    "kind": "construction"
                 },
                 "cable": {
                     "value": 3.9e-10,
@@ -1087,7 +1139,8 @@
                         "relative": 0.1,
                         "basis": "a cable's specification"
                     },
-                    "source": "ours: 3 m of Mogami W2524, 130 pF/m"
+                    "source": "ours: 3 m of Mogami W2524, 130 pF/m",
+                    "kind": "construction"
                 },
                 "inputR": {
                     "value": 1000000,

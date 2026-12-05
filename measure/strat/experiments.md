@@ -33,15 +33,17 @@ Found: Raising the action at the 17th fret keeps the nut's height (actionNut): t
 
 ### Regime (a) - expected written 2026-12-05, before its first run in regime (a)
 
+Restated: 2026-12-05, after its first run in regime (a) (at the owner's ruling): the glide's expectation was the loud regime's (down - it fell on 5 notes of 6, every glide under 2 cents); in this regime it's unchanged within hearing's threshold
+
 Audible: the largest change 1.4 thresholds (inharmonicity, G3 fret 12).
 
 | expected | why | went that way | the notes (before -> after) |
 |---|---|---|---|
 | inharmonicity up | EI grows as d^4, the tension as d^2: B as d^2 | 6 of 6 | E4 0: 1.18e-5 -> 1.43e-5; E4 7: 2.67e-5 -> 3.23e-5; B3 0: 3.72e-5 -> 4.50e-5; B3 5: 6.63e-5 -> 8.02e-5; G3 0: 9.44e-5 -> 1.14e-4; G3 12: 3.78e-4 -> 4.57e-4 |
-| glide down | the same force moves a tighter string less | 5 of 6 | E4 0: 0.1 -> 0.1 cents; E4 7: 0.2 -> 0.1 cents; B3 0: 0.9 -> 0.8 cents; B3 5: 0.3 -> 0.2 cents; G3 0: 1.6 -> 1.6 cents; G3 12: 0.6 -> 0.5 cents |
+| glide unchanged | regime (a) is the soft regime: its stretch, and so its glide, is under a threshold by its definition - a tighter string's smaller glide is still under it | 6 of 6 | E4 0: 0.1 -> 0.1 cents; E4 7: 0.2 -> 0.1 cents; B3 0: 0.9 -> 0.8 cents; B3 5: 0.3 -> 0.2 cents; G3 0: 1.6 -> 1.6 cents; G3 12: 0.6 -> 0.5 cents |
 | level unchanged | Zollner 3.2: at the same force, the displacement falls as the tension rises (as the area), and the pickup's voltage rises as the area | 6 of 6 | E4 0: -45.8 -> -45.7 dB; E4 7: -43.8 -> -43.8 dB; B3 0: -42.2 -> -42.2 dB; B3 5: -40.7 -> -40.7 dB; G3 0: -39.5 -> -39.5 dB; G3 12: -35.9 -> -35.9 dB |
 
-Found: As expected but one glide: the glide fell on 5 notes of 6, and on the sixth it didn't - in this regime every glide is under 2 cents, far under a threshold, so a change this small is at the description's resolution. The level is unchanged on every note (within 0.1 dB), as Zollner says; the inharmonicity is the audible change (1.4 thresholds on G3 fret 12).
+Found: As expected (the glide's expectation restated): the inharmonicity rises on every note - the audible change (1.4 thresholds on G3 fret 12); the glide falls a little on 5 notes of 6, every one under 2 cents, so it's unchanged within hearing's threshold; the level is unchanged on every note (within 0.1 dB), as Zollner says.
 
 ### Regime (c)
 

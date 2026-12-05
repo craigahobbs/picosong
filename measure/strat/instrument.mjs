@@ -30,6 +30,16 @@ export class Instrument {
         for (const name of Object.keys(overrides)) {
             if (!this.index.has(name)) { throw new Error(`${spec.name}: no constant ${name} to override`); }
         }
+        // A constant's validated range (its `validated`): a value the model isn't validated at isn't accepted
+        for (const [name, {constant}] of this.index) {
+            if (!constant.validated) { continue; }
+            const [lo, hi] = constant.validated.range;
+            const values = [this.value(name)].flat().filter((v) => v !== null);
+            const outside = values.find((v) => v < lo || v > hi);
+            if (outside !== undefined) {
+                throw new Error(`${spec.name}: ${name} ${outside} is outside its validated range, ${lo} - ${hi} (${constant.validated.basis})`);
+            }
+        }
         for (const part of this.onParts) {
             if (!(part in spec.parts)) { throw new Error(`${spec.name}: no part ${part} to switch on`); }
         }

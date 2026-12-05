@@ -85,17 +85,19 @@ for (const file of files) {
             run.expected.forEach((e, ex2) => {
                 if ((e.notes === 'open' && fret !== 0) || (e.notes === 'fretted' && fret === 0)) { return; }
                 const [x, y] = [a.quantities[e.quantity], b.quantities[e.quantity]];
-                changes[ex2].push({'note': `${NAMES[ix]} ${fret}${label}`, 'from': x, 'to': y, 'change': e.quantity === 'level' ? y - x : (y - x) / Math.abs(x || 1)});
+                changes[ex2].push({'note': `${NAMES[ix]} ${fret}${label}`, 'from': x, 'to': y, 'change': e.quantity === 'level' ? y - x : (y - x) / Math.abs(x || 1),
+                    'units': typeof dist[e.quantity] === 'number' ? dist[e.quantity] : null});
             });
         }
     }
-    lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
+    lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', ...(run.restated ? [`Restated: ${run.restated}`, ''] : []), `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
     lines.push('| expected | why | went that way | the notes (before -> after) |', '|---|---|---|---|');
     run.expected.forEach((e, ex2) => {
         const list = changes[ex2];
         const sign = (c) => (Math.abs(c.change) < 1e-9 ? 0 : Math.sign(c.change));
-        // Unchanged: within its threshold (a level's, 1 dB; another's, 1%)
-        const within = (c) => Math.abs(c.change) < (e.quantity === 'level' ? thr.level.value : 0.01);
+        // Unchanged: within its threshold - hearing's, where the description has one (the level's, the glide's, ...);
+        // otherwise 1%
+        const within = (c) => (c.units !== null ? c.units < 1 : Math.abs(c.change) < (e.quantity === 'level' ? thr.level.value : 0.01));
         const want = e.direction === 'up' ? 1 : -1;
         const agree = list.filter((c) => (e.direction === 'unchanged' ? within(c) : sign(c) === want)).length;
         const flat = e.direction === 'unchanged' ? 0 : list.filter((c) => sign(c) === 0).length;

@@ -38,6 +38,10 @@ const EXPERIMENTAL = ['frets', 'plectrum'];
 const opted = new Set(EXPERIMENTAL.filter((part) => process.argv.includes(`--${part}`)));
 const REGIMES = {'a': ['a'], 'b': ['b'], ...(opted.has('frets') ? {'c': ['pp', 'mf', 'ff']} : {})};
 // A benchmark's experimental part: regime (c)'s is the frets', and a benchmark of another names its own
+// A benchmark's role: a part-level benchmark (none - item 1 of the definition of done), or not one - 'form' (run with
+// its own fitted values: it tests the formula's shape only), 'input' (the measurement the model's input came from: an
+// input check), 'test' (an assembled guitar's: a judge only - item 2)
+const ROLES = {'form': 'form: its own fitted values - the formula\'s shape only', 'input': 'input check', 'test': 'assembled-guitar test'};
 const experimentalOf = (bench) => (bench.regime === 'c' ? 'frets' : bench.experimental ?? null);
 const PLAIN = [0, 1, 2];
 const FRETS = [0, 5, 12];
@@ -180,12 +184,63 @@ function releaseNotes(bench, setup) {
     return {velocity, shape, matching, units};
 }
 
+// A decay read from a pickup's signal (a benchmark's measured.signal): the partial's level is both directions' -
+// the vertical's (z) and, through the pickup's in-plane ratio, the in-plane's (y) - each with its own support
+// conductance, so its 30 dB time is the sum's. The pluck's direction, the pickup's in-plane ratio, and the in-plane
+// conductance (measured.inPlane - its ratio to the vertical's at 1 / frequencyRatio of the partial's frequency) are
+// the measurement's unknowns, each a [low, centre, high]: the case is undecided where the measured time is within
+// the model's over their ends.
+function pickupSignalCase(bench, under, setupOverrides, c) {
+    const m = bench.measured, n = c.n ?? m.n;
+    const sigmaOf = (G, direction) => {
+        const setup = setupOf(bench, under, {...setupOverrides, 'supportAdmittance': {'z': [[1, G, 0]], 'y': [[1, G, 0]]}});
+        return noteModes(setup, m.string ?? 0, c.fret).modes.find((x) => x.n === n && x.direction === direction).sigma;
+    };
+    // The in-plane conductance: the ratio times the vertical's at the partial's frequency / frequencyRatio - for a
+    // second partial, near its fundamental (measured at the same fret); for a first, below every fundamental measured
+    const vertical = (ratio) => (n === 2 ? m.cases.find((x) => x.fret === c.fret && (x.n ?? m.n) === 1).G : m.inPlane.belowFundamental[ratio]);
+    const t30 = (angle, inPlaneRatio, conductanceRatio, below) => {
+        const sz = sigmaOf(c.G, 'z'), sy = sigmaOf(conductanceRatio * vertical(below), 'y');
+        const az = Math.sin(angle * Math.PI / 180) ** 2, ay = (inPlaneRatio * Math.cos(angle * Math.PI / 180)) ** 2;
+        // (the time the power sum falls 30 dB: bisection - it falls monotonically)
+        let lo = 0, hi = 3.45 / Math.min(sz, sy) * 2;
+        for (let k = 0; k < 60; k++) {
+            const t = (lo + hi) / 2;
+            if (10 * Math.log10((az * Math.exp(-2 * sz * t) + ay * Math.exp(-2 * sy * t)) / (az + ay)) > -30) { lo = t; } else { hi = t; }
+        }
+        return (lo + hi) / 2;
+    };
+    const {pluckAngle, inPlaneRatio} = m.signal, {conductanceRatio} = m.inPlane;
+    // What the case tests: the joint's coupling where it's at least the string's own loss, else the setup's string loss
+    const own = sigmaOf(0, 'z'), dominant = sigmaOf(c.G, 'z') - own >= own ? 'coupling' : 'string';
+    const model = t30(pluckAngle[1], inPlaneRatio[1], conductanceRatio[1], 1);
+    const ends = [];
+    for (const a of [0, 2]) { for (const r of [0, 2]) { for (const g of [0, 2]) { for (const b of [0, 2]) {
+        ends.push(t30(pluckAngle[a], inPlaneRatio[r], conductanceRatio[g], b));
+    } } } }
+    const [low, high] = [Math.min(...ends, model), Math.max(...ends, model)];
+    const ratio = c.T30 / model;
+    const measuredRange = c.range ?? [c.T30, c.T30];
+    const undecided = measuredRange[1] >= low && measuredRange[0] <= high;
+    const tests = dominant === 'coupling' ? 'the coupling dominates' : 'the setup\'s string loss dominates';
+    return {'label': `fret ${c.fret} partial ${n} (${tests}; the pickup's signal: the model's ${low.toFixed(1)} - ${high.toFixed(1)} s over the unknowns)`, dominant,
+        'measured': c.T30, model, 'quantity': 'T30', 'units': benchmarkUnits('decay', ratio, thresholds),
+        'rangeUnits': c.range ? c.range.map((r) => benchmarkUnits('decay', c.T30 / r, thresholds)) : null,
+        undecided, 'error': `decay rate x${ratio.toFixed(2)}`};
+}
+
 const EVALUATORS = {
     // Each case's mode: its Q (pi f / sigma) or its T30 (30 dB / its decay), against the measured
     'modes': (bench, under, setupOverrides = {}) => {
         const m = bench.measured;
-        return m.cases.map((c) => {
+        // The setup's unknowns (the constants its paper doesn't state - their ends): a case whose measured value is
+        // within the model's over them is one the measurement can't decide
+        const unknownEnds = setupOverrides.atEnd || !bench.setup ? [] : new Instrument(bench.setup, {}, [], m.cases.flatMap((c) => c.on ?? [])).uncertain()
+            .flatMap((u) => [u.low, u.high]);
+        const endModels = unknownEnds.map((end) => (m.signal ? null : EVALUATORS.modes(bench, under, {...setupOverrides, ...end, 'atEnd': true}).map((x) => x.model)));
+        return m.cases.map((c, cx) => {
             const caseOverrides = {...setupOverrides, ...(c.overrides ?? {})};
+            delete caseOverrides.atEnd;
             if (c.G !== undefined) { caseOverrides.supportAdmittance = {'z': [[1, c.G, 0]], 'y': [[1, c.G, 0]]}; }
             // A case's own state: the parts its experiment had on (a player's hand, say) that the setup has off
             const setup = setupOf(bench, under, caseOverrides, c.on ?? []);
@@ -193,11 +248,16 @@ const EVALUATORS = {
             const n = c.n ?? m.n, direction = c.direction ?? m.direction;
             const mode = modes.find((x) => x.n === n && x.direction === direction);
             const quantity = m.quantity;
+            if (m.signal) { return pickupSignalCase(bench, under, setupOverrides, c); }
             const model = quantity === 'Q' ? Math.PI * mode.frequency / mode.sigma : 30 / (mode.sigma * 20 / Math.LN10);
             // The decay rate's ratio, model over measured (Q and T30 both go as 1 / rate)
             const ratio = c[quantity] / model;
             const range = c.range ? c.range.map((r) => c[quantity] / r) : null;
-            return {'label': c.label ?? `fret ${c.fret ?? m.fret ?? 0} partial ${n} ${direction}`, 'measured': c[quantity], 'model': model, quantity,
+            const models = [model, ...endModels.filter((x) => x).map((x) => x[cx])];
+            const [lo, hi] = [Math.min(...models), Math.max(...models)], [mlo, mhi] = c.range ?? [c[quantity], c[quantity]];
+            const undecided = endModels.some((x) => x) && mhi >= lo && mlo <= hi;
+            const over = undecided ? ` - the model's ${lo.toFixed(0)} - ${hi.toFixed(0)} over the setup's unknowns` : '';
+            return {'label': `${c.label ?? `fret ${c.fret ?? m.fret ?? 0} partial ${n} ${direction}`}${over}`, undecided, 'measured': c[quantity], 'model': model, quantity,
                 'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': range ? range.map((r) => benchmarkUnits('decay', r, thresholds)) : null, 'error': `decay rate x${ratio.toFixed(2)}`};
         });
     },
@@ -494,7 +554,7 @@ function runBenchmark(bench, under, setupOverrides = {}) {
     const cases = EVALUATORS[bench.kind](bench, bench.regime === 'c' ? under.with({'on': ['frets']}) : under, setupOverrides);
     const within = cases.filter((c) => c.units <= 1).length;
     // A case the measurement can't decide: its own interval reaches beyond the threshold, and the model is inside it
-    const undecided = cases.filter((c) => c.units > 1 && c.rangeUnits && c.rangeUnits.some((r) => r >= c.units)).length;
+    const undecided = cases.filter((c) => c.units > 1 && (c.undecided || (c.rangeUnits && c.rangeUnits.some((r) => r >= c.units)))).length;
     // (an assembled guitar's test: a case that another specimen's neck - within its spread - would pass)
     const withinSpread = cases.some((c) => c.spreadUnits !== undefined) ? cases.filter((c) => Math.min(c.units, c.spreadUnits ?? Infinity) <= 1).length : null;
     const sorted = cases.map((c) => c.units).sort((a, b) => a - b);
@@ -555,7 +615,7 @@ for (const bench of benches) {
     }
     results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {}), 'regime': bench.regime, 'role': bench.role ?? null};
     const spread = r.withinSpread === null ? '' : `; ${r.withinSpread} within it given the neck's spread (another specimen's neck)`;
-    say(`### ${bench.name}${bench.role ? ` (${bench.role})` : ''} - ${r.within} of ${r.count} within the threshold${spread}${r.undecided ? `; ${r.undecided} more that the measurement can't decide` : ''}; median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
+    say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.within} of ${r.count} within the threshold${spread}${r.undecided ? `; ${r.undecided} more that the measurement can't decide` : ''}; median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
     say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);
     for (const [label, [lo, hi]] of Object.entries(ends)) { say(`- the setup's ${label} at its ends: worst ${lo.toFixed(2)} / ${hi.toFixed(2)}`); }
     say('');
@@ -651,13 +711,17 @@ for (const u of (opted.has('frets') ? inst.with({'on': ['frets']}) : inst).uncer
         ends[end] = {...m, 'benchmarks': benchMoves};
     }
     const worst = ends.low.worst.units >= ends.high.worst.units ? ends.low : ends.high;
-    results.uncertainty[u.label] = {'part': u.part, 'status': u.status, 'basis': u.basis, ends};
-    rows.push([u.label, worst, ends, u.status]);
+    const constant = inst.constants().find((c) => c.name === u.constant);
+    const kind = u.status === 'player' ? 'gesture' : constant.kind ?? 'property';
+    results.uncertainty[u.label] = {'part': u.part, 'status': u.status, kind, 'measurement': constant.measurement ?? null, 'basis': u.basis, ends};
+    rows.push([u.label, worst, ends, kind]);
 }
-say('The guitar\'s constants:\n');
-table(rows.filter((row) => row[3] !== 'player').map(([label, worst]) => [label, worst]));
+say('The properties of the materials and the parts (an audible range needs a stated measurement):\n');
+table(rows.filter((row) => row[3] === 'property').map(([label, worst]) => [label, worst]));
+say('\nThe construction\'s choices (ours to specify - each a stated value that a real guitar has; exempt):\n');
+table(rows.filter((row) => row[3] === 'construction').map(([label, worst]) => [label, worst]));
 say('\nThe player\'s gesture (a performance\'s, not the guitar\'s - its range is what players do, not an uncertainty to measure away):\n');
-table(rows.filter((row) => row[3] === 'player').map(([label, worst]) => [label, worst]));
+table(rows.filter((row) => row[3] === 'gesture').map(([label, worst]) => [label, worst]));
 say('\nBenchmarks that test an uncertain constant - their worst error at its ends (thresholds):\n');
 for (const [label, , ends] of rows) {
     const names = Object.keys(ends.low.benchmarks);
@@ -679,21 +743,61 @@ say('\n## The contact limits - the largest pluck that reaches no fret (N; limits
 say('\n## Regime (a), the plain strings (E4, B3, G3)\n');
 {
     const plainCells = PLAIN.map((ix) => `${NAMES[ix]} a`);
-    const largest = (m) => Math.max(0, ...plainCells.flatMap((cell) => Object.values(m.cells[cell] ?? {})));
-    say('Benchmarks:\n');
-    for (const [name, r] of Object.entries(results.benchmarks).filter(([, x]) => x.regime === 'a')) {
+    const largestIn = (m, cells) => Math.max(0, ...cells.flatMap((cell) => Object.values(m.cells[cell] ?? {})));
+    const largest = (m) => largestIn(m, plainCells);
+    const regimeA = Object.entries(results.benchmarks).filter(([, x]) => x.regime === 'a');
+    const line = ([name, r]) => {
+        // (a benchmark whose cases each test the coupling or another's string's own loss: the plain strings need the
+        // coupling's)
+        if (r.cases.some((c) => c.dominant)) {
+            const coupling = r.cases.filter((c) => c.dominant === 'coupling'), others = r.cases.filter((c) => c.dominant !== 'coupling');
+            const fails = coupling.filter((c) => c.units > 1 && !c.undecided).length;
+            const count = (cases) => `${cases.filter((c) => c.units <= 1).length} within, ${cases.filter((c) => c.units > 1 && c.undecided).length} undecided, ${cases.filter((c) => c.units > 1 && !c.undecided).length} not of ${cases.length}`;
+            return `- ${fails ? 'FAIL' : 'PASS'} ${name}: the coupling's cases ${count(coupling)}; (not the plain strings': its own string's loss, ${count(others)})`;
+        }
         const spread = r.withinSpread === null ? '' : `, ${r.withinSpread} given the neck's spread`;
-        say(`- ${r.worst <= 1 ? 'PASS' : 'FAIL'} ${name}${r.role ? ` (${r.role})` : ''}: ${r.within} of ${r.count} within${spread}; worst ${r.worst.toFixed(2)}`);
+        // (a case fails if it's beyond the threshold and the measurement decides it - not within its own interval, the
+        // setup's unknowns, or another build's spread)
+        const failing = r.cases.filter((c) => c.units > 1 && !c.undecided && !(c.rangeUnits && c.rangeUnits.some((x) => x >= c.units))
+            && !(c.spreadUnits !== undefined && c.spreadUnits <= 1));
+        const undecided = r.undecided ? `, ${r.undecided} the measurement can't decide` : '';
+        return `- ${failing.length ? 'FAIL' : 'PASS'} ${name}: ${r.within} of ${r.count} within${spread}${undecided}; worst ${r.worst.toFixed(2)}${failing.length ? ` - failing: ${failing.map((c) => `${c.label.split(' (')[0].split(' - ')[0]} ${c.units.toFixed(2)}`).join(', ')}` : ''}`;
+    };
+    say('Item 1 - the part-level benchmarks:\n');
+    for (const entry of regimeA.filter(([, r]) => !r.role)) { say(line(entry)); }
+    say('\nItem 2 - the assembled guitars\' tests (judges only - another build\'s guitar, within the spread between builds):\n');
+    for (const entry of regimeA.filter(([, r]) => r.role === 'test')) { say(line(entry)); }
+    say('\nNot counted - the formula\'s shape only (each run with its own fitted values), and input checks (the measurement an input came from):\n');
+    for (const entry of regimeA.filter(([, r]) => r.role === 'form' || r.role === 'input')) { say(`${line(entry)} (${ROLES[entry[1].role]})`); }
+    say('\nThe plain strings\' own loss (plainLoss) has no independent part-level test: its input is Zollner\'s wire (an input check), the IJLRA frame\'s strings test only its formula\'s shape, and its only check is the assembled Strats\' decays (zollner-strat-decays). An isolated measurement of a plain guitar string\'s loss would close it (rig/README.md section 9, row 5).');
+
+    // Rule 10, across the regimes the main model plays: a part stays on if it's audible in any of them (any string)
+    const regimeCells = (label) => NAMES.map((name) => `${name} ${label}`);
+    const mainRegimes = Object.keys(REGIMES).filter((regime) => regime !== 'c');
+    say('\nItem 8 - rule 10 across the main model\'s regimes (each part off: its largest movement on any string, in thresholds):\n');
+    say(`| part | ${mainRegimes.map((regime) => `(${regime})`).join(' | ')} | the plain strings in (a) | |`);
+    say(`|---|${mainRegimes.map(() => '---').join('|')}|---|---|`);
+    results.rule10 = {};
+    for (const [part, m] of Object.entries(results.importance).filter(([part]) => !part.startsWith('('))) {
+        const per = Object.fromEntries(mainRegimes.map((regime) => [regime, largestIn(m, regimeCells(regime))]));
+        const audible = mainRegimes.filter((regime) => per[regime] >= 1);
+        results.rule10[part] = {...per, 'on': audible.length > 0};
+        const verdict = audible.length ? `stays on - audible in ${audible.map((regime) => `(${regime})`).join(' and ')}` : 'under hearing in every regime the main model plays - to switch off';
+        say(`| ${part} | ${mainRegimes.map((regime) => per[regime].toFixed(1)).join(' | ')} | ${largest(m).toFixed(1)} | ${verdict} |`);
     }
+
     const plainA = {
         'importance': Object.fromEntries(Object.entries(results.importance).map(([part, m]) => [part, largest(m)])),
-        'uncertainty': Object.fromEntries(Object.entries(results.uncertainty).filter(([, u]) => u.status !== 'player')
-            .map(([label, u]) => [label, Math.max(largest(u.ends.low), largest(u.ends.high))]))
+        'uncertainty': Object.fromEntries(Object.entries(results.uncertainty).map(([label, u]) => [label,
+            {'units': Math.max(largest(u.ends.low), largest(u.ends.high)), 'kind': u.kind, 'measurement': u.measurement}]))
     };
     results.plainA = plainA;
-    const list = (entries) => entries.sort((a, b) => b[1] - a[1]).map(([label, units]) => `${label} ${units.toFixed(1)}`).join(', ') || 'none';
-    say(`\nImportance on these notes (thresholds): ${list(Object.entries(plainA.importance))}`);
-    say(`\nThe guitar's constants whose range is audible on these notes: ${list(Object.entries(plainA.uncertainty).filter(([, units]) => units >= 1))}`);
+    const audible = (kind) => Object.entries(plainA.uncertainty).filter(([, u]) => u.kind === kind && u.units >= 1).sort((a, b) => b[1].units - a[1].units);
+    say('\nItem 3 - the properties of the materials and the parts whose range is audible on these notes, and the measurement that would settle each:\n');
+    for (const [label, u] of audible('property')) { say(`- ${u.measurement ? 'stated' : 'NONE'} ${label} ${u.units.toFixed(1)}${u.measurement ? ` - ${u.measurement}` : ' - no measurement stated'}`); }
+    if (!audible('property').length) { say('- none'); }
+    say(`\nThe construction's choices whose range is audible on these notes (exempt - each a stated value of a real guitar's): ${audible('construction').map(([label, u]) => `${label} ${u.units.toFixed(1)}`).join(', ') || 'none'}`);
+    say(`\nImportance on these notes (thresholds): ${Object.entries(plainA.importance).sort((a, b) => b[1] - a[1]).map(([label, units]) => `${label} ${units.toFixed(1)}`).join(', ')}`);
 }
 
 // ---- What moved since the previous run

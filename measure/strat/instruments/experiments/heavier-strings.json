@@ -35,8 +35,8 @@
                 },
                 {
                     "quantity": "glide",
-                    "direction": "down",
-                    "why": "the same force moves a tighter string less"
+                    "direction": "unchanged",
+                    "why": "regime (a) is the soft regime: its stretch, and so its glide, is under a threshold by its definition - a tighter string's smaller glide is still under it"
                 },
                 {
                     "quantity": "level",
@@ -44,7 +44,8 @@
                     "why": "Zollner 3.2: at the same force, the displacement falls as the tension rises (as the area), and the pickup's voltage rises as the area"
                 }
             ],
-            "found": "As expected but one glide: the glide fell on 5 notes of 6, and on the sixth it didn't - in this regime every glide is under 2 cents, far under a threshold, so a change this small is at the description's resolution. The level is unchanged on every note (within 0.1 dB), as Zollner says; the inharmonicity is the audible change (1.4 thresholds on G3 fret 12)."
+            "found": "As expected (the glide's expectation restated): the inharmonicity rises on every note - the audible change (1.4 thresholds on G3 fret 12); the glide falls a little on 5 notes of 6, every one under 2 cents, so it's unchanged within hearing's threshold; the level is unchanged on every note (within 0.1 dB), as Zollner says.",
+            "restated": "2026-12-05, after its first run in regime (a) (at the owner's ruling): the glide's expectation was the loud regime's (down - it fell on 5 notes of 6, every glide under 2 cents); in this regime it's unchanged within hearing's threshold"
         }
     ],
     "overrides": {

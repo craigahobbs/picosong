@@ -45,12 +45,20 @@ benchmark, table row, and construction experiment is tagged with the regime it t
 
 A regime is done when all of these hold for its notes:
 
-1. Every part-level benchmark of the regime is within its threshold.
+1. Every part-level benchmark of the regime is within its threshold. Counted only as a benchmark: one run with its own
+   fitted values (`role` `form`) tests the formula's shape only, and one that's the measurement an input came from
+   (`role` `input`) is an input check - neither counts.
 2. The assembled-guitar tests of the regime (published measurements of a whole Strat - Zollner's open-string decays,
    say) are within their thresholds. They only judge: a failure starts a search for the part that's wrong (rule 9),
    never a tuning of a constant to it.
-3. No constant's range is audible - or, for each that is, the measurement that would settle it is stated (`rig/`). The
-   player's gesture (the pluck's force, angle, and position) is exempt: it's the player's, not the guitar's.
+3. A value is one of three kinds (the instrument file's constant's `kind`), each treated as its kind:
+   - a property of a material or a part: its range isn't audible - or, if it is, the measurement that would settle it
+     is stated (the constant's `measurement`, a row of `rig/`'s section 9);
+   - a choice of the construction (the neck's modes, the pickups' positions and height, the scale, the string's height
+     - `construction`): ours to specify for our guitar, so exempt - each a stated value that a real guitar has. A test
+     against someone else's guitar allows for the spread between builds;
+   - the player's gesture (the pluck's force, angle, and position, the release, the hand - `gesture`, or status
+     `player`): a performance's, so exempt.
 4. The construction experiments of the regime move the sound in the expected direction - each one's expected direction
    written down before it's run.
 5. The exact cases pass, and the playing resolution is within one threshold of the converged reference.
@@ -58,8 +66,9 @@ A regime is done when all of these hold for its notes:
    (`fidelity.mjs`).
 7. The regime's boundary is enforced and tested: a note outside it is refused, and a note at the boundary doesn't touch
    the frets with the frets on.
-8. The regime's own importance table has been read by rule 10: the parts below audibility switched off, and the constants
-   they made matter revisited.
+8. The importance table has been read by rule 10 across the regimes the main model plays: a part stays on if it's
+   audible in any of them, and one under hearing in all of them is switched off, and the constants it made matter
+   revisited.
 9. Render speed fits songs: a song's notes render faster than real time on one core.
 10. The pipelines are repeatable byte for byte; no existing instrument's sound changed (every instrument's notes hashed
     before and after); the tests, the lint, and the coverage pass.
@@ -80,8 +89,10 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 
 - `instruments/strat.json` - the guitar, declared: its parts (each with an on/off switch), and each part's constants -
   value, unit, status, uncertainty, and source
-- `benchmarks/*.json` - each a paper's setup (an instrument of its own) and what it measured; `benchmarks/README.md`
-  lists the experiments that can't be reproduced like for like, and why
+- `benchmarks/*.json` - each a paper's setup (an instrument of its own) and what it measured, and its `role`: none (a
+  part-level benchmark), `form` (run with its own fitted values - the formula's shape only), `input` (the measurement
+  an input came from - an input check), or `test` (an assembled guitar's - a judge only); `benchmarks/README.md` lists
+  the experiments that can't be reproduced like for like, and why
 - `thresholds.json` - the published thresholds of audible differences, each with its source
 - `instrument.mjs` - an instrument: a file's spec, its variants (overrides, parts off), and its uncertain constants'
   ends
@@ -107,7 +118,11 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
   `experiments.md`
 - `limits.mjs` - the main model's contact limits (the frets part's `contactLimit`): each string's, at each fret
 - `plainloss.mjs` - the plain strings' internal loss, fitted to the nearest isolated measurement of a plain steel string's
-  partials (Zollner's wire on a stone table - `benchmarks/zollner-wire.json`)
+  partials (Zollner's wire on a stone table - `benchmarks/zollner-wire.json`). The plain strings' loss so has no independent
+  part-level test: the wire is its input (an input check), the IJLRA frame's strings (Paté 2014, Issanchou 2017) test
+  only its formula's shape, each with its own fitted values - the frame's own losses were in theirs, which lose more
+  than a whole Strat does - and its only check is the assembled Strats' decays (`zollner-strat-decays`). An isolated
+  measurement of a plain guitar string's loss would close it (`rig/`, section 9, row 5)
 - `rig/` - the specification of a rigid string bench, and the measurements the model needs next (its section 9)
 - `retired/compile/` - the old compile path (the model's notes measured by the electric guitar's pipeline as recordings
   are, and built as a measured instrument), retired: the note format couldn't hold what the model does
