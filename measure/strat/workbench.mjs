@@ -11,13 +11,18 @@
 // the frets' constants), --plectrum (the plectrum's benchmark). Their results are cached by what made them
 // (cache/results/ - not kept), so that a run with nothing of theirs changed doesn't wait on them.
 //
-// usage: node workbench.mjs [instrument] [--frets] [--plectrum]   (default: strat)  -> runs/<time>/report.md, ...
+// usage: node workbench.mjs [instrument] [--frets] [--plectrum] [--limits] [--milestone=<name>]   (default: strat)
+//     -> runs/<time>/report.md, ... (and milestones/<name>/, kept)
+// STRAT_CACHE=<folder> puts the caches elsewhere (a cold run's), STRAT_WORKERS=<n> sets the render workers' count (every core by
+// default; 1 for one core).
+// --limits computes the contact limits again (limits.mjs - otherwise its committed record, if its inputs match). A run
+// that completes prunes the note cache of every note it didn't use (pool.mjs)
 //        node workbench.mjs [instrument] --benchmark <name> [--setup <json>]   (one benchmark only, its setup's constants
 //            overridden - printed, no run is logged)
 
-import {ENGINE_FILES, createPool} from './pool.mjs';
+import {CACHE_ROOT, ENGINE_FILES, createPool} from './pool.mjs';
 import {fitPlainLoss} from './plainloss.mjs';
-import {contactLimits} from './limits.mjs';
+import {contactLimits, contactLimitsStatus} from './limits.mjs';
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {meanDescription, realizations, struck} from './ensemble.mjs';
 import {STRIKE_SPANS} from './worker.mjs';
@@ -50,7 +55,7 @@ const sha = (text) => createHash('sha256').update(text).digest('hex');
 const read = (path) => readFileSync(path, 'utf8');
 
 // The files that produce a run - their hashes are its log, and the engine's are its notes' cache key
-const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'pool.mjs', 'ensemble.mjs', 'audibility.mjs', 'exact.mjs', 'limits.mjs', 'plainloss.mjs',
+const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'pool.mjs', 'ensemble.mjs', 'audibility.mjs', 'exact.mjs', 'limits.mjs', 'limits.json', 'plainloss.mjs',
     'plectrum.mjs', 'strike.mjs', 'thresholds.json'];
 // The ensemble's size, for a note that strikes the frets (ensembleSize.mjs: from 16 to 32 its floor halves, and
 // doubling 32 moves its mean by 0.5 thresholds or less on all but one note)
@@ -79,10 +84,10 @@ const pool = createPool({'seconds': SECONDS});
 const runKey = sha(JSON.stringify(Object.entries(manifest.files).filter(([file]) => !file.startsWith('benchmarks/'))));
 const cacheStats = {'computed': 0, 'cached': 0};
 async function cachedResult(what, compute) {
-    const path = `${HERE}cache/results/${sha(JSON.stringify([runKey, ...what])).slice(0, 32)}.json`;
+    const path = `${CACHE_ROOT}results/${sha(JSON.stringify([runKey, ...what])).slice(0, 32)}.json`;
     if (existsSync(path)) { cacheStats.cached += 1; return JSON.parse(read(path)); }
     const result = await compute();
-    mkdirSync(`${HERE}cache/results`, {'recursive': true});
+    mkdirSync(`${CACHE_ROOT}results`, {'recursive': true});
     writeFileSync(path, JSON.stringify(result));
     cacheStats.computed += 1;
     return result;
@@ -414,9 +419,11 @@ const EVALUATORS = {
     },
     // An assembled guitar's decays (a test - the guitar under test, set as the measurement): each curve's partials' T30
     // (one vertex per partial), against the model's fretboard-normal modes' - each band's mean (geometric). The
-    // measured guitar is another specimen: its neck's modes are where any Strat's may be, so each band is also given
-    // over the neck's spread (its modes' frequencies moved together through their uncertainty) - its "spread", the
-    // fewest thresholds any of those necks is from the measurement.
+    // measured guitar is another specimen: its neck's modes are where any Strat's may be (their frequencies moved
+    // together through their uncertainty - the spread between builds). One measured guitar has one neck: each guitar's
+    // curves (a curve's "guitar") are judged at one neck scaling for all of its bands - the scaling under which the
+    // most of its bands pass. A band passes if it passes under every scaling that ties for the most, fails if it fails
+    // under every one, and is otherwise undecided.
     'decays': (bench, under, setupOverrides = {}) => {
         const m = bench.measured;
         const setup = under.with({'off': bench.off ?? [], 'overrides': {...bench.overrides, ...setupOverrides}});
@@ -445,10 +452,20 @@ const EVALUATORS = {
                 const mean = (pick) => Math.exp(inBand.reduce((sum, p) => sum + Math.log(pick(p)), 0) / inBand.length);
                 const measured = mean((p) => p.measured), model = mean((p) => centre.get(p.n));
                 const ratio = measured / model;
-                const spreadUnits = Math.min(...others.map((t30) => benchmarkUnits('decay', measured / mean((p) => t30.get(p.n)), thresholds)));
+                const unitsAt = others.map((t30) => benchmarkUnits('decay', measured / mean((p) => t30.get(p.n)), thresholds));
                 cases.push({'label': `${curve.label}: ${low} - ${m.bands[bx + 1]} Hz (partials ${inBand[0].n} - ${inBand.at(-1).n})`, measured, model,
-                    'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': null, spreadUnits, 'error': `decay rate x${ratio.toFixed(2)}`});
+                    'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': null, unitsAt, 'guitar': curve.guitar, 'error': `decay rate x${ratio.toFixed(2)}`});
             });
+        }
+        for (const guitar of new Set(cases.map((c) => c.guitar))) {
+            const its = cases.filter((c) => c.guitar === guitar);
+            const passes = scales.map((scale, sx) => its.filter((c) => c.unitsAt[sx] <= 1).length);
+            const best = scales.map((scale, sx) => sx).filter((sx) => passes[sx] === Math.max(...passes));
+            for (const c of its) {
+                const pass = best.filter((sx) => c.unitsAt[sx] <= 1).length;
+                c.verdict = pass === best.length ? 'pass' : pass === 0 ? 'fail' : 'undecided';
+                c.neck = {'scales': best.map((sx) => scales[sx]), 'units': best.map((sx) => c.unitsAt[sx])};
+            }
         }
         return cases;
     },
@@ -562,10 +579,10 @@ function runBenchmark(bench, under, setupOverrides = {}) {
     // threshold across their whole range, fails only if it's beyond it across the whole range, and is undecided
     // otherwise - not evidence. Without them: within (or within another build's spread) passes; beyond it fails,
     // unless the measurement's own interval reaches the model (undecided).
-    for (const c of cases) {
+    for (const c of cases.filter((x) => !x.verdict)) {
         if (c.unitsRange) {
             c.verdict = c.unitsRange[1] <= 1 ? 'pass' : c.unitsRange[0] > 1 ? 'fail' : 'undecided';
-        } else if (c.units <= 1 || (c.spreadUnits !== undefined && c.spreadUnits <= 1)) {
+        } else if (c.units <= 1) {
             c.verdict = 'pass';
         } else {
             c.verdict = c.rangeUnits && c.rangeUnits.some((r) => r >= c.units) ? 'undecided' : 'fail';
@@ -573,10 +590,10 @@ function runBenchmark(bench, under, setupOverrides = {}) {
     }
     const verdicts = (v) => cases.filter((c) => c.verdict === v).length;
     const undecided = verdicts('undecided');
-    // (an assembled guitar's test: a case that another specimen's neck - within its spread - would pass)
-    const withinSpread = cases.some((c) => c.spreadUnits !== undefined) ? cases.filter((c) => Math.min(c.units, c.spreadUnits ?? Infinity) <= 1).length : null;
+    // (an assembled guitar's test: each guitar's neck scaling)
+    const necks = cases.some((c) => c.neck) ? Object.fromEntries([...new Set(cases.map((c) => c.guitar))].map((g) => [g, cases.find((c) => c.guitar === g).neck.scales])) : null;
     const sorted = cases.map((c) => c.units).sort((a, b) => a - b);
-    return {cases, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), withinSpread, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
+    return {cases, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), necks, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
 }
 
 // ---- The run
@@ -592,7 +609,8 @@ if (onlyBenchmark !== null) {
 }
 
 say('\n## Exact cases\n');
-const limits = inst.has('contactLimit') ? await contactLimits(inst) : null;
+const limits = inst.has('contactLimit') ? await contactLimits(inst, {'recompute': process.argv.includes('--limits')}) : null;
+if (limits) { say(`The contact limits: ${contactLimitsStatus()} (limits.json)\n`); }
 results.exact = (opted.has('frets')
     ? await cachedResult(['exact', inst.resolved()], () => exactCases(inst, () => {}, limits, {'frets': true}))
     : exactCases(inst, () => {}, limits)).map(({name, pass, detail}) => ({name, pass, detail}));
@@ -632,7 +650,7 @@ for (const bench of benches) {
         ends[u.label] = await Promise.all(u.range.map(async (value) => (await benchmarkResult(bench, inst, {[u.name]: value})).worst));
     }
     results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {}), 'regime': bench.regime, 'role': bench.role ?? null};
-    const spread = r.withinSpread === null ? '' : `; ${r.withinSpread} within it given the neck's spread (another specimen's neck)`;
+    const spread = r.necks ? `; each guitar at one neck scaling - ${Object.entries(r.necks).map(([g, scales]) => `${g}: x${scales.map((x) => x.toFixed(3)).join(', x')}`).join('; ')}` : '';
     say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.passed} pass, ${r.failed} fail, ${r.undecided} undecided, of ${r.count} (${r.within} within the threshold at the centre${spread}); median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
     say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);
     for (const [label, [lo, hi]] of Object.entries(ends)) { say(`- the setup's ${label} at its ends: worst ${lo.toFixed(2)} / ${hi.toFixed(2)}`); }
@@ -642,7 +660,7 @@ for (const bench of benches) {
     for (const c of r.cases) {
         const fmt = (x) => (typeof x === 'number' ? (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 1 ? x.toFixed(2) : x.toExponential(2)) : x);
         const interval = c.rangeUnits ? ` (its interval ${c.rangeUnits.map((x) => x.toFixed(1)).join(' to ')})` : '';
-        const neck = c.spreadUnits === undefined ? '' : ` (the neck's spread: ${c.spreadUnits.toFixed(2)})`;
+        const neck = c.neck ? ` (at its guitar's neck scaling: ${c.neck.units.map((x) => x.toFixed(2)).join(', ')})` : '';
         const over = c.unitsRange ? ` (over the unknowns ${c.unitsRange.map((x) => x.toFixed(2)).join(' - ')})` : '';
         say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${interval}${neck}${over} - ${c.verdict} |`);
     }
@@ -783,7 +801,7 @@ say('\n## Regime (a), the plain strings (E4, B3, G3)\n');
     say('Item 1 - the part-level benchmarks:\n');
     for (const entry of regimeA.filter(([, r]) => !r.role)) { say(line(entry)); }
     say('\nThe neck\'s coupling (the joints\' admittance, Paté\'s eq. 20) has no decided part-level test: every case where the coupling dominates the string\'s loss - Fleischer\'s, and Paté\'s with the capo or the hand - is undecided over its paper\'s unstated quantities, and Paté\'s two decided passes are the cases where the coupling is a small share of the loss (23% and 10% - his measured isolated Q dominates). Exact case 9 checks the formula against the coupled string\'s exact modes; the assembled Strats\' decays (zollner-strat-decays) are its only measured check.');
-    say('\nItem 2 - the assembled guitars\' tests (judges only - another build\'s guitar, within the spread between builds):\n');
+    say('\nItem 2 - the assembled guitars\' tests (judges only - another build\'s guitar, within the spread between builds: one neck scaling for each measured guitar):\n');
     for (const entry of regimeA.filter(([, r]) => r.role === 'test')) { say(line(entry)); }
     say('\nNot counted - the formula\'s shape only (each run with its own fitted values), and input checks (the measurement an input came from):\n');
     for (const entry of regimeA.filter(([, r]) => r.role === 'form' || r.role === 'input')) { say(`${line(entry)} (${ROLES[entry[1].role]})`); }
@@ -858,11 +876,21 @@ if (previous) {
 
 const stats = pool.stats();
 await pool.close();
+const pruned = pool.prune();
 const cachedResults = opted.size ? `; the experimental parts' results: ${cacheStats.computed} computed, ${cacheStats.cached} from the cache` : '';
-say(`\n(${stats.rendered} notes rendered, ${stats.cached} from the cache${cachedResults}; ${((Date.now() - started) / 1000).toFixed(0)} s)`);
+say(`\n(${stats.rendered} notes rendered, ${stats.cached} from the cache${cachedResults}; ${((Date.now() - started) / 1000).toFixed(0)} s; ${pruned} unused notes pruned from the cache)`);
 const stamp = new Date(started).toISOString().replace(/[:.]/g, '-');
 mkdirSync(`${RUNS}${stamp}`, {'recursive': true});
 writeFileSync(`${RUNS}${stamp}/manifest.json`, JSON.stringify(manifest, null, 1));
 writeFileSync(`${RUNS}${stamp}/results.json`, JSON.stringify(results));
 writeFileSync(`${RUNS}${stamp}/report.md`, `${log.join('\n')}\n`);
 console.log(`-> runs/${stamp}/report.md`);
+// A milestone's run is kept (committed - milestones/<name>/), so that its numbers can be checked without rendering
+const milestone = process.argv.find((arg) => arg.startsWith('--milestone='))?.slice('--milestone='.length);
+if (milestone) {
+    mkdirSync(`${HERE}milestones/${milestone}`, {'recursive': true});
+    for (const file of ['manifest.json', 'results.json', 'report.md']) {
+        writeFileSync(`${HERE}milestones/${milestone}/${file}`, readFileSync(`${RUNS}${stamp}/${file}`));
+    }
+    console.log(`-> milestones/${milestone}/report.md`);
+}

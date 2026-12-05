@@ -893,6 +893,10 @@ constant's range, 4 replaces a setup's specified values with measured ones, 5 se
 largest audible range left in regime (a) but the neck's specimen spread (the workbench's regime (a) summary) - and 6
 the bridge's conductance, and whether a hardtail's saddles absorb where the assembled Strats' decays fail.
 
+A whole guitar recorded at a desk (`desk-test.md`) is not one of these: it's a second judge of the assembled guitar,
+first-party and repeatable, and it adds tests of the glide against a known pluck's force (a part of row 2's question,
+at regime (a)'s forces) and of the strings' stiffness - but it can't separate a part's loss from the others'.
+
 ### Regime (c) - recorded for when the frets are worked on again (not worked on now)
 
 - Before any new part: the duration of contact benchmarked like for like on Issanchou's bass measurement (its strikes

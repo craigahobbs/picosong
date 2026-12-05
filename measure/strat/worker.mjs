@@ -8,11 +8,12 @@
 
 import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
 import {parentPort} from 'node:worker_threads';
+import {CACHE_ROOT} from './pool.mjs';
 import {Instrument} from './instrument.mjs';
 import {describe} from './describe.mjs';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 
-const CACHE = new URL('cache/notes/', import.meta.url).pathname;
+const CACHE = `${CACHE_ROOT}notes/`;
 mkdirSync(CACHE, {'recursive': true});
 export const STRIKE_SPANS = [0, 0.05, 0.1, 0.2, 0.5, 1, 2, 3];
 const WINDOW = 0.01;

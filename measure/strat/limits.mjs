@@ -6,21 +6,30 @@
 // four times lower: a real string's modes aren't harmonic, so its motion near a fret does grow beyond its static
 // shape, but never to the sum of every mode's.)
 //
-// Each (string, fret)'s bisection is cached (cache/limits/ - by the engine's sources, the instrument's resolved values,
-// and this method's constants).
+// The limits are kept as a committed record (limits.json - the limits, and the hash of the inputs that produced them:
+// the engine's source, the instrument's resolved values but the limits, and this method's constants). Each run
+// verifies the hash, and uses the record if it matches; the limits are computed again only when an input changed, or
+// on request (contactLimits(inst, {'recompute': true}) - the workbench's and exact.mjs's --limits). A computation
+// caches each (string, fret)'s bisection (cache/limits/, its entries of other inputs pruned), so that an interrupted
+// one resumes.
+//
+// A cold computation takes 315 s on 16 cores (4,560 s of CPU - about 76 minutes on one core): four times the rest of a
+// cold workbench run.
 //
 // usage: node limits.mjs           -> the limits, printed, and checked against the instrument file's
 //        node limits.mjs --write   -> written into instruments/strat.json (the frets part's "contactLimit")
+//        node limits.mjs --limits  -> computed again, whether or not the record's inputs match
 
-import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {Worker, isMainThread, parentPort} from 'node:worker_threads';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {createHash} from 'node:crypto';
-import {cpus} from 'node:os';
+import {CACHE_ROOT, poolSize} from './pool.mjs';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 
 const HERE = new URL('.', import.meta.url).pathname;
-const CACHE = `${HERE}cache/limits/`;
+const CACHE = `${CACHE_ROOT}limits/`;
+const RECORD = `${HERE}limits.json`;
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
 // The method: each note rendered for this long; the bisection's bracket (N), its steps, and the margin on its result
@@ -76,13 +85,19 @@ if (!isMainThread) {
 }
 
 // Every string's limits, at frets 0 to 21 - computed (in parallel) or from the cache
-export async function contactLimits(inst) {
-    mkdirSync(CACHE, {'recursive': true});
+export async function contactLimits(inst, {recompute = false} = {}) {
     const engine = readFileSync(`${HERE}../../lib/instruments/stringModel.js`, 'utf8');
     // (the limit is measured with the frets on, and doesn't depend on itself)
     const resolved = inst.with({'on': ['frets']}).resolved();
     delete resolved.values.contactLimit;
     const base = sha(JSON.stringify([engine, resolved, LIMIT_SECONDS, BRACKET, STEPS, LIMIT_MARGIN]));
+    const record = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : null;
+    if (!recompute && record?.inputs === base) {
+        limitsStatus = 'the record\'s (its inputs\' hash matches)';
+        return record.limits;
+    }
+    limitsStatus = recompute ? 'computed again, on request' : `computed again (${record ? 'an input changed' : 'no record'})`;
+    mkdirSync(CACHE, {'recursive': true});
     const jobs = [];
     for (let ix = 0; ix < 6; ix++) {
         for (let fret = 0; fret < FRETS; fret++) {
@@ -96,7 +111,7 @@ export async function contactLimits(inst) {
         return true;
     });
     if (todo.length) {
-        const workers = Array.from({'length': Math.min(todo.length, Math.max(1, cpus().length - 2))}, () => new Worker(new URL(import.meta.url)));
+        const workers = Array.from({'length': Math.min(todo.length, poolSize())}, () => new Worker(new URL(import.meta.url)));
         await Promise.all(workers.map((worker) => new Promise((resolve) => {
             const next = () => {
                 const job = todo.shift();
@@ -107,13 +122,22 @@ export async function contactLimits(inst) {
             next();
         })));
     }
-    return Array.from({'length': 6}, (_, ix) => jobs.filter((job) => job.ix === ix).map((job) => +results.get(job.key).toPrecision(3)));
+    const limits = Array.from({'length': 6}, (_, ix) => jobs.filter((job) => job.ix === ix).map((job) => +results.get(job.key).toPrecision(3)));
+    writeFileSync(RECORD, `${JSON.stringify({'inputs': base, limits})}\n`);
+    const keep = new Set(jobs.map((job) => `${job.key}.json`));
+    for (const file of readdirSync(CACHE).filter((name) => !keep.has(name))) { rmSync(`${CACHE}${file}`); }
+    return limits;
 }
+
+// How the last contactLimits call got its limits (the record's, or computed)
+let limitsStatus = null;
+export const contactLimitsStatus = () => limitsStatus;
 
 if (isMainThread && process.argv[1] === new URL(import.meta.url).pathname) {
     const path = instrumentPath('strat');
     const inst = readInstrument(path);
-    const limits = await contactLimits(inst);
+    const limits = await contactLimits(inst, {'recompute': process.argv.includes('--limits')});
+    console.log(`the limits: ${limitsStatus}`);
     const names = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
     limits.forEach((row, ix) => console.log(`${names[ix]}: ${row.map((x) => x.toFixed(2)).join(' ')}`));
     if (process.argv[2] === '--write') {

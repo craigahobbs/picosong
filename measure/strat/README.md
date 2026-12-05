@@ -73,6 +73,29 @@ A regime is done when all of these hold for its notes:
 10. The pipelines are repeatable byte for byte; no existing instrument's sound changed (every instrument's notes hashed
     before and after); the tests, the lint, and the coverage pass.
 
+## The milestone - the plain strings in regime (a)
+
+As it stands (2026-12-05): the plain strings (G3, B3, E4) in regime (a) are complete to the limit of published evidence.
+
+- Validated:
+  - pitch (the exact cases, and `issanchou2017-glide`);
+  - stiffness (`issanchou2017-stiffness`);
+  - the circuit (`zollner-circuit`);
+  - fidelity (what plays is the model - item 6);
+  - speed (item 9).
+- Plausible but unvalidated: the decay. The string's own loss and the neck's coupling have no independent test.
+  - The string's loss has no part-level test at all: its input is Zollner's wire, and the IJLRA frame's strings test
+    only the formula's shape.
+  - The neck's coupling has no decided one: every case where it dominates is undecided over its paper's unstated
+    quantities.
+  - The whole-Strat decays (`zollner-strat-decays` - 31 of 34 bands pass, at one neck scaling for each guitar) were
+    what prompted the loss's source (the ledger's entry 3), so they can't also validate it.
+
+The milestone's run is kept in `milestones/plain-strings-a/` (`report.md`, `results.json`, `manifest.json`), so its
+numbers can be checked without rendering. The ledger below is what the claim is to be read against, and the known
+residuals after it are what it doesn't cover. `rig/desk-test.md` is the simplest first-party measurement that would
+add a judge.
+
 ## The ledger of concessions
 
 Every place where a criterion was relaxed, or a classification changed, after a result was seen - each with its
@@ -86,7 +109,7 @@ be read against this list.
 | 3 | `plainLoss`'s source: Zollner's wire on a stone table (`zollner-wire`, an input), not the IJLRA frame's strings | The assembled Strats' decays (`zollner-strat-decays`) were 1.3 - 2.7 times too fast | The IJLRA constant Q (about 5000) alone loses more than a whole Strat's plain strings lose in all - the frame's own losses were in it | Claude (rules 9 and 11); accepted by the owner |
 | 4 | `pate2014-isolated` and `issanchou2017` relabelled `form` (run with their own fitted values - the formula's shape only), not counted toward item 1 | With the guitar's constants (after 3) they no longer tested the guitar's loss | They can't separate the string's loss from the frame's | Claude proposed; the owner ruled they're labelled so and not counted |
 | 5 | `zollner-wire`, `zollner-fluxlaw`, and `brauchler2020-release` labelled input checks, not counted toward item 1 | The flux law's check failed at 0.5 and 5 mm | Each is the measurement an input came from (the wire's loss; Delta, fitted by Zollner to that grid; the release time) | The owner's rule; applied by Claude |
-| 6 | An assembled guitar's test allows for the spread between builds (`zollner-strat-decays`: the neck's modes' frequencies, +-9%) | 28 of 34 within at the model's own neck; the worst, 9.79, G3's fundamental on a neck mode | Zollner's Strats aren't our build - their necks' modes differ | Claude proposed; the owner adopted it |
+| 6 | An assembled guitar's test allows for the spread between builds (`zollner-strat-decays`: the neck's modes' frequencies, +-9%) | 28 of 34 within at the model's own neck; the worst, 9.79, G3's fundamental on a neck mode | Zollner's Strats aren't our build - their necks' modes differ. Tightened after the audit: one measured guitar has one neck, so each guitar (a curve's `guitar` - Fig. 7.81's Strat, Fig. 7.77's non-trem Strat, Fig. 7.82's Strat) is judged at one neck scaling for all of its bands, the scaling that most of its bands pass at; a band that passes at some of the tied scalings and fails at others is undecided. The count didn't change (31 pass, 3 fail, 0 undecided) | Claude proposed; the owner adopted it, then tightened it to one scaling per guitar |
 | 7 | Three kinds of value; the construction's choices (the neck's modes, the pickups' positions and height, the scale, the action, the relief, the nut's clearance, the volume pot, the cable) exempt from item 3, as the gesture is | Item 3 listed the neck's modes (5.4) and the pickup's position and height as audible ranges | They're ours to specify for our guitar - each a stated value of a real guitar's | The owner |
 | 8 | The hand's damping (`handDamping`) classed as the gesture | It was among the constants an audible range would hold to item 3 | It's the player's hand | Claude proposed; the owner agreed |
 | 9 | Pate's capo modelled (a mass on the neck at the fret) | `pate2014-coupled` worst 2.28 | Fig. 9 was measured with a capo, which the setup didn't have - like for like | Claude (rule 9) |
@@ -105,6 +128,11 @@ be read against this list.
   7.124), and the plain loss's range doesn't fit the shape. The longitudinal waves were tested as a prediction
   (`longitudinal.mjs`): the plain strings' open partials don't all dip at the same frequencies, and fretted shorter,
   the dips don't rise in proportion - so the part wasn't added. The measurement that would settle it: `rig/`'s row 6.
+- `zollner-strat-decays`: Fig. 7.82's Strat passes all of its bands only at a neck scaling of x0.91 - 0.925, the
+  bottom of the spread between builds (its G3's fundamental, on a neck mode, needs it). Fig. 7.77's guitar ties at
+  six scalings, and Fig. 7.81's at all thirteen (its E4 is clear of the neck's modes). So the pass holds even if all
+  three were one guitar - at x0.91 or x0.925. That pass is fragile: it rests on the edge of the neck's spread, and a
+  narrower spread (or this guitar's neck, measured) could turn its G3's fundamental into a failure.
 - The neck's coupling has no decided part-level test (11): its formula is checked against the exact modes (exact
   case 9), and the assembled Strats' decays are its only measured check.
 - The plain strings' own loss has no independent part-level test (3, 4): the assembled Strats' decays are its only
@@ -119,7 +147,14 @@ table (each part switched off in turn) and the uncertainty table (each constant 
 units, and regime (a)'s plain strings' summary - and compares the run with the previous one of the same parts. Each
 run is logged in `runs/<time>/` (`report.md`, `results.json`, and `manifest.json` - the hashes of the files that
 produced it). Notes are rendered in parallel (`worker.mjs`) and cached by what made them (`cache/notes/`, not kept): a
-run with nothing changed renders nothing, and takes minutes.
+run with nothing changed renders nothing, and takes minutes. A run that completes prunes the cache of every note it
+didn't use, so the cache is one run's notes (about 80 MB), not every engine's since. `STRAT_CACHE=<folder>` puts the
+caches elsewhere and `STRAT_WORKERS=<n>` sets the workers' count (every core by default - the notes and the contact limits alike;
+`STRAT_WORKERS=1` for one core) - a cold run's time is measured so. A cold run (an empty cache,
+the contact limits' record verified) takes 74 s on 16 cores (12 performance, 4 efficiency) - 576 s of CPU, about ten
+minutes on one core; computing the contact limits again (`--limits`) adds 315 s on 16 cores (4,560 s of CPU). A
+milestone's run is kept with `--milestone=<name>` (`milestones/<name>/`, committed), so that its numbers can be checked
+without rendering.
 
 The experimental parts are each opted into by a flag: `--frets` (regime (c) - its notes and their ensembles, its
 benchmarks, the frets' exact cases (10 - 12), and the frets' constants in the uncertainty table) and `--plectrum` (the
@@ -155,9 +190,13 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `experiments.mjs` - the construction experiments (`instruments/experiments/*.json` - each one change of the instrument,
   its expected directions written before it's run, and what was found): their notes against the instrument's ->
   `experiments.md`
+- `rig/desk-test.md` - the simplest first-party measurement: a whole guitar on a desk, plucked by breaking wire
 - `longitudinal.mjs` - the longitudinal-wave test: a prediction of where a missing part would show in Zollner's per-partial
   decays (`analyses/zollner-partials.json`), tested before any part is built
-- `limits.mjs` - the main model's contact limits (the frets part's `contactLimit`): each string's, at each fret
+- `limits.mjs` - the main model's contact limits (the frets part's `contactLimit`): each string's, at each fret; kept
+  as a committed record, `limits.json` (the limits, and the hash of the inputs that produced them - the engine's
+  source, the instrument's resolved values but the limits, and the method's constants), verified on each run, and
+  computed again only when an input changes or on request (`--limits`)
 - `plainloss.mjs` - the plain strings' internal loss, fitted to the nearest isolated measurement of a plain steel string's
   partials (Zollner's wire on a stone table - `benchmarks/zollner-wire.json`). The plain strings' loss so has no independent
   part-level test: the wire is its input (an input check), the IJLRA frame's strings (Paté 2014, Issanchou 2017) test

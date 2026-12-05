@@ -459,6 +459,6 @@ return results;
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
     const strat = readInstrument(instrumentPath('strat'));
-    const results = exactCases(strat, console.log, await contactLimits(strat), {'frets': process.argv.includes('--frets')});
+    const results = exactCases(strat, console.log, await contactLimits(strat, {'recompute': process.argv.includes('--limits')}), {'frets': process.argv.includes('--frets')});
     console.log(`\n${results.filter((r) => r.pass).length} of ${results.length} exact cases pass`);
 }

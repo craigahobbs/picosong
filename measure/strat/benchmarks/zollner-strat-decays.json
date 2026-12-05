@@ -23,6 +23,7 @@
         "curves": [
             {
                 "label": "E4 (0.010\"), fretboard-normal (Fig. 7.81, right, bold)",
+                "guitar": "the Strat of Fig. 7.81",
                 "string": 0,
                 "analysis": "normal",
                 "points": [
@@ -126,6 +127,7 @@
             },
             {
                 "label": "E4 (0.010\"), two-dimensional (Fig. 7.81, right, thin)",
+                "guitar": "the Strat of Fig. 7.81",
                 "string": 0,
                 "analysis": "2D",
                 "points": [
@@ -229,6 +231,7 @@
             },
             {
                 "label": "B3 (0.013\"), a non-trem Strat, solid saddle (Fig. 7.77, left)",
+                "guitar": "the non-trem Strat of Fig. 7.77",
                 "string": 1,
                 "analysis": "2D",
                 "points": [
@@ -360,6 +363,7 @@
             },
             {
                 "label": "B3 (0.013\"), the same, the solid saddle mounted again (Fig. 7.77, right)",
+                "guitar": "the non-trem Strat of Fig. 7.77",
                 "string": 1,
                 "analysis": "2D",
                 "points": [
@@ -491,6 +495,7 @@
             },
             {
                 "label": "B3, a Stratocaster, no capo (Fig. 7.82, left, solid)",
+                "guitar": "the Strat of Fig. 7.82",
                 "string": 1,
                 "analysis": "2D",
                 "points": [
@@ -622,6 +627,7 @@
             },
             {
                 "label": "G3, a Stratocaster, no capo (Fig. 7.82, right, solid)",
+                "guitar": "the Strat of Fig. 7.82",
                 "string": 2,
                 "analysis": "2D",
                 "points": [
