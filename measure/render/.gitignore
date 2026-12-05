@@ -1,1 +1,7 @@
 out/
+# the builds the render page compares (copies of build/app - made by hand for a timing, never committed)
+new/
+old/
+pub/
+chrome.*/
+server.log
