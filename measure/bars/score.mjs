@@ -13,7 +13,9 @@
 //   and loud, as pp, mf, and ff) and the University of Iowa's orchestra bells (plastic mallets, pp, mf, and ff, and brass
 //   mallets - chromatic runs, recorded in an anechoic chamber)
 // - the celesta - Macsat-Rd's Freesound pack (CC0 - the measured celesta's takes, one octave, one dynamic, as mf) and
-//   pjcohen's (Freesound, CC BY 4.0 - single notes across the range, as mf); both MP3 previews
+//   pjcohen's "Celesta" pack (Freesound, https://freesound.org/people/pjcohen/packs/23108/ - CC BY 4.0,
+//   https://creativecommons.org/licenses/by/4.0/ - single notes across the range, as mf; its measured profiles are the
+//   takes of references.json whose source is "pjcohen" - see ../README.md); both MP3 previews
 //
 // usage:
 //   node score.mjs references <recordings folder> - measures the references' profiles into references.json (the

@@ -72,5 +72,11 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
 Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales, a music box, Macsat-Rd's celesta, and timohanes' pan pipe on Freesound (CC0). Only measurements of them are in `lib/instruments/`.
 The modeled electric guitar (`strat/`) was once scored against EGFxSet's clean notes (Hegel Pedroza, Gerardo Meza, and
-Iran R. Roman, ISMIR 2022 - https://zenodo.org/records/7044411 - CC BY 4.0) - no longer: their measurements and scores
+Iran R. Roman, ISMIR 2022 - https://zenodo.org/records/7044411 - CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) - no longer: their measurements and scores
 are kept in `strat/retired/`, unused, and nothing of them is in `lib/instruments/`.
+
+The bars' scoring references (`bars/references.json` - measured auditory-spectrum profiles, for scoring only; nothing of
+them is in `lib/instruments/`) include eleven notes of pjcohen's "Celesta" pack on Freesound
+(https://freesound.org/people/pjcohen/packs/23108/ - Celesta_A#3, A#4, C#4, F#4, F#5, F#6, F3, F4, F5, G#3, and G#4),
+licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): their MP3 previews, high-passed and measured
+(`bars/score.mjs`) - its takes whose "source" is "pjcohen". The recordings themselves aren't here.
