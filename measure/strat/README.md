@@ -73,6 +73,45 @@ A regime is done when all of these hold for its notes:
 10. The pipelines are repeatable byte for byte; no existing instrument's sound changed (every instrument's notes hashed
     before and after); the tests, the lint, and the coverage pass.
 
+## The ledger of concessions
+
+Every place where a criterion was relaxed, or a classification changed, after a result was seen - each with its
+reason, and who decided it (the owner, or Claude - the agent that did the work). A claim that a regime is done is to
+be read against this list.
+
+| # | What changed | The result that preceded it | Why | Decided by |
+|---|---|---|---|---|
+| 1 | The frets part (and the plectrum) switched off; the main model refuses a pluck that would reach a fret (`contactLimit`), and the regimes split (a) / (b) / (c) | A hard pluck buzzed for seconds; the plectrum failed `brauchler2020-plectrum` | A part belongs in the main model only when it passes its isolated validation and the instrument still behaves physically with it on | The owner |
+| 2 | Exact case 13 judged at the plucks the main model plays (regime (a)'s 0.5 N and each note's contact limit), not at ff (7.5 N) | It failed at ff (2.26 - 2.63 thresholds) | The main model no longer plays ff - its strongest pluck is the contact limit | Claude, following 1 |
+| 3 | `plainLoss`'s source: Zollner's wire on a stone table (`zollner-wire`, an input), not the IJLRA frame's strings | The assembled Strats' decays (`zollner-strat-decays`) were 1.3 - 2.7 times too fast | The IJLRA constant Q (about 5000) alone loses more than a whole Strat's plain strings lose in all - the frame's own losses were in it | Claude (rules 9 and 11); accepted by the owner |
+| 4 | `pate2014-isolated` and `issanchou2017` relabelled `form` (run with their own fitted values - the formula's shape only), not counted toward item 1 | With the guitar's constants (after 3) they no longer tested the guitar's loss | They can't separate the string's loss from the frame's | Claude proposed; the owner ruled they're labelled so and not counted |
+| 5 | `zollner-wire`, `zollner-fluxlaw`, and `brauchler2020-release` labelled input checks, not counted toward item 1 | The flux law's check failed at 0.5 and 5 mm | Each is the measurement an input came from (the wire's loss; Delta, fitted by Zollner to that grid; the release time) | The owner's rule; applied by Claude |
+| 6 | An assembled guitar's test allows for the spread between builds (`zollner-strat-decays`: the neck's modes' frequencies, +-9%) | 28 of 34 within at the model's own neck; the worst, 9.79, G3's fundamental on a neck mode | Zollner's Strats aren't our build - their necks' modes differ | Claude proposed; the owner adopted it |
+| 7 | Three kinds of value; the construction's choices (the neck's modes, the pickups' positions and height, the scale, the action, the relief, the nut's clearance, the volume pot, the cable) exempt from item 3, as the gesture is | Item 3 listed the neck's modes (5.4) and the pickup's position and height as audible ranges | They're ours to specify for our guitar - each a stated value of a real guitar's | The owner |
+| 8 | The hand's damping (`handDamping`) classed as the gesture | It was among the constants an audible range would hold to item 3 | It's the player's hand | Claude proposed; the owner agreed |
+| 9 | Pate's capo modelled (a mass on the neck at the fret) | `pate2014-coupled` worst 2.28 | Fig. 9 was measured with a capo, which the setup didn't have - like for like | Claude (rule 9) |
+| 10 | Fleischer's decays judged as the pickup's signal (both directions of the string's motion, the in-plane conductance Fleischer 2001's rule), over the measurement's unstated quantities; each case labelled by the loss that dominates it (the coupling, or the Squier's own string's loss - not the plain strings') | `fleischer2006-squier` worst 3.92, 11 of 22 within | Fleischer's T30 is the pickup's signal's (Abb. 77); the setup had compared the vertical motion alone, and given the in-plane the vertical's conductance | Claude (rule 9; the owner's "restrict the judgment to what the plain strings need if that separates cleanly") |
+| 11 | Undecided cases: a case passes only if it's within the threshold across the whole range of its paper's unstated quantities, fails only if it's beyond it across the whole range, and is otherwise undecided - not evidence | Claude had first counted a case as undecided whenever the measured value was within the model's range over the unknowns (Pate's capo, the hand; Fleischer's pluck direction) - which turned failures into non-failures | Undecided is no evidence either way | Claude extended the rule; the owner tightened it to this |
+| 12 | `heavier-strings`'s glide expectation in regime (a) restated (down -> unchanged within hearing's threshold); an "unchanged" expectation is judged by hearing's threshold where the description has one | 5 of 6 notes' glides fell (every glide under 2 cents) | Regime (a) is the soft regime: its glide is under a threshold by definition | The owner ruled the restatement; Claude implemented the threshold |
+| 13 | The pickup height the instrument file accepts limited to 2.0 - 3.5 mm (the flux law's validated range); `pickupHeight`'s range's low end raised from 1.6 to 2.0 mm | The flux law's input check failed at 0.5 and 5 mm | The law isn't validated outside that range; a second measurement of the law would be needed to fix it | The owner offered the choice; Claude chose the limit |
+| 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
+
+## The known residuals
+
+- `zollner-strat-decays`: E4 1.2 - 2.4 kHz (fretboard-normal) 1.03 thresholds - no explanation; nothing is added for it
+  (the owner's ruling).
+- `zollner-strat-decays`: B3 4.8 - 8 kHz, 1.01 and 1.28 (Fig. 7.77, the solid saddle, twice) - the model loses less
+  than the guitar. The bridge isn't the part (Zollner's Strat bridge's conductance is insignificant above 800 Hz, Fig.
+  7.124), and the plain loss's range doesn't fit the shape. The longitudinal waves were tested as a prediction
+  (`longitudinal.mjs`): the plain strings' open partials don't all dip at the same frequencies, and fretted shorter,
+  the dips don't rise in proportion - so the part wasn't added. The measurement that would settle it: `rig/`'s row 6.
+- The neck's coupling has no decided part-level test (11): its formula is checked against the exact modes (exact
+  case 9), and the assembled Strats' decays are its only measured check.
+- The plain strings' own loss has no independent part-level test (3, 4): the assembled Strats' decays are its only
+  check; `rig/`'s row 5 would close it.
+- `fleischer2006-squier`'s cases where the Squier's own wound string's loss dominates: 3 fail - Fleischer's estimate
+  of that loss, which his own decays exceed; not a part of the plain strings'.
+
 ## The workbench
 
 `node workbench.mjs` runs the main model - the exact cases, every benchmark of regimes (a) and (b), the importance
@@ -116,6 +155,8 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `experiments.mjs` - the construction experiments (`instruments/experiments/*.json` - each one change of the instrument,
   its expected directions written before it's run, and what was found): their notes against the instrument's ->
   `experiments.md`
+- `longitudinal.mjs` - the longitudinal-wave test: a prediction of where a missing part would show in Zollner's per-partial
+  decays (`analyses/zollner-partials.json`), tested before any part is built
 - `limits.mjs` - the main model's contact limits (the frets part's `contactLimit`): each string's, at each fret
 - `plainloss.mjs` - the plain strings' internal loss, fitted to the nearest isolated measurement of a plain steel string's
   partials (Zollner's wire on a stone table - `benchmarks/zollner-wire.json`). The plain strings' loss so has no independent

@@ -190,17 +190,17 @@ function releaseNotes(bench, setup) {
 // conductance (measured.inPlane - its ratio to the vertical's at 1 / frequencyRatio of the partial's frequency) are
 // the measurement's unknowns, each a [low, centre, high]: the case is undecided where the measured time is within
 // the model's over their ends.
-function pickupSignalCase(bench, under, setupOverrides, c) {
+function pickupSignalCase(bench, under, setupOverrides, c, unknownEnds = []) {
     const m = bench.measured, n = c.n ?? m.n;
-    const sigmaOf = (G, direction) => {
-        const setup = setupOf(bench, under, {...setupOverrides, 'supportAdmittance': {'z': [[1, G, 0]], 'y': [[1, G, 0]]}});
+    const sigmaOf = (G, direction, end = {}) => {
+        const setup = setupOf(bench, under, {...setupOverrides, ...end, 'supportAdmittance': {'z': [[1, G, 0]], 'y': [[1, G, 0]]}});
         return noteModes(setup, m.string ?? 0, c.fret).modes.find((x) => x.n === n && x.direction === direction).sigma;
     };
     // The in-plane conductance: the ratio times the vertical's at the partial's frequency / frequencyRatio - for a
     // second partial, near its fundamental (measured at the same fret); for a first, below every fundamental measured
     const vertical = (ratio) => (n === 2 ? m.cases.find((x) => x.fret === c.fret && (x.n ?? m.n) === 1).G : m.inPlane.belowFundamental[ratio]);
-    const t30 = (angle, inPlaneRatio, conductanceRatio, below) => {
-        const sz = sigmaOf(c.G, 'z'), sy = sigmaOf(conductanceRatio * vertical(below), 'y');
+    const t30 = (angle, inPlaneRatio, conductanceRatio, below, end = {}) => {
+        const sz = sigmaOf(c.G, 'z', end), sy = sigmaOf(conductanceRatio * vertical(below), 'y', end);
         const az = Math.sin(angle * Math.PI / 180) ** 2, ay = (inPlaneRatio * Math.cos(angle * Math.PI / 180)) ** 2;
         // (the time the power sum falls 30 dB: bisection - it falls monotonically)
         let lo = 0, hi = 3.45 / Math.min(sz, sy) * 2;
@@ -215,18 +215,20 @@ function pickupSignalCase(bench, under, setupOverrides, c) {
     const own = sigmaOf(0, 'z'), dominant = sigmaOf(c.G, 'z') - own >= own ? 'coupling' : 'string';
     const model = t30(pluckAngle[1], inPlaneRatio[1], conductanceRatio[1], 1);
     const ends = [];
-    for (const a of [0, 2]) { for (const r of [0, 2]) { for (const g of [0, 2]) { for (const b of [0, 2]) {
-        ends.push(t30(pluckAngle[a], inPlaneRatio[r], conductanceRatio[g], b));
-    } } } }
+    for (const end of [{}, ...unknownEnds]) {
+        for (const a of [0, 2]) { for (const r of [0, 2]) { for (const g of [0, 2]) { for (const b of [0, 2]) {
+            ends.push(t30(pluckAngle[a], inPlaneRatio[r], conductanceRatio[g], b, end));
+        } } } }
+    }
     const [low, high] = [Math.min(...ends, model), Math.max(...ends, model)];
     const ratio = c.T30 / model;
-    const measuredRange = c.range ?? [c.T30, c.T30];
-    const undecided = measuredRange[1] >= low && measuredRange[0] <= high;
+    const unitsOver = [model, ...ends].map((x) => benchmarkUnits('decay', c.T30 / x, thresholds));
+    const unitsRange = [Math.min(...unitsOver), Math.max(...unitsOver)];
     const tests = dominant === 'coupling' ? 'the coupling dominates' : 'the setup\'s string loss dominates';
     return {'label': `fret ${c.fret} partial ${n} (${tests}; the pickup's signal: the model's ${low.toFixed(1)} - ${high.toFixed(1)} s over the unknowns)`, dominant,
         'measured': c.T30, model, 'quantity': 'T30', 'units': benchmarkUnits('decay', ratio, thresholds),
         'rangeUnits': c.range ? c.range.map((r) => benchmarkUnits('decay', c.T30 / r, thresholds)) : null,
-        undecided, 'error': `decay rate x${ratio.toFixed(2)}`};
+        unitsRange, 'error': `decay rate x${ratio.toFixed(2)}`};
 }
 
 const EVALUATORS = {
@@ -248,16 +250,18 @@ const EVALUATORS = {
             const n = c.n ?? m.n, direction = c.direction ?? m.direction;
             const mode = modes.find((x) => x.n === n && x.direction === direction);
             const quantity = m.quantity;
-            if (m.signal) { return pickupSignalCase(bench, under, setupOverrides, c); }
+            if (m.signal) { return pickupSignalCase(bench, under, setupOverrides, c, unknownEnds); }
             const model = quantity === 'Q' ? Math.PI * mode.frequency / mode.sigma : 30 / (mode.sigma * 20 / Math.LN10);
             // The decay rate's ratio, model over measured (Q and T30 both go as 1 / rate)
             const ratio = c[quantity] / model;
             const range = c.range ? c.range.map((r) => c[quantity] / r) : null;
             const models = [model, ...endModels.filter((x) => x).map((x) => x[cx])];
-            const [lo, hi] = [Math.min(...models), Math.max(...models)], [mlo, mhi] = c.range ?? [c[quantity], c[quantity]];
-            const undecided = endModels.some((x) => x) && mhi >= lo && mlo <= hi;
-            const over = undecided ? ` - the model's ${lo.toFixed(0)} - ${hi.toFixed(0)} over the setup's unknowns` : '';
-            return {'label': `${c.label ?? `fret ${c.fret ?? m.fret ?? 0} partial ${n} ${direction}`}${over}`, undecided, 'measured': c[quantity], 'model': model, quantity,
+            const [lo, hi] = [Math.min(...models), Math.max(...models)];
+            const unknown = endModels.some((x) => x);
+            const unitsOver = models.map((x) => benchmarkUnits('decay', c[quantity] / x, thresholds));
+            const unitsRange = unknown ? [Math.min(...unitsOver), Math.max(...unitsOver)] : undefined;
+            const over = unknown ? ` - the model's ${lo.toFixed(0)} - ${hi.toFixed(0)} over the setup's unknowns` : '';
+            return {'label': `${c.label ?? `fret ${c.fret ?? m.fret ?? 0} partial ${n} ${direction}`}${over}`, unitsRange, 'measured': c[quantity], 'model': model, quantity,
                 'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': range ? range.map((r) => benchmarkUnits('decay', r, thresholds)) : null, 'error': `decay rate x${ratio.toFixed(2)}`};
         });
     },
@@ -554,11 +558,25 @@ function runBenchmark(bench, under, setupOverrides = {}) {
     const cases = EVALUATORS[bench.kind](bench, bench.regime === 'c' ? under.with({'on': ['frets']}) : under, setupOverrides);
     const within = cases.filter((c) => c.units <= 1).length;
     // A case the measurement can't decide: its own interval reaches beyond the threshold, and the model is inside it
-    const undecided = cases.filter((c) => c.units > 1 && (c.undecided || (c.rangeUnits && c.rangeUnits.some((r) => r >= c.units)))).length;
+    // A case's verdict. Over the paper's unstated quantities (a case's unitsRange): it passes only if it's within the
+    // threshold across their whole range, fails only if it's beyond it across the whole range, and is undecided
+    // otherwise - not evidence. Without them: within (or within another build's spread) passes; beyond it fails,
+    // unless the measurement's own interval reaches the model (undecided).
+    for (const c of cases) {
+        if (c.unitsRange) {
+            c.verdict = c.unitsRange[1] <= 1 ? 'pass' : c.unitsRange[0] > 1 ? 'fail' : 'undecided';
+        } else if (c.units <= 1 || (c.spreadUnits !== undefined && c.spreadUnits <= 1)) {
+            c.verdict = 'pass';
+        } else {
+            c.verdict = c.rangeUnits && c.rangeUnits.some((r) => r >= c.units) ? 'undecided' : 'fail';
+        }
+    }
+    const verdicts = (v) => cases.filter((c) => c.verdict === v).length;
+    const undecided = verdicts('undecided');
     // (an assembled guitar's test: a case that another specimen's neck - within its spread - would pass)
     const withinSpread = cases.some((c) => c.spreadUnits !== undefined) ? cases.filter((c) => Math.min(c.units, c.spreadUnits ?? Infinity) <= 1).length : null;
     const sorted = cases.map((c) => c.units).sort((a, b) => a - b);
-    return {cases, within, undecided, withinSpread, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
+    return {cases, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), withinSpread, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
 }
 
 // ---- The run
@@ -615,7 +633,7 @@ for (const bench of benches) {
     }
     results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {}), 'regime': bench.regime, 'role': bench.role ?? null};
     const spread = r.withinSpread === null ? '' : `; ${r.withinSpread} within it given the neck's spread (another specimen's neck)`;
-    say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.within} of ${r.count} within the threshold${spread}${r.undecided ? `; ${r.undecided} more that the measurement can't decide` : ''}; median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
+    say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.passed} pass, ${r.failed} fail, ${r.undecided} undecided, of ${r.count} (${r.within} within the threshold at the centre${spread}); median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
     say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);
     for (const [label, [lo, hi]] of Object.entries(ends)) { say(`- the setup's ${label} at its ends: worst ${lo.toFixed(2)} / ${hi.toFixed(2)}`); }
     say('');
@@ -625,7 +643,8 @@ for (const bench of benches) {
         const fmt = (x) => (typeof x === 'number' ? (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 1 ? x.toFixed(2) : x.toExponential(2)) : x);
         const interval = c.rangeUnits ? ` (its interval ${c.rangeUnits.map((x) => x.toFixed(1)).join(' to ')})` : '';
         const neck = c.spreadUnits === undefined ? '' : ` (the neck's spread: ${c.spreadUnits.toFixed(2)})`;
-        say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${interval}${neck} |`);
+        const over = c.unitsRange ? ` (over the unknowns ${c.unitsRange.map((x) => x.toFixed(2)).join(' - ')})` : '';
+        say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${interval}${neck}${over} - ${c.verdict} |`);
     }
     say('');
 }
@@ -746,25 +765,24 @@ say('\n## Regime (a), the plain strings (E4, B3, G3)\n');
     const largestIn = (m, cells) => Math.max(0, ...cells.flatMap((cell) => Object.values(m.cells[cell] ?? {})));
     const largest = (m) => largestIn(m, plainCells);
     const regimeA = Object.entries(results.benchmarks).filter(([, x]) => x.regime === 'a');
+    const count = (cases) => {
+        const v = (x) => cases.filter((c) => c.verdict === x).length;
+        return `${v('pass')} pass, ${v('fail')} fail, ${v('undecided')} undecided, of ${cases.length}`;
+    };
     const line = ([name, r]) => {
         // (a benchmark whose cases each test the coupling or another's string's own loss: the plain strings need the
         // coupling's)
-        if (r.cases.some((c) => c.dominant)) {
-            const coupling = r.cases.filter((c) => c.dominant === 'coupling'), others = r.cases.filter((c) => c.dominant !== 'coupling');
-            const fails = coupling.filter((c) => c.units > 1 && !c.undecided).length;
-            const count = (cases) => `${cases.filter((c) => c.units <= 1).length} within, ${cases.filter((c) => c.units > 1 && c.undecided).length} undecided, ${cases.filter((c) => c.units > 1 && !c.undecided).length} not of ${cases.length}`;
-            return `- ${fails ? 'FAIL' : 'PASS'} ${name}: the coupling's cases ${count(coupling)}; (not the plain strings': its own string's loss, ${count(others)})`;
-        }
-        const spread = r.withinSpread === null ? '' : `, ${r.withinSpread} given the neck's spread`;
-        // (a case fails if it's beyond the threshold and the measurement decides it - not within its own interval, the
-        // setup's unknowns, or another build's spread)
-        const failing = r.cases.filter((c) => c.units > 1 && !c.undecided && !(c.rangeUnits && c.rangeUnits.some((x) => x >= c.units))
-            && !(c.spreadUnits !== undefined && c.spreadUnits <= 1));
-        const undecided = r.undecided ? `, ${r.undecided} the measurement can't decide` : '';
-        return `- ${failing.length ? 'FAIL' : 'PASS'} ${name}: ${r.within} of ${r.count} within${spread}${undecided}; worst ${r.worst.toFixed(2)}${failing.length ? ` - failing: ${failing.map((c) => `${c.label.split(' (')[0].split(' - ')[0]} ${c.units.toFixed(2)}`).join(', ')}` : ''}`;
+        const judged = r.cases.some((c) => c.dominant) ? r.cases.filter((c) => c.dominant === 'coupling') : r.cases;
+        const others = r.cases.filter((c) => c.dominant && c.dominant !== 'coupling');
+        const failing = judged.filter((c) => c.verdict === 'fail');
+        const scope = others.length ? 'the coupling\'s cases: ' : '';
+        const rest = others.length ? `; (not the plain strings': its own string's loss, ${count(others)})` : '';
+        const status = failing.length ? 'FAIL' : judged.some((c) => c.verdict === 'pass') ? 'PASS' : 'NO DECIDED CASE';
+        return `- ${status} ${name}: ${scope}${count(judged)}${rest}; worst at the centre ${r.worst.toFixed(2)}${failing.length ? ` - failing: ${failing.map((c) => `${c.label.split(' (')[0].split(' - ')[0]} ${c.units.toFixed(2)}`).join(', ')}` : ''}`;
     };
     say('Item 1 - the part-level benchmarks:\n');
     for (const entry of regimeA.filter(([, r]) => !r.role)) { say(line(entry)); }
+    say('\nThe neck\'s coupling (the joints\' admittance, Paté\'s eq. 20) has no decided part-level test: every case where the coupling dominates the string\'s loss - Fleischer\'s, and Paté\'s with the capo or the hand - is undecided over its paper\'s unstated quantities, and Paté\'s two decided passes are the cases where the coupling is a small share of the loss (23% and 10% - his measured isolated Q dominates). Exact case 9 checks the formula against the coupled string\'s exact modes; the assembled Strats\' decays (zollner-strat-decays) are its only measured check.');
     say('\nItem 2 - the assembled guitars\' tests (judges only - another build\'s guitar, within the spread between builds):\n');
     for (const entry of regimeA.filter(([, r]) => r.role === 'test')) { say(line(entry)); }
     say('\nNot counted - the formula\'s shape only (each run with its own fitted values), and input checks (the measurement an input came from):\n');
