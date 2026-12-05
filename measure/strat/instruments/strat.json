@@ -240,9 +240,9 @@
                         null,
                         null,
                         null,
-                        0.024,
-                        0.024,
-                        0.024
+                        0.0025,
+                        0.0025,
+                        0.0025
                     ],
                     "unit": "-",
                     "status": "similar",
@@ -252,30 +252,30 @@
                             null,
                             null,
                             [
-                                0.0045,
-                                0.13
+                                0.0002,
+                                0.01
                             ],
                             [
-                                0.0045,
-                                0.13
+                                0.0002,
+                                0.01
                             ],
                             [
-                                0.0045,
-                                0.13
+                                0.0002,
+                                0.01
                             ]
                         ],
-                        "basis": "from the plain steel core's own (Issanchou's 4.5e-3: the core alone, no winding) to the wound cello strings' eta_B (Mansour et al., to 0.13) - the centre geometric (a loss factor's range across 30 times)"
+                        "basis": "the two isolated measurements of wound strings like these, and their difference: Christian's bronze-wound guitar string in vacuum (delta B 6-7e-8 - delta about 6e-4 with a new 80/20 E2's B, 1.06e-4), down a third (his fits are 'unreliable', and a bronze wrap isn't nickel), to Issanchou's nickel round-wound bass string (0.01) - the geometric centre"
                     },
-                    "source": "Mansour, Woodhouse & Scavone, Acta Acustica 102 (2016), Table 1: D'Addario Kaplan KS510 cello strings on a rigid granite base, eta_B 0.047 - 0.13; Issanchou et al. 2017 (the plain core)"
+                    "source": "Christian, Savart Journal 1(1) 2011, Fig. 11 and Table 1: a 0.056-inch 80/20 bronze-wound guitar string on an all-steel fixture, clamped, in vacuum (-100 kPa) - each partial's damping ratio, 1/Q = a + delta B n^2 fitted (bench-lit/wound.md); Woodhouse, Manuel, Smith, Wheble & Fritz, Acta Acustica 98 (2012), its new Martin 80/20 E2's B (fitted to its partials' frequencies - little affected by the mounting); Issanchou et al., Applied Acoustics 129 (2018) / thesis ch. 5, Table 2: a D'Addario nickel round-wound bass G, delta_ve 0.01, fitted on its modes 20-34 with the nut's measured conductance in the model. No nickel round-wound guitar string has been measured on rigid supports (Pate's thesis, p. 166: such data 'would be extremely valuable'). Replaces Mansour, Woodhouse & Scavone's cello strings (13 - 70 times lossier in bending than any wound guitar string measured)."
                 },
                 "woundQ": {
                     "value": [
                         null,
                         null,
                         null,
-                        4880,
-                        4880,
-                        4880
+                        30000,
+                        30000,
+                        30000
                     ],
                     "unit": "-",
                     "status": "similar",
@@ -285,21 +285,21 @@
                             null,
                             null,
                             [
-                                1430,
-                                16700
+                                5400,
+                                167000
                             ],
                             [
-                                1430,
-                                16700
+                                5400,
+                                167000
                             ],
                             [
-                                1430,
-                                16700
+                                5400,
+                                167000
                             ]
                         ],
-                        "basis": "the cello strings' eta_F (1.2 - 2.3e-4) widened three times each way, to 0.6e-4 - 7e-4, for a nickel round winding on a hex core at a guitar's tension - the centre geometric"
+                        "basis": "the two isolated measurements: Christian's 80/20 wrap's 1/Q 1.85e-4 (its fixture's losses unquantified - an upper bound) to Issanchou's 6e-6 - the geometric centre"
                     },
-                    "source": "Mansour, Woodhouse & Scavone 2016, Table 1: eta_F 1.2 - 2.3e-4 (wound cello strings, isolated); no isolated round-wound guitar string is published (Pate 2014 and Valette 1995 give the form, Q_W^-1 = delta_W, without a value)"
+                    "source": "Christian 2011 (in vacuum, Fig. 11: the 80/20 wrap's frequency-independent 1/Q 1.85e-4, the phosphor bronze's 4.2e-5); Issanchou 2018 (Q_te^-1 6e-6). The winding's friction may make this loss depend on the amplitude - Christian's 80/20 fundamental decays nearly linearly in time (its rate doubling as it falls, Coulomb-like), the core wire's and the higher partials' exponentially - a hypothesis to measure (the rig's section 7), not yet in the law."
                 }
             }
         },
