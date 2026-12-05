@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instruments/stringModel.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instruments/stringModel.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/instruments/stringModel */
+
+import {noteDynamic, noteSecondsMax} from './util.js';
+
+// A string instrument's physical model - a machine of parts and joints, rendered offline. An instrument's model gives
+// every value, and which parts are on (its "value", "has", and "on" - see modelValues). The workbench (measure/strat/)
+// runs this same code: its benchmarks, its exact cases, and its tables are of what plays.
+//
+// - The string: its modes (a stiff string's, pinned at the bridge and at the nut or the fret), in its two directions -
+//   z, normal to the fretboard, and y, in its plane - each mode a damped oscillator. Its tension is modulated by its
+//   motion (Kirchhoff-Carrier: the tension's increase is the string's stretch, EA/2L times the integral of its slope
+//   squared), which couples every mode, and the two directions.
+// - Its losses: air friction, its internal loss (Valette's form: a loss angle and a constant Q - the plain steel's, and
+//   the wound strings' own), or a string's loss measured on rigid supports (a benchmark's) - and the joints': each
+//   end's admittance (the bridge's, and the neck's at the nut or the fret, a sum of the neck's modes) damps each mode
+//   (its conductance) and moves its frequency (its susceptance) - Pate, Le Carrou &amp; Fabre 2014, eqs. 19-20.
+// - The pick: a force at the pluck point, in a direction (its angle from the fretboard plane), held until the note
+//   starts and then released over the release time.
+// - The pickup: the string's displacement and velocity under its pole, seen through its aperture; its flux law (its
+//   voltage is the velocity times ((Delta + d) / (Delta + d - z))^2); a part of the in-plane velocity; and its circuit
+//   (its equivalent circuit, loaded by the pot, the cable, and the input).
+// The output is the input's voltage - the instrument's direct signal, dry and mono (no room, no stereo placement).
+
+
+/**
+ * The model's default sample rate (Hz)
+ *
+ * @type {number}
+ */
+export const modelSampleRate = 44100;
+
+// The highest mode's frequency (Hz)
+const modeFrequencyMax = 18000;
+
+// A pinned-free beam's first three modes' beta L
+const pinnedFreeBeta = [3.92660231, 7.06858275, 10.21017612];
+
+
+// A pinned-free beam's mode shape at a point
+function beamShape(shape, position, length) {
+    const beta = pinnedFreeBeta[shape - 1] / length;
+    const ratio = Math.sin(beta * length) / Math.sinh(beta * length);
+    return Math.sin(beta * position) + ratio * Math.sinh(beta * position);
+}
+
+
+/**
+ * An instrument model's values - an object whose "value(name)" is a constant's value, "has(name)" whether it has the
+ * constant, and "on(part)" whether a part is on
+ *
+ * @typedef {Object} ModelValues
+ * @property {function} value - Get a constant's value: "value(name)"
+ * @property {function} has - Whether the model has a constant: "has(name)"
+ * @property {function} on - Whether a part is on: "on(part)"
+ */
+
+
+/**
+ * Get an instrument model's values from its resolved data - its constants' values ("values") and its parts' switches
+ * ("on")
+ *
+ * @param {Object} data - The model's resolved data
+ * @param {Object} [overrides] - Constants' values that replace the data's
+ * @returns {module:lib/instruments/stringModel~ModelValues}
+ */
+export function modelValues(data, overrides = {}) {
+    return {
+        'value': (name) => {
+            if (name in overrides) {
+                return overrides[name];
+            }
+            if (!(name in data.values)) {
+                throw new Error(`${data.name}: no constant ${name}`);
+            }
+            return data.values[name];
+        },
+        'has': (name) => name in data.values,
+        'on': (part) => data.on[part] === true
+    };
+}
+
+
+/**
+ * Get a string's constants - its index (on the guitar, 0 is E4 ... 5 is E2; a benchmark's single string is 0)
+ *
+ * @param {module:lib/instruments/stringModel~ModelValues} inst - The model's values
+ * @param {number} ix - The string's index
+ * @returns {Object}
+ */
+export function stringConstants(inst, ix) {
+    const value = (name) => inst.value(name);
+    const mu = value('unitWeight')[ix];
+    const length = value('length')[ix];
+    const f0 = inst.has('openFrequency') ? value('openFrequency')[ix] : 440 * 2 ** ((value('openNote')[ix] - 69) / 12);
+    const tension = mu * (2 * length * f0) ** 2;
+    const outer = value('gauge')[ix];
+    const wound = value('wound')[ix];
+    const core = wound ? value('woundCoreRatio')[ix] * outer : outer;
+    const modulus = wound ? value('steelModulus') : value('plainModulus')[ix];
+    const EI = modulus * Math.PI * core ** 4 / 64;
+    const EA = value('axialStiffness')[ix];
+    return {
+        ix, mu, length, f0, tension, outer, core, wound, 'E': modulus, EI, EA,
+        'Zc': Math.sqrt(tension * mu), 'B': Math.PI ** 2 * EI / (tension * length ** 2)
+    };
+}
+
+
+/**
+ * Get the neck's modes for a string - each mode's frequency, damping, beam shape, and its peak conductance at the nut,
+ * per direction (the in-plane modes at a ratio of the frequency, with a part of the conductance)
+ *
+ * @param {module:lib/instruments/stringModel~ModelValues} inst - The model's values
+ * @param {number} ix - The string's index
+ * @returns {Object[]}
+ */
+export function neckModes(inst, ix) {
+    const modes = inst.value('neckModes');
+    const spacing = inst.value('stringSpacingNut');
+    const offsets = [0, 1, 2, 3, 4, 5].map((kx) => spacing * (2.5 - kx) / 5);
+    const beamLength = inst.value('neckBeamLength');
+    const nutX = inst.value('length')[ix];
+    const inPlane = inst.value('neckInPlane');
+    const out = [];
+
+    // Each measured mode's peak at the nut, for each string - a bending part plus a torsion part, (a + b offset)^2,
+    // through its two measured strings (or a torsion alone, (b offset)^2)
+    const split = (nut) => {
+        const known = nut.map((peak, kx) => [peak, kx]).filter(([peak]) => peak !== null);
+        if (known.length === 1) {
+            const [[peak, kx]] = known;
+            const torsion = Math.sqrt(peak) / Math.abs(offsets[kx]);
+            return offsets.map((offset) => (torsion * offset) ** 2);
+        }
+        const [[peak1, kx1], [peak2, kx2]] = known;
+        const torsion = (Math.sqrt(peak1) - Math.sqrt(peak2)) / (offsets[kx1] - offsets[kx2]);
+        const bending = Math.sqrt(peak1) - torsion * offsets[kx1];
+        return offsets.map((offset) => (bending + torsion * offset) ** 2);
+    };
+    const bending2 = modes.find((mode) => mode.shape === 2 &amp;&amp; !mode.torsion);
+    const bending2Peaks = split(bending2.nut);
+    for (const mode of modes) {
+        let peak;
+        if (mode.nut === null) {
+            // A mode whose nut peak isn't measured: the second bending mode's modal mass (a uniform beam's modes have one
+            // modal mass), so its peak scales with its shape squared over its damping and frequency
+            const ratio = (beamShape(mode.shape, nutX, beamLength) / beamShape(2, nutX, beamLength)) ** 2;
+            peak = bending2Peaks[ix] * ratio * (bending2.damping * bending2.frequency) / (mode.damping * mode.frequency);
+        } else {
+            peak = split(mode.nut)[ix];
+        }
+        out.push({...mode, 'direction': 'z', peak, beamLength, nutX});
+        out.push({
+            ...mode, 'direction': 'y', 'frequency': mode.frequency * inPlane.frequencyRatio, 'peak': peak * inPlane.conductanceRatio,
+            beamLength, nutX
+        });
+    }
+    return out;
+}
+
+
+/**
+ * Get the neck's admittance at a point (its distance from the bridge), in a direction, at a frequency
+ *
+ * @param {Object[]} modes - The neck's modes (see neckModes)
+ * @param {string} direction - The direction, "z" or "y"
+ * @param {number} position - The point's distance from the bridge (m)
+ * @param {number} frequency - The frequency (Hz)
+ * @returns {number[]} The conductance and the susceptance (s/kg)
+ */
+export function neckAdmittance(modes, direction, position, frequency) {
+    let re = 0, im = 0;
+    const omega = 2 * Math.PI * frequency;
+    for (const mode of modes.filter((neckMode) => neckMode.direction === direction)) {
+        const shape = (beamShape(mode.shape, position, mode.beamLength) / beamShape(mode.shape, mode.nutX, mode.beamLength)) ** 2;
+        const wm = 2 * Math.PI * mode.frequency;
+        // peak * (2 xi wm i w) / (wm^2 - w^2 + 2 i xi wm w)
+        const nRe = 0, nIm = 2 * mode.damping * wm * omega;
+        const dRe = wm * wm - omega * omega, dIm = 2 * mode.damping * wm * omega;
+        const den = dRe * dRe + dIm * dIm;
+        re += mode.peak * shape * (nRe * dRe + nIm * dIm) / den;
+        im += mode.peak * shape * (nIm * dRe - nRe * dIm) / den;
+    }
+    return [re, im];
+}
+
+
+/**
+ * Get the bridge's admittance - its conductance, and a spring's susceptance
+ *
+ * @param {module:lib/instruments/stringModel~ModelValues} inst - The model's values
+ * @param {number} frequency - The frequency (Hz)
+ * @returns {number[]} The conductance and the susceptance (s/kg)
+ */
+export function bridgeAdmittance(inst, frequency) {
+    return [inst.value('bridgeConductance'), 2 * Math.PI * frequency / inst.value('bridgeStiffness')];
+}
+
+
+// A string's internal loss in Valette's form (an amplitude decay rate, 1/s): its bending loss (a loss angle, delta)
+// and its frequency-independent loss (1 / Q) - sigma = pi f (4 pi^2 mu E I delta f^2 / T^2 + 1 / Q)
+function valetteRate(str, frequency, delta, quality) {
+    return Math.PI * frequency * (4 * Math.PI ** 2 * str.mu * str.EI * delta * frequency * frequency / str.tension ** 2 + 1 / quality);
+}
+
+
+// A table's admittance at a frequency - [[f, G, B], ...] in order of frequency, interpolated linearly in log f
+function tableAdmittance(rows, frequency) {
+    if (frequency &lt;= rows[0][0]) {
+        return [rows[0][1], rows[0][2] ?? 0];
+    }
+    const last = rows[rows.length - 1];
+    if (frequency >= last[0]) {
+        return [last[1], last[2] ?? 0];
+    }
+    let kx = 1;
+    while (rows[kx][0] &lt; frequency) {
+        kx += 1;
+    }
+    const tt = Math.log(frequency / rows[kx - 1][0]) / Math.log(rows[kx][0] / rows[kx - 1][0]);
+    return [
+        rows[kx - 1][1] + tt * (rows[kx][1] - rows[kx - 1][1]),
+        (rows[kx - 1][2] ?? 0) + tt * ((rows[kx][2] ?? 0) - (rows[kx - 1][2] ?? 0))
+    ];
+}
+
+
+/**
+ * Get a note's modes, with every loss and shift, by mechanism. The model's parts decide what's in it (air, plainLoss,
+ * woundLoss, bridge, neck - or a support's measured admittance, support, or a string's measured loss, measuredLoss).
+ * The options are the exact cases': "noLoss", "noShift", "noStiffness", "lossOnly" (a loss's name), and "uniformLoss"
+ * (one decay rate for every mode).
+ *
+ * @param {module:lib/instruments/stringModel~ModelValues} inst - The model's values
+ * @param {number} ix - The string's index
+ * @param {number} fret - The fret (0, open)
+ * @param {Object} [options] - The options
+ * @returns {Object} The string's constants ("s"), its vibrating length ("L"), and its modes ("modes")
+ */
+export function noteModes(inst, ix, fret, options = {}) {
+    const str = stringConstants(inst, ix);
+    const vibrating = str.length * 2 ** (-fret / 12);
+    const modes = [];
+    const neck = inst.on('neck') ? neckModes(inst, ix) : null;
+    const air = inst.on('air') ? {'eta': inst.value('airViscosity'), 'rho': inst.value('airDensity')} : null;
+    for (let nn = 1; ; nn++) {
+        const kk = nn * Math.PI / vibrating;
+        const w0 = Math.sqrt((str.tension / str.mu) * kk * kk + (options.noStiffness ? 0 : str.EI / str.mu) * kk ** 4);
+        const frequency = w0 / (2 * Math.PI);
+        if (frequency > modeFrequencyMax) {
+            break;
+        }
+        for (const direction of ['z', 'y']) {
+            const losses = {'air': 0, 'internal': 0, 'bridge': 0, 'neck': 0};
+
+            // Air friction: sigma = R / (2 mu)
+            if (air) {
+                const resistance = 2 * Math.PI * air.eta + 2 * Math.PI * str.outer * Math.sqrt(Math.PI * air.eta * air.rho * frequency);
+                losses.air = resistance / (2 * str.mu);
+            }
+
+            // A string's measured loss on rigid supports (its air friction included) - Q at frequencies, per string
+            if (inst.on('measuredLoss') &amp;&amp; inst.value('isolatedQ')[ix] !== null) {
+                const [, quality] = tableAdmittance(inst.value('isolatedQ')[ix].map(([fq, qq]) => [fq, 0, qq]), frequency);
+                losses.air = 0;
+                losses.internal = Math.PI * frequency / quality;
+            } else if (!str.wound &amp;&amp; inst.on('plainLoss')) {
+                losses.internal = valetteRate(str, frequency, inst.value('plainLossAngle'), inst.value('plainDislocationQ'));
+            } else if (str.wound &amp;&amp; inst.on('woundLoss')) {
+                losses.internal = valetteRate(str, frequency, inst.value('woundLossAngle')[ix], inst.value('woundQ')[ix]);
+            }
+
+            // The joints: sigma = T G / L (each end); the frequency shift df/f = Zc Im(Y) / (n pi)
+            let gBridge = 0, bBridge = 0, gNeck = 0, bNeck = 0;
+            if (inst.on('bridge')) {
+                [gBridge, bBridge] = bridgeAdmittance(inst, frequency);
+            }
+            if (neck) {
+                [gNeck, bNeck] = neckAdmittance(neck, direction, vibrating, frequency);
+            }
+            if (inst.on('support')) {
+                [gNeck, bNeck] = tableAdmittance(inst.value('supportAdmittance')[direction], frequency);
+            }
+            losses.bridge = str.tension * gBridge / vibrating;
+            losses.neck = str.tension * Math.max(gNeck, 0) / vibrating;
+            const shift = options.noShift ? 0 : str.Zc * (bBridge + bNeck) / (nn * Math.PI);
+            modes.push({'n': nn, direction, 'k': kk, 'omega': w0 * (1 + shift), 'frequency': frequency * (1 + shift), losses});
+        }
+    }
+    for (const mode of modes) {
+        if (options.noLoss) {
+            for (const name of Object.keys(mode.losses)) {
+                mode.losses[name] = 0;
+            }
+        }
+        if (options.lossOnly) {
+            for (const name of Object.keys(mode.losses)) {
+                if (name !== options.lossOnly) {
+                    mode.losses[name] = 0;
+                }
+            }
+        }
+        mode.sigma = Object.values(mode.losses).reduce((sum, loss) => sum + loss, 0);
+
+        // A control's single decay rate (nepers per second) for every mode
+        if (options.uniformLoss !== undefined) {
+            mode.sigma = options.uniformLoss;
+        }
+    }
+    return {'s': str, 'L': vibrating, modes};
+}
+
+
+/**
+ * Get the pickup's circuit's analog coefficients:
+ * H(s) = Rl (sL + Rq) / [(sL(R+Rq) + R Rq)(1 + s Rl C) + Rl (sL + Rq)]
+ *
+ * @param {module:lib/instruments/stringModel~ModelValues} inst - The model's values
+ * @param {?Object} [load] - A load's resistance ("R") and capacitance ("C"), in place of the model's
+ * @returns {Object} The numerator's coefficients ("b"), the denominator's ("a"), and the resonance (Hz)
+ */
+export function circuitAnalog(inst, load = null) {
+    const resistance = inst.value('pickupR'), inductance = inst.value('pickupL'), eddy = inst.value('pickupRq');
+    const rLoad = load ? load.R : 1 / (1 / inst.value('volumePot') + 1 / inst.value('inputR'));
+    const capacitance = inst.value('pickupC') + (load ? load.C : inst.value('cable') + inst.value('inputC'));
+    // numerator b1 s + b0; denominator a2 s^2 + a1 s + a0
+    return {
+        'b': [rLoad * eddy, rLoad * inductance],
+        'a': [
+            resistance * eddy + rLoad * eddy,
+            inductance * (resistance + eddy) + resistance * eddy * rLoad * capacitance + rLoad * inductance,
+            inductance * (resistance + eddy) * rLoad * capacitance
+        ],
+        'resonance': 1 / (2 * Math.PI * Math.sqrt(inductance * capacitance))
+    };
+}
+
+
+/**
+ * Get an analog circuit's complex response at a frequency
+ *
+ * @param {Object} analog - The circuit's analog coefficients (see circuitAnalog)
+ * @param {number} frequency - The frequency (Hz)
+ * @returns {number[]} The response's real and imaginary parts
+ */
+export function circuitResponse(analog, frequency) {
+    const omega = 2 * Math.PI * frequency;
+    const [b0, b1] = analog.b, [a0, a1, a2] = analog.a;
+    const nRe = b0, nIm = b1 * omega, dRe = a0 - a2 * omega * omega, dIm = a1 * omega;
+    const den = dRe * dRe + dIm * dIm;
+    return [(nRe * dRe + nIm * dIm) / den, (nIm * dRe - nRe * dIm) / den];
+}
+
+
+/**
+ * Get an analog circuit's digital filter - the bilinear transform, prewarped at the circuit's resonance
+ *
+ * @param {Object} analog - The circuit's analog coefficients (see circuitAnalog)
+ * @param {number} [sampleRate] - The sample rate (Hz)
+ * @returns {number[]} The biquad's coefficients, [b0, b1, b2, a1, a2]
+ */
+export function circuitDigital(analog, sampleRate = modelSampleRate) {
+    const w0 = 2 * Math.PI * Math.min(analog.resonance, 0.45 * sampleRate);
+    const warp = w0 / Math.tan(w0 / (2 * sampleRate));
+    const [b0, b1] = analog.b, [a0, a1, a2] = analog.a;
+    const B0 = b0 + b1 * warp, B1 = 2 * b0, B2 = b0 - b1 * warp;
+    const A0 = a0 + a1 * warp + a2 * warp * warp, A1 = 2 * a0 - 2 * a2 * warp * warp, A2 = a0 - a1 * warp + a2 * warp * warp;
+    return [B0 / A0, B1 / A0, B2 / A0, A1 / A0, A2 / A0];
+}
+
+
+/**
+ * Render a note of an instrument model - the string, the fret, and the dynamic ("pp", "mf", or "ff" - its pluck's
+ * force). The model's parts decide what's in it (tensionModulation, aperture, pickupNonlinearity, pickupInPlane,
+ * circuit, and noteModes's). The options: "seconds", "sampleRate", and the exact cases' - "noLoss", "noShift",
+ * "noTension", "noNonlinear", "noAperture", "noCircuit", "pickupAt", "pluckAt", "force", "angle", "releaseTime",
+ * "direction" ("z" or "y" only), "track" (the tension, every 64 samples), and "energyEvery" (the energy, every so many
+ * samples).
+ *
+ * @param {module:lib/instruments/stringModel~ModelValues} inst - The model's values
+ * @param {number} ix - The string's index
+ * @param {number} fret - The fret (0, open)
+ * @param {string} dynamic - The dynamic
+ * @param {Object} [options] - The options
+ * @returns {Object} The output ("samples" - volts), and the note's diagnostics
+ */
+export function renderNote(inst, ix, fret, dynamic, options = {}) {
+    const opts = {
+        ...options,
+        'noTension': options.noTension ?? !inst.on('tensionModulation'),
+        'noNonlinear': options.noNonlinear ?? !inst.on('pickupNonlinearity'),
+        'noAperture': options.noAperture ?? !inst.on('aperture'),
+        'noCircuit': options.noCircuit ?? !inst.on('circuit')
+    };
+    const seconds = opts.seconds ?? 5;
+    const sampleRate = opts.sampleRate ?? modelSampleRate;
+    const {'s': str, 'L': vibrating, modes} = noteModes(inst, ix, fret, opts);
+    const dt = 1 / sampleRate;
+    const xPluck = opts.pluckAt ?? inst.value('pluckPosition');
+    const xPickup = opts.pickupAt ?? inst.value('pickupPosition')[ix];
+    const aperturePart = opts.noAperture ? null : inst.value('pickupAperture');
+    const force = opts.force ?? inst.value('pluckForce')[dynamic];
+    const angle = (opts.angle ?? inst.value('releaseAngle')) * Math.PI / 180;
+    const release = opts.releaseTime ?? inst.value('releaseTime');
+    const inPlane = inst.on('pickupInPlane') ? inst.value('pickupInPlaneRatio') : 0;
+    const height = inst.value('pickupHeight')[ix];
+    const Delta = opts.noNonlinear ? 1 : inst.value('pickupFluxLaw').Delta;
+    const transfer = inst.value('pickupTransfer');
+    const mass = str.mu * vibrating / 2;
+    const count = modes.length;
+
+    // Per mode: recursion coefficients, the force's input gain, the pickup's displacement and velocity gains
+    const c1 = new Float64Array(count), r2 = new Float64Array(count), sinT = new Float64Array(count), cosT = new Float64Array(count);
+    const tmod = new Float64Array(count), gU = new Float64Array(count), gV = new Float64Array(count);
+    const k2 = new Float64Array(count), isZ = new Uint8Array(count), gVre = new Float64Array(count), gQim = new Float64Array(count);
+
+    // The circuit's linear response, exactly, on each mode - its complex gain at the mode's frequency: a sinusoid's
+    // velocity v becomes Re(H) v - Im(H) omega q; only the pickup's nonlinear excess goes through the digital filter
+    const analog = opts.noCircuit ? null : circuitAnalog(inst);
+    const dc = analog ? Math.hypot(...circuitResponse(analog, 0)) : 1;
+    const q0 = new Float64Array(count), q1 = new Float64Array(count);
+    for (let mx = 0; mx &lt; count; mx++) {
+        const mode = modes[mx];
+        const theta = mode.omega * dt, decay = Math.exp(-mode.sigma * dt);
+        c1[mx] = 2 * decay * Math.cos(theta);
+        r2[mx] = decay * decay;
+        sinT[mx] = Math.sin(theta);
+        cosT[mx] = Math.cos(theta);
+        // d(theta) per newton of tension: dt k^2 / (2 mu omega)
+        tmod[mx] = opts.noTension ? 0 : 2 * decay * Math.sin(theta) * dt * mode.k * mode.k / (2 * str.mu * mode.omega);
+        k2[mx] = mode.k * mode.k;
+        isZ[mx] = mode.direction === 'z' ? 1 : 0;
+        const shapeP = Math.sin(mode.k * xPluck);
+        const part = mode.direction === 'z' ? Math.sin(angle) : Math.cos(angle);
+        if (opts.direction &amp;&amp; opts.direction !== mode.direction) {
+            continue;
+        }
+        // The static deflection under the force: F phi / (m omega^2) - it starts at rest, deflected (held by the force)
+        const stat = force * part * shapeP / (mass * mode.omega * mode.omega);
+        q0[mx] = stat;
+        q1[mx] = stat;
+        const aperture = opts.noAperture ? 1 : Math.exp(-((mode.k / aperturePart.k0) ** aperturePart.power));
+        const shapeU = Math.sin(mode.k * xPickup) * aperture;
+        gU[mx] = mode.direction === 'z' ? shapeU : 0;
+        // The velocity, from the recursion's states: (q[k+1] - r^2 q[k-1]) omega / (2 r sin theta)
+        gV[mx] = shapeU * mode.omega / (2 * decay * Math.sin(theta)) * (mode.direction === 'z' ? 1 : inPlane);
+        const [hre, him] = opts.noCircuit ? [1, 0] : circuitResponse(analog, mode.frequency).map((hx) => hx / dc);
+        gVre[mx] = gV[mx] * hre;
+        gQim[mx] = -him * mode.omega * shapeU * (mode.direction === 'z' ? 1 : inPlane);
+    }
+    const length = Math.round(seconds * sampleRate);
+    const voltage = new Float64Array(length), linear = new Float64Array(length);
+    const releaseSamples = Math.max(1, Math.round(release * sampleRate));
+    const quarterEA = str.EA / 4;
+
+    // The static deflection stretches the string, and the stretched string is stiffer (Zollner 1.5: "2 N forms the
+    // limit of linear operation"): each mode's static deflection is F phi / (m (omega^2 + k^2 dT / mu)),
+    // dT = EA / 4 sum k^2 q^2 - solved by iteration (it converges: dT grows with the deflection, and the deflection falls
+    // with dT). The force holds the string there, so the tension's modulation is its change from it.
+    const linearStat = Float64Array.from(q1);
+    let dT0 = 0;
+    if (!opts.noTension) {
+        for (let iteration = 0; iteration &lt; 200; iteration++) {
+            let stretch = 0;
+            for (let mx = 0; mx &lt; count; mx++) {
+                const w2 = modes[mx].omega ** 2;
+                q1[mx] = linearStat[mx] * w2 / (w2 + k2[mx] * dT0 / str.mu);
+                stretch += k2[mx] * q1[mx] * q1[mx];
+            }
+            const next = str.EA / 4 * stretch;
+            if (Math.abs(next - dT0) &lt; 1e-9 * (1 + next)) {
+                dT0 = next;
+                break;
+            }
+            dT0 = 0.5 * (dT0 + next);
+        }
+        for (let mx = 0; mx &lt; count; mx++) {
+            q0[mx] = q1[mx];
+        }
+    }
+    let pluckDeflection = 0;
+    for (let mx = 0; mx &lt; count; mx++) {
+        if (isZ[mx]) {
+            pluckDeflection += q1[mx] * Math.sin(modes[mx].k * xPluck);
+        }
+    }
+    const tensionTrack = opts.track ? [] : null;
+
+    // The energy, every "energyEvery" samples: each mode's (its oscillation's invariant, q1^2 + q0^2 - 2 cos(theta) q1 q0
+    // = A^2 sin^2(theta), as a free oscillator's) plus the stretch's, EA L S^2 / 32
+    const energy = opts.energyEvery ? [] : null;
+
+    // The release, exactly: a static deflection released by a raised-cosine force, F (1 + cos(Omega t)) / 2 over
+    // [0, tau], Omega = pi / tau, moves each mode as q = stat / 2 [1 + w^2 / (w^2 - Omega^2) cos(Omega t)
+    // - Omega^2 / (w^2 - Omega^2) cos(w t)] (an undamped oscillator's; its damping over tau, as a factor; its frequency
+    // the stretched string's, at the static deflection's tension - the release is under a millisecond)
+    const tau = releaseSamples / sampleRate, Omega = Math.PI / tau;
+    const stat0 = Float64Array.from(q1);
+    const released = (mx, tx) => {
+        const time = tx / sampleRate;
+        let ww = Math.sqrt(modes[mx].omega ** 2 + k2[mx] * dT0 / str.mu);
+        if (Math.abs(ww - Omega) &lt; 1e-6 * Omega) {
+            ww = Omega * (1 + 1e-6);
+        }
+        const den = ww * ww - Omega * Omega;
+        return stat0[mx] / 2 * (1 + ww * ww / den * Math.cos(Omega * time) - Omega * Omega / den * Math.cos(ww * time)) *
+            Math.exp(-modes[mx].sigma * time);
+    };
+    for (let tx = 0; tx &lt; length; tx++) {
+        const inRelease = tx &lt; releaseSamples &amp;&amp; release > 0;
+
+        // The tension's change from its static (deflected) value
+        let stretch = 0;
+        for (let mx = 0; mx &lt; count; mx++) {
+            stretch += k2[mx] * q1[mx] * q1[mx];
+        }
+        const dT = quarterEA * stretch;
+        let displacement = 0, vz = 0, lin = 0;
+        for (let mx = 0; mx &lt; count; mx++) {
+            const next = inRelease ? released(mx, tx + 1) : (c1[mx] - tmod[mx] * dT) * q1[mx] - r2[mx] * q0[mx];
+            const diff = next - r2[mx] * q0[mx];
+            lin += diff * gVre[mx] + gQim[mx] * q1[mx];
+            if (isZ[mx]) {
+                vz += diff * gV[mx];
+                displacement += gU[mx] * q1[mx];
+            }
+            q0[mx] = q1[mx];
+            q1[mx] = next;
+        }
+        const gap = Delta + height;
+        const nonlinear = opts.noNonlinear ? 1 : (gap / Math.max(gap - displacement, 0.2 * gap)) ** 2;
+        linear[tx] = lin;
+        voltage[tx] = vz * (nonlinear - 1);
+        if (tensionTrack &amp;&amp; tx % 64 === 0) {
+            tensionTrack.push(dT);
+        }
+        if (energy &amp;&amp; tx % opts.energyEvery === 0) {
+            let total = 0, stretchProduct = 0;
+            for (let mx = 0; mx &lt; count; mx++) {
+                const ww = modes[mx].omega;
+                const invariant = q1[mx] * q1[mx] + q0[mx] * q0[mx] - 2 * cosT[mx] * q1[mx] * q0[mx];
+                total += 0.5 * mass * ww * ww * invariant / (sinT[mx] * sinT[mx]);
+                stretchProduct += k2[mx] * q1[mx] * q0[mx];
+            }
+            energy.push(total + (opts.noTension ? 0 : str.EA * vibrating * stretchProduct * stretchProduct / 32));
+        }
+    }
+
+    // The circuit, on the nonlinear excess (normalized to its gain at 0 Hz, as the modes' gains are)
+    let out = voltage;
+    if (!opts.noCircuit) {
+        const [b0, b1, b2, a1, a2] = circuitDigital(analog, sampleRate);
+        out = new Float64Array(length);
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (let tx = 0; tx &lt; length; tx++) {
+            const xx = voltage[tx] / dc;
+            const yy = b0 * xx + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+            out[tx] = yy;
+            x2 = x1;
+            x1 = xx;
+            y2 = y1;
+            y1 = yy;
+        }
+    }
+
+    // Volts: the pickup's measured transfer at low frequencies - the level across notes is physical (the circuit's
+    // response is relative to its gain at 0 Hz)
+    const samples = new Float32Array(length);
+    for (let tx = 0; tx &lt; length; tx++) {
+        samples[tx] = transfer * (out[tx] + linear[tx]);
+    }
+    return {
+        samples, 's': str, 'L': vibrating, modes, 'tension': tensionTrack, energy,
+        'static': {'tension': dT0, 'deflection': pluckDeflection}
+    };
+}
+
+
+/**
+ * Create a string instrument from its model - its notes are rendered by the model (see renderNote), each on the string
+ * and at the fret that play it in the first position. Its settings: its "player" - the player's controls, each a
+ * constant of the model's player part that replaces the data's ("pluckPosition", "pluckForce" (pp, mf, and ff),
+ * "releaseAngle", "releaseTime", "pickupSelection"); its "reach" - the frets above a string's open note that it plays
+ * before the next string's; and its "level" - its output's volts to a sample's full scale (the mix's, not the
+ * instrument's: as a guitar's output is to its amplifier's input). A note's dynamic is its pluck's force - between pp's
+ * (0), mf's (1), and ff's (2), geometrically.
+ *
+ * @param {Object} settings - The instrument's settings
+ * @param {Object} data - The model's resolved data - its constants' "values", and its parts' switches ("on")
+ * @returns {module:lib/instruments/index~Instrument}
+ */
+export function stringModelInstrument(settings, data) {
+    return {
+        settings,
+        data,
+        'held': false,
+        'dynamic': noteDynamic,
+        'samples': (noteNumber, dynamic, sampleRate, {seconds = null} = {}) => (
+            stringModelSamples(settings, data, noteNumber, dynamic, sampleRate, seconds)
+        )
+    };
+}
+
+
+/**
+ * Get the string and the fret that play a note in the first position - the highest string whose open note is at most
+ * "reach" frets below it (the highest string, for a note above them all; the lowest, at a negative fret, for a note
+ * below them all)
+ *
+ * @param {number[]} openNotes - The strings' open notes, highest first
+ * @param {number} noteNumber - The note's number
+ * @param {number} reach - The frets that a string plays before the next string's
+ * @returns {number[]} The string's index and the fret
+ */
+export function stringModelFingering(openNotes, noteNumber, reach) {
+    let ix = openNotes.findIndex((open, kx) => open &lt;= noteNumber &amp;&amp; (kx === 0 || noteNumber - open &lt;= reach));
+    if (ix === -1) {
+        ix = openNotes.length - 1;
+    }
+    return [ix, noteNumber - openNotes[ix]];
+}
+
+
+// A dynamic's pluck force - between pp's (0), mf's (1), and ff's (2), geometrically
+function dynamicForce(forces, dynamic) {
+    return dynamic &lt;= 1 ? forces.pp * (forces.mf / forces.pp) ** dynamic : forces.mf * (forces.ff / forces.mf) ** (dynamic - 1);
+}
+
+
+// Render a string instrument's note
+function stringModelSamples(settings, data, noteNumber, dynamic, sampleRate, seconds) {
+    const inst = modelValues(data, settings.player);
+    const [ix, fret] = stringModelFingering(inst.value('openNote'), noteNumber, settings.reach);
+    const force = dynamicForce(inst.value('pluckForce'), dynamic);
+    const {samples} = renderNote(inst, ix, fret, null, {force, sampleRate, 'seconds': seconds ?? noteSecondsMax});
+    for (let tx = 0; tx &lt; samples.length; tx++) {
+        samples[tx] *= settings.level;
+    }
+    return samples;
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_celesta.html">lib/instruments/celesta</a></li><li><a href="module-lib_instruments_celestaModel.html">lib/instruments/celestaModel</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricGuitarModel.html">lib/instruments/electricGuitarModel</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_glockenspielModel.html">lib/instruments/glockenspielModel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_panFlute.html">lib/instruments/panFlute</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_stringModel.html">lib/instruments/stringModel</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

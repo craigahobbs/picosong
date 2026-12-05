@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: index.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: index.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/index */
+
+import {SongAudio, SongPlayback, renderAudio} from './play.js';
+import {drums as drumsByName, instruments as instrumentsList} from './music.js';
+import {renderLength, renderLoad, renderSampleRate, renderSeconds, renderSong} from './render.js';
+import {songTypes, validateAlbum, validateSong} from './model.js';
+import {encodeWav} from './wav.js';
+import {songSeconds} from './steps.js';
+import {synthLoad} from './synth.js';
+
+
+export {SongAudio, SongPlayback, renderAudio, renderLength, renderSeconds, songSeconds, songTypes, validateAlbum, validateSong};
+
+
+/** The sample rate of a song's audio (Hz) */
+export const sampleRate = renderSampleRate;
+
+
+/**
+ * The instruments that a song's voices play - each instrument's "name", its "group", the lowest and the highest notes
+ * that it plays ("low" and "high"), whether its notes sound for as long as they're "held" (a plucked or a struck
+ * instrument's notes fade), and what it is "about"
+ *
+ * @returns {Object[]}
+ */
+export function instruments() {
+    return instrumentsList.map(({name, group, low, high, held, about}) => ({name, group, low, high, held, about}));
+}
+
+
+/**
+ * The drums that a song's drum voices play - each drum's "name", and what it is "about"
+ *
+ * @returns {Object[]}
+ */
+export function drums() {
+    return Object.entries(drumsByName).map(([name, {about}]) => ({name, about}));
+}
+
+
+// Describe a value for an error message
+function describe(value) {
+    if (value === null) {
+        return 'null';
+    }
+    return Array.isArray(value) ? 'an array' : `a ${typeof value}`;
+}
+
+
+// Check a song and a function's options - throws an error if the song isn't valid, or an option isn't one of the
+// function's
+function checkArguments(song, options, allowed) {
+    if (song === null || typeof song !== 'object' || Array.isArray(song)) {
+        throw new TypeError(`The song must be a song model (an object), not ${describe(song)}`);
+    }
+    const errors = validateSong(song);
+    if (errors.length) {
+        throw new TypeError(`The song is not valid: ${errors.join('; ')}`);
+    }
+    if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+        throw new TypeError(`The options must be an object, not ${describe(options)}`);
+    }
+    for (const name of Object.keys(options)) {
+        if (!allowed.includes(name)) {
+            throw new TypeError(`Unknown option "${name}"`);
+        }
+    }
+    if ('onProgress' in options &amp;&amp; typeof options.onProgress !== 'function') {
+        throw new TypeError(`The onProgress option must be a function, not ${describe(options.onProgress)}`);
+    }
+}
+
+
+// Check that there is a Web Audio class - throws an error if there isn't (as under Node)
+function checkWebAudio(functionName, className) {
+    if (typeof globalThis[className] !== 'function') {
+        throw new Error(`${functionName} requires Web Audio (${className}), as in a browser`);
+    }
+}
+
+
+/**
+ * Load instruments' data - a measured instrument's notes are synthesized from measurements of a real instrument's, which
+ * are fetched when a song that plays the instrument is first played or rendered (tens of kilobytes an instrument). Load
+ * a song's ahead - when it's shown, say - and it starts at once when it's played; load them all, and every song does.
+ * It works under Node, too.
+ *
+ * @async
+ * @param {?Object} [song = null] - The song model, to load its instruments' data - or null, to load all of them
+ * @throws {TypeError} The song isn't valid
+ */
+export async function load(song = null) {
+    if (song === null) {
+        await synthLoad();
+    } else {
+        checkArguments(song, {}, []);
+        await renderLoad(song);
+    }
+}
+
+
+/**
+ * Render a song to audio - all of it, at once
+ *
+ * @async
+ * @param {Object} song - The song model
+ * @param {Object} [options = {}] - The options
+ * @param {function} [options.onProgress] - The function that's called with the rendering's progress, from 0 to 1
+ * @returns {Object} The song's audio - its "channels" (its stereo channels' samples - Float32Arrays, the left's and the
+ *     right's, from -1 to 1) and its "sampleRate"
+ * @throws {TypeError} The song isn't valid, or an option isn't
+ * @throws {Error} There is no Web Audio (as under Node)
+ */
+export async function render(song, options = {}) {
+    checkArguments(song, options, ['onProgress']);
+    checkWebAudio('render', 'OfflineAudioContext');
+    const channels = await renderSong(song, globalThis, options.onProgress ?? null);
+    return {channels, sampleRate};
+}
+
+
+/**
+ * Render a song to audio as a stream - an async iterable of blocks of samples, about a quarter second each, as they're
+ * rendered - each block is its stereo channels' samples (Float32Arrays, the left's and the right's, from -1 to 1). The
+ * first block comes in a few milliseconds - a song renders many times faster than it plays (and the blocks are kept
+ * until they're taken). The blocks' channels, concatenated, are a rendering of the song, as
+ * [render]{@link module:lib/index.render}'s channels are. A browser that has no audio worklets
+ * (in a page that isn't https, say) renders the song all at once, as one block.
+ *
+ * @param {Object} song - The song model
+ * @param {Object} [options = {}] - The options - there are none
+ * @returns {AsyncIterable&lt;Float32Array[]>} The blocks
+ * @throws {TypeError} The song isn't valid, or an option isn't
+ * @throws {Error} There is no Web Audio (as under Node)
+ */
+export function stream(song, options = {}) {
+    checkArguments(song, options, []);
+    checkWebAudio('stream', 'OfflineAudioContext');
+    return streamBlocks(renderAudio(song));
+}
+
+
+// Get a song's audio's blocks as they're rendered - an async iterator. The rendering is stopped if the blocks stop being
+// taken.
+async function* streamBlocks(audio) {
+    try {
+        for (let ixBlock = 0; ; ixBlock++) {
+            while (ixBlock >= audio.blocks.length &amp;&amp; !audio.done &amp;&amp; audio.error === null) {
+                await new Promise((resolve) => {
+                    const unlisten = audio.listen(() => {
+                        unlisten();
+                        resolve();
+                    });
+                });
+            }
+            if (ixBlock &lt; audio.blocks.length) {
+                yield audio.blocks[ixBlock].channels;
+            } else if (audio.error !== null) {
+                throw audio.error;
+            } else {
+                return;
+            }
+        }
+    } finally {
+        audio.stop();
+    }
+}
+
+
+/**
+ * A playback of [play]{@link module:lib/index.play}
+ *
+ * @typedef {Object} Playback
+ * @property {function} stop - Stop the playback
+ * @property {Promise} finished - Resolved when the playback ends or is stopped - rejected if the song can't be rendered
+ */
+
+
+/**
+ * Play a song in a browser, with Web Audio - it starts as soon as its first block is rendered (a few milliseconds),
+ * while the rest is rendered. Call it from a click, so that the browser lets the audio start.
+ *
+ * @param {Object} song - The song model
+ * @param {Object} [options = {}] - The options
+ * @param {AudioContext} [options.context] - The audio context to play in - by default, a new one at the song's sample
+ *     rate, closed when the playback ends. A context at another sample rate resamples each block apart, and the blocks'
+ *     joins click.
+ * @returns {module:lib/index~Playback} The playback
+ * @throws {TypeError} The song isn't valid, or an option isn't
+ * @throws {Error} There is no Web Audio (as under Node)
+ */
+export function play(song, options = {}) {
+    checkArguments(song, options, ['context']);
+    if ('context' in options &amp;&amp; (options.context === null || typeof options.context !== 'object')) {
+        throw new TypeError(`The context must be an AudioContext, not ${describe(options.context)}`);
+    }
+    checkWebAudio('play', 'OfflineAudioContext');
+    const isOwnContext = !('context' in options);
+    if (isOwnContext) {
+        checkWebAudio('play', 'AudioContext');
+    }
+    const context = isOwnContext ? new globalThis.AudioContext({sampleRate}) : options.context;
+    if (context.state === 'suspended') {
+        context.resume();
+    }
+
+    // The playback's end - its rendering is stopped, and its own context is closed
+    const audio = renderAudio(song);
+    let isFinished = false;
+    let settle = null;
+    const finished = new Promise((resolve, reject) => {
+        settle = (error) => (error === null ? resolve() : reject(error));
+    });
+    let playback = null;
+    const finish = (error) => {
+        if (!isFinished) {
+            isFinished = true;
+            playback.stop();
+            audio.stop();
+            if (isOwnContext) {
+                context.close();
+            }
+            settle(error);
+        }
+    };
+    playback = new SongPlayback(audio, {context, 'onEnded': finish});
+    return {'stop': () => finish(null), finished};
+}
+
+
+// Is a value samples - a Float32Array, a Float64Array, or an array of numbers?
+function isSamples(value) {
+    return value instanceof Float32Array || value instanceof Float64Array ||
+        (Array.isArray(value) &amp;&amp; value.every((sample) => typeof sample === 'number'));
+}
+
+
+/**
+ * Encode audio as a WAV file - 16-bit PCM, stereo (or mono)
+ *
+ * @param {Array&lt;Float32Array|number[]>|Float32Array|number[]} channels - The channels' samples, from -1 to 1 (values
+ *     beyond are clipped) - the left's and the right's, as [render]{@link module:lib/index.render}'s are (or a mono
+ *     audio's samples)
+ * @param {number} [rate = 44100] - The sample rate (Hz), a positive integer
+ * @returns {Uint8Array} The WAV file's bytes
+ * @throws {TypeError|RangeError} The channels or the sample rate aren't valid
+ */
+export function toWav(channels, rate = sampleRate) {
+    const channelsList = isSamples(channels) ? [channels] : channels;
+    if (!Array.isArray(channelsList) || !channelsList.length || channelsList.length > 2 || !channelsList.every(isSamples)) {
+        throw new TypeError(`The channels must be an array of one or two Float32Arrays (or arrays of numbers), not ${describe(channels)}`);
+    }
+    if (channelsList.some((samples) => samples.length !== channelsList[0].length)) {
+        throw new TypeError('The channels must be as long as each other');
+    }
+    if (!Number.isInteger(rate) || rate &lt; 1 || rate > 0x7fffffff) {
+        throw new RangeError(`The sample rate must be a positive integer, not ${typeof rate === 'number' ? rate : describe(rate)}`);
+    }
+    return encodeWav(channelsList, rate);
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_celesta.html">lib/instruments/celesta</a></li><li><a href="module-lib_instruments_celestaModel.html">lib/instruments/celestaModel</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricGuitarModel.html">lib/instruments/electricGuitarModel</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_glockenspielModel.html">lib/instruments/glockenspielModel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_panFlute.html">lib/instruments/panFlute</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_stringModel.html">lib/instruments/stringModel</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

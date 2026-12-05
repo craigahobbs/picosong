@@ -1,0 +1,11 @@
+{
+    "instrument": "glockenspiel",
+    "ring": 7.5,
+    "ringOctave": 0.43,
+    "upperDamping": 1.38,
+    "hardness": 0.17,
+    "balance": 0,
+    "balanceOctave": 0,
+    "noise": 0,
+    "noiseLength": 11
+}

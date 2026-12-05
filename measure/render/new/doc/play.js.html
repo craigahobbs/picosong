@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: play.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: play.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+
+/** @module lib/play */
+
+import {renderLength, renderSampleRate, renderStream} from './render.js';
+
+
+// How long after it's scheduled that a playback starts, in seconds - a sound can't be scheduled in the past
+const playLead = 0.05;
+
+
+// How far ahead of the time that's playing a playback's blocks are scheduled, in seconds
+const playAhead = 10;
+
+
+/**
+ * A song's audio - its samples, a block at a time, as they're rendered. The blocks are kept, so the audio can be
+ * played from any time, and played again.
+ *
+ * @property {number} length - The audio's length, in samples - it's known before the song is rendered
+ * @property {number} sampleRate - The audio's sample rate
+ * @property {Object[]} blocks - The blocks that are rendered, in order - each block's "channels" (its channels' samples -
+ *     Float32Arrays, the left's and the right's) and its "start" (the number of samples before it)
+ * @property {number} frames - The number of samples that are rendered (of each channel)
+ * @property {boolean} done - If true, all of the audio is rendered
+ * @property {?Error} error - The error of audio that can't be rendered (or whose rendering was stopped) - null if there's
+ *     none
+ * @property {?function} stopRender - The function that stops the audio's rendering - null if it has none
+ */
+export class SongAudio {
+    /**
+     * Create a song's audio - it has no blocks until they're added
+     *
+     * @param {number} length - The audio's length, in samples
+     * @param {number} [sampleRate = 44100] - The audio's sample rate
+     */
+    constructor(length, sampleRate = renderSampleRate) {
+        this.length = length;
+        this.sampleRate = sampleRate;
+        this.blocks = [];
+        this.frames = 0;
+        this.done = false;
+        this.error = null;
+        this.stopRender = null;
+        this.listeners = new Set();
+    }
+
+    /**
+     * The audio's length, in seconds
+     *
+     * @type {number}
+     */
+    get seconds() {
+        return this.length / this.sampleRate;
+    }
+
+    /**
+     * Add a block of samples - the next that's rendered
+     *
+     * @param {Float32Array[]} channels - The block's channels' samples (as long as each other)
+     */
+    add(channels) {
+        this.blocks.push({channels, 'start': this.frames});
+        this.frames += channels[0].length;
+        this.changed();
+    }
+
+    /**
+     * End the audio - all of it is rendered, or it can't be. Audio that's ended (or stopped) stays as it ended - a
+     * rendering that's stopped as it finishes ends after it.
+     *
+     * @param {?Error} [error = null] - The error of audio that can't be rendered - null if it's rendered
+     */
+    end(error = null) {
+        if (!this.done &amp;&amp; this.error === null) {
+            this.done = error === null;
+            this.error = error;
+            this.changed();
+        }
+    }
+
+    /**
+     * Stop the audio's rendering, if it isn't rendered - the audio ends with an error
+     */
+    stop() {
+        if (!this.done &amp;&amp; this.error === null) {
+            if (this.stopRender !== null) {
+                this.stopRender();
+            }
+            this.end(new Error('The song is not rendered'));
+        }
+    }
+
+    /**
+     * Get the index of the block that has a sample
+     *
+     * @param {number} frame - The sample's index - one of the rendered samples
+     * @returns {number}
+     */
+    blockIndex(frame) {
+        let ixLow = 0;
+        let ixHigh = this.blocks.length - 1;
+        while (ixLow &lt; ixHigh) {
+            const ixMid = Math.ceil((ixLow + ixHigh) / 2);
+            if (this.blocks[ixMid].start &lt;= frame) {
+                ixLow = ixMid;
+            } else {
+                ixHigh = ixMid - 1;
+            }
+        }
+        return ixLow;
+    }
+
+    /**
+     * Listen for the audio's changes - a block is added, or the audio ends
+     *
+     * @param {function} listener - The function that's called when the audio changes
+     * @returns {function} The function that stops listening
+     */
+    listen(listener) {
+        this.listeners.add(listener);
+        return () => {
+            this.listeners.delete(listener);
+        };
+    }
+
+    // Call the audio's listeners
+    changed() {
+        for (const listener of [...this.listeners]) {
+            listener();
+        }
+    }
+}
+
+
+/**
+ * Render a valid song's audio, as a stream - its blocks are added to its audio as they're rendered (see
+ * [renderStream]{@link module:lib/render.renderStream})
+ *
+ * @param {Object} song - The song model
+ * @param {Object} [options = {}] - The options
+ * @param {Object} [options.window = globalThis] - The window - its OfflineAudioContext and AudioWorkletNode classes
+ * @param {?function} [options.onProgress = null] - The function that's called with the rendering's progress, from 0
+ *     to 1
+ * @returns {module:lib/play.SongAudio} The song's audio
+ */
+export function renderAudio(song, {window = globalThis, onProgress = null} = {}) {
+    const audio = new SongAudio(renderLength(song));
+    const render = renderStream(song, window, (channels) => audio.add(channels), onProgress);
+    audio.stopRender = render.stop;
+    render.promise.then(() => audio.end(), (error) => audio.end(error));
+    return audio;
+}
+
+
+/**
+ * A song's audio, played in an audio context - its blocks are scheduled one after another, a few seconds ahead of the
+ * time that's playing, as they're rendered. A block that's rendered after its time is played as soon as it can be - the
+ * playback waits for it. A playback plays once: to pause it, stop it, and play its audio again from its time.
+ *
+ * @property {module:lib/play.SongAudio} audio - The audio
+ * @property {?number} endTime - The audio context's time at which the playback ends - null until its last block is
+ *     scheduled
+ * @property {boolean} started - If true, the playback's first block is scheduled
+ * @property {boolean} ended - If true, the playback has ended - it was played to its end, or its audio can't be
+ *     rendered
+ */
+export class SongPlayback {
+    /**
+     * Create a playback - it starts at once, or when its first block is rendered
+     *
+     * @param {module:lib/play.SongAudio} audio - The audio
+     * @param {Object} options - The playback's options
+     * @param {BaseAudioContext} options.context - The audio context - at the audio's sample rate, so that the blocks
+     *     join exactly (a context at another rate resamples each block apart, and the blocks' joins click)
+     * @param {?AudioNode} [options.destination = null] - The node that the audio plays into - null for the context's
+     *     destination
+     * @param {number} [options.offset = 0] - The time of the audio to play from, in seconds
+     * @param {?number} [options.when = null] - The audio context's time at which to start - null for now (a time that's
+     *     passed is now)
+     * @param {?function} [options.onStart = null] - The function that's called when the first block is scheduled
+     * @param {?function} [options.onScheduled = null] - The function that's called when the last block is scheduled -
+     *     the playback's end time is known
+     * @param {?function} [options.onEnded = null] - The function that's called when the playback ends - with the
+     *     audio's error, if it can't be rendered. It isn't called for a playback that's stopped.
+     */
+    constructor(audio, {context, destination = null, offset = 0, when = null, onStart = null, onScheduled = null, onEnded = null}) {
+        this.audio = audio;
+        this.context = context;
+        this.destination = destination ?? context.destination;
+        this.onStart = onStart;
+        this.onScheduled = onScheduled;
+        this.onEnded = onEnded;
+        this.endTime = null;
+        this.ended = false;
+        this.stopped = false;
+
+        // The next sample to schedule, and the audio context's time to schedule it at - and the context's time of the
+        // audio's start, by which the playback's time is known
+        this.position = Math.max(0, Math.min(Math.round(offset * audio.sampleRate), audio.length));
+        this.offset = this.position / audio.sampleRate;
+        this.nextTime = when;
+        this.anchor = null;
+        this.sources = new Set();
+
+        // The blocks are scheduled as they're rendered - and as the time that's playing passes, as each block ends
+        this.unlisten = audio.listen(() => this.schedule());
+        queueMicrotask(() => this.schedule());
+    }
+
+    get started() {
+        return this.anchor !== null;
+    }
+
+    /**
+     * The time of the audio that's playing, in seconds
+     *
+     * @type {number}
+     */
+    get time() {
+        if (this.anchor === null) {
+            return this.offset;
+        }
+        return Math.max(this.offset, Math.min(this.context.currentTime - this.anchor, this.position / this.audio.sampleRate));
+    }
+
+    /**
+     * Stop the playback - its blocks that are scheduled are stopped
+     */
+    stop() {
+        if (!this.stopped) {
+            this.stopped = true;
+            this.unlisten();
+            for (const source of this.sources) {
+                source.onended = null;
+                source.stop();
+            }
+            this.sources.clear();
+        }
+    }
+
+    // Schedule the blocks that are rendered, until the time that's scheduled is a few seconds ahead
+    schedule() {
+        const {audio, context} = this;
+        const {sampleRate} = audio;
+        if (this.stopped) {
+            return;
+        }
+        if (audio.error !== null) {
+            this.end(audio.error);
+            return;
+        }
+        // The first block is scheduled when it's rendered, however far ahead the playback starts
+        while (this.position &lt; audio.frames &amp;&amp; (this.anchor === null || this.nextTime - context.currentTime &lt; playAhead)) {
+            // A block that's late is played as soon as it can be
+            if (this.nextTime === null || this.nextTime &lt; context.currentTime) {
+                this.nextTime = context.currentTime + playLead;
+            }
+
+            // Schedule the block, from the next sample
+            const block = audio.blocks[audio.blockIndex(this.position)];
+            const channels = block.channels.map((samples) => samples.subarray(this.position - block.start));
+            const [{length}] = channels;
+            const buffer = context.createBuffer(channels.length, length, sampleRate);
+            channels.forEach((samples, ixChannel) => buffer.copyToChannel(samples, ixChannel));
+            const source = context.createBufferSource();
+            source.buffer = buffer;
+            source.connect(this.destination);
+            source.onended = () => {
+                this.sources.delete(source);
+                this.schedule();
+            };
+            source.start(this.nextTime);
+            this.sources.add(source);
+            this.anchor = this.nextTime - this.position / sampleRate;
+            this.nextTime += length / sampleRate;
+            this.position += length;
+            if (this.onStart !== null) {
+                const {onStart} = this;
+                this.onStart = null;
+                onStart();
+            }
+        }
+
+        // The last block is scheduled - the playback ends when it has played
+        if (this.position >= audio.length || (audio.done &amp;&amp; this.position >= audio.frames)) {
+            if (this.endTime === null) {
+                this.endTime = this.nextTime ?? context.currentTime;
+                if (this.onScheduled !== null) {
+                    this.onScheduled();
+                }
+            }
+            if (!this.sources.size) {
+                this.end(null);
+            }
+        }
+    }
+
+    // End the playback
+    end(error) {
+        this.stop();
+        this.ended = true;
+        if (this.onEnded !== null) {
+            this.onEnded(error);
+        }
+    }
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_celesta.html">lib/instruments/celesta</a></li><li><a href="module-lib_instruments_celestaModel.html">lib/instruments/celestaModel</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricGuitarModel.html">lib/instruments/electricGuitarModel</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_glockenspielModel.html">lib/instruments/glockenspielModel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_panFlute.html">lib/instruments/panFlute</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_stringModel.html">lib/instruments/stringModel</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

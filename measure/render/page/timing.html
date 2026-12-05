@@ -1,17 +1,28 @@
 <!DOCTYPE html><html><body><script type="module">
 const which = new URL(location.href).searchParams.get('build');
 const index = await import(`/${which}/plunk/lib/index.js`);
+// A song of an experimental instrument isn't a valid song's - its stream is the renderer's, without the validation
+const {renderStream} = await import(`/${which}/plunk/lib/render.js`);
+const streamOf = (song) => ({async *[Symbol.asyncIterator]() {
+    const blocks = [];
+    let wake = null, done = false;
+    const stream = renderStream(song, window, (block) => { blocks.push(block); wake?.(); });
+    stream.promise.then(() => { done = true; wake?.(); });
+    while (!done || blocks.length) {
+        if (blocks.length) { yield blocks.shift(); } else { await new Promise((resolve) => { wake = resolve; }); wake = null; }
+    }
+}});
 let tasks = [];
 new PerformanceObserver((list) => { for (const e of list.getEntries()) tasks.push(e.duration); }).observe({'type': 'longtask', 'buffered': true});
 try {
-    const songs = await (await fetch('/page/carnation.json')).json();
+    const songs = await (await fetch(`/page/${new URL(location.href).searchParams.get('songs') ?? 'carnation'}.json`)).json();
     const log = [];
     for (const [name, song] of Object.entries(songs)) {
         await new Promise((r) => setTimeout(r, 300));
         tasks = [];
         const start = performance.now();
         let first = null;
-        for await (const block of index.stream(song)) { first ??= performance.now() - start; }
+        for await (const block of (JSON.stringify(song).includes(`Model"`) ? streamOf(song) : index.stream(song))) { first ??= performance.now() - start; }
         const streamed = performance.now() - start;
         await new Promise((r) => setTimeout(r, 100));
         const worst = Math.max(0, ...tasks), total = tasks.reduce((a, b) => a + b, 0);
