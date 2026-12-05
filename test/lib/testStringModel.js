@@ -194,7 +194,10 @@ test('renderNote', () => {
 
     // With the parts off - linear, no circuit, no aperture, no in-plane pickup
     const off = switched(
-        {'tensionModulation': false, 'pickupNonlinearity': false, 'aperture': false, 'circuit': false, 'pickupInPlane': false}
+        {
+            'tensionModulation': false, 'pickupNonlinearity': false, 'aperture': false, 'circuit': false, 'pickupInPlane': false,
+            'frets': false
+        }
     );
     const linear = renderNote(off, 2, 0, 'mf', {'seconds': 0.05, 'energyEvery': 50});
     assert.equal(linear.static.tension, 0);
@@ -271,8 +274,9 @@ test('renderNote, frets', () => {
     assert.equal(struck.contacts.reduce((sum, count) => sum + count, 0) > 0, true);
     assert.equal(struck.obstacles.length, data.values.fretCount);
     assert.deepEqual(renderNote(frets, 5, 0, 'ff', {'seconds': 0.3, 'contactAlways': true}).samples, struck.samples);
-    assert.notDeepEqual(struck.samples, renderNote(inst, 5, 0, 'ff', {'seconds': 0.3}).samples);
-    assert.equal(renderNote(inst, 5, 0, 'ff', {'seconds': 0.01}).contacts, null);
+    const fretless = switched({'frets': false});
+    assert.notDeepEqual(struck.samples, renderNote(fretless, 5, 0, 'ff', {'seconds': 0.3}).samples);
+    assert.equal(renderNote(fretless, 5, 0, 'ff', {'seconds': 0.01}).contacts, null);
 
     // Energy is conserved through the contacts with the losses off, with the tension's modulation and without
     const conserved = (options) => {
