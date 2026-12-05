@@ -536,7 +536,7 @@
         "pickup": {
             "on": true,
             "switchable": false,
-            "about": "the bridge pickup: where it is, how high, and its transfer",
+            "about": "the pickups - the bridge, the middle, and the neck pickups (alike - one circuit, one height, one flux law): where each is, how high, and their transfer",
             "constants": {
                 "pickupPosition": {
                     "value": [
@@ -554,6 +554,40 @@
                         "basis": "the table's last digit"
                     },
                     "source": "Mohamad, Dixon & Harte 2017, Table I"
+                },
+                "pickupPositionMiddle": {
+                    "value": [
+                        0.099,
+                        0.1,
+                        0.102,
+                        0.101,
+                        0.102,
+                        0.1
+                    ],
+                    "unit": "m from the saddle",
+                    "status": "measured",
+                    "source": "Mohamad, Dixon & Harte, JASA 142(6) 2017, Table I - the middle pickup's distance from each saddle (a Squier Stratocaster)",
+                    "uncertainty": {
+                        "absolute": 0.001,
+                        "basis": "the table's last digit"
+                    }
+                },
+                "pickupPositionNeck": {
+                    "value": [
+                        0.157,
+                        0.158,
+                        0.16,
+                        0.159,
+                        0.16,
+                        0.158
+                    ],
+                    "unit": "m from the saddle",
+                    "status": "measured",
+                    "source": "Mohamad, Dixon & Harte 2017, Table I - the neck pickup's distance from each saddle",
+                    "uncertainty": {
+                        "absolute": 0.001,
+                        "basis": "the table's last digit"
+                    }
                 },
                 "pickupHeight": {
                     "value": [
@@ -792,6 +826,12 @@
                         "basis": "the published range"
                     },
                     "source": "Chadefaux 2012 (harp, 7 - 43 degrees); Chadefaux 2013 (harpsichord 17 - 20); Mustonen 2014 (bass plectrum about 20)"
+                },
+                "pickupSelection": {
+                    "value": "bridge",
+                    "unit": "bridge, middle, neck, bridge+middle, or middle+neck",
+                    "status": "player",
+                    "source": "the player's choice - a Stratocaster's five-way switch; its in-between positions are two pickups in parallel, in phase (Mohamad, Dixon & Harte 2017: 'all pickups are in-phase')"
                 }
             }
         }

@@ -159,6 +159,11 @@ test('circuit', () => {
     const loaded = circuitAnalog(inst, {'R': 1e6, 'C': 470e-12});
     assert.equal(loaded.resonance < analog.resonance, true);
 
+    // Two pickups in parallel - half the inductance, twice the pickups' capacitance
+    const pair = circuitAnalog(inst, null, 2);
+    const capacitance = 2 * data.values.pickupC + data.values.cable + data.values.inputC;
+    assert.equal(Math.abs(pair.resonance - 1 / (2 * Math.PI * Math.sqrt(data.values.pickupL / 2 * capacitance))) < 1e-9, true);
+
     // The digital filter's gain at 0 Hz is the analog's
     const [b0, b1, b2, a1, a2] = circuitDigital(analog);
     assert.equal(Math.abs((b0 + b1 + b2) / (1 + a1 + a2) - re) < 1e-9, true);
@@ -210,6 +215,19 @@ test('renderNote', () => {
     // The pickup's aperture (off in the guitar's data) loses the short wavelengths
     const withAperture = renderNote(switched({'aperture': true}), 0, 0, 'mf', {'seconds': 0.05});
     assert.notDeepEqual(withAperture.samples, renderNote(inst, 0, 0, 'mf', {'seconds': 0.05}).samples);
+
+    // The pickup selection - one pickup, or two in parallel (their mean); the bridge pickup, without a selection
+    const pickup = (selection) => renderNote(modelValues(data, {'pickupSelection': selection}), 3, 0, 'ff', {'seconds': 0.05}).samples;
+    const bridge = renderNote(inst, 3, 0, 'ff', {'seconds': 0.05}).samples;
+    assert.deepEqual(pickup('bridge'), bridge);
+    assert.notDeepEqual(pickup('neck'), bridge);
+    assert.deepEqual(renderNote(inst, 3, 0, 'ff', {'seconds': 0.05, 'pickupAt': data.values.pickupPosition[3]}).samples, bridge);
+    assert.notDeepEqual(pickup('bridge+middle'), bridge);
+    const linearModel = modelValues({...data, 'on': {...data.on, 'pickupNonlinearity': false}}, {'pickupSelection': 'middle+neck'});
+    const linearPair = renderNote(linearModel, 3, 0, 'mf', {'seconds': 0.05});
+    assert.equal(linearPair.samples.every((sample) => Number.isFinite(sample)), true);
+    const values = Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'pickupSelection'));
+    assert.deepEqual(renderNote(modelValues({...data, values}), 3, 0, 'ff', {'seconds': 0.05}).samples, bridge);
 
     // Five seconds, by default
     assert.equal(renderNote(linearOff(), 0, 19, 'pp').samples.length, 5 * modelSampleRate);
