@@ -34,7 +34,7 @@
                             0.00066
                         ],
                         "unit": "m",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a .026 wound D3 (unused: the loss is measured)"
                     },
                     "wound": {
@@ -42,7 +42,7 @@
                             true
                         ],
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a wound D3"
                     },
                     "openFrequency": {
@@ -50,7 +50,7 @@
                             146.83
                         ],
                         "unit": "Hz",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "D3"
                     },
                     "length": {
@@ -64,13 +64,13 @@
                     "woundCoreRatio": {
                         "value": [[0.00066, 0.5]],
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused (only the B, which isn't tested)"
                     },
                     "steelModulus": {
                         "value": 200000000000,
                         "unit": "Pa",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "steel"
                     },
                     "axialStiffness": {
@@ -78,7 +78,7 @@
                             22000
                         ],
                         "unit": "N",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused"
                     }
                 }

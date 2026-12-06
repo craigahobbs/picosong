@@ -35,7 +35,7 @@
                             false
                         ],
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "plain"
                     },
                     "openFrequency": {
@@ -118,19 +118,19 @@
                             "ff": 1
                         },
                         "unit": "N",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "set by the measured displacement"
                     },
                     "releaseAngle": {
                         "value": 90,
                         "unit": "degrees",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "z only (the wire pulled normal to the bench)"
                     },
                     "releaseTime": {
                         "value": 0,
                         "unit": "s",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a wire's break - instant"
                     }
                 }
@@ -151,13 +151,13 @@
                             0.002
                         ],
                         "unit": "m",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused"
                     },
                     "pickupTransfer": {
                         "value": 1,
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused (the displacement)"
                     }
                 }

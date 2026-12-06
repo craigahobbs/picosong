@@ -22,8 +22,8 @@ const doc = `/**
  * The modeled electric guitar's data - its model's constants and its parts' switches, resolved from the workbench's
  * instrument file (measure/strat/instruments/${name}.json, and its player's - each constant's source, status, and
  * uncertainty are there). It's the engine's declared input (lib/instruments/stringModelTypes.js).
- * No recording of a guitar is an input: each constant is a property of one part, measured in isolation, specified, or
- * derived from the part's construction.
+ * No recording of a guitar is an input: each constant is a property of one part - measured in isolation, derived
+ * from the part's construction, a maker's specification, typical of its kind, or our own choice.
  *
  * - "name" - the instrument file's name
  * - "values" - each constant's value, by name (SI units - the instrument file gives each one's unit)

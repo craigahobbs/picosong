@@ -210,7 +210,12 @@ plectrum's benchmark, `brauchler2020-plectrum`). Their results are cached by wha
 kept), so a run that opts in again with nothing of theirs changed doesn't wait on them.
 
 - `instruments/strat.json` - the guitar, declared: its parts (each with an on/off switch), and each part's constants -
-  value, unit, status, uncertainty, and source
+  value, unit, status, uncertainty, validated range, and source. A status is the value's evidence: `measured`,
+  `derived`, `similar`, `player`, `assembled`, or - what was once `specified` - `maker` (a maker's published
+  specification), `typical` (typical of the kind of part or material - a handbook's, a standard shape's), or `chosen`
+  (our own: a setup's condition, a build's setting, or an estimate where nothing is published, said so). A benchmark's
+  setup's unstated or unused values are `chosen`
+- `instruments/players/default.json` - the player, merged into the instrument that names it
 - `benchmarks/*.json` - each a paper's setup (an instrument of its own) and what it measured, and its `role`: none (a
   part-level benchmark), `form` (run with its own fitted values - the formula's shape only), `input` (the measurement
   an input came from - an input check), or `test` (an assembled guitar's - a judge only); `benchmarks/README.md` lists

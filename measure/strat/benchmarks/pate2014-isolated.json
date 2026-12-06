@@ -13,7 +13,7 @@
             "strings": {"switchable": false, "constants": {
                 "unitWeight": {"value": [1.143e-3], "unit": "kg/m", "status": "measured", "source": "Pate 2014 Table I (T / c^2)"},
                 "gauge": {"value": [0.432e-3], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
-                "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
+                "wound": {"value": [false], "unit": "-", "status": "chosen", "source": "plain"},
                 "openFrequency": {"value": [195.89], "unit": "Hz", "status": "measured", "source": "c / 2L, Pate 2014 Table I"},
                 "length": {"value": [0.629], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
                 "plainModulus": {"value": [[0.000432, 2.0e11]], "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},

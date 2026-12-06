@@ -4,7 +4,9 @@
     "player": "default",
     "statuses": {
         "measured": "a published measurement of the part (or the material) in isolation",
-        "specified": "a maker's specification, or our own choice of the part",
+        "maker": "a maker's published specification of the part (the strings' gauges, Fender's setup and parts)",
+        "typical": "typical of the kind of part or material - a handbook's value, or a standard shape's - not this part's own",
+        "chosen": "our own choice: a setup's condition (the tuning, the room, the cable), a build's setting, or an estimate where nothing is published (said so)",
         "derived": "computed from the part's construction (the derivation says how, and what measured part checks it)",
         "similar": "the nearest isolated measurement of a similar part, its uncertainty widened to cover the difference",
         "player": "a performance's gesture, within a published range - not a property of the guitar",
@@ -45,7 +47,7 @@
                         ]
                     ],
                     "unit": "kg/m^3 (over the outer area), by gauge (m)",
-                    "status": "specified",
+                    "status": "maker",
                     "uncertainty": {
                         "relative": 0.02,
                         "basis": "assumed manufacturing tolerance - no tolerance is published"
@@ -62,7 +64,7 @@
                         0.001168
                     ],
                     "unit": "m",
-                    "status": "specified",
+                    "status": "maker",
                     "validated": {
                         "ranges": [
                             [
@@ -104,7 +106,7 @@
                         true
                     ],
                     "unit": "-",
-                    "status": "specified",
+                    "status": "maker",
                     "source": "EXL110: three plain, three nickel-wound"
                 },
                 "openNote": {
@@ -117,7 +119,7 @@
                         40
                     ],
                     "unit": "MIDI note",
-                    "status": "specified",
+                    "status": "chosen",
                     "source": "standard tuning, A4 = 440 Hz"
                 },
                 "length": {
@@ -350,7 +352,7 @@
                 "temperature": {
                     "value": 293,
                     "unit": "K",
-                    "status": "specified",
+                    "status": "chosen",
                     "uncertainty": {
                         "range": [
                             288,
@@ -524,7 +526,7 @@
                 "saddleSeating": {
                     "value": 1,
                     "unit": "-",
-                    "status": "specified",
+                    "status": "chosen",
                     "kind": "construction",
                     "uncertainty": {
                         "range": [
@@ -649,7 +651,7 @@
                 "stringSpacingNut": {
                     "value": 0.03525,
                     "unit": "m (E2 to E4)",
-                    "status": "specified",
+                    "status": "maker",
                     "source": "Fender pre-slotted Strat nut: 35.25 mm"
                 },
                 "nutPeakHandFret": {
@@ -727,7 +729,7 @@
                 "nutFit": {
                     "value": 1,
                     "unit": "-",
-                    "status": "specified",
+                    "status": "chosen",
                     "kind": "construction",
                     "uncertainty": {
                         "range": [
@@ -755,13 +757,13 @@
                 "fretCount": {
                     "value": 21,
                     "unit": "frets",
-                    "status": "specified",
+                    "status": "maker",
                     "source": "a vintage Stratocaster's neck - 21 frets (Fender's American Vintage '57 and '62 Stratocasters' specifications)"
                 },
                 "relief": {
                     "value": 0.00025,
                     "unit": "m",
-                    "status": "specified",
+                    "status": "maker",
                     "validated": {
                         "range": [
                             0.0001,
@@ -782,7 +784,7 @@
                 "reliefFret": {
                     "value": 8,
                     "unit": "fret",
-                    "status": "specified",
+                    "status": "maker",
                     "source": "Fender's setup guide - where the relief is measured"
                 },
                 "action": {
@@ -795,7 +797,7 @@
                         0.0016
                     ],
                     "unit": "m",
-                    "status": "specified",
+                    "status": "maker",
                     "validated": {
                         "range": [
                             0.0012,
@@ -838,7 +840,7 @@
                 "actionFret": {
                     "value": 17,
                     "unit": "fret",
-                    "status": "specified",
+                    "status": "maker",
                     "source": "Fender's setup guide - where the action is measured"
                 },
                 "actionNut": {
@@ -900,19 +902,19 @@
                 "fretModulus": {
                     "value": 127000000000,
                     "unit": "Pa",
-                    "status": "specified",
+                    "status": "typical",
                     "source": "nickel silver (CuNi18Zn20, fret wire's alloy) - a handbook's value (Copper Development Association, C76200: 127 GPa)"
                 },
                 "fretPoisson": {
                     "value": 0.33,
                     "unit": "-",
-                    "status": "specified",
+                    "status": "typical",
                     "source": "nickel silver - a copper alloy's"
                 },
                 "stringPoisson": {
                     "value": 0.29,
                     "unit": "-",
-                    "status": "specified",
+                    "status": "typical",
                     "source": "steel"
                 },
                 "contactStiffnessFactor": {
@@ -1150,7 +1152,7 @@
                         0.0024
                     ],
                     "unit": "m",
-                    "status": "specified",
+                    "status": "maker",
                     "uncertainty": {
                         "ranges": [
                             [
@@ -1251,13 +1253,13 @@
                 "pickupReferenceGauge": {
                     "value": 0.0007,
                     "unit": "m",
-                    "status": "specified",
+                    "status": "measured",
                     "source": "Zollner 5.4.5's table's standard: a 0.70 mm plain string - pickupTransfer's reference (Fig. 5.10.7 doesn't say its string)"
                 },
                 "pickupReferenceHeight": {
                     "value": 0.002,
                     "unit": "m",
-                    "status": "specified",
+                    "status": "measured",
                     "source": "Zollner 5.4.5's table's standard: 2 mm from the pole - pickupTransfer's reference"
                 },
                 "windingEfficiency": {
@@ -1343,7 +1345,7 @@
                 "volumePot": {
                     "value": 250000,
                     "unit": "Ohm",
-                    "status": "specified",
+                    "status": "maker",
                     "uncertainty": {
                         "relative": 0.2,
                         "basis": "a pot's tolerance, 20%"
@@ -1354,7 +1356,7 @@
                 "cable": {
                     "value": 3.9e-10,
                     "unit": "F",
-                    "status": "specified",
+                    "status": "chosen",
                     "uncertainty": {
                         "relative": 0.1,
                         "basis": "a cable's specification"
@@ -1365,13 +1367,13 @@
                 "inputR": {
                     "value": 1000000,
                     "unit": "Ohm",
-                    "status": "specified",
+                    "status": "chosen",
                     "source": "ours: a 1 MOhm instrument input"
                 },
                 "inputC": {
                     "value": 0,
                     "unit": "F",
-                    "status": "specified",
+                    "status": "chosen",
                     "source": "ours: no added capacitance"
                 }
             }
@@ -1435,7 +1437,7 @@
                 "pickThickness": {
                     "value": 0.00073,
                     "unit": "m",
-                    "status": "specified",
+                    "status": "maker",
                     "uncertainty": {
                         "range": [
                             0.0005,
@@ -1448,7 +1450,7 @@
                 "pickOutlineRadius": {
                     "value": 0.004,
                     "unit": "m",
-                    "status": "specified",
+                    "status": "typical",
                     "uncertainty": {
                         "range": [
                             0.003,
@@ -1461,7 +1463,7 @@
                 "pickOutlineAngle": {
                     "value": 35,
                     "unit": "degrees",
-                    "status": "specified",
+                    "status": "typical",
                     "uncertainty": {
                         "range": [
                             30,
@@ -1474,7 +1476,7 @@
                 "pickEdgeRadius": {
                     "value": 5e-05,
                     "unit": "m",
-                    "status": "specified",
+                    "status": "chosen",
                     "uncertainty": {
                         "range": [
                             2e-05,
@@ -1482,7 +1484,7 @@
                         ],
                         "basis": "a die-cut edge, to a beveled or worn one"
                     },
-                    "source": "the edge's corners' rounding (Tortex's edge is beveled)"
+                    "source": "the edge's corners' rounding (Tortex's edge is beveled) - an estimate: no edge's rounding is published"
                 },
                 "pickFriction": {
                     "value": 0.2,

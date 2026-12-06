@@ -12,7 +12,7 @@
             "strings": {"switchable": false, "constants": {
                 "unitWeight": {"value": [1.17e-3], "unit": "kg/m", "status": "measured", "source": "Issanchou 2017 Table 1"},
                 "gauge": {"value": [0.43e-3], "unit": "m", "status": "measured", "source": "Issanchou 2017 Table 1"},
-                "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
+                "wound": {"value": [false], "unit": "-", "status": "chosen", "source": "plain"},
                 "openFrequency": {"value": [196.0], "unit": "Hz", "status": "measured", "source": "sqrt(T / mu) / 2L"},
                 "length": {"value": [1.002], "unit": "m", "status": "measured", "source": "Issanchou 2017 Table 1"},
                 "plainModulus": {"value": [[0.00043, null]], "unit": "Pa", "status": "tested", "source": "the tested instrument's"},

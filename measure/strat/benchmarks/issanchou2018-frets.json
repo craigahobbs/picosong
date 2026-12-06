@@ -35,7 +35,7 @@
                             true
                         ],
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a round-wound string"
                     },
                     "woundCoreRatio": {
@@ -366,19 +366,19 @@
                     "fretModulus": {
                         "value": 127000000000,
                         "unit": "Pa",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "the instrument's (tested)"
                     },
                     "fretPoisson": {
                         "value": 0.33,
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "the instrument's (tested)"
                     },
                     "stringPoisson": {
                         "value": 0.29,
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "the instrument's (tested)"
                     },
                     "contactStiffnessFactor": {
@@ -404,19 +404,19 @@
                             "ff": 1
                         },
                         "unit": "N",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "set by each case's displacement"
                     },
                     "releaseAngle": {
                         "value": -90,
                         "unit": "degrees",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "pulled away from the frets, normal to the fretboard (cases A - C: 'z-plane only'); the first contact is at about 4 ms, half a period on"
                     },
                     "releaseTime": {
                         "value": 0,
                         "unit": "s",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a wire's break - instant"
                     }
                 }
@@ -437,13 +437,13 @@
                             0.002
                         ],
                         "unit": "m",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused"
                     },
                     "pickupTransfer": {
                         "value": 1,
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused (the displacement)"
                     }
                 }

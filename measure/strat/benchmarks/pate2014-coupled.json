@@ -33,7 +33,7 @@
                             false
                         ],
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "plain"
                     },
                     "openFrequency": {

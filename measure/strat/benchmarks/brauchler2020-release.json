@@ -41,7 +41,7 @@
                             false
                         ],
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "plain"
                     },
                     "openFrequency": {
@@ -127,7 +127,7 @@
                     "temperature": {
                         "value": 293,
                         "unit": "K",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a room at 20 degrees C"
                     }
                 }
@@ -138,7 +138,7 @@
                     "pluckPosition": {
                         "value": 0.325,
                         "unit": "m",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "'the string is plucked in the middle' (p. 6)"
                     },
                     "pluckForce": {
@@ -154,7 +154,7 @@
                     "releaseAngle": {
                         "value": 90,
                         "unit": "degrees",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "one polarization - the horizontal velocity's square wave (Fig. 14, top), the force's component in it"
                     },
                     "releaseTime": {
@@ -173,13 +173,13 @@
                             0.002
                         ],
                         "unit": "m",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "unused (a vibrometer has no gap)"
                     },
                     "pickupTransfer": {
                         "value": 1,
                         "unit": "-",
-                        "status": "specified",
+                        "status": "chosen",
                         "source": "a scale - the rise is a ratio"
                     }
                 }
