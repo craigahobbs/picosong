@@ -147,6 +147,24 @@ Audible: the largest change 17.9 thresholds (spectrum, E4 fret 0 mf).
 
 Found: As expected but one level (E2 fret 5 ff, -0.3 dB - its fret contacts).
 
+## pickups-nearer - the three pickups raised 0.4 mm toward the strings (1/64 inch - a setup's step), with the magnets' pull on (the magnet part - experimental)
+
+### Regime (a) - expected written 2026-12-06, before its first run (the owner's expectations)
+
+Its notes: E4 fret 0, B3 fret 0, G3 fret 0, D3 fret 0, A2 fret 0, E2 fret 0, E4 fret 7, E2 fret 5 - the magnet on, before and after.
+
+Unvalidated: pickupHeight[0] 0.0016 (validated 0.002 - 0.0035), pickupHeight[1] 0.00168 (validated 0.002 - 0.0035), pickupHeight[2] 0.00176 (validated 0.002 - 0.0035), pickupHeight[3] 0.00184 (validated 0.002 - 0.0035), pickupHeight[4] 0.00192 (validated 0.002 - 0.0035) - outside the instrument file's validated ranges, so marked.
+
+Audible: the largest change 4.3 thresholds (decay, E2 fret 5).
+
+| expected | why | went that way | the notes (before -> after) |
+|---|---|---|---|
+| beat up | the poles nearer the string: the pull's negative stiffness grows (as 1 / (Delta + d)^5), so the motion toward the poles is detuned further from the motion along the fretboard, and the beat between them is faster | 8 of 8 | E4 0: 0.768 -> 1.074 Hz; B3 0: 0.991 -> 1.388 Hz; G3 0: 1.225 -> 1.721 Hz; D3 0: 0.819 -> 1.142 Hz; A2 0: 0.862 -> 1.206 Hz; E2 0: 0.993 -> 1.403 Hz; E4 7: 1.934 -> 2.768 Hz; E2 5: 1.959 -> 2.820 Hz |
+| beat up, most on the wound strings | a wound string's magnetic cross-section is larger (its core and part of its wrap), so the pull on it - and its increase - is larger | 8 of 8; most on the wound strings: no - their mean 0.485 Hz (41%), the plain strings' 0.508 Hz (41%) | E4 0: 0.768 -> 1.074 Hz; B3 0: 0.991 -> 1.388 Hz; G3 0: 1.225 -> 1.721 Hz; D3 0: 0.819 -> 1.142 Hz; A2 0: 0.862 -> 1.206 Hz; E2 0: 0.993 -> 1.403 Hz; E4 7: 1.934 -> 2.768 Hz; E2 5: 1.959 -> 2.820 Hz |
+| beat up, most from the neck pickup | the neck pickup's poles are nearest the first partial's antinode, where the string moves most - a pole's spring detunes a mode by its shape squared there | 8 of 8; most from the neck pickup's poles on 8 of 8 - the shares' mean changes bridge 0.027 Hz, middle 0.141 Hz, neck 0.319 Hz | E4 0: 0.768 -> 1.074 Hz; B3 0: 0.991 -> 1.388 Hz; G3 0: 1.225 -> 1.721 Hz; D3 0: 0.819 -> 1.142 Hz; A2 0: 0.862 -> 1.206 Hz; E2 0: 0.993 -> 1.403 Hz; E4 7: 1.934 -> 2.768 Hz; E2 5: 1.959 -> 2.820 Hz |
+
+Found: The beat rose on every note (by 41% on average - the poles 0.4 mm nearer, outside the flux law's validated range, so marked), and most from the neck pickup's poles on every note (its share's rise about twice the middle pickup's and twelve times the bridge's - the first partial's shape squared at each). Not most on the wound strings, in the beat's rate: the wound strings' beat rose 0.485 Hz on average, the plain strings' 0.508 Hz - 41% each. A pole detunes a mode by its stiffness over the string's mass and frequency (the shift is k phi^2 / (4 pi^2 mu L f)): a wound string's pull is larger (its magnetic area), but its mass per length is larger too and its frequency lower, and in hertz they cancel - G3, the heaviest plain string, beats fastest of the open strings. In pitch the expectation holds: the wound strings' detuning grew about twice as much (E2 open 21.0 -> 29.7 cents, A2 13.6 -> 19.1, D3 9.7 -> 13.5; G3 10.9 -> 15.3, B3 7.0 -> 9.8, E4 4.0 -> 5.6). The pickups' stagger (the bass side 0.4 mm further) lowers the wound strings' rise a little too.
+
 ## saddle-better-seated - a better-seated saddle - its screws and its string's notch firmer (saddleSeating x0.5: the saddle's conductance above 1 kHz halved, the bottom of the build spread)
 
 ### Regime (a) - expected written 2026-12-05, before its first run in regime (a)

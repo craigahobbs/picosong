@@ -1,6 +1,6 @@
 // What plays against the model (rule 8 - a fast version of a calculation is fine if a test shows that it agrees with
 // the exact one): each note of the library's instrument (lib/instruments/electricGuitarModel.js - its data, its
-// fingering, its dynamic's force, and its level) against the workbench's exact render of it, from the instrument's file,
+// fingering, its dynamic's force, its make-up gain, and its level) against the workbench's exact render of it, from the instrument's file,
 // in hearing's units (audibility.mjs), E2 to C#6 (the 21st fret). Its level is divided out - it's the mix's, not the
 // instrument's.
 //
@@ -24,11 +24,11 @@ let identical = 0;
 for (const [dyn, dynamic] of Object.entries(DYNAMICS)) {
     for (let note = 40; note <= 85; note++) {
         const [string, fret] = stringModelFingering(inst.value('openNote'), note, reach);
-        // (the instrument's force: its dynamic's, within the note's contact limit - ff at it, pp and mf in proportion)
-        const forces = inst.value('pluckForce');
-        const force = forces[dyn] * Math.min(1, inst.value('contactLimit')[string][fret] / forces.ff);
+        // (the instrument's force: its dynamic's, within the note's contact limit - and its make-up gain, divided out with
+        // its level)
+        const requested = inst.value('pluckForce')[dyn], force = Math.min(requested, inst.value('contactLimit')[string][fret]);
         const exact = renderNote(inst, string, fret, null, {force, seconds});
-        const played = electricGuitarModel.samples(note, dynamic, modelSampleRate, {seconds}).map((sample) => sample / level);
+        const played = electricGuitarModel.samples(note, dynamic, modelSampleRate, {seconds}).map((sample) => sample / (level * requested / force));
         if (played.every((sample, ix) => Math.abs(sample - exact.samples[ix]) <= 1e-6 * Math.abs(exact.samples[ix]) + 1e-12)) {
             identical += 1;
         }

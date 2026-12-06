@@ -29,8 +29,10 @@ physically with it on. The frets don't yet (a hard pluck buzzes for seconds), th
 pull is undecided on its test, so all three are off - experimental parts, worked on beside the main model. With the frets off, the main model plays only what it plays
 honestly: a pluck that could reach a fret is refused (`renderNote` throws), not rendered wrong. Each string's limit at
 each fret - the largest pluck that reaches no fret, rendered with the frets on at the player's gesture's range - is the
-frets part's `contactLimit` (`limits.mjs`, cached). The playing instrument's ff is a note's limit, and its pp and mf are
-in their proportions.
+frets part's `contactLimit` (`limits.mjs`, cached). The playing instrument plucks a note whose dynamic's force is
+beyond its limit at the limit, and makes it louder in the mix by the forces' ratio (its make-up gain,
+`stringModelPluck`) - below the limit the model's level follows its force (exact case 16), so the note is as loud as its
+force would make it, with the limit's tone.
 
 ## The regimes
 
@@ -40,6 +42,24 @@ benchmark, table row, and construction experiment is tagged with the regime it t
 - **(a) soft** - the string stays clear of the frets, and its stretch is negligible
 - **(b) medium** - the pitch glides (the tension's modulation is audible), but nothing touches
 - **(c) loud** - the string strikes the frets (the frets part on - experimental)
+
+### Regime (c) - its notes (not being worked on)
+
+- The magnets' pull, as a diagnostic (2026-12-06 - E2 fret 5 mf, its pluck at the player's angle, the frets on; the
+  magnet part on and off): it has two effects, opposed.
+  - Its split (the motion toward the poles detuned from the motion along the fretboard) cuts the energy fed from the
+    sideways motion into the motion toward the frets: by 65% with the frets off and the losses off (the energy
+    exchanged between the two directions over 4 s - its swing - 14.3% -> 5.0% of the sideways energy), and by 42% with
+    the frets on and the losses off (the energy the motion toward the frets gains above its start, 11.0% -> 6.4%).
+  - But the string strikes the frets more (as played: 347 contacts -> 2588 over 4 s; 71 -> 306 after 0.5 s): the
+    pull's softening alone - the motion toward the poles, and so toward the frets, larger for the same pluck - raises
+    them to 2017, and its static deflection toward the body (tens of micrometres near the pickups, where the high
+    frets are) the rest.
+  - Without the pull, a pluck's motion in its own plane barely exchanges energy between the directions until the
+    frets break its symmetry; with it, the plane turns at the beat and the tension's modulation exchanges energy back
+    and forth - smaller, but at once.
+- The boundary (the status below): whether regime (b)'s should be no audible contact, rather than no contact - for when
+  this regime is reopened.
 
 ## The definition of done (per regime)
 
@@ -159,13 +179,10 @@ Since the milestone (2026-12-06):
   the model gives its beat at 0.99 mm). So it stays experimental: the in-range test isn't a pass. Exact case 15 checks
   the rendered splits against the modes' exact shifts (`magnet.mjs`, within 0.01 cents) and the energy with the pull's
   potential (bounded); `pickups-nearer` (experiments) found the beat rise on every note, most from the neck pickup, but
-  not most on the wound strings in hertz (in cents, it is). Rig row 3 has the measurement that would decide it. Regime
-  (c), as a diagnostic only (E2 fret 5 mf, the frets on): the split cuts the energy exchanged between the string's two
-  directions - by 65% with the frets off and the losses off (the exchange's swing 14.3% -> 5.0% of the sideways
-  energy), and the energy fed into the motion toward the frets by 42% with the frets on (11.0% -> 6.4%) - but the
-  string strikes the frets more (347 contacts -> 2588): the pull's softening alone raises them to 2017, and its static
-  deflection toward the frets (tens of micrometres near the pickups) the rest. The contact limits would fall with the
-  part on.
+  not most on the wound strings in hertz (in cents, it is). Rig row 3 has the measurement that would decide it. Its two
+  effects on regime (c) are in that regime's notes. The contact limits would fall with the part on. Its importance, switched on (`--magnet`): audible in both regimes - (a) 2.2 (E4) to 11.8 thresholds (E2),
+  (b) 3.1 to 11.7 - mostly the pitch (the motion toward the poles detuned), most on the wound strings; so its
+  undecided test matters.
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is
@@ -182,6 +199,37 @@ The milestone's run is kept in `milestones/plain-strings-a/` (`report.md`, `resu
 numbers can be checked without rendering. The ledger below is what the claim is to be read against, and the known
 residuals after it are what it doesn't cover. `rig/desk-test.md` is the simplest first-party measurement that would
 add a judge.
+
+## The modeled guitar in a song - each string's status
+
+`electricGuitarModel` plays the main model - regimes (a) and (b), the frets part off - so no note is louder than its
+contact limit: a note whose dynamic's force is beyond its limit is plucked at the limit and made louder in the mix
+(its make-up gain - exact case 16 checks the rule). Each string's status, from the workbench (2026-12-06):
+
+| string | regime (a) - soft | regime (b) - medium, to the contact limit | its own loss | its contact limit (frets 0 - 20) |
+|---|---|---|---|---|
+| E4 .010 plain | validated - pitch, stiffness, the circuit, fidelity, speed; the decay accounted for, conditional on the build | validated - the glide (`issanchou2017-glide`, 10 of 10) | derived (air; its bending under hearing - off) | 1.35 - 1.86 N |
+| B3 .013 plain | as E4 | as E4 | derived | 1.07 - 1.78 N |
+| G3 .017 plain | as E4 | as E4 | derived | 0.96 - 1.94 N |
+| D3 .026 wound | plays, not validated: its loss is borrowed | plays, not validated: its loss is borrowed | **borrowed** - settled by rig row 9 | 0.98 - 2.08 N |
+| A2 .036 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.94 - 2.21 N |
+| E2 .046 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.73 - 1.94 N |
+
+The wound strings' own loss (`woundLossAngle`, `woundQ` - "similar") is borrowed from the nearest isolated
+measurements of other wound strings: Christian's bronze-wound guitar string in vacuum and Issanchou's nickel
+round-wound bass string, at their geometric centre. It's the largest part on those strings (switched off, it moves
+them 11 - 42 thresholds), its range is audible (up to 32 thresholds on E2), and `fleischer2006-squier`'s cases where
+it dominates fail (3). Their stiffness rests on `woundCoreRatio` too (its range up to 16 thresholds of inharmonicity
+on E2). No isolated guitar wound string's loss is measured; each of the three constants names the measurement that
+would settle it - rig row 9: the instrument's own wound strings' partials on rigid supports (each partial's decay, in
+both directions, and its frequency), which would replace the borrowed values.
+
+**The limitation.** Every contact limit (0.73 - 2.21 N) is below the medium pluck's force (mf, 3.5 N), so until
+regime (c) works, every note has the tone of a soft pluck made louder: its mf and its ff are both its limit's pluck,
+raised in the mix (and its pp too, where its limit is under 1.5 N). Real players touch the frets briefly at ordinary
+strengths without an audible buzz, so "no contact at all" is stricter than real playing - that's why regime (c)
+matters for musical use. A question for when it's reopened: whether the boundary should be no audible contact,
+rather than no contact.
 
 ## The ledger of concessions
 

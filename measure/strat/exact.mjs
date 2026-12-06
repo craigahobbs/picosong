@@ -29,6 +29,7 @@
 //     modes): the fundamental's glide, traced, and each of the note's other attributes, in hearing's thresholds
 // 14. The main model's boundary (see below)
 // 15. The magnets' pull: its rendered splits against the modes' exact shifts, and its energy bounded
+// 16. The make-up gain's rule: below a note's limit, its level follows its pluck's force
 //
 // usage: node exact.mjs  -> its report (or exactCases(inst) from the workbench)
 
@@ -483,6 +484,27 @@ if (instrument.has('contactLimit')) {
         lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at ${limit} N: ${touches} contacts, ${refused ? 'above it refused' : 'above it NOT refused'}`);
     }
     check('14. the main model\'s boundary: the limits are the pipeline\'s, a note at its limit reaches no fret, and a stronger one is refused', pass, lines.join('; '));
+
+    // 16. The make-up gain's rule: below a note's limit the model's level follows its pluck's force (its output in
+    // proportion to it - the rule by which a note beyond its limit is plucked at the limit and made louder by the
+    // forces' ratio) - each string at frets 0, 5, and 12: the level at its limit less the level at half of it, against
+    // 20 log10(2), in level thresholds
+    const thr = readThresholds();
+    const half = 20 * Math.log10(2);
+    let worstGain = {'units': 0};
+    for (let ix = 0; ix < 6; ix++) {
+        for (const fret of [0, 5, 12]) {
+            const limit = instrument.value('contactLimit')[ix][fret];
+            const level = (force) => {
+                const note = renderNote(instrument, ix, fret, null, {force, 'seconds': 1});
+                return describe(note.samples, note.modes).level;
+            };
+            const units = Math.abs(level(limit) - level(limit / 2) - half) / thr.level.value;
+            if (units >= worstGain.units) { worstGain = {units, 'note': `${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} (${limit} N)`}; }
+        }
+    }
+    check('16. the make-up gain\'s rule: below a note\'s limit its level follows its force (each string at frets 0, 5, 12 - its limit against half of it)', worstGain.units < 1,
+        `the worst ${worstGain.units.toFixed(2)} thresholds (${worstGain.note}) - the level's change from half the limit to the limit, against ${half.toFixed(2)} dB`);
 }
 return results;
 }

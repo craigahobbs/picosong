@@ -159,6 +159,7 @@
                     ],
                     "unit": "core / outer diameter, by gauge (m)",
                     "status": "derived",
+                    "measurement": "rig/README.md section 9, row 9 - the instrument's wound strings' partials' frequencies on rigid supports (B - the core's stiffness)",
                     "uncertainty": {
                         "ends": [
                             [
@@ -305,6 +306,7 @@
                     ],
                     "unit": "-",
                     "status": "similar",
+                    "measurement": "rig/README.md section 9, row 9 - the instrument's wound strings' partials on rigid supports: their decays fitted in Valette's form (delta)",
                     "uncertainty": {
                         "ranges": [
                             null,
@@ -338,6 +340,7 @@
                     ],
                     "unit": "-",
                     "status": "similar",
+                    "measurement": "rig/README.md section 9, row 9 - the instrument's wound strings' partials on rigid supports: their decays fitted in Valette's form (1/Q = a)",
                     "uncertainty": {
                         "ranges": [
                             null,

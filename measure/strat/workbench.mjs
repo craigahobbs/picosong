@@ -857,7 +857,7 @@ for (const part of inst.switchable()) {
     results.importance[part] = await moved(inst, inst.with({'off': [part]}));
 }
 // An experimental part that's opted in (--magnet): switched on - how far the output moves
-for (const part of ['magnet'].filter((name) => opted.has(name) && inst.has(name) && !inst.on(name))) {
+for (const part of ['magnet'].filter((name) => opted.has(name) && inst.parts().includes(name) && !inst.on(name))) {
     results.importance[`${part} (experimental - switched on)`] = await moved(inst, inst.with({'on': [part]}));
 }
 const cellNames = [];

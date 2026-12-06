@@ -5,7 +5,7 @@ import {
     bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, magnetDeflection,
     magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
-    renderNote, stringConstants, stringModelFingering, stringModelInstrument, zenerAngle
+    renderNote, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, zenerAngle
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -722,14 +722,21 @@ test('stringModelInstrument', () => {
     const ff = instrument.samples(52, 2, 44100, {'seconds': 0.1});
     assert.equal(mf.length, 4410);
     assert.equal(rms(pp) < rms(mf) && rms(mf) < rms(ff), true);
-    // (its dynamics within the note's contact limit: ff at it, and pp and mf in their proportions)
+    // (a dynamic beyond the note's contact limit: plucked at the limit, and made louder by the forces' ratio - its
+    // make-up gain; one within it, at its own force)
     const {pluckForce, contactLimit} = data.values;
-    const scale = Math.min(1, contactLimit[3][2] / pluckForce.ff);
-    assert.equal(scale < 1, true);
-    const direct = renderNote(modelValues(data), 3, 2, null, {'seconds': 0.1, 'force': pluckForce.mf * scale});
-    assert.equal(Math.abs(mf[100] - 2 * direct.samples[100]) < 1e-6, true);
-    const atLimit = renderNote(modelValues(data), 3, 2, null, {'seconds': 0.1, 'force': contactLimit[3][2]});
-    assert.equal(Math.abs(ff[100] - 2 * atLimit.samples[100]) < 1e-6, true);
+    const limit = contactLimit[3].at(2);
+    assert.equal(limit < pluckForce.mf, true);
+    const atLimit = renderNote(modelValues(data), 3, 2, null, {'seconds': 0.1, 'force': limit});
+    assert.equal(Math.abs(mf[100] - 2 * pluckForce.mf / limit * atLimit.samples[100]) < 1e-6, true);
+    assert.equal(Math.abs(ff[100] - 2 * pluckForce.ff / limit * atLimit.samples[100]) < 1e-6, true);
+    assert.deepEqual(stringModelPluck(modelValues(data), 2, limit), {'pluck': {'force': limit}, 'gain': pluckForce.ff / limit});
+    assert.deepEqual(stringModelPluck(modelValues(data), 0, 2), {'pluck': {'force': pluckForce.pp}, 'gain': 1});
+    assert.deepEqual(stringModelPluck(modelValues(data), 0), {'pluck': {'force': pluckForce.pp}, 'gain': 1});
+    const e4pp = instrument.samples(64, 0, 44100, {'seconds': 0.1});
+    const e4Direct = renderNote(modelValues(data), 0, 0, null, {'seconds': 0.1, 'force': pluckForce.pp});
+    assert.equal(contactLimit[0][0] > pluckForce.pp, true);
+    assert.equal(Math.abs(e4pp[100] - 2 * e4Direct.samples[100]) < 1e-6, true);
 
     // Without contact limits (or with the frets on), its dynamics are the player's forces
     const unlimitedInstrument = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, unlimited);
