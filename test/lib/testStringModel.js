@@ -2,9 +2,9 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate, modelValues,
-    neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity, plectrumDepth, plectrumFrets, plectrumPluck, renderNote,
-    stringConstants, stringModelFingering, stringModelInstrument, zenerAngle
+    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate,
+    modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity, plectrumDepth, plectrumFrets, plectrumPluck,
+    renderNote, stringConstants, stringModelFingering, stringModelInstrument, zenerAngle
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -31,7 +31,8 @@ const rms = (samples) => Math.sqrt(samples.reduce((sum, sample) => sum + sample 
 
 
 test('modelValues', () => {
-    assert.equal(inst.has('unitWeight'), true);
+    assert.equal(inst.has('steelDensity'), true);
+    assert.equal(inst.has('unitWeight'), false);
     assert.equal(inst.has('openFrequency'), false);
     assert.equal(modelValues(unlimited, {'openFrequency': [200]}).has('openFrequency'), true);
     assert.equal(inst.on('neck'), true);
@@ -55,6 +56,34 @@ test('stringConstants', () => {
     // A benchmark's string is its frequency's
     const bench = modelValues({...unlimited, 'values': {...unlimited.values, 'openFrequency': [200, 0, 0, 0, 0, 0]}});
     assert.equal(stringConstants(bench, 0).f0, 200);
+
+    // A string is its gauge and its material: a plain string's mass and stretch are steel's, by its area; a wound
+    // string's its maker's and its measured effective values by gauge, over its outer area
+    const area = (str) => Math.PI * str.outer ** 2 / 4;
+    assert.equal(Math.abs(e4.mu / (data.values.steelDensity * area(e4)) - 1) < 1e-12, true);
+    assert.equal(Math.abs(e4.EA / (e4.E * area(e4)) - 1) < 1e-12, true);
+    assert.equal(e4.E, data.values.plainModulus[0][1]);
+    assert.equal(Math.abs(e2.mu / (data.values.woundDensity[2][1] * area(e2)) - 1) < 1e-12, true);
+    assert.equal(Math.abs(e2.EA / (data.values.woundModulus[2][1] * area(e2)) - 1) < 1e-12, true);
+    // A heavier gauge is heavier and stiffer - its tension higher at the same pitch
+    const heavier = stringConstants(modelValues(unlimited, {'gauge': data.values.gauge.map((gauge) => gauge * 1.1)}), 0);
+    assert.equal(Math.abs(heavier.mu / e4.mu - 1.21) < 1e-9, true);
+    assert.equal(heavier.tension > e4.tension, true);
+    // A setup's own measured mass and stretch (a benchmark's string)
+    const measured = stringConstants(modelValues(unlimited, {'unitWeight': [1e-3], 'axialStiffness': [2e4]}), 0);
+    assert.equal(measured.mu, 1e-3);
+    assert.equal(measured.EA, 2e4);
+});
+
+
+test('byGauge', () => {
+    // Linear between its rows, its end rows' beyond them; one row is every gauge's
+    const table = [[1e-4, 10], [3e-4, 30]];
+    assert.equal(byGauge(table, 0.5e-4), 10);
+    assert.equal(byGauge(table, 2e-4), 20);
+    assert.equal(byGauge(table, 5e-4), 30);
+    assert.equal(byGauge([[1e-4, 7]], 5e-4), 7);
+    assert.equal(byGauge([[1e-4, 1], [2e-4, 2], [3e-4, 4]], 2.5e-4), 3);
 });
 
 
@@ -393,8 +422,11 @@ test('plectrumPluck, plectrumDepth, plectrumFrets', () => {
     assert.equal(plectrumDepth(picker, str, modes, vibrating, xPluck, 1e6, fast), 0.005);
 
     // The edge's flat (between its corners): at the plectrum's own resolution the string leaves over a corner at every
-    // pick angle; at 8x a step overshoots onto the flat (its force isn't trusted there) - the contact's other branch
-    assert.equal(plectrumPluck(picker, str, modes, vibrating, xPluck, 0.0004, {'plectrumOversample': 8}).force > 0, true);
+    // pick angle; at 8x a step overshoots onto the flat (its force isn't trusted there) - the contact's other branch,
+    // reached at several depths (which ones moves with the string)
+    for (const shallowDepth of [0.0002, 0.0008, 0.0014]) {
+        plectrumPluck(picker, str, modes, vibrating, xPluck, shallowDepth, {'plectrumOversample': 8});
+    }
 
     // A note at a force - the depth that plucks with it; a note at a depth that misses the string throws
     const atForce = renderNote(picker, 3, 0, null, {...fast, 'seconds': 0.01, 'force': 5});

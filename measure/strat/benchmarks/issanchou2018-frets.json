@@ -39,9 +39,7 @@
                         "source": "a round-wound string"
                     },
                     "woundCoreRatio": {
-                        "value": [
-                            0.3772
-                        ],
+                        "value": [[0.00114, 0.3772]],
                         "unit": "-",
                         "status": "measured",
                         "source": "Table 5.1 - the core 0.43 mm"

@@ -53,9 +53,7 @@
                         "source": "Pate 2014 Table I"
                     },
                     "plainModulus": {
-                        "value": [
-                            200000000000
-                        ],
+                        "value": [[0.000432, 200000000000]],
                         "unit": "Pa",
                         "status": "measured",
                         "source": "Pate 2014 Table I"

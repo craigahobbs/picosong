@@ -13,24 +13,43 @@
         "strings": {
             "on": true,
             "switchable": false,
-            "about": "the six strings: their mass, their stiffness, and their stretch",
+            "about": "the six strings: each its gauge and its material - a plain string's mass and stretch steel's density and modulus (by gauge) times its area; a wound string's its maker's unit weight and its measured stretch, by gauge, over its outer area, and its core a ratio of its gauge",
             "constants": {
-                "unitWeight": {
+                "steelDensity": {
+                    "value": 7850,
+                    "unit": "kg/m^3",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            7800,
+                            7870
+                        ],
+                        "basis": "the handbook's carbon steels (7.85 g/cm^3), and the makers' plain strings (D'Addario's unit weights over their nominal areas: 7800 - 7820)"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), 7.85 g/cm^3"
+                },
+                "woundDensity": {
                     "value": [
-                        0.0003956,
-                        0.0006686,
-                        0.0011433,
-                        0.0022628,
-                        0.0042795,
-                        0.0068246
+                        [
+                            0.00066,
+                            6614.06
+                        ],
+                        [
+                            0.000914,
+                            6522.45
+                        ],
+                        [
+                            0.001168,
+                            6369.45
+                        ]
                     ],
-                    "unit": "kg/m",
+                    "unit": "kg/m^3 (over the outer area), by gauge (m)",
                     "status": "specified",
                     "uncertainty": {
                         "relative": 0.02,
                         "basis": "assumed manufacturing tolerance - no tolerance is published"
                     },
-                    "source": "D'Addario unit weights PL010 PL013 PL017 NW026 NW036 NW046 (EverTune tension chart)"
+                    "source": "D'Addario's unit weights of its nickel-wound strings NW026, NW036, NW046 (EverTune tension chart), each over its outer circle's area - a wound string's mass by gauge (a gauge between them is between them; beyond them, the nearest's)"
                 },
                 "gauge": {
                     "value": [
@@ -104,31 +123,50 @@
                 },
                 "woundCoreRatio": {
                     "value": [
-                        null,
-                        null,
-                        null,
-                        0.584,
-                        0.481,
-                        0.422
+                        [
+                            0.00066,
+                            0.584
+                        ],
+                        [
+                            0.000914,
+                            0.481
+                        ],
+                        [
+                            0.001168,
+                            0.422
+                        ]
                     ],
-                    "unit": "core / outer diameter",
+                    "unit": "core / outer diameter, by gauge (m)",
                     "status": "derived",
                     "uncertainty": {
-                        "ranges": [
-                            null,
-                            null,
-                            null,
+                        "ends": [
                             [
-                                0.567,
-                                0.601
+                                [
+                                    0.00066,
+                                    0.567
+                                ],
+                                [
+                                    0.000914,
+                                    0.467
+                                ],
+                                [
+                                    0.001168,
+                                    0.409
+                                ]
                             ],
                             [
-                                0.467,
-                                0.495
-                            ],
-                            [
-                                0.409,
-                                0.434
+                                [
+                                    0.00066,
+                                    0.601
+                                ],
+                                [
+                                    0.000914,
+                                    0.495
+                                ],
+                                [
+                                    0.001168,
+                                    0.434
+                                ]
                             ]
                         ],
                         "basis": "the core's modulus, 200 vs 180 GPa"
@@ -137,34 +175,49 @@
                 },
                 "plainModulus": {
                     "value": [
-                        178700000000,
-                        188400000000,
-                        177600000000
+                        [
+                            0.000254,
+                            178700000000
+                        ],
+                        [
+                            0.00033,
+                            188400000000
+                        ],
+                        [
+                            0.000432,
+                            177600000000
+                        ]
                     ],
-                    "unit": "Pa",
+                    "unit": "Pa, by gauge (m)",
                     "status": "measured",
                     "uncertainty": {
                         "relative": 0.03,
                         "basis": "Grimes's stated scatter, about 3%"
                     },
-                    "source": "Grimes 2014, Table 2: Ernie Ball plain .010 .013 .017 (tin-plated high-carbon steel), measured on a tensile tester"
+                    "source": "Grimes 2014, Table 2: Ernie Ball plain .010 .013 .017 (tin-plated high-carbon steel), measured on a tensile tester - steel's modulus by gauge (a plain string's bending and stretch; a gauge between them is between them; beyond them, the nearest's)"
                 },
-                "axialStiffness": {
+                "woundModulus": {
                     "value": [
-                        9170,
-                        17000,
-                        26300,
-                        22000,
-                        28700,
-                        35900
+                        [
+                            0.00066,
+                            64305000000
+                        ],
+                        [
+                            0.000914,
+                            43742100000
+                        ],
+                        [
+                            0.001168,
+                            33505700000
+                        ]
                     ],
-                    "unit": "N (EA)",
+                    "unit": "Pa (over the outer area), by gauge (m)",
                     "status": "measured",
                     "uncertainty": {
                         "relative": 0.05,
                         "basis": "Grimes's area and modulus, each about 3%"
                     },
-                    "source": "Grimes 2014, Tables 1-2: measured area times measured effective modulus"
+                    "source": "Grimes 2014, Tables 1-2: each wound string's measured effective modulus over its outer area (its EA over its outer circle's) - by gauge"
                 }
             }
         },
@@ -906,8 +959,8 @@
                     "value": [
                         [
                             1.86,
+                            1.73,
                             1.7,
-                            1.68,
                             1.65,
                             1.63,
                             1.61,
@@ -915,15 +968,15 @@
                             1.56,
                             1.54,
                             1.52,
-                            1.47,
+                            1.49,
                             1.43,
                             1.39,
+                            1.39,
+                            1.35,
                             1.37,
-                            1.35,
-                            1.35,
                             1.37,
                             1.39,
-                            1.37,
+                            1.39,
                             1.37,
                             1.35,
                             3.6
@@ -934,22 +987,22 @@
                             1.45,
                             1.45,
                             1.45,
-                            1.43,
-                            1.29,
-                            1.24,
-                            1.19,
-                            1.09,
-                            1.06,
-                            1.35,
-                            1.07,
-                            1.06,
-                            1.09,
-                            1.14,
-                            1.19,
+                            1.45,
+                            1.31,
                             1.26,
-                            1.26,
+                            1.2,
                             1.1,
-                            1.14,
+                            1.07,
+                            1.35,
+                            1.09,
+                            1.07,
+                            1.1,
+                            1.15,
+                            1.2,
+                            1.28,
+                            1.15,
+                            1.1,
+                            1.12,
                             3.6
                         ],
                         [
@@ -961,19 +1014,19 @@
                             1.04,
                             1.07,
                             1.09,
+                            1.1,
                             1.09,
                             1.07,
-                            1.07,
                             1.04,
                             1.04,
                             1.04,
-                            1.03,
-                            0.97,
-                            0.943,
+                            1.04,
                             0.97,
                             0.956,
+                            0.984,
+                            0.956,
                             0.97,
-                            0.998,
+                            1.01,
                             3.6
                         ],
                         [

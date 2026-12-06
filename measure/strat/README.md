@@ -103,6 +103,12 @@ Since the milestone (2026-12-06):
   frequency: the constant Q once fitted to Zollner's wire (`plainDislocationQ`) was its supports' loss, and it's
   retired (ledger entries 15 and 17). The bending loss is under hearing on every plain gauge to the wire's 0.7 mm (at
   most 0.8 thresholds, a G string of 0.7 mm), so it's off (rule 10 - entry 19), kept for the wire's check.
+- A string is its gauge and its material: a plain string's mass and stretch are steel's density and its modulus (a
+  table by gauge, Grimes's) times its area; a wound string's are its maker's unit weight and its measured stretch, each
+  by gauge over its outer area, and its core a ratio of its gauge. A heavier set is one value (its gauges). Computed
+  from the nominal area, the plain .013's stretch is 5% under Grimes's measured EA (his .013's area was larger than its
+  nominal), and the plain strings' mass 0.4 - 0.6% over D'Addario's (the handbook's density). A benchmark's string
+  keeps its paper's measured mass and stretch.
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is

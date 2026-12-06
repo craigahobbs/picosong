@@ -16,7 +16,7 @@
                 "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
                 "openFrequency": {"value": [195.89], "unit": "Hz", "status": "measured", "source": "c / 2L, Pate 2014 Table I"},
                 "length": {"value": [0.629], "unit": "m", "status": "measured", "source": "Pate 2014 Table I"},
-                "plainModulus": {"value": [2.0e11], "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
+                "plainModulus": {"value": [[0.000432, 2.0e11]], "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
                 "steelModulus": {"value": 2.0e11, "unit": "Pa", "status": "measured", "source": "Pate 2014 Table I"},
                 "axialStiffness": {"value": [2.93e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
             }},

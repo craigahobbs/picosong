@@ -4,7 +4,7 @@
     "paper": "Issanchou et al., JSV 393 (2017), Table 1 and Fig. 10",
     "kind": "inharmonicity",
     "about": "The plain G3's stiffness: Issanchou's D'Addario G3 (0.43 mm, 1.002 m, 180.5 N) - its B fitted to its measured mode frequencies (36 modes to 7.2 kHz, model error under 0.2%). The instrument's plain-string modulus is tested (Grimes's measured Ernie Ball .017, the instrument's G3's): the string's stiffness is the steel's and the gauge's.",
-    "tests": {"plainModulus": 2},
+    "tests": {"plainModulus": null},
     "setup": {
         "name": "issanchou2017-g3",
         "about": "as issanchou2017.json; its modulus the tested instrument's",
@@ -15,7 +15,7 @@
                 "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
                 "openFrequency": {"value": [196.0], "unit": "Hz", "status": "measured", "source": "sqrt(T / mu) / 2L"},
                 "length": {"value": [1.002], "unit": "m", "status": "measured", "source": "Issanchou 2017 Table 1"},
-                "plainModulus": {"value": [null], "unit": "Pa", "status": "tested", "source": "the tested instrument's"},
+                "plainModulus": {"value": [[0.00043, null]], "unit": "Pa", "status": "tested", "source": "the tested instrument's"},
                 "steelModulus": {"value": 2.0e11, "unit": "Pa", "status": "measured", "source": "unused (plain)"},
                 "axialStiffness": {"value": [2.83e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
             }}

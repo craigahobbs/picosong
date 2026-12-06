@@ -1,7 +1,7 @@
 {
     "name": "heavier-strings",
     "base": "strat",
-    "change": "a set one gauge heavier (.011 for .010: every gauge x1.1 - the mass and the axial stiffness x1.21, the tension to the same pitch)",
+    "change": "a set one gauge heavier (.011 for .010: every gauge x1.1 - the mass and the stretch follow from the gauge, the tension to the same pitch)",
     "runs": [
         {
             "regime": "c",
@@ -56,22 +56,6 @@
             0.000726,
             0.001005,
             0.001285
-        ],
-        "unitWeight": [
-            0.00047868,
-            0.00080901,
-            0.0013834,
-            0.002738,
-            0.0051782,
-            0.0082578
-        ],
-        "axialStiffness": [
-            11096,
-            20570,
-            31823,
-            26620,
-            34727,
-            43439
         ]
     }
 }

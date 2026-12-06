@@ -5,7 +5,8 @@
     "kind": "dynamics",
     "about": "One guitar, one string, one place, one pickup - only the pluck's force changes: a Stratocaster's neck pickup, its E2 (42 mil) fretted at the 5th fret, plucked with a plectrum 13 cm from the bridge, from lightly to strongly; the open E2's clearance to the last fret 2.3 mm. The guitar's linear parts (its neck, its bridge, its strings' losses, its circuit) are the same in both plucks, so they divide out of the difference: what's tested is what depends on the force - the release, the tension's modulation, the pickup's flux law, and (Zollner's attribution) the string striking the frets: 'already at medium picking strength, the string bounces off the frets'. The error is each third-octave band's rise from the lightest pluck to the strongest, less the fundamental's (the spectrum's change of shape - in a linear string it's 0 at any forces). The forces weren't measured: the lightest is below the fret-contact knee (Zollner's Ovation: '2 N forms the limit of linear operation'), the strongest 'very strong' ('the transverse forces often reach 5 N (or even 10 N occasionally)'). Not like Zollner's: the instrument's E2 is its own set's (46 mil, not 42), and its neck pickup and pluck point are set to his.",
     "tests": {
-        "axialStiffness": null,
+        "plainModulus": null,
+        "woundModulus": null,
         "pickupFluxLaw": null,
         "pickupHeight": null,
         "releaseAngle": null

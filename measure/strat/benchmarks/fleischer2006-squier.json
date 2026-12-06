@@ -62,9 +62,7 @@
                         "source": "Fleischer 2006 p. 9"
                     },
                     "woundCoreRatio": {
-                        "value": [
-                            0.5
-                        ],
+                        "value": [[0.00066, 0.5]],
                         "unit": "-",
                         "status": "specified",
                         "source": "unused (only the B, which isn't tested)"

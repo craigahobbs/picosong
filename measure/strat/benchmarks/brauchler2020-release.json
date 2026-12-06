@@ -61,9 +61,7 @@
                         "source": "Brauchler 2020, p. 2"
                     },
                     "plainModulus": {
-                        "value": [
-                            210000000000
-                        ],
+                        "value": [[0.00043, 210000000000]],
                         "unit": "Pa",
                         "status": "measured",
                         "source": "as the strings above"

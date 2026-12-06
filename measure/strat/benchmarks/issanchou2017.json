@@ -16,7 +16,7 @@
                 "wound": {"value": [false], "unit": "-", "status": "specified", "source": "plain"},
                 "openFrequency": {"value": [196.0], "unit": "Hz", "status": "measured", "source": "sqrt(T / mu) / 2L"},
                 "length": {"value": [1.002], "unit": "m", "status": "measured", "source": "Issanchou 2017 Table 1"},
-                "plainModulus": {"value": [1.95e11], "unit": "Pa", "status": "derived", "source": "from Issanchou's fitted B"},
+                "plainModulus": {"value": [[0.00043, 1.95e11]], "unit": "Pa", "status": "derived", "source": "from Issanchou's fitted B"},
                 "steelModulus": {"value": 1.95e11, "unit": "Pa", "status": "derived", "source": "from Issanchou's fitted B"},
                 "axialStiffness": {"value": [2.83e4], "unit": "N", "status": "derived", "source": "E pi d^2 / 4"}
             }},

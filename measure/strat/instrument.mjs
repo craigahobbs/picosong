@@ -82,7 +82,10 @@ export class Instrument {
         for (const {name, part, value, uncertainty, status} of this.constants()) {
             if (!uncertainty || !this.on(part)) { continue; }
             const u = uncertainty;
-            const scale = (v, f) => (v === null ? null : Array.isArray(v) ? v.map((x) => scale(x, f)) : v * f);
+            // (a table by gauge - [[gauge, value], ...] - scales its values, not its gauges)
+            const table = Array.isArray(value) && Array.isArray(value[0]) && value[0].length === 2;
+            const scale = (v, f) => (v === null ? null : table && v === value ? v.map(([x, y]) => [x, y * f]) :
+                Array.isArray(v) ? v.map((x) => scale(x, f)) : v * f);
             const shift = (v, d) => (v === null ? null : Array.isArray(v) ? v.map((x) => shift(x, d)) : v + d);
             const end = (k) => {
                 if (u.relative !== undefined) { return scale(value, k ? 1 + u.relative : 1 - u.relative); }
