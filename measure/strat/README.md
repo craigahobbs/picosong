@@ -91,15 +91,23 @@ As it stands (2026-12-05): the plain strings (G3, B3, E4) in regime (a) are comp
   - The whole-Strat decays (`zollner-strat-decays` - 31 of 34 bands pass, at one neck scaling for each guitar) were
     what prompted the loss's source (the ledger's entry 3), so they can't also validate it.
 
-Since the milestone (2026-12-06), the plain strings' own loss is derived, not fitted. It is air friction plus a
-bending loss: Zener's thermoelastic angle, by gauge and frequency, plus steel's internal friction from the materials
-literature, with its range. A string under tension strains its material, to first order, only by bending, so it has no
-loss of its own that's independent of frequency. The constant Q once fitted to Zollner's wire (`plainDislocationQ`) is
-retired from the string: it's the wire's supports' loss. It's kept as a stand-in for the guitar's terminations
-(`terminationLoss`, rule 11 - ledger entry 15). As a termination its loss scales with the string's T / L, and a guitar's
-is about half the wire's, so the whole-Strat decays now pass 25 of 34 bands (9 fail), not 31. `budget.mjs` is the loss
-budget: what each partial loses beyond the derived string and the measured joints, and the stand-in's share of it -
-about a quarter to a third, in every band.
+Since the milestone (2026-12-06):
+
+- The plain strings' own loss is derived, not fitted: air friction plus a bending loss - Zener's thermoelastic angle,
+  by gauge and frequency, plus steel's internal friction from the materials literature, with its range. A string under
+  tension strains its material, to first order, only by bending, so it has no loss of its own that's independent of
+  frequency: the constant Q once fitted to Zollner's wire (`plainDislocationQ`) was its supports' loss, and it's
+  retired (ledger entries 15 and 17).
+- Above 1 kHz the string's terminations are measured parts, each another guitar's ("similar"): the saddle's
+  conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the nut's own a Les Paul's E4
+  nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is still the neck's modes at its
+  fret and the hand's damping of them). Below 1 kHz they're as before (Fleischer's hardtail bridge, and the neck's
+  modes).
+- The whole-Strat decays pass 30 of 34 bands (4 fail - B3 at 4.8 - 8 kHz on all three of its curves, and E4's
+  fretboard-normal 0.6 - 1.2 kHz). `budget.mjs` is the loss budget: what each band loses beyond the derived string and
+  Fleischer's joints, what the saddle and the nut supply of it, and what remains. The nut supplies most of it at 1 -
+  2 kHz, and a third to a half above 2 kHz; the saddle almost none. What remains rises with frequency (log - log slope
+  1.0 - 1.5) and is much the same on each string at a frequency: about 0.5 - 1.1 1/s at 4 - 8 kHz.
 
 The milestone's run is kept in `milestones/plain-strings-a/` (`report.md`, `results.json`, `manifest.json`), so its
 numbers can be checked without rendering. The ledger below is what the claim is to be read against, and the known
@@ -128,15 +136,16 @@ be read against this list.
 | 12 | `heavier-strings`'s glide expectation in regime (a) restated (down -> unchanged within hearing's threshold); an "unchanged" expectation is judged by hearing's threshold where the description has one | 5 of 6 notes' glides fell (every glide under 2 cents) | Regime (a) is the soft regime: its glide is under a threshold by definition | The owner ruled the restatement; Claude implemented the threshold |
 | 13 | The pickup height the instrument file accepts limited to 2.0 - 3.5 mm (the flux law's validated range); `pickupHeight`'s range's low end raised from 1.6 to 2.0 mm | The flux law's input check failed at 0.5 and 5 mm | The law isn't validated outside that range; a second measurement of the law would be needed to fix it | The owner offered the choice; Claude chose the limit |
 | 15 | `plainDislocationQ` (a frequency-independent Q, fitted to Zollner's wire with the loss angle) retired from the string; the plain loss's angle derived (Zener's thermoelastic angle, and steel's friction from the literature); the wire's remaining loss refitted as its supports' - a lossy stiffness, the termination loss's stand-in (`terminationLoss`, rule 11) | The loss budget (`budget.mjs`): with the constant term off, the whole-Strat decays' unexplained loss rises about as f^1.2 - 1.4 and is the same on every plain string at a frequency - an end conductance's shape, not a stiffness's | No first-order strain of a string under tension but its bending's can give a constant Q; an end of a lossy stiffness does. The stand-in comes from the wire, not from the whole-Strat decays, but its placement (at the terminations) was decided after seeing them: they don't validate it. What would test it: a saddle's and a nut slot's admittance to 8 kHz on a guitar (`rig/`, section 9, row 6), or a plain string's decays on rigid supports of known loss (row 5) | The owner ruled; Claude implemented |
-| 16 | `plectrumDepth`'s test no longer asserts that a slightly shallower depth plucks with less | It failed after 15 (the experimental plectrum's force at 8x oversampling isn't monotonic in the depth - it wasn't before 15 either; the old assertion held by chance) | The search's contract is a depth that plucks with at least the force; the plectrum is off, and its own benchmark judges it | Claude |
+| 16 | The plectrum's test runs at the plectrum's own resolution (32x oversampling), not 8x | After 15, its assertions that a shallower depth plucks with less, and a deeper one harder, failed: at 8x (and 16x) the experimental plectrum's force isn't monotonic in its depth (ff plucked softer than mf at 8x) - before 15 too; they held by chance. (First relaxed - the shallower-depth assertion dropped - then restored at 32x, where both hold.) At 32x no pluck reaches the edge's flat contact (the string leaves over a corner at every pick angle tried, -40 to 25 degrees), so that branch is covered by one 8x pluck whose step overshoots onto it, labelled so | A test of the plectrum at a resolution where it's wrong tests nothing; the plectrum is off, and its own benchmark judges it | Claude |
+| 17 | The terminations above 1 kHz: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124), the nut's a Les Paul's E4 nut groove's (Fig. 7.74), each by third-octave band, "similar", its range the band's spread widened 2x; the stand-in (`terminationLoss`, 15) removed | The loss budget after 15: the whole-Strat decays' unexplained loss, about an end conductance's shape, at 0.15 - 1.5 1/s | Part-level measurements of the parts the model was short of (rule 9), from other guitars (rule 11). They were chosen after the whole-Strat decays showed where the model was short, so the decays don't independently validate them; rig rows 6 and 7 (each part's admittance under the string's load, to 8 kHz, several specimens) would. The wire's bearings stood in for parts that now have their own measurements, so none of the stand-in is kept: the wire's supports' loss is the wire's alone (`plainloss.mjs`). In the plane of the fingerboard nothing is measured of either - the normal direction's values (rule 11) | The owner chose the measurements (option 1, and the nut); Claude implemented |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
 
-- `zollner-strat-decays`: since ledger entry 15, 25 of 34 bands pass (9 fail): the terminations' loss beyond the
-  measured bridge and neck is a stand-in that supplies a quarter to a third of what the decays lose beyond the string
-  (`budget.mjs`). Before it, E4 1.2 - 2.4 kHz (fretboard-normal) failed at 1.03 thresholds, with no explanation;
-  nothing was added for it (the owner's ruling).
+- `zollner-strat-decays`: since ledger entry 17, 30 of 34 bands pass (4 fail): B3 at 4.8 - 8 kHz on all three of its
+  curves (1.07 - 1.44 thresholds), and E4's fretboard-normal 0.6 - 1.2 kHz (1.17 - its two-dimensional analysis
+  passes). What remains beyond the derived string and the measured terminations rises with frequency and is much the
+  same on each string (`budget.mjs`: about 0.5 - 1.1 1/s at 4 - 8 kHz); no part is added for it.
 - `zollner-strat-decays`: B3 4.8 - 8 kHz, 1.01 and 1.28 (Fig. 7.77, the solid saddle, twice) - the model loses less
   than the guitar. The bridge isn't the part (Zollner's Strat bridge's conductance is insignificant above 800 Hz, Fig.
   7.124), and the plain loss's range doesn't fit the shape. The longitudinal waves were tested as a prediction
@@ -213,13 +222,16 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
   computed again only when an input changes or on request (`--limits`)
 - `plainloss.mjs` - the plain strings' own loss (derived: air, and bending - Zener's angle and steel's friction)
   checked against the nearest isolated measurement of a plain steel string's partials (Zollner's wire on a stone
-  table - `benchmarks/zollner-wire.json`), and the loss that's left - its supports', a lossy stiffness - fitted: the
-  termination loss's stand-in (`terminationCompliance`). The wire caps steel's friction angle: at its range's top
+  table - `benchmarks/zollner-wire.json`), and the loss that's left - its supports', a lossy stiffness - fitted (the
+  wire's own). The wire caps steel's friction angle: at its range's top
   (3e-4) the wire's bending alone loses more than the wire does. An isolated measurement of a plain guitar string's
   loss on supports of known loss would test the derivation (`rig/`, section 9, row 5)
 - `budget.mjs` - the plain strings' loss budget (a diagnosis, not a part): the string's own loss, derived, against the
-  air's; and the whole-Strat decays' unexplained loss - beyond the string and the measured joints - as a spectrum for
-  each curve, its shape, and the termination stand-in's share of it
+  air's; and, for each curve of the whole-Strat decays and each band, the loss beyond the derived string and
+  Fleischer's joints, what the saddle's and the nut's measured tables supply of it, and what remains
+- `terminations.mjs` - the saddle's and the nut's conductances above 1 kHz (`bridgeTable`, `nutTable`), by third-octave
+  band, from Zollner's measured curves (`inputs/zollner-saddle.json`, `inputs/zollner-nut.json` - each read exactly
+  from its figure's vector path)
 - `rig/` - the specification of a rigid string bench, and the measurements the model needs next (its section 9)
 - `retired/compile/` - the old compile path (the model's notes measured by the electric guitar's pipeline as recordings
   are, and built as a measured instrument), retired: the note format couldn't hold what the model does

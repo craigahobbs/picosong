@@ -93,6 +93,7 @@ export class Instrument {
                     return Object.fromEntries(Object.keys(value).map((key) => [key, u.ranges[key] ? u.ranges[key][k] : value[key]]));
                 }
                 if (u.scale !== undefined) { return {...value, 'scale': u.scale[k]}; }
+                if (u.ends !== undefined) { return u.ends[k]; }
                 return undefined;
             };
             if (u.fields !== undefined) {

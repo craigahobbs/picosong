@@ -10,8 +10,7 @@
         "steelExpansion": null,
         "steelHeatCapacity": null,
         "steelConductivity": null,
-        "temperature": null,
-        "terminationCompliance": null
+        "temperature": null
     },
     "setup": {
         "name": "brauchler2020-plectrum-string",
@@ -131,18 +130,6 @@
                         "unit": "K",
                         "status": "specified",
                         "source": "a room at 20 degrees C"
-                    }
-                }
-            },
-            "terminationLoss": {
-                "on": true,
-                "about": "the instrument under test's (tested)",
-                "constants": {
-                    "terminationCompliance": {
-                        "value": 6.7e-08,
-                        "unit": "m/N",
-                        "status": "similar",
-                        "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire 'stretched between two bearings on a heavy stone table' - the bearings aren't described; Zollner: air friction explains its low partials 'only if the bearing attenuation is very small', p. 7-67), fitted (plainloss.mjs): its tension from its inharmonicity, its own loss derived"
                     }
                 }
             },

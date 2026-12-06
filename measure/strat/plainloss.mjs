@@ -1,6 +1,6 @@
 // The plain strings' loss, checked against the nearest isolated measurement of a plain steel string's partials:
-// Zollner's wire on a stone table (benchmarks/zollner-wire.json) - and the loss of its supports, fitted: the termination
-// loss's stand-in (the terminationLoss part's constant).
+// Zollner's wire on a stone table (benchmarks/zollner-wire.json) - and the loss of its supports, fitted (the wire's own,
+// not the guitar's: the guitar's terminations are their own measurements - the bridge's and the nut's tables).
 //
 // - Its tension isn't stated, so it's the one its partials' inharmonicity gives: f_n = n f0 sqrt(1 + B n^2), fitted (as
 //   (f_n / n)^2 = f0^2 + f0^2 B n^2), and B = pi^3 E d^4 / (64 T L^2) with L = sqrt(T / mu) / (2 f0) - so
@@ -15,10 +15,9 @@
 //   (T / L) omega eta / k. Its compliance eta / k (both ends') is fitted by least squares, each partial weighted by its
 //   decay (each one's relative error counts the same), at the instrument's friction angle and at its range's ends.
 // - The compliance's range: the fit's own (its 95% interval) across the friction angle's range, widened by TRANSFER each
-//   way - the wire's supports aren't a guitar's saddle and nut - rule 11.
+//   way (it was the guitar's terminations' stand-in until they had measured values - the README's ledger, 15 and 17).
 //
-// usage: node plainloss.mjs           -> the fit, printed, and checked against the instrument file's
-//        node plainloss.mjs --write   -> written into instruments/strat.json (the terminationLoss part's constant)
+// usage: node plainloss.mjs   -> the fit, printed
 
 import {instrumentPath, readInstrument} from './instrument.mjs';
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -97,17 +96,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     for (const [frequency, t30] of bench.measured.points) {
         const r = wireRates(str, value, frequency, value('plainLossAngle'), fit.compliance);
         console.log(`| ${frequency.toFixed(0)} | ${(3 * Math.LN10 / 2 / t30).toFixed(3)} | ${r.air.toFixed(3)} | ${r.bending.toFixed(3)} (${r.angle.toExponential(2)}) | ${r.supports.toFixed(3)} | ${(r.air + r.bending + r.supports).toFixed(3)} |`);
-    }
-    const compliance = +fit.compliance.toPrecision(2), range = fit.range.map((x) => +x.toPrecision(2));
-    if (process.argv[2] === '--write') {
-        const spec = JSON.parse(readFileSync(path, 'utf8'));
-        const constant = spec.parts.terminationLoss.constants.terminationCompliance;
-        constant.value = compliance;
-        constant.uncertainty.range = range;
-        writeFileSync(path, `${JSON.stringify(spec, null, 4)}\n`);
-        console.log('-> instruments/strat.json');
-    } else {
-        const same = inst.value('terminationCompliance') === compliance;
-        console.log(same ? 'the instrument file\'s constant is this' : 'the instrument file\'s constant differs - run with --write');
     }
 }

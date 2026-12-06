@@ -21,7 +21,7 @@
 //            overridden - printed, no run is logged)
 
 import {CACHE_ROOT, ENGINE_FILES, createPool} from './pool.mjs';
-import {wireRates, wireString} from './plainloss.mjs';
+import {fitPlainLoss, wireRates} from './plainloss.mjs';
 import {contactLimits, contactLimitsStatus} from './limits.mjs';
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {meanDescription, realizations, struck} from './ensemble.mjs';
@@ -390,15 +390,14 @@ const EVALUATORS = {
                 'error': `${(model - measured).toFixed(2)} cents`, 'units': hz / erb / thresholds.glide.value, 'rangeUnits': null};
         });
     },
-    // An isolated plain wire's partials (the plain strings' loss's check, and the termination loss's stand-in's source -
-    // plainloss.mjs): each band's mean T30 - the wire's air friction, its bending loss (derived, at the instrument's
-    // friction angle and steel), and its supports' loss (the instrument's terminationCompliance), at the tension its
-    // inharmonicity gives
+    // An isolated plain wire's partials (the plain strings' loss's check - plainloss.mjs): each band's mean T30 - the
+    // wire's air friction, its bending loss (derived, at the instrument's friction angle and steel), and its supports'
+    // loss (fitted to it - the wire's own), at the tension its inharmonicity gives
     'wire': (bench, under) => {
-        const value = (name) => under.value(name);
-        const str = wireString(bench);
+        const value = Object.assign((name) => under.value(name), {'range': (name) => under.spec.parts.plainLoss.constants[name].uncertainty.range});
+        const {str, compliance} = fitPlainLoss(bench, value);
         const t30 = (frequency) => {
-            const {air, bending, supports} = wireRates(str, value, frequency, under.value('plainLossAngle'), under.value('terminationCompliance'));
+            const {air, bending, supports} = wireRates(str, value, frequency, under.value('plainLossAngle'), compliance);
             return 3 * Math.LN10 / 2 / (air + bending + supports);
         };
         const bands = [150, 300, 600, 1200, 2400, 4800, 8000];
