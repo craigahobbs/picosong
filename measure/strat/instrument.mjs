@@ -14,12 +14,20 @@ export function instrumentPath(name) {
     return new URL(`instruments/${name}.json`, import.meta.url).pathname;
 }
 
+// A value outside its constant's validated range: refused (the default), or marked unvalidated ('mark' - an
+// experiment's, which says so)
+export const UNVALIDATED = ['refuse', 'mark'];
+
 export class Instrument {
-    constructor(spec, overrides = {}, off = [], on = []) {
+    constructor(spec, overrides = {}, off = [], on = [], unvalidated = 'refuse') {
+        if (!UNVALIDATED.includes(unvalidated)) { throw new Error(`${spec.name}: unvalidated is one of ${UNVALIDATED.join(', ')}`); }
         this.spec = spec;
         this.overrides = overrides;
         this.off = new Set(off);
         this.onParts = new Set(on);
+        this.unvalidated = unvalidated;
+        // The values outside their validated ranges - [{name, index, value, range, basis}] (only when marked)
+        this.marked = [];
         this.index = new Map();
         for (const [part, p] of Object.entries(spec.parts)) {
             for (const [name, constant] of Object.entries(p.constants ?? {})) {
@@ -30,14 +38,21 @@ export class Instrument {
         for (const name of Object.keys(overrides)) {
             if (!this.index.has(name)) { throw new Error(`${spec.name}: no constant ${name} to override`); }
         }
-        // A constant's validated range (its `validated`): a value the model isn't validated at isn't accepted
+        // A constant's validated range (its `validated`) - one for all of its values ("range"), or one for each of an
+        // array's ("ranges", null where none): a value the model isn't validated at is refused, or marked
         for (const [name, {constant}] of this.index) {
             if (!constant.validated) { continue; }
-            const [lo, hi] = constant.validated.range;
-            const values = [this.value(name)].flat().filter((v) => v !== null);
-            const outside = values.find((v) => v < lo || v > hi);
-            if (outside !== undefined) {
-                throw new Error(`${spec.name}: ${name} ${outside} is outside its validated range, ${lo} - ${hi} (${constant.validated.basis})`);
+            const value = this.value(name);
+            const {range, ranges, basis} = constant.validated;
+            const checks = ranges ? value.map((v, index) => [v, index, ranges[index]]) :
+                [value].flat().map((v, index) => [v, Array.isArray(value) ? index : null, range]);
+            for (const [v, index, [lo, hi] = []] of checks) {
+                if (v === null || lo === undefined || (v >= lo && v <= hi)) { continue; }
+                const where = index === null ? name : `${name}[${index}]`;
+                if (this.unvalidated === 'refuse') {
+                    throw new Error(`${spec.name}: ${where} ${v} is outside its validated range, ${lo} - ${hi} (${basis})`);
+                }
+                this.marked.push({name, index, 'value': v, 'range': [lo, hi], basis});
             }
         }
         for (const part of this.onParts) {
@@ -51,9 +66,15 @@ export class Instrument {
 
     get name() { return this.spec.name; }
 
-    // A variant: more overrides, more parts off, and parts that are off in the file switched on
-    with({overrides = {}, off = [], on = []} = {}) {
-        return new Instrument(this.spec, {...this.overrides, ...overrides}, [...this.off, ...off], [...this.onParts, ...on]);
+    // A variant: more overrides, more parts off, and parts that are off in the file switched on - its values outside
+    // their validated ranges refused, or marked ('mark')
+    with({overrides = {}, off = [], on = [], unvalidated = this.unvalidated} = {}) {
+        return new Instrument(this.spec, {...this.overrides, ...overrides}, [...this.off, ...off], [...this.onParts, ...on], unvalidated);
+    }
+
+    // The marked values, said: "gauge[2] 0.000475 (validated 0.000254 - 0.000432)", ...
+    markedText() {
+        return this.marked.map((m) => `${m.name}${m.index === null ? '' : `[${m.index}]`} ${+m.value.toPrecision(4)} (validated ${m.range[0]} - ${m.range[1]})`).join(', ');
     }
 
     has(name) { return this.index.has(name); }

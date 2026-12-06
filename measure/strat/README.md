@@ -109,6 +109,12 @@ Since the milestone (2026-12-06):
   from the nominal area, the plain .013's stretch is 5% under Grimes's measured EA (his .013's area was larger than its
   nominal), and the plain strings' mass 0.4 - 0.6% over D'Addario's (the handbook's density). A benchmark's string
   keeps its paper's measured mass and stretch.
+- A constant declares the range it's validated in (`validated` - one range, or one for each string), from the evidence
+  that validates it: the gauges (plain .010 - .017, Grimes's measured moduli; wound .026 - .046, the maker's and Grimes's
+  measured strings), the scale (0.645 - 0.656 m - the measured Strat necks'), the action and the relief (Fender's
+  specifications, and Zollner's measured Strat), the pickup's height, the nut's fit, and the saddle's seating. The
+  instrument file refuses a value outside its range; a variant may mark it unvalidated instead (`unvalidated: 'mark'`)
+  - the construction experiments do, and say so (`heavier-strings`, `shorter-scale`).
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is

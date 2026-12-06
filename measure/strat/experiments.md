@@ -35,6 +35,8 @@ Found: Raising the action at the 17th fret keeps the nut's height (actionNut): t
 
 Restated: 2026-12-05, after its first run in regime (a) (at the owner's ruling): the glide's expectation was the loud regime's (down - it fell on 5 notes of 6, every glide under 2 cents); in this regime it's unchanged within hearing's threshold
 
+Unvalidated: gauge[2] 0.0004752 (validated 0.000254 - 0.000432), gauge[5] 0.001285 (validated 0.00066 - 0.001168) - outside the instrument file's validated ranges, so marked.
+
 Audible: the largest change 1.4 thresholds (inharmonicity, G3 fret 12).
 
 | expected | why | went that way | the notes (before -> after) |
@@ -46,6 +48,8 @@ Audible: the largest change 1.4 thresholds (inharmonicity, G3 fret 12).
 Found: As expected (the glide's expectation restated): the inharmonicity rises on every note - the audible change (1.4 thresholds on G3 fret 12); the glide falls a little on 5 notes of 6, every one under 2 cents, so it's unchanged within hearing's threshold; the level is unchanged on every note (within 0.1 dB), as Zollner says.
 
 ### Regime (c)
+
+Unvalidated: gauge[2] 0.0004752 (validated 0.000254 - 0.000432), gauge[5] 0.001285 (validated 0.00066 - 0.001168) - outside the instrument file's validated ranges, so marked.
 
 Audible: the largest change 38.5 thresholds (spectrum, E4 fret 7 mf).
 
@@ -160,6 +164,8 @@ Found: As expected in direction on every note - the high partials decay 0.1 - 0.
 
 ### Regime (a) - expected written 2026-12-05, before its first run in regime (a)
 
+Unvalidated: length[0] 0.6299 (validated 0.645 - 0.656), length[1] 0.6309 (validated 0.645 - 0.656), length[2] 0.6328 (validated 0.645 - 0.656), length[3] 0.6319 (validated 0.645 - 0.656), length[4] 0.6328 (validated 0.645 - 0.656), length[5] 0.6309 (validated 0.645 - 0.656) - outside the instrument file's validated ranges, so marked.
+
 Audible: the largest change 10.5 thresholds (spectrum, B3 fret 0).
 
 | expected | why | went that way | the notes (before -> after) |
@@ -170,6 +176,8 @@ Audible: the largest change 10.5 thresholds (spectrum, B3 fret 0).
 Found: As expected on every note: the inharmonicity up (by 12 - 13%) and the glide up (or the same, at 0.1 cents on E4 open, rounded).
 
 ### Regime (c)
+
+Unvalidated: length[0] 0.6299 (validated 0.645 - 0.656), length[1] 0.6309 (validated 0.645 - 0.656), length[2] 0.6328 (validated 0.645 - 0.656), length[3] 0.6319 (validated 0.645 - 0.656), length[4] 0.6328 (validated 0.645 - 0.656), length[5] 0.6309 (validated 0.645 - 0.656) - outside the instrument file's validated ranges, so marked.
 
 Audible: the largest change 24.1 thresholds (spectrum, E2 fret 5 mf).
 

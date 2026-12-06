@@ -51,7 +51,7 @@ export function createPool({seconds}) {
             rendered += 1;
             return new Promise((resolve) => {
                 waiting.set(key, [resolve]);
-                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], 'on': [...variant.onParts], ix, fret, dynamic, seconds, key});
+                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], 'on': [...variant.onParts], 'unvalidated': variant.unvalidated, ix, fret, dynamic, seconds, key});
                 pump();
             });
         },

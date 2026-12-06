@@ -62,6 +62,35 @@
                     ],
                     "unit": "m",
                     "status": "specified",
+                    "validated": {
+                        "ranges": [
+                            [
+                                0.000254,
+                                0.000432
+                            ],
+                            [
+                                0.000254,
+                                0.000432
+                            ],
+                            [
+                                0.000254,
+                                0.000432
+                            ],
+                            [
+                                0.00066,
+                                0.001168
+                            ],
+                            [
+                                0.00066,
+                                0.001168
+                            ],
+                            [
+                                0.00066,
+                                0.001168
+                            ]
+                        ],
+                        "basis": "a plain string's modulus is Grimes's measured .010, .013, and .017 (a gauge between them is between them; beyond them, the nearest's - unmeasured), checked at 0.43 mm by issanchou2017-stiffness and -glide; a wound string's mass and stretch are D'Addario's and Grimes's at .026, .036, and .046 - beyond them, the nearest's. More of a maker's measured gauges, or a set measured on the rig (rig/README.md section 9, row 5), would widen them"
+                    },
                     "source": "EXL110 gauges .010 .013 .017 .026w .036w .046w"
                 },
                 "wound": {
@@ -104,6 +133,13 @@
                     "uncertainty": {
                         "absolute": 0.001,
                         "basis": "the table's last digit"
+                    },
+                    "validated": {
+                        "range": [
+                            0.645,
+                            0.656
+                        ],
+                        "basis": "the neck's modes and its nut's peaks are Strat necks' (Fleischer's, a 25.5-inch scale), and the strings' lengths a Squier Strat's, measured: 0.649 - 0.652 m with each saddle's intonation - 0.645 - 0.656 m is this neck's. Another scale is another neck, whose modes aren't measured (built from its construction, they would be)"
                     },
                     "source": "Mohamad, Dixon & Harte, JASA 142(6) 2017, Table I - a Squier Stratocaster's measured string lengths",
                     "kind": "construction"
@@ -226,13 +262,13 @@
             "about": "air friction on the string (Valette): sigma = R / (2 mu), R = 2 pi eta + 2 pi d sqrt(pi eta rho f)",
             "constants": {
                 "airViscosity": {
-                    "value": 0.000018,
+                    "value": 1.8e-05,
                     "unit": "kg/(m s)",
                     "status": "measured",
                     "uncertainty": {
                         "range": [
-                            0.0000175,
-                            0.0000185
+                            1.75e-05,
+                            1.85e-05
                         ],
                         "basis": "15 - 30 degrees C"
                     },
@@ -258,12 +294,12 @@
             "about": "a plain steel string's own loss, derived: its bending loss in Valette's form - the share of a partial's energy in bending (4 pi^2 mu E I f^2 / T^2) times the steel's loss angle in bending, which is Zener's thermoelastic angle (a round wire's: one relaxation, by its gauge and the steel's thermal constants, at each frequency - the engine's zenerAngle) plus the steel's other internal friction (plainLossAngle). A string under tension strains its material, to first order, only by bending (its stretch is second order in its amplitude), so it has no loss of its own that's independent of frequency: the frequency-independent Q once fitted here (plainDislocationQ, to Zollner's wire) was its supports', and it's retired: the guitar's terminations are their own measured parts (bridge, nut). Checked against the wire (zollner-wire): the angle fitted to its partials (9.5e-5, with the Q) is within the derived angle's range at its frequencies (plainloss.mjs prints them). Off (rule 10): switched off, it moves the output by under a threshold on every plain gauge the derivation is checked to - at most 0.8 thresholds, on a G string of Zollner's wire's 0.7 mm (2026-12-05); it's kept for the wire's check.",
             "constants": {
                 "plainLossAngle": {
-                    "value": 0.000077,
+                    "value": 7.7e-05,
                     "unit": "-",
                     "status": "similar",
                     "uncertainty": {
                         "range": [
-                            0.00002,
+                            2e-05,
                             0.0003
                         ],
                         "basis": "the materials literature's range for steel (Cremer & Heckl's 0.2 - 3e-4, which holds Kollmann's and Lieber's) - the geometric centre. A tabulated loss factor of steel is measured on specimens whose own thermoelastic loss is in it, so this may count some of it twice: at its low end it doesn't"
@@ -272,13 +308,13 @@
                     "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
                 },
                 "steelExpansion": {
-                    "value": 0.0000113,
+                    "value": 1.13e-05,
                     "unit": "1/K",
                     "status": "measured",
                     "uncertainty": {
                         "range": [
-                            0.000011,
-                            0.0000117
+                            1.1e-05,
+                            1.17e-05
                         ],
                         "basis": "the handbook's range for these steels"
                     },
@@ -443,15 +479,15 @@
                         ],
                         [
                             1600,
-                            0.000051
+                            5.1e-05
                         ],
                         [
                             2000,
-                            0.000019
+                            1.9e-05
                         ],
                         [
                             2500,
-                            0.000098
+                            9.8e-05
                         ],
                         [
                             3150,
@@ -575,7 +611,7 @@
                         },
                         "basis": "24 Strat-like guitars' neck modes differ 11 - 18% in frequency and 28 - 77% in damping (Pate et al. 2015, Table 3) - half of each spread; the nut peaks read from figures, a hardtail Strat's on an SRV's modes"
                     },
-                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV (p. 100): a Squier's modal damping on a guitar stand - its percentages are loss factors (p. 97: 'die relative Halbwertsbreite ... entspricht dem Kennverlustfaktor bzw. dem doppelten Lehr’schen Dämpfungsmaß'), so the damping ratio is half of each (corrected - it was read as the damping ratio)",
+                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV (p. 100): a Squier's modal damping on a guitar stand - its percentages are loss factors (p. 97: 'die relative Halbwertsbreite ... entspricht dem Kennverlustfaktor bzw. dem doppelten Lehr\u2019schen D\u00e4mpfungsma\u00df'), so the damping ratio is half of each (corrected - it was read as the damping ratio)",
                     "kind": "construction"
                 },
                 "neckInPlane": {
@@ -803,6 +839,13 @@
                     "value": 0.00025,
                     "unit": "m",
                     "status": "specified",
+                    "validated": {
+                        "range": [
+                            0.0001,
+                            0.0004
+                        ],
+                        "basis": "Fender's specifications (0.004 - 0.012 inch) and Zollner's measured USA Standard Strat at four truss-rod settings (Fig. 7.150a) - the reliefs the neck's profile (a bow through the 8th fret) is drawn from"
+                    },
                     "source": "Fender's setup guide (9.5 - 12 inch radius): 0.010 inch at the 8th fret, a capo at the 1st, the string held at the last",
                     "uncertainty": {
                         "range": [
@@ -830,6 +873,13 @@
                     ],
                     "unit": "m",
                     "status": "specified",
+                    "validated": {
+                        "range": [
+                            0.0012,
+                            0.002
+                        ],
+                        "basis": "Fender's specifications (4/64 - 5/64 inch at the 17th fret) and a lower 'shred' setup (3/64) - the setups whose contact limits are computed; the frets' contact on a guitar's own neck isn't measured (rig/README.md section 9, row 4)"
+                    },
                     "source": "Fender's setup guide (9.5 - 12 inch radius): 4/64 inch from the string's bottom to the 17th fret's top, bass and treble sides",
                     "uncertainty": {
                         "ranges": [
@@ -1499,12 +1549,12 @@
                     "source": "a standard (351) pick's sides: their half-angle at the tip"
                 },
                 "pickEdgeRadius": {
-                    "value": 0.00005,
+                    "value": 5e-05,
                     "unit": "m",
                     "status": "specified",
                     "uncertainty": {
                         "range": [
-                            0.00002,
+                            2e-05,
                             0.00015
                         ],
                         "basis": "a die-cut edge, to a beveled or worn one"
@@ -1591,7 +1641,7 @@
                 },
                 "pickDepth": {
                     "value": {
-                        "pp": 0.000066483,
+                        "pp": 6.6483e-05,
                         "mf": 0.00042485,
                         "ff": 0.0022197
                     },
@@ -1600,7 +1650,7 @@
                     "uncertainty": {
                         "ranges": {
                             "pp": [
-                                0.000039469,
+                                3.9469e-05,
                                 0.00016708
                             ],
                             "mf": [
@@ -1669,7 +1719,7 @@
                     "status": "player",
                     "uncertainty": {
                         "range": [
-                            0.000085,
+                            8.5e-05,
                             0.0005
                         ],
                         "basis": "the release times whose free edge is the reading's interval's ends (0.17 and 0.31 ms) - one motor-driven pick, a light pluck; a player's picks vary more"

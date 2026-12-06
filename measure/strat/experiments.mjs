@@ -80,7 +80,7 @@ for (const file of files) {
     lines.push(`## ${ex.name} - ${ex.change}`, '');
     for (const run of [...ex.runs].sort((a, b) => a.regime.localeCompare(b.regime))) {
     const {notes, dynamics} = REGIMES[run.regime];
-    const variant = variantOf(base.with({'overrides': ex.overrides}), run.regime);
+    const variant = variantOf(base.with({'overrides': ex.overrides, 'unvalidated': 'mark'}), run.regime);
     let worst = {'units': 0};
     const changes = run.expected.map(() => []);
     for (const [ix, fret] of notes) {
@@ -99,7 +99,8 @@ for (const file of files) {
             });
         }
     }
-    lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', ...(run.restated ? [`Restated: ${run.restated}`, ''] : []), `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
+    const marked = variant.marked.length ? [`Unvalidated: ${variant.markedText()} - outside the instrument file's validated ranges, so marked.`, ''] : [];
+    lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', ...(run.restated ? [`Restated: ${run.restated}`, ''] : []), ...marked, `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
     lines.push('| expected | why | went that way | the notes (before -> after) |', '|---|---|---|---|');
     run.expected.forEach((e, ex2) => {
         const list = changes[ex2];

@@ -32,7 +32,7 @@ parentPort?.on('message', (job) => {
         parentPort.postMessage({'key': job.key, 'description': JSON.parse(readFileSync(path, 'utf8'))});
         return;
     }
-    const inst = new Instrument(job.spec, job.overrides, job.off, job.on);
+    const inst = new Instrument(job.spec, job.overrides, job.off, job.on, job.unvalidated);
     const [dynamic, pluck] = regimePluck(inst, job.ix, job.fret, job.dynamic);
     const note = renderNote(inst, job.ix, job.fret, dynamic, {...pluck, 'seconds': job.seconds, 'contactEvery': Math.round(WINDOW * 44100)});
     const description = describe(note.samples, note.modes);
