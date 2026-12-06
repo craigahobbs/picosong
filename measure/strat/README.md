@@ -231,6 +231,23 @@ strengths without an audible buzz, so "no contact at all" is stricter than real 
 matters for musical use. A question for when it's reopened: whether the boundary should be no audible contact,
 rather than no contact.
 
+**In a song.** The modeled guitar plays a whole song: a song's electric guitar voice is played as it by the hidden
+setting (local storage's `plunk.playAs` - `{"electricGuitar": "electricGuitarModel"}`), with each voice's notes that
+start together fingered on strings of their own (the instrument's voicing - its default fingering) and a new note on a
+string stopping the string's note before it. Its render speed, by `node song-speed.mjs` (Cranberry Jam Nebula, 234 s,
+its guitar voice's 579 notes - 162 on the wound strings; Node, the tests' mock offline context, so the time is the
+render's and its notes' synthesis, 2026-12-06):
+
+| | the song's render | its guitar's syntheses | per synthesis - plain strings | per synthesis - wound strings | the slowest | the render's lead over the playback, at its least |
+|---|---|---|---|---|---|---|
+| `electricGuitarModel` | 4.2 s | 28, 3.8 s | 100 ms | 221 ms | 1.1 s (A3 on the G string, a long note) | 50 s |
+| `electricGuitar` (measured) | 0.56 s | 41, 0.09 s | 2 ms | 3 ms | 6 ms | 50 s |
+
+The render keeps far ahead of the playback, and its first note is ready as soon (0.32 s, against 0.27 s). What the
+speed costs is the page's responsiveness: the render yields to the page between notes, not within one, so a long
+note's synthesis holds the page for up to a second. Not checked here: a browser's own timing (the first block's
+arrival, and the page's stalls), which is to be tried with the setting in the published application.
+
 ## The ledger of concessions
 
 Every place where a criterion was relaxed, or a classification changed, after a result was seen - each with its
