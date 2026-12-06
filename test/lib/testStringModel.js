@@ -2,8 +2,9 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate,
-    modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity, plectrumDepth, plectrumFrets, plectrumPluck,
+    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, magnetDeflection,
+    magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
+    plectrumDepth, plectrumFrets, plectrumPluck,
     renderNote, stringConstants, stringModelFingering, stringModelInstrument, zenerAngle
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
@@ -532,6 +533,72 @@ test('pickupSensitivity', () => {
     const thin = renderNote(switched({'pickupSensitivity': true}), 0, 0, 'mf', {'seconds': 0.05});
     const flat = renderNote(switched({'pickupSensitivity': false}), 0, 0, 'mf', {'seconds': 0.05});
     assert.equal(rms(thin.samples) < rms(flat.samples), true);
+});
+
+
+test('magnetPulls', () => {
+    // The pull's law: the magnet's strength on the reference string at the reference distance, as 1 / (Delta + d)^4,
+    // and its stiffness, -4 F / (Delta + d)
+    const {pickupReferenceGauge, pickupReferenceHeight, pickupFluxLaw, magnetStrength, gauge, pickupPosition} = data.values;
+    const {Delta} = pickupFluxLaw;
+    const referenceWire = modelValues(unlimited, {'gauge': gauge.map(() => pickupReferenceGauge), 'wound': gauge.map(() => false)});
+    const atReference = magnetForce(referenceWire, 0, pickupReferenceHeight);
+    assert.equal(Math.abs(atReference.force - magnetStrength) < 1e-12, true);
+    assert.equal(Math.abs(atReference.stiffness + 4 * magnetStrength / (Delta + pickupReferenceHeight)) < 1e-9, true);
+    const farther = magnetForce(inst, 0, pickupReferenceHeight + 0.001), nearer = magnetForce(inst, 0, pickupReferenceHeight);
+    const law = ((Delta + pickupReferenceHeight) / (Delta + pickupReferenceHeight + 0.001)) ** 4;
+    assert.equal(Math.abs(farther.force / nearer.force - law) < 1e-12, true);
+
+    // Each pickup's poles pull (three), the string deflected toward them - under a tenth of a millimetre (Zollner) -
+    // most between them, and nothing at its ends
+    const pulls = magnetPulls(inst, 5, 0);
+    assert.equal(pulls.length, 3);
+    assert.equal(pulls[0].x, pickupPosition[5]);
+    for (const pull of pulls) {
+        assert.equal(pull.deflection > 0 && pull.deflection < 1e-4, true);
+        assert.equal(pull.stiffness < 0, true);
+        assert.equal(Math.abs(pull.force - pull.C / pull.G ** 4) < 1e-15, true);
+        assert.equal(pull.distance < magnetPulls(inst, 5, 0).find((other) => other.x === pull.x).distance + 1e-15, true);
+    }
+    assert.equal(magnetDeflection(inst, 5, 0, pulls, 0), 0);
+    assert.equal(magnetDeflection(inst, 5, 0, pulls, stringConstants(inst, 5).length), 0);
+    assert.equal(Math.abs(magnetDeflection(inst, 5, 0, pulls, pulls[2].x) - pulls[2].deflection) < 1e-12, true);
+
+    // A pole beyond the vibrating string doesn't pull
+    const far = modelValues(unlimited, {'pickupPositionNeck': gauge.map(() => 0.7)});
+    assert.equal(magnetPulls(far, 5, 0).length, 2);
+});
+
+
+test('renderNote, magnet', () => {
+    // The pull softens the motion toward the poles: the z modes' displacement at the pickup drifts from the free
+    // string's (flatter - their difference grows), the y modes' doesn't move - and the energy, with the pull's
+    // potential, holds
+    const options = {'seconds': 0.3, 'force': 0.05, 'noLoss': true, 'noTension': true, 'noCircuit': true, 'noNonlinear': true,
+        'noAperture': true, 'output': 'displacement', 'energyEvery': 50, 'energyDirections': true};
+    const pulled = switched({'magnet': true}), free = switched({'magnet': false});
+    const zPulled = renderNote(pulled, 5, 0, null, {...options, 'direction': 'z'});
+    const zFree = renderNote(free, 5, 0, null, {...options, 'direction': 'z'});
+    const difference = zPulled.samples.map((sample, sx) => sample - zFree.samples[sx]);
+    const span = Math.round(0.05 * modelSampleRate);
+    assert.equal(rms(difference.slice(-span)) > 2 * rms(difference.slice(span, 2 * span)), true);
+    assert.equal(zPulled.pulls.length, 3);
+    const energy = zPulled.energy.slice(2);
+    assert.equal((Math.max(...energy) - Math.min(...energy)) / energy[0] < 1e-3, true);
+    assert.equal(zPulled.energyDirections.length, zPulled.energy.length);
+    assert.equal(zPulled.energyDirections[5][1], 0);
+
+    // In the fretboard's plane only, the pull does nothing
+    const yPulled = renderNote(pulled, 5, 0, null, {...options, 'direction': 'y'});
+    const yFree = renderNote(free, 5, 0, null, {...options, 'direction': 'y'});
+    assert.deepEqual(yPulled.samples, yFree.samples);
+    assert.deepEqual(yFree.pulls, []);
+
+    // Both directions, with the tension's modulation, and the frets nearer by the string's deflection
+    const bothOptions = {'seconds': 0.05, 'force': 0.5, 'energyEvery': 50, 'refuse': false};
+    const both = renderNote(switched({'magnet': true, 'frets': true}), 5, 5, null, bothOptions);
+    assert.equal(both.energyDirections, undefined);
+    assert.equal(both.samples.length, Math.round(0.05 * modelSampleRate));
 });
 
 

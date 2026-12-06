@@ -1,0 +1,36 @@
+{
+    "name": "pickups-nearer",
+    "base": "strat",
+    "change": "the three pickups raised 0.4 mm toward the strings (1/64 inch - a setup's step), with the magnets' pull on (the magnet part - experimental)",
+    "on": ["magnet"],
+    "runs": [
+        {
+            "regime": "a",
+            "written": "2026-12-06, before its first run (the owner's expectations)",
+            "notes": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [0, 7], [5, 5]],
+            "expected": [
+                {
+                    "quantity": "beat",
+                    "direction": "up",
+                    "why": "the poles nearer the string: the pull's negative stiffness grows (as 1 / (Delta + d)^5), so the motion toward the poles is detuned further from the motion along the fretboard, and the beat between them is faster"
+                },
+                {
+                    "quantity": "beat",
+                    "direction": "up",
+                    "most": "wound",
+                    "why": "a wound string's magnetic cross-section is larger (its core and part of its wrap), so the pull on it - and its increase - is larger"
+                },
+                {
+                    "quantity": "beat",
+                    "direction": "up",
+                    "most": "neck",
+                    "why": "the neck pickup's poles are nearest the first partial's antinode, where the string moves most - a pole's spring detunes a mode by its shape squared there"
+                }
+            ],
+            "found": "The beat rose on every note (by 41% on average - the poles 0.4 mm nearer, outside the flux law's validated range, so marked), and most from the neck pickup's poles on every note (its share's rise about twice the middle pickup's and twelve times the bridge's - the first partial's shape squared at each). Not most on the wound strings, in the beat's rate: the wound strings' beat rose 0.485 Hz on average, the plain strings' 0.508 Hz - 41% each. A pole detunes a mode by its stiffness over the string's mass and frequency (the shift is k phi^2 / (4 pi^2 mu L f)): a wound string's pull is larger (its magnetic area), but its mass per length is larger too and its frequency lower, and in hertz they cancel - G3, the heaviest plain string, beats fastest of the open strings. In pitch the expectation holds: the wound strings' detuning grew about twice as much (E2 open 21.0 -> 29.7 cents, A2 13.6 -> 19.1, D3 9.7 -> 13.5; G3 10.9 -> 15.3, B3 7.0 -> 9.8, E4 4.0 -> 5.6). The pickups' stagger (the bass side 0.4 mm further) lowers the wound strings' rise a little too."
+        }
+    ],
+    "overrides": {
+        "pickupHeight": [0.0016, 0.00168, 0.00176, 0.00184, 0.00192, 0.002]
+    }
+}

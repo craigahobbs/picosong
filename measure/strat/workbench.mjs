@@ -8,10 +8,11 @@
 //
 // A run is of the main model: regimes (a) and (b). The experimental parts (README.md - off in the main model) are each
 // opted into by a flag: --frets (regime (c): its notes and their ensembles, its benchmarks, the frets' exact cases, and
-// the frets' constants), --plectrum (the plectrum's benchmark). Their results are cached by what made them
+// the frets' constants), --plectrum (the plectrum's benchmark), --magnet (the magnets' benchmarks, and the part's
+// importance switched on). Their results are cached by what made them
 // (cache/results/ - not kept), so that a run with nothing of theirs changed doesn't wait on them.
 //
-// usage: node workbench.mjs [instrument] [--frets] [--plectrum] [--limits] [--milestone=<name>]   (default: strat)
+// usage: node workbench.mjs [instrument] [--frets] [--plectrum] [--magnet] [--limits] [--milestone=<name>]   (default: strat)
 //     -> runs/<time>/report.md, ... (and milestones/<name>/, kept)
 // STRAT_CACHE=<folder> puts the caches elsewhere (a cold run's), STRAT_WORKERS=<n> sets the render workers' count (every core by
 // default; 1 for one core).
@@ -30,7 +31,8 @@ import {createHash} from 'node:crypto';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
 import {guitarBeam} from './neck.mjs';
-import {circuitAnalog, circuitResponse, noteModes, plectrumPluck, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
+import {circuitAnalog, circuitResponse, magnetForce, noteModes, plectrumPluck, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
+import {magnetSplit} from './magnet.mjs';
 import {bands, glide} from './strike.mjs';
 import {describe} from './describe.mjs';
 import {exactCases} from './exact.mjs';
@@ -40,7 +42,7 @@ const HERE = new URL('.', import.meta.url).pathname;
 const NAMES = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
 // The regimes (README.md): each one's notes' plucks - (a) soft: worker.mjs's REGIME_A_FORCE; (b) medium: each note's
 // contact limit (the playing instrument's ff); (c) loud: the player's dynamics, with the frets on (experimental)
-const EXPERIMENTAL = ['frets', 'plectrum'];
+const EXPERIMENTAL = ['frets', 'plectrum', 'magnet'];
 const opted = new Set(EXPERIMENTAL.filter((part) => process.argv.includes(`--${part}`)));
 const REGIMES = {'a': ['a'], 'b': ['b'], ...(opted.has('frets') ? {'c': ['pp', 'mf', 'ff']} : {})};
 // A benchmark's experimental part: regime (c)'s is the frets', and a benchmark of another names its own
@@ -56,7 +58,7 @@ const sha = (text) => createHash('sha256').update(text).digest('hex');
 const read = (path) => readFileSync(path, 'utf8');
 
 // The files that produce a run - their hashes are its log, and the engine's are its notes' cache key
-const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'pool.mjs', 'ensemble.mjs', 'audibility.mjs', 'exact.mjs', 'limits.mjs', 'limits.json', 'plainloss.mjs',
+const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'magnet.mjs', 'beam.mjs', 'neck.mjs', 'pool.mjs', 'ensemble.mjs', 'audibility.mjs', 'exact.mjs', 'limits.mjs', 'limits.json', 'plainloss.mjs',
     'plectrum.mjs', 'strike.mjs', 'thresholds.json', 'materials.json'];
 // The ensemble's size, for a note that strikes the frets (ensembleSize.mjs: from 16 to 32 its floor halves, and
 // doubling 32 moves its mean by 0.5 thresholds or less on all but one note)
@@ -324,6 +326,75 @@ const EVALUATORS = {
             });
         });
         return cases;
+    },
+    // The magnets' pull: Zollner's Fig. 4.49 - an Alnico-5 single coil's measured pull on the reference wire (its
+    // "panel": the force, or its stiffness - Zollner's differentiation of it), at each distance; each as a string hears
+    // it - the pull's error moves the setup's string's first partial's split (a pole at its position, at the distance),
+    // in pitch thresholds. A distance outside the flux law's validated range is recorded, not judged.
+    'magnetForce': (bench, under) => {
+        const m = bench.measured;
+        const setup = setupOf(bench, under);
+        const [lo, hi] = m.validated;
+        const quantity = m.panel === 'force' ? 'force' : 'stiffness';
+        return m.points.map(([distance, measured]) => {
+            const model = magnetForce(setup, m.wire, distance)[quantity];
+            const at = setup.with({'overrides': {'pickupHeight': setup.value('pickupHeight').map(() => distance)}, 'unvalidated': 'mark'});
+            const [split] = magnetSplit(at, m.hear, 0, [1]);
+            // (the split is linear in the pull: the measured pull's split is the model's scaled)
+            const units = (value) => Math.abs(1200 * Math.log2((split.frequency + split.shift) / (split.frequency + split.shift * value / model))) / thresholds.pitch.value;
+            const inRange = distance >= lo - 1e-9 && distance <= hi + 1e-9;
+            // (in mN, or mN/mm - N/m)
+            const [unit, scale] = quantity === 'force' ? ['mN', 1e3] : ['mN/mm', 1];
+            return {
+                'label': `${(distance * 1e3).toFixed(1)} mm: ${(measured * scale).toFixed(1)} ${unit} measured, the model's ${(model * scale).toFixed(1)} (the reference E2's split ${split.shift.toFixed(3)} Hz)`,
+                'measured': measured, model, 'units': units(measured), 'rangeUnits': [-1, 1].map((d) => units(measured + d * m.readError)),
+                'error': `x${(model / measured).toFixed(3)}`, ...(inRange ? {} : {'verdict': 'out of range'})
+            };
+        });
+    },
+    // The magnets' pull's beat: a partial's split between the string's two directions (the beat Zollner read from a
+    // partial's level), against the model's - its z mode's shift (magnet.mjs) - each as the partial's frequency's error,
+    // in pitch thresholds, over the setup's unknowns' ends (one at a time), with the reading's error. A case outside the
+    // flux law's validated range is recorded, not judged; one whose distance isn't stated is recorded with the distance
+    // at which the model gives it.
+    'magnetBeat': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        const setup = setupOf(bench, under, setupOverrides);
+        const ends = setup.uncertain().flatMap((u) => [u.low, u.high]);
+        const variants = [setup, ...ends.map((end) => setup.with({'overrides': end, 'unvalidated': 'mark'}))];
+        const [lo, hi] = setup.index.get('pickupHeight').constant.validated.range;
+        const beatAt = (variant, n, distance = null) => {
+            const at = distance === null ? variant : variant.with({'overrides': {'pickupHeight': [distance]}, 'unvalidated': 'mark'});
+            const [split] = magnetSplit(at, 0, 0, [n]);
+            return {'beat': -split.shift, 'frequency': split.frequency};
+        };
+        const units = (frequency, model, measured) => Math.abs(1200 * Math.log2((frequency + model) / (frequency + measured))) / thresholds.pitch.value;
+        return m.cases.map((c) => {
+            if (c.distance === null) {
+                // (the distance at which the model gives the measured beat - by bisection: the beat falls with the distance)
+                let near = 0.0002, far = 0.006;
+                for (let k = 0; k < 50; k++) {
+                    const mid = (near + far) / 2;
+                    if (beatAt(setup, c.partial, mid).beat > c.beat) { near = mid; } else { far = mid; }
+                }
+                return {'label': `partial ${c.partial}, ${c.figure}: ${c.beat} Hz measured, its distance not stated - the model gives it at ${(near * 1e3).toFixed(2)} mm`,
+                    'measured': c.beat, 'model': null, 'units': null, 'error': '-', 'verdict': 'not judged'};
+            }
+            const inRange = c.distance >= lo - 1e-9 && c.distance <= hi + 1e-9;
+            const centre = beatAt(setup, c.partial, c.distance);
+            const label = `partial ${c.partial} at ${(c.distance * 1e3).toFixed(1)} mm, ${c.figure}`;
+            if (!inRange) {
+                return {'label': `${label} (outside the flux law's validated ${lo * 1e3} - ${hi * 1e3} mm)`, 'measured': c.beat, 'model': centre.beat,
+                    'units': units(centre.frequency, centre.beat, c.beat), 'error': `x${(centre.beat / c.beat).toFixed(2)}`, 'verdict': 'out of range'};
+            }
+            const over = variants.map((variant) => { const b = beatAt(variant, c.partial); return {...b, 'units': units(b.frequency, b.beat, c.beat)}; });
+            const beats = over.map((b) => b.beat), all = over.map((b) => b.units);
+            return {
+                'label': `${label}: the model's ${centre.beat.toFixed(3)} Hz (${Math.min(...beats).toFixed(3)} - ${Math.max(...beats).toFixed(3)} over the unknowns' ends)`,
+                'measured': c.beat, 'model': centre.beat, 'units': all[0], 'unitsRange': [Math.min(...all), Math.max(...all)],
+                'rangeUnits': [-1, 1].map((d) => units(centre.frequency, centre.beat, c.beat + d * c.readError)), 'error': `x${(centre.beat / c.beat).toFixed(2)}`
+            };
+        });
     },
     'inharmonicity': (bench, under) => {
         const setup = setupOf(bench, under);
@@ -644,7 +715,10 @@ const benchmarkResult = (bench, under, setupOverrides = {}) => (experimentalOf(b
 
 function runBenchmark(bench, under, setupOverrides = {}) {
     // (a loud regime's benchmark plays the instrument with its frets on)
-    const cases = EVALUATORS[bench.kind](bench, bench.regime === 'c' ? under.with({'on': ['frets']}) : under, setupOverrides);
+    const all = EVALUATORS[bench.kind](bench, bench.regime === 'c' ? under.with({'on': ['frets']}) : under, setupOverrides);
+    // (a case outside the model's validated range, or whose quantity isn't stated, is recorded - not judged)
+    const RECORDED = ['out of range', 'not judged'];
+    const cases = all.filter((c) => !RECORDED.includes(c.verdict));
     const within = cases.filter((c) => c.units <= 1).length;
     // A case the measurement can't decide: its own interval reaches beyond the threshold, and the model is inside it
     // A case's verdict. Over the paper's unstated quantities (a case's unitsRange): it passes only if it's within the
@@ -665,7 +739,9 @@ function runBenchmark(bench, under, setupOverrides = {}) {
     // (an assembled guitar's test: each guitar's builds)
     const builds = cases.some((c) => c.build) ? Object.fromEntries([...new Set(cases.map((c) => c.guitar))].map((g) => [g, cases.find((c) => c.guitar === g).build])) : null;
     const sorted = cases.map((c) => c.units).sort((a, b) => a - b);
-    return {cases, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), builds, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
+    const recorded = all.length - cases.length;
+    return {'cases': all, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), builds, 'count': cases.length, ...(recorded ? {recorded} : {}),
+        'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
 }
 
 // ---- The run
@@ -725,7 +801,7 @@ for (const bench of benches) {
     const range = ([lo, hi], digits = 3) => (lo === hi ? `x${lo.toFixed(digits)}` : `x${lo.toFixed(digits)} - ${hi.toFixed(digits)}`);
     const buildOf = (b) => `${b.count} of ${b.of} builds tie - neck x${range(b.ranges.neck).slice(1)}${b.ranges.nutFit ? `, nut fit ${range(b.ranges.nutFit, 2)}` : ''}${b.ranges.saddleSeating ? `, saddle seating ${range(b.ranges.saddleSeating, 2)}` : ''}`;
     const spread = r.builds ? `; each guitar at one build - ${Object.entries(r.builds).map(([g, b]) => `${g}: ${buildOf(b)}`).join('; ')}` : '';
-    say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.passed} pass, ${r.failed} fail, ${r.undecided} undecided, of ${r.count} (${r.within} within the threshold at the centre${spread}); median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
+    say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.passed} pass, ${r.failed} fail, ${r.undecided} undecided, of ${r.count}${r.recorded ? ` (and ${r.recorded} recorded, not judged)` : ''} (${r.within} within the threshold at the centre${spread}); median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
     say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);
     for (const [label, [lo, hi]] of Object.entries(ends)) { say(`- the setup's ${label} at its ends: worst ${lo.toFixed(2)} / ${hi.toFixed(2)}`); }
     say('');
@@ -736,7 +812,7 @@ for (const bench of benches) {
         const interval = c.rangeUnits ? ` (its interval ${c.rangeUnits.map((x) => x.toFixed(1)).join(' to ')})` : '';
         const neck = c.build ? ` (at its guitar's builds: ${c.build.units.map((x) => x.toFixed(2)).join(' - ')}; across the whole spread at least ${c.build.least.toFixed(2)}${c.build.least > 1 ? ' - fails under every build' : ''})` : '';
         const over = c.unitsRange ? ` (over the unknowns ${c.unitsRange.map((x) => x.toFixed(2)).join(' - ')})` : '';
-        say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${interval}${neck}${over} - ${c.verdict} |`);
+        say(`| ${c.label} | ${fmt(c.measured)} | ${c.model === null ? '-' : fmt(c.model)} | ${c.error} | ${c.units === null ? '-' : c.units.toFixed(2)}${interval}${neck}${over} - ${c.verdict} |`);
     }
     say('');
 }
@@ -779,6 +855,10 @@ if (opted.has('frets')) {
 say(`## Importance - each part switched off: how far the output moves (thresholds; the largest over frets 0, 5, 12 - each column a regime's: a, b${opted.has('frets') ? ', and c\'s dynamics' : ''})\n`);
 for (const part of inst.switchable()) {
     results.importance[part] = await moved(inst, inst.with({'off': [part]}));
+}
+// An experimental part that's opted in (--magnet): switched on - how far the output moves
+for (const part of ['magnet'].filter((name) => opted.has(name) && inst.has(name) && !inst.on(name))) {
+    results.importance[`${part} (experimental - switched on)`] = await moved(inst, inst.with({'on': [part]}));
 }
 const cellNames = [];
 for (const name of NAMES) { for (const label of LABELS) { cellNames.push(`${name} ${label}`); } }

@@ -27,6 +27,8 @@
 //     is dropped) gives exactly what solving it throughout gives
 // 13. The tension's modulation at playback's resolution (44.1 kHz) against its converged render (352.8 kHz, the same
 //     modes): the fundamental's glide, traced, and each of the note's other attributes, in hearing's thresholds
+// 14. The main model's boundary (see below)
+// 15. The magnets' pull: its rendered splits against the modes' exact shifts, and its energy bounded
 //
 // usage: node exact.mjs  -> its report (or exactCases(inst) from the workbench)
 
@@ -37,6 +39,7 @@ import {LIMIT_SECONDS, contactLimits} from './limits.mjs';
 import {REGIME_A_FORCE} from './worker.mjs';
 import {glide} from './strike.mjs';
 import {describe} from './describe.mjs';
+import {magnetSplit} from './magnet.mjs';
 import {dB} from '../dsp.mjs';
 
 // options.frets: the frets part's own cases too (10 - 12 - an experimental part's: the workbench's --frets)
@@ -434,6 +437,33 @@ if (options.frets) {
       }
     }
     check('13. the tension\'s modulation at playback\'s resolution against its converged render, at the plucks the main model plays (in thresholds)', worst < 1, lines.join('; '));
+}
+// 15. The magnets' pull (the magnet part - experimental): a soft pluck's partials' splits, rendered (each partial's
+// frequency with the pull, less without - the motion toward the pole), against the modes' exact linear shifts (an
+// eigenproblem - magnet.mjs); and the energy, with the pull's potential, bounded with the losses off (its force is
+// explicit, from the string's present displacement: its energy's measure wavers, and mustn't drift)
+if (instrument.has('magnetStrength')) {
+    const pulled = inst.with({'on': ['magnet']}), free = inst.with({'off': ['magnet']});
+    const soft = {...bare, 'output': 'displacement', 'force': 0.02, 'seconds': 2.2};
+    let worst = 0;
+    const lines = [];
+    for (const [ix, fret] of [[5, 0], [3, 5], [0, 0]]) {
+        const predicted = magnetSplit(pulled, ix, fret, [1, 2, 3], {'noShift': true});
+        const without = render(free, ix, fret, null, soft).samples, withPull = render(pulled, ix, fret, null, soft).samples;
+        for (const p of predicted) {
+            const shift = partialAt(withPull, 1000, p.frequency + p.shift, 65536, 8192).frequency - partialAt(without, 1000, p.frequency, 65536, 8192).frequency;
+            const error = Math.abs(1200 * Math.log2((p.frequency + shift) / (p.frequency + p.shift)));
+            worst = Math.max(worst, error);
+            if (p.n === 1) { lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret}: ${p.shift.toFixed(4)} Hz exact, ${shift.toFixed(4)} rendered`); }
+        }
+    }
+    const energy = render(pulled, 5, 0, null, {...bare, 'direction': undefined, 'angle': 20, 'noTension': true, 'force': 2, 'energyEvery': 441, 'seconds': 6}).energy.slice(2);
+    const wavers = (Math.max(...energy) - Math.min(...energy)) / energy[0];
+    const half = energy.length >> 1;
+    const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const drift = Math.abs(mean(energy.slice(half)) - mean(energy.slice(0, half))) / energy[0];
+    check('15. the magnets\' pull: the rendered splits are the modes\' exact shifts, and the energy (with the pull\'s potential) is bounded', worst < 0.05 && wavers < 1e-3 && drift < 1e-5,
+        `largest error ${worst.toFixed(4)} cents (partials 1 - 3, 0.02 N); ${lines.join('; ')}; the energy over 6 s (E2 open, 2 N, both directions, the losses off): wavers ${wavers.toExponential(2)}, its halves' means differ ${drift.toExponential(2)}`);
 }
 // 14. The main model's boundary: the stored contact limits are the pipeline's (limits.mjs - from its cache, or computed),
 // a note at its limit, with the frets on, reaches no fret (over the limit's rendering, at the gesture's centre), and a

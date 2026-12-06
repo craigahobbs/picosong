@@ -25,8 +25,8 @@ Its output is the pickup's signal - the direct signal, dry and mono, before any 
 ## The main model and its experimental parts
 
 A part belongs in the main model only when it passes its isolated validation and the assembled instrument still behaves
-physically with it on. The frets don't yet (a hard pluck buzzes for seconds), and the plectrum doesn't, so both are off -
-experimental parts, worked on beside the main model. With the frets off, the main model plays only what it plays
+physically with it on. The frets don't yet (a hard pluck buzzes for seconds), the plectrum doesn't, and the magnets'
+pull is undecided on its test, so all three are off - experimental parts, worked on beside the main model. With the frets off, the main model plays only what it plays
 honestly: a pluck that could reach a fret is refused (`renderNote` throws), not rendered wrong. Each string's limit at
 each fret - the largest pluck that reaches no fret, rendered with the frets on at the player's gesture's range - is the
 frets part's `contactLimit` (`limits.mjs`, cached). The playing instrument's ff is a note's limit, and its pp and mf are
@@ -146,6 +146,26 @@ Since the milestone (2026-12-06):
   that only bends can't make the pair. The first thing to try is a one-dimensional beam that bends and twists, coupled
   by the headstock's and the body's asymmetry - before any two- or three-dimensional body. The owner lifted the
   restriction on a torsion model for that attempt.
+- The magnets' pull (the magnet part, `magnetPulls` - experimental, off; `--magnet`): every pickup's poles pull the
+  string toward them, as the square of the flux law's field - F = S a ((Delta + d0) / (Delta + d - z))^4 - deflecting
+  it toward the body (under 0.1 mm) and softening its motion toward them, so its two directions split and beat. Its
+  shape is the flux law's; its magnitude one measured construction constant (`magnetStrength`, 42 mN - ledger entry
+  20). Judged like for like on Zollner's E2 (`zollner-magnet-beat`, at 2.5 mm): the third partial's beat passes (the
+  model's 0.171 Hz against 0.117 - 0.11 thresholds), the first partial's is undecided (0.516 Hz against 0.595 - 0.47
+  thresholds at the centre, 0.07 - 1.85 over the lone rod's unstated strength); it would pass across the whole range
+  if the rod pulled at least 0.83 of Fig. 4.49's pickup (54 mT at 2 mm, within an Alnico-5's 45 - 70). The force and
+  the stiffness of Fig. 4.49 pass within the flux law's range (an input check, and the shape's benchmark - the same
+  measurement). Not judged: 1 mm (out of range - the model's 2.0 Hz against 4) and Fig. 4.54 (no distance stated -
+  the model gives its beat at 0.99 mm). So it stays experimental: the in-range test isn't a pass. Exact case 15 checks
+  the rendered splits against the modes' exact shifts (`magnet.mjs`, within 0.01 cents) and the energy with the pull's
+  potential (bounded); `pickups-nearer` (experiments) found the beat rise on every note, most from the neck pickup, but
+  not most on the wound strings in hertz (in cents, it is). Rig row 3 has the measurement that would decide it. Regime
+  (c), as a diagnostic only (E2 fret 5 mf, the frets on): the split cuts the energy exchanged between the string's two
+  directions - by 65% with the frets off and the losses off (the exchange's swing 14.3% -> 5.0% of the sideways
+  energy), and the energy fed into the motion toward the frets by 42% with the frets on (11.0% -> 6.4%) - but the
+  string strikes the frets more (347 contacts -> 2588): the pull's softening alone raises them to 2017, and its static
+  deflection toward the frets (tens of micrometres near the pickups) the rest. The contact limits would fall with the
+  part on.
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is
@@ -189,6 +209,8 @@ be read against this list.
 | 17 | The terminations above 1 kHz: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124), the nut's a Les Paul's E4 nut groove's (Fig. 7.74), each by third-octave band, "similar", its range the band's spread widened 2x; the stand-in (`terminationLoss`, 15) removed | The loss budget after 15: the whole-Strat decays' unexplained loss, about an end conductance's shape, at 0.15 - 1.5 1/s | Part-level measurements of the parts the model was short of (rule 9), from other guitars (rule 11). They were chosen after the whole-Strat decays showed where the model was short, so the decays don't independently validate them; rig rows 6 and 7 (each part's admittance under the string's load, to 8 kHz, several specimens) would. The wire's bearings stood in for parts that now have their own measurements, so none of the stand-in is kept: the wire's supports' loss is the wire's alone (`plainloss.mjs`). In the plane of the fingerboard nothing is measured of either - the normal direction's values (rule 11) | The owner chose the measurements (option 1, and the nut); Claude implemented |
 | 18 | The nut's and the saddle's conductances above 1 kHz reclassified as construction choices (stated values from real instruments, as the neck's modes are), with a build's factors on them (`nutFit`, `saddleSeating`: 0.5 - 2 - the spread, and the range the file accepts); the whole-Strat decays judged with the build spread on the nut and the saddle as well as the neck - one build for each measured guitar across all its bands | 30 of 34 bands passed at the stated values; the remainder at high frequencies was much the same on each string, the shape of an end's conductance | Contact losses are a property of the build: how each contact is cut and seated (Zollner: identical saddles differ, p. 7-81; a nut groove's beats came back changed when the string was set in it again, p. 7-72). No part-level spread between specimens is measured - the 2x each way is rule 11's widening. With it 33 of 34 pass, but the decay isn't independently validated, and can't be for a guitar whose contacts weren't measured: the values were chosen after the decays showed the shortfall, and the passes are found within the spread (Fig. 7.77's guitar only with its nut at 2x, the top of the range). The model's claim on the decay is conditional on the build. Rig rows 6 and 7 are the measurements that would test it on a specific guitar | The owner |
 | 19 | `plainLoss` (the bending loss) switched off by rule 10, kept for the wire's check | On the instrument's own strings it moved the output 0.4 thresholds at most | Tested at the heaviest plain gauges (E4 to .013", B3 to .018", G3 to .026" and Zollner's wire's 0.7 mm): at most 0.81 thresholds (G3 of 0.7 mm, fret 5) - under hearing across the whole range the derivation is checked to. The instrument file sets no limit on a gauge, so a heavier plain string would need the test again | The owner (the rule); Claude (the test) |
+| 20 | The magnets' pull's magnitude a measured construction constant (`magnetStrength`: one Alnico-5 single coil's pull on the reference wire at 2 mm, 42 mN - Zollner's Fig. 4.49; its range 14 - 57 mN, real pickups' magnets' fields at 2 mm, as the field's square), not derived from the flux law alone; the rest of Fig. 4.49 an input check (the force) and the shape's benchmark (its stiffness) - the same measurement, labelled both ways | The pull's shape follows from the flux law (Zollner's B^2 / 2 mu0, its field as 1 / (Delta + d)^2), but its magnitude can't without a new constant | Magnets differ by grade, size, and age: a pickup's pull is a build's choice, as its height is | The owner (option 1) |
+| 21 | The magnet's test judged at 2.5 mm only (`zollner-magnet-beat`); Fig. 4.56's 1 mm case recorded as out of range, not judged; Fig. 4.54's beat, whose distance isn't stated, recorded with the distance at which the model gives it; each case as the partial's frequency's error in pitch thresholds | At 1 mm the model's beat is half Zollner's (2.0 Hz against the text's 4 Hz) | The flux law - the pull's shape - is validated only from 2.0 to 3.5 mm (entry 13); no threshold for a beat's rate is in `thresholds.json` | The owner (the range); Claude (the unstated distance, and the units) |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals

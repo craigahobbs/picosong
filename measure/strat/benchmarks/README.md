@@ -31,6 +31,17 @@ yet (`fleischer2001-srv-neck`: the neck's modes from its construction, `../neck.
 constant, and its construction's constants with their ranges - the measured guitar's own, as far as the paper states
 them - and the measured neck stays the main model's until it passes.
 
+The magnets' pull (the magnet part - experimental, `../magnet.mjs`) has three, from Zollner 4.11. Its magnitude is
+one measured value - Fig. 4.49's Alnico-5 single coil's pull on the 0.7 mm reference wire at 2 mm (42 mN) - a
+construction choice (`magnetStrength`: magnets differ by grade, size, and age); its shape is the flux law's. The rest of
+Fig. 4.49 is labelled both ways: `zollner-magnet-force` (an input check - the measurement the magnitude came from) and
+`zollner-magnet-stiffness` (Zollner's differentiation of it - the shape's benchmark). `zollner-magnet-beat` is the
+test: the split between the string's two directions (the beat Zollner read from a partial's level) on his own E2 and
+Ovation, at 2.5 mm. Each is judged as a partial's frequency's error, in pitch thresholds - `../thresholds.json` has no
+threshold for a beat's rate. A case outside the flux law's validated range (2.0 - 3.5 mm - Fig. 4.56's 1 mm) is
+recorded as out of range, not judged; one whose distance isn't stated (Fig. 4.54) is recorded with the distance at
+which the model gives it.
+
 ## Not reproducible like for like
 
 - Pate 2014, the decay per fret (Fig. 12, Fig. 11 but at frets 9 and 12): the per-fret conductance isn't published (Fig. 7
@@ -42,3 +53,6 @@ them - and the measured neck stays the main model's until it passes.
 - Barbancho et al. 2012, electric guitars' B: strings and guitars unnamed.
 - Zollner 4.11, the magnet's damping (an E2 fundamental 0.70 dB/s without a magnet, 0.78 at 2.5 mm): on a guitar whose
   other losses aren't published - a difference that could be a part's input, not a test.
+- Zollner 4.11, the beat's partials' ratio: at 2.5 mm his first partial beats 5.1 times as fast as his third (0.595 and
+  0.117 Hz, Figs. 4.53 and 4.56), the model's 3.0 times - a ratio that no magnet's strength changes. Each is within
+  the threshold, so it isn't a failure; the ratio has no threshold of its own.

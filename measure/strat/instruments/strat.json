@@ -1597,6 +1597,34 @@
                 }
             }
         },
+        "magnet": {
+            "on": false,
+            "about": "the pickups' magnets' pull on the string (Zollner 4.11.1 - magnetPulls): a pole pulls a ferromagnetic string as the square of the field at its surface, and the flux law's field at the string goes as 1 / (Delta + d)^2, so the pull is the magnet's strength times the string's magnetic cross-section (the pickup's sensitivity's) times ((Delta + d0) / (Delta + d - z))^4 - no constant of its own but the strength. Its static force deflects the string toward the poles (and the frets); its motion toward a pole is softened (a negative stiffness, -4 F / (Delta + d)), and along the pole's face it isn't (Zollner: the distance is practically constant there), so the two directions split - the beat. Every pickup's magnets pull, whichever is selected. Experimental until its in-range test passes (zollner-magnet-beat).",
+            "constants": {
+                "magnetStrength": {
+                    "value": 0.042,
+                    "unit": "N",
+                    "status": "measured",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.014,
+                            0.057
+                        ],
+                        "basis": "the pull goes as the square of the pole's field: Zollner (GITEC, Alnico-Magnete, 2017) measured 2 mm from a pickup's rod magnet about 35 mT for Alnico-2, about 60 mT for Alnico-5 as sold, and 70 mT fully magnetized (45 and 33 mT after it was demagnetized in handling) - (35/60)^2 to (70/60)^2 of a typical Alnico-5 pickup's, taken as the measured one's"
+                    },
+                    "validated": {
+                        "range": [
+                            0.014,
+                            0.057
+                        ],
+                        "basis": "the pull's law (its shape) is the flux law's, checked against one Alnico-5 single coil (zollner-magnet-force); a weaker or a stronger magnet is the same law, scaled by its field squared"
+                    },
+                    "source": "Zollner, Physics of the Electric Guitar, 4.11.1, Fig. 4.49: an Alnico-5 single coil's measured pull on a 0.7 mm steel wire (the pickup's reference string) - 42 mN at 2 mm (the reference distance). A construction choice: magnets differ by grade, size, and age",
+                    "measurement": "rig/README.md section 9, row 3 - a plain string's two directions' frequencies (the beat) over a Stratocaster pickup at 2.0 and 3.0 mm, and the pickup's pull on the 0.7 mm wire at 2 mm"
+                }
+            }
+        },
         "circuit": {
             "on": true,
             "about": "the pickup's equivalent circuit ((L || Rq) + R, || C), loaded by the volume pot, the cable, and the input",

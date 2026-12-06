@@ -1,0 +1,225 @@
+{
+    "name": "zollner-magnet-beat",
+    "regime": "a",
+    "experimental": "magnet",
+    "kind": "magnetBeat",
+    "paper": "Zollner, Physics of the Electric Guitar (2002, tr. Hoenlein), 4.11.3 - 4.11.4, Figs. 4.53, 4.54, and 4.56",
+    "about": "The magnet's pull's split, like for like - the in-range test: Zollner's E2 (a Fender 3150 on an Ovation EA-68, its piezo pickup), an Alnico-5 rod 16 cm from the bridge, each partial's level's beat (the two directions' frequencies' difference - the pull detunes only the motion toward the pole), read from the figures. In range (2.5 mm): Fig. 4.53's first partial's slight level oscillation (flat steps at 3.25, 4.9, 6.6, 8.3, 9.95, and 11.65 s - a period of 1.68 +- 0.04 s) and Fig. 4.56's third partial's beat (curve b's dips at about 4.3 and 12.85 s - one period). Recorded, not judged: Fig. 4.56's 1 mm (curve c - the text's 4 Hz; outside the flux law's validated range), and Fig. 4.54's beat after a fretboard-parallel pluck (13 dips, 3.4 - 9.7 s, a period of 0.487 s), whose distance isn't stated. Each case is judged as the partial's frequency's error (its split's), in pitch thresholds - no threshold for a beat's rate is in thresholds.json. The guitar's own split (its supports') is taken as none: its first and third partials show no beat without the magnet (Figs. 4.53, 4.56 a).",
+    "tests": {
+        "pickupFluxLaw": null,
+        "pickupReferenceGauge": null,
+        "pickupReferenceHeight": null
+    },
+    "setup": {
+        "name": "zollner-magnet-ovation",
+        "about": "Zollner's Ovation EA-68 (a solid body, its piezo pickup) with a Fender 3150 E2, and an Alnico-5 rod magnet 16 cm from the bridge at 2.5 mm from the string (4.11.2 - 4.11.4)",
+        "parts": {
+            "strings": {
+                "about": "the strings: the reference wire (Fig. 4.49's - 0.7 mm steel, the pickup's reference gauge) and Zollner's E2 (a Fender 3150, 1.1 mm - 4.11.2), each a string's constants",
+                "constants": {
+                    "gauge": {
+                        "value": [
+                            0.0011
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Zollner 4.11.1 (the wire, 0.7 mm) and 4.11.2 (the Fender 3150 E2, 1.1 mm)"
+                    },
+                    "wound": {
+                        "value": [
+                            true
+                        ],
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Zollner 4.11.1 - 4.11.2"
+                    },
+                    "openNote": {
+                        "value": [
+                            40
+                        ],
+                        "unit": "MIDI note",
+                        "status": "measured",
+                        "source": "the wire: any (it isn't played); the E2: 82.4 Hz (Zollner 4.11.2)"
+                    },
+                    "length": {
+                        "value": [
+                            0.641
+                        ],
+                        "unit": "m",
+                        "status": "typical",
+                        "uncertainty": {
+                            "range": [
+                                0.628,
+                                0.648
+                            ],
+                            "basis": "the Ovation EA-68's scale isn't stated: a solid body's, 24.75 - 25.5 inch"
+                        },
+                        "source": "Zollner 4.11.2 gives the string's length as 65 cm in his calculation (Fig. 4.50); the guitar's scale isn't stated"
+                    },
+                    "steelDensity": {
+                        "material": "steel",
+                        "property": "density"
+                    },
+                    "plainModulus": {
+                        "value": [
+                            [
+                                0.0007,
+                                200000000000
+                            ]
+                        ],
+                        "unit": "Pa",
+                        "status": "typical",
+                        "source": "steel's (the wire isn't played - its stiffness doesn't enter)"
+                    },
+                    "steelModulus": {
+                        "material": "steel",
+                        "property": "modulus"
+                    },
+                    "woundDensity": {
+                        "value": [
+                            [
+                                0.0011,
+                                6410
+                            ]
+                        ],
+                        "unit": "kg/m^3",
+                        "status": "similar",
+                        "source": "the main model's wound strings' effective density at 1.1 mm (between its .036 and .046 - D'Addario's unit weights); the Fender 3150's own isn't stated"
+                    },
+                    "woundModulus": {
+                        "value": [
+                            [
+                                0.0011,
+                                34000000000
+                            ]
+                        ],
+                        "unit": "Pa",
+                        "status": "similar",
+                        "source": "the main model's .046's (its stretch doesn't enter a mode's frequency here)"
+                    },
+                    "woundCoreRatio": {
+                        "value": [
+                            [
+                                0.0011,
+                                0.364
+                            ]
+                        ],
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Zollner 3.2: Fender's E2 cores are 0.4 mm (0.4 / 1.1)"
+                    }
+                }
+            },
+            "magnet": {
+                "about": "the magnet: Zollner's lone Alnico-5 rod (18 mm long, 5 mm across - a Stratocaster pole's size) at the neck pickup's position",
+                "constants": {
+                    "pickupPosition": {
+                        "value": [
+                            0.16
+                        ],
+                        "unit": "m from the saddle",
+                        "status": "measured",
+                        "source": "Zollner 4.11.2: the magnet 16 cm from the bridge (the neck pickup's position)"
+                    },
+                    "pickupHeight": {
+                        "value": [
+                            0.0025
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "uncertainty": {
+                            "absolute": 0.0001,
+                            "basis": "a hand-set distance, stated in steps of 0.5 mm or less (0.8, 1, 2.5) - +-0.1 mm"
+                        },
+                        "source": "Zollner 4.11.3, Fig. 4.53: a 2.5 mm distance between the string and the magnet",
+                        "validated": {
+                            "range": [
+                                0.002,
+                                0.0035
+                            ],
+                            "basis": "the flux law's validated range (the instrument's pickupHeight)"
+                        }
+                    },
+                    "pickupReferenceGauge": {
+                        "value": 0.0007,
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "tested - the instrument's"
+                    },
+                    "pickupReferenceHeight": {
+                        "value": 0.002,
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "tested - the instrument's"
+                    },
+                    "pickupFluxLaw": {
+                        "value": {
+                            "Delta": 0.0043
+                        },
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "tested - the instrument's"
+                    },
+                    "windingEfficiency": {
+                        "value": 0.17,
+                        "unit": "-",
+                        "status": "measured",
+                        "uncertainty": {
+                            "range": [
+                                0.13,
+                                0.21
+                            ],
+                            "basis": "Zollner 3.2 measured this maker's E2 (its nickel, nickel-plated, and stainless wraps within 1 dB): the magnetic cross-section +-12%"
+                        },
+                        "source": "Zollner 3.2: Fender's E2 - 1/6 of the winding's area is effective (the instrument's value is this string's)"
+                    },
+                    "magnetStrength": {
+                        "value": 0.042,
+                        "unit": "N",
+                        "status": "similar",
+                        "uncertainty": {
+                            "range": [
+                                0.0236,
+                                0.0572
+                            ],
+                            "basis": "the rod's magnetization isn't stated: an Alnico-5 rod 2 mm away measures 45 mT (as sold, handled) to 70 mT (fully magnetized - Zollner, GITEC Alnico-Magnete) - (45/60)^2 to (70/60)^2 of a typical one's pull, taken as Fig. 4.49's pickup's"
+                        },
+                        "source": "the lone rod's: unstated - the instrument's (Fig. 4.49's Alnico-5 single coil) at its centre"
+                    }
+                }
+            }
+        }
+    },
+    "measured": {
+        "cases": [
+            {
+                "partial": 1,
+                "distance": 0.0025,
+                "beat": 0.595,
+                "readError": 0.015,
+                "figure": "Fig. 4.53's dashed curve"
+            },
+            {
+                "partial": 3,
+                "distance": 0.0025,
+                "beat": 0.117,
+                "readError": 0.008,
+                "figure": "Fig. 4.56's curve b at 246 Hz"
+            },
+            {
+                "partial": 1,
+                "distance": 0.001,
+                "beat": 4,
+                "readError": 0.3,
+                "figure": "Fig. 4.56's curve c (the text's 4 Hz)"
+            },
+            {
+                "partial": 1,
+                "distance": null,
+                "beat": 2.05,
+                "readError": 0.03,
+                "figure": "Fig. 4.54's left (a fretboard-parallel pluck)"
+            }
+        ]
+    }
+}
