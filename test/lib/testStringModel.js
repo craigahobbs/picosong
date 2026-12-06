@@ -5,7 +5,7 @@ import {
     bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, magnetDeflection,
     magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
-    renderNote, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, zenerAngle
+    renderNote, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing, zenerAngle
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -711,10 +711,37 @@ test('noteModes, capo', () => {
 });
 
 
+test('stringModelVoicing', () => {
+    // A chord's notes each on a string of their own, a higher note on a higher string, with the fewest frets in all
+    const openNotes = data.values.openNote;
+    const strung = {'frets': 21, 'reach': 4};
+    assert.deepEqual(stringModelVoicing(openNotes, [48, 52, 55, 60, 64], strung), [4, 3, 2, 1, 0]);
+    assert.deepEqual(stringModelVoicing(openNotes, [64, 60, 55, 52, 48], strung), [0, 1, 2, 3, 4]);
+    assert.deepEqual(stringModelVoicing(openNotes, [40, 47, 52, 56, 59, 64], strung), [5, 4, 3, 2, 1, 0]);
+    // (A2 and C3: the A string can't play both - the A on the low E string's fifth fret)
+    assert.deepEqual(stringModelVoicing(openNotes, [45, 48], strung), [5, 4]);
+    // (one note: its own fingering)
+    assert.deepEqual(stringModelVoicing(openNotes, [60], strung), [1]);
+    assert.deepEqual(stringModelVoicing(openNotes, [36], strung), [5]);
+
+    // Notes that can't each have a string - each on its own fingering's string
+    assert.deepEqual(stringModelVoicing(openNotes, [40, 43], strung), [5, 5]);
+    assert.deepEqual(stringModelVoicing(openNotes, [40, 45, 50, 55, 59, 64, 69], strung), [5, 4, 3, 2, 1, 0, 0]);
+
+    // A player's strings supply or override the fingering - one that can't play its note is the instrument's choice
+    assert.deepEqual(stringModelVoicing(openNotes, [48, 52], strung, {'strings': [5, null]}), [5, 3]);
+    assert.deepEqual(stringModelVoicing(openNotes, [48, 52], strung, {'strings': [5, 4]}), [5, 4]);
+    assert.deepEqual(stringModelVoicing(openNotes, [48], strung, {'strings': [0]}), [4]);
+    assert.deepEqual(stringModelVoicing(openNotes, [48], strung, {'strings': [9]}), [4]);
+    assert.deepEqual(stringModelVoicing(openNotes, [90], strung, {'strings': [0]}), [0]);
+    assert.deepEqual(stringModelVoicing(openNotes, [48], strung, {}), [4]);
+});
+
+
 test('stringModelInstrument', () => {
     // A note's samples, at its dynamic's force, scaled by the instrument's level
     const instrument = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, data);
-    assert.deepEqual(Object.keys(instrument), ['settings', 'data', 'held', 'dynamic', 'samples']);
+    assert.deepEqual(Object.keys(instrument), ['settings', 'data', 'held', 'dynamic', 'samples', 'voicing']);
     assert.equal(instrument.held, false);
     assert.equal(instrument.dynamic(0.4), 1);
     const mf = instrument.samples(52, 1, 44100, {'seconds': 0.1});
@@ -750,6 +777,21 @@ test('stringModelInstrument', () => {
     assert.equal(rms(pickedPp) < rms(picking.samples(52, 1, 44100, {'seconds': 0.1})) && rms(pickedPp) < rms(pickedFf), true);
     const pickedDirect = renderNote(plectrumOn(), 3, 2, null, {'seconds': 0.1, 'pickDepth': data.values.pickDepth.mf});
     assert.equal(Math.abs(picking.samples(52, 1, 44100, {'seconds': 0.1})[100] - 2 * pickedDirect.samples[100]) < 1e-6, true);
+
+    // Its voicing, and a note on its voicing's string - the string's, at its fret
+    assert.deepEqual(instrument.voicing([45, 48]), [5, 4]);
+    assert.deepEqual(instrument.voicing([45, 48], {'strings': [4, null]}), [4, 5]);
+    const onLow = instrument.samples(45, 0, 44100, {'seconds': 0.1, 'string': 5});
+    const lowForce = Math.min(pluckForce.pp, contactLimit[5].at(5));
+    const lowAt = renderNote(modelValues(data), 5, 5, null, {'seconds': 0.1, 'force': lowForce});
+    assert.equal(Math.abs(onLow[100] - 2 * pluckForce.pp / lowForce * lowAt.samples[100]) < 1e-6, true);
+    assert.notDeepEqual(onLow, instrument.samples(45, 0, 44100, {'seconds': 0.1}));
+    // (a model without a neck's construction - a bench's string - has 24 frets)
+    const fretless = Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'fretCount'));
+    const unfretted = stringModelInstrument({'player': {}, 'reach': 4, 'level': 2}, {...data, 'values': fretless});
+    assert.deepEqual(unfretted.voicing([86]), [0]);
+    assert.deepEqual(instrument.voicing([86]), [0]);
+    assert.deepEqual(unfretted.voicing([88, 64]), [0, 1]);
 
     // The player's controls - a pluck nearer the bridge is brighter, and a note's length is the longest by default
     const nearBridge = stringModelInstrument({'player': {'pluckPosition': 0.04}, 'reach': 4, 'level': 2}, data);

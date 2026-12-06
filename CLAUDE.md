@@ -95,8 +95,10 @@ The library, `lib/`:
   settled - don't add a fourth place, or a part to another's: a brighter guitar is an instrument's module, not an option
   of a note.
 - `lib/instruments/` - the instruments: what synthesizes a note's samples. There's one interface (`Instrument`, in
-  `lib/instruments/index.js`): `samples(note, dynamic, sampleRate, {seconds})`, whether its notes are `held`, how a
-  note's volume chooses its `dynamic` (its tone - its loudness is its envelope's), and its `settings` and its `data`. A
+  `lib/instruments/index.js`): `samples(note, dynamic, sampleRate, {seconds, string})`, whether its notes are `held`, how
+  a note's volume chooses its `dynamic` (its tone - its loudness is its envelope's), and its `settings` and its `data`;
+  and, for a string instrument only, its `voicing(notes, player)` - the strings that a player plays the notes it starts
+  together on (a chord's, or one note's). A
   song's instrument that isn't oscillators has a module of its name that exports it (`lib/instruments/mandolin.js`
   exports `mandolin`), however its notes are made - from data, by one of the shared builders (`pluckedInstrument`,
   `heldInstrument`, `struckInstrument`, `drumKit`); from another instrument - its data with settings of its own (the
@@ -105,7 +107,14 @@ The library, `lib/`:
   reeds; the string and the brass sections are their instruments' notes); or in code (the organ, the electric piano, and
   the choir, which computes its data). Only the overdriven and the distortion guitars have another's module - the
   electric guitar's, through their amplifiers. The synthesizer knows only the interface, and a note has no options but
-  its seconds.
+  its seconds and, for a string instrument, its string. Which string a note is played on is the player's choice within
+  what the instrument allows: the instrument's `voicing` is its default fingering (each of a chord's notes on a string
+  of its own - `stringModelVoicing`), and a player definition (`player` - none yet; its `strings`) may supply or
+  override it, without another change to the interface. The render fingers each voice's notes that start at a step
+  together (`synthVoicing` - a step's event has its `voice`), the synthesizer passes each note's string to `samples`
+  (its buffer is its string's), and a voice's new note on a string stops the string's note before it, as the closed
+  hi-hat chokes the open one. An instrument without a `voicing` (every instrument but the experimental modeled guitar)
+  has no strings, and plays as before.
 - The modules' names are the song's instruments' - `bass` is the electric bass and `uprightBass` the double bass, as a
   song names them (`test/lib/testSynth.js` checks that the three parts' names agree). A data's own facts are its data's
   (its lowest note - `low`), an instrument's are its settings (a plucked instrument's `tilt`, `decay`, and `detune`),

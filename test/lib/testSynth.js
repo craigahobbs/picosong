@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
+import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail, synthVoicing} from '../../lib/synth.js';
 import {drums, instruments, instrumentsByName, instrumentsExperimental} from '../../lib/music.js';
 import {instrumentGet, instrumentNames} from '../../lib/instruments/index.js';
 import {MockAudioContext} from './audioMock.js';
@@ -325,6 +325,44 @@ test('Synth.playNote, guitar', () => {
     synth.playNote(84, 'acousticGuitar', 10, 0.5, 0.4);
     assert.equal(buffers.length, 3);
     assert.notDeepEqual(Array.from(buffers[2].getChannelData(0).slice(0, 400)), Array.from(buffers[0].getChannelData(0).slice(0, 400)));
+});
+
+
+test('Synth.playNote, strings', () => {
+    const {synth, context} = testSynth();
+    const {gains, buffers} = context;
+
+    // A string instrument's note is synthesized on its string - another string's is another buffer
+    synth.playNote(48, 'electricGuitarModel', 10, 0.5, 0.4, 0, {'voice': 'guitar', 'string': 4});
+    synth.playNote(48, 'electricGuitarModel', 11, 0.5, 0.4, 0, {'voice': 'guitar', 'string': 4});
+    assert.equal(buffers.length, 1);
+    synth.playNote(48, 'electricGuitarModel', 12, 0.5, 0.4, 0, {'voice': 'guitar', 'string': 5});
+    assert.equal(buffers.length, 2);
+    const onString = instrumentGet('electricGuitarModel').samples(48, 1, context.sampleRate, {'seconds': 0.1, 'string': 5});
+    assert.deepEqual(Array.from(buffers[1].getChannelData(0).slice(0, 100)), Array.from(onString.slice(0, 100)));
+
+    // A voice's new note on a string stops the string's note before it - not a note on another string, or another
+    // voice's, or a note without a string
+    const isStop = ([, value, , timeConstant]) => value === 0 && timeConstant === 0.015;
+    const stops = () => gains.map((gain) => gain.gain.events.filter(isStop).length);
+    assert.deepEqual(stops(), [1, 0, 0]);
+    synth.playNote(52, 'electricGuitarModel', 13, 0.5, 0.4, 0, {'voice': 'guitar', 'string': 3});
+    synth.playNote(48, 'electricGuitarModel', 13, 0.5, 0.4, 0, {'voice': 'rhythm', 'string': 4});
+    synth.playNote(48, 'electricGuitarModel', 13, 0.5, 0.4);
+    assert.deepEqual(stops(), [1, 0, 0, 0, 0, 0]);
+    synth.playNote(50, 'electricGuitarModel', 14, 0.5, 0.4, 0, {'voice': 'guitar', 'string': 4});
+    assert.deepEqual(stops(), [1, 1, 0, 0, 0, 0, 0]);
+    assert.equal(synth.chokes.get('string:guitar:electricGuitarModel:4').length, 1);
+});
+
+
+test('synthVoicing', () => {
+    // A string instrument's voicing - each note of a chord on a string of its own; another instrument has none
+    assert.deepEqual(synthVoicing('electricGuitarModel', [48, 52, 55, 60, 64]), [4, 3, 2, 1, 0]);
+    assert.deepEqual(synthVoicing('electricGuitarModel', [45, 48], {'strings': [4, null]}), [4, 5]);
+    assert.equal(synthVoicing('guitar', [48, 52]), null);
+    assert.equal(synthVoicing('sine', [48]), null);
+    assert.equal(synthVoicing('nothing', [48]), null);
 });
 
 

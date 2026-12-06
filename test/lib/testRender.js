@@ -4,7 +4,9 @@
 import {MockOfflineAudioContext, mockStreamWindow} from './audioMock.js';
 import {renderLength, renderSampleRate, renderSeconds, renderSong, renderStream} from '../../lib/render.js';
 import {strict as assert} from 'node:assert';
+import {instrumentGet} from '../../lib/instruments/index.js';
 import {renderTapName} from '../../lib/renderTap.js';
+import {songSteps} from '../../lib/steps.js';
 import {synthTail} from '../../lib/synth.js';
 import test from 'node:test';
 import {testSong} from './util.js';
@@ -89,6 +91,36 @@ test('renderSong, strummed chords', async () => {
     song.form = [{'section': 'verse'}];
     await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
     assert.deepEqual(toneStarts(MockOfflineAudioContext.contexts.at(-1)), [0.05, 0.062, 0.074]);
+});
+
+
+test('renderSong, a string instrument\'s chords', async () => {
+    // A string instrument's voice's notes that start together are fingered together - each on a string of its own (a
+    // note's buffer is its string's) - and a new note on a string stops the string's note before it
+    const song = testSong('Song');
+    song.voices = {'guitar': {'instrument': 'electricGuitarModel', 'volume': 1}};
+    song.drums = {};
+    song.sections.verse = {
+        'chords': [[{'root': 'A', 'quality': 'minor'}]],
+        'parts': {'guitar': {'low': 'A2', 'bars': [[[['root', 'third']], [['fifth']], [[]], [[]]]]}},
+        'drums': {}
+    };
+    song.form = [{'section': 'verse'}];
+    await renderSong(song, {'OfflineAudioContext': MockOfflineAudioContext});
+    const context = MockOfflineAudioContext.contexts.at(-1);
+    // (the reverb's impulse, and A2 and C3 together - A2 on the low E string, C3 on the A string - then E3 alone)
+    assert.equal(context.buffers.length, 4);
+    const instrument = instrumentGet('electricGuitarModel');
+    const dynamic = instrument.dynamic(songSteps(song)[0][0].volume);
+    const onString = (note, string) => Array.from(
+        instrument.samples(note, dynamic, context.sampleRate, {'seconds': 0.01, string}).slice(0, 200)
+    );
+    assert.deepEqual(Array.from(context.buffers[1].getChannelData(0).slice(0, 200)), onString(45, 5));
+    assert.deepEqual(Array.from(context.buffers[2].getChannelData(0).slice(0, 200)), onString(48, 4));
+    // (no note's string is played again, so none is stopped)
+    const isStop = ([, value, , timeConstant]) => value === 0 && timeConstant === 0.015;
+    const stopped = context.gains.filter((gain) => gain.gain.events.some(isStop));
+    assert.equal(stopped.length, 0);
 });
 
 

@@ -122,7 +122,9 @@ test('instrumentNames', () => {
     assert.equal(noteSecondsMax, 8);
     for (const name of instrumentNames) {
         const instrument = instrumentGet(name);
-        assert.deepEqual(Object.keys(instrument), ['settings', 'data', 'held', 'dynamic', 'samples'], name);
+        // (a string instrument has its voicing, too - the modeled guitar)
+        const keys = ['settings', 'data', 'held', 'dynamic', 'samples', ...(modeledNames.includes(name) ? ['voicing'] : [])];
+        assert.deepEqual(Object.keys(instrument), keys, name);
         assert.equal(instrument.held, heldNames.includes(name) || name === 'organ', name);
 
         // A note's volume chooses its dynamic - an organ's is always mf, and a struck note's is the nearest that it was
