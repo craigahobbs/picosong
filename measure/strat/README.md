@@ -5,8 +5,13 @@ its parts and their joints, so that its construction - and so its sound - is our
 
 ## The rules of evidence
 
-- No recording of a whole instrument is an input or a judge. (EGFxSet's notes - set A - and the sealed sets are kept,
-  unused: `retired/` has the scoring that used them.)
+- No recording of a whole instrument is an input or a judge of the physics, the materials, or the validated parts.
+  (EGFxSet's notes - set A - and the sealed sets are kept, unused for that: `retired/` has the scoring that used them.)
+- The one exception, a **fitted preset** (`fit/`, since 2026-12-06): a preset of a specific instrument may be fitted to
+  a recording of that instrument. Only values classed as construction or build choices, and the player's gesture, may
+  be tuned, each within the range a real guitar or player could have; no law, material property, or validated part's
+  constant moves. A fitted preset is labelled as fitted, with its recording named, and its split into fitting and
+  held-out notes is fixed before it's fitted.
 - The judge is controlled experiment: the exact cases (`exact.mjs`), and published laboratory experiments reproduced
   like for like - each with its paper's own parts and setup, never this guitar's (`benchmarks/`).
 - An input is a property of one part in isolation: a material's constant, a string's loss on rigid supports, a pickup's
