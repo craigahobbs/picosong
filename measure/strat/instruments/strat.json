@@ -202,35 +202,93 @@
         },
         "plainLoss": {
             "on": true,
-            "about": "a plain steel string's internal loss (Valette): Q^-1 = 4 pi^2 mu E I delta f^2 / T^2 + 1 / Q_disl",
+            "about": "a plain steel string's own loss, derived: its bending loss in Valette's form - the share of a partial's energy in bending (4 pi^2 mu E I f^2 / T^2) times the steel's loss angle in bending, which is Zener's thermoelastic angle (a round wire's: one relaxation, by its gauge and the steel's thermal constants, at each frequency - the engine's zenerAngle) plus the steel's other internal friction (plainLossAngle). A string under tension strains its material, to first order, only by bending (its stretch is second order in its amplitude), so it has no loss of its own that's independent of frequency: the frequency-independent Q once fitted here (plainDislocationQ, to Zollner's wire) is its supports', and it's the terminationLoss part's now. Checked against the wire (zollner-wire): the angle fitted to its partials (9.5e-5, with the Q) is within the derived angle's range at its frequencies (plainloss.mjs prints them).",
             "constants": {
                 "plainLossAngle": {
-                    "value": 0.000095,
+                    "value": 0.000077,
                     "unit": "-",
                     "status": "similar",
                     "uncertainty": {
                         "range": [
-                            0.000027,
-                            0.00032
+                            0.00002,
+                            0.0003
                         ],
-                        "basis": "the fit's 95% interval, widened 3x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)"
+                        "basis": "the materials literature's range for steel (Cremer & Heckl's 0.2 - 3e-4, which holds Kollmann's and Lieber's) - the geometric centre. A tabulated loss factor of steel is measured on specimens whose own thermoelastic loss is in it, so this may count some of it twice: at its low end it doesn't"
                     },
-                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity",
+                    "source": "Zollner 7.7.2 (p. 7-67), the materials literature's loss factors of steel as he quotes them: Cremer & Heckl (Structure-borne sound) 0.2 - 3e-4, Kollmann (Maschinenakustik, 1993) 1e-4, Lieber (Acustica 82 suppl., 1996) 1.7e-4",
                     "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
                 },
-                "plainDislocationQ": {
-                    "value": 36200,
-                    "unit": "-",
+                "steelExpansion": {
+                    "value": 0.0000113,
+                    "unit": "1/K",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            0.000011,
+                            0.0000117
+                        ],
+                        "basis": "the handbook's range for these steels"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                },
+                "steelHeatCapacity": {
+                    "value": 475,
+                    "unit": "J/(kg K)",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            460,
+                            490
+                        ],
+                        "basis": "the handbook's range for these steels"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                },
+                "steelConductivity": {
+                    "value": 45,
+                    "unit": "W/(m K)",
+                    "status": "measured",
+                    "uncertainty": {
+                        "range": [
+                            40,
+                            50
+                        ],
+                        "basis": "the handbook's range for these steels (cold drawing lowers it a little)"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                },
+                "temperature": {
+                    "value": 293,
+                    "unit": "K",
+                    "status": "specified",
+                    "uncertainty": {
+                        "range": [
+                            288,
+                            303
+                        ],
+                        "basis": "15 - 30 degrees C, as the air's"
+                    },
+                    "source": "a room at 20 degrees C"
+                }
+            }
+        },
+        "terminationLoss": {
+            "on": true,
+            "about": "a stand-in (rule 11) for the terminations' loss that the bridge's and the neck's measured admittances don't have - a lossy stiffness at the string's ends (a saddle's and a nut's contacts): its conductance omega eta / k, so its decay rate is (T / L) omega eta / k, a frequency-independent Q. Its compliance eta / k (both ends together) is the loss of the supports of the nearest isolated experiment (Zollner's wire on its bearings - plainloss.mjs), fitted with the wire's own loss derived. Not the saddle's or the nut's: until they're built from their construction, this is a termination's loss from another termination - and the wire's T / L (about 200 N/m) is nearly twice a guitar string's, so it loses about half as much on a guitar as the same Q in the string did",
+            "constants": {
+                "terminationCompliance": {
+                    "value": 6.7e-8,
+                    "unit": "m/N",
                     "status": "similar",
                     "uncertainty": {
                         "range": [
-                            10000,
-                            130000
+                            2.2e-9,
+                            3.5e-7
                         ],
-                        "basis": "the fit's 95% interval, widened 3x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)"
+                        "basis": "the fit's 95% interval across the friction angle's range, widened 3x each way - the wire's bearings aren't a guitar's saddle and nut"
                     },
-                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial's T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity",
-                    "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
+                    "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire 'stretched between two bearings on a heavy stone table' - the bearings aren't described; Zollner: air friction explains its low partials 'only if the bearing attenuation is very small', p. 7-67), fitted (plainloss.mjs): its tension from its inharmonicity, its own loss derived",
+                    "measurement": "rig/README.md section 9, row 6 - the hardtail bridge's admittance at each saddle, to 8 kHz; and the nut slot's"
                 }
             }
         },
@@ -727,7 +785,7 @@
                             1.39,
                             1.37,
                             1.37,
-                            1.37,
+                            1.39,
                             1.39,
                             1.37,
                             1.37,
@@ -736,10 +794,10 @@
                         ],
                         [
                             1.78,
+                            1.49,
+                            1.52,
                             1.52,
                             1.54,
-                            1.56,
-                            1.56,
                             1.47,
                             1.33,
                             1.26,
@@ -748,24 +806,24 @@
                             1.09,
                             1.37,
                             1.1,
-                            1.07,
-                            1.1,
+                            1.09,
+                            1.12,
                             1.15,
                             1.2,
+                            1.28,
                             1.26,
-                            1.26,
-                            1.17,
+                            1.19,
                             1.17,
                             3.6
                         ],
                         [
                             1.94,
-                            0.998,
+                            0.984,
+                            1.01,
                             1.03,
-                            1.04,
                             1.06,
-                            1.09,
-                            1.14,
+                            1.07,
+                            1.12,
                             1.14,
                             1.15,
                             1.12,
@@ -775,81 +833,81 @@
                             1.09,
                             1.06,
                             0.984,
-                            0.956,
+                            0.97,
+                            0.998,
+                            0.97,
                             0.984,
-                            0.97,
-                            0.97,
-                            1.01,
+                            1.03,
                             3.6
                         ],
                         [
                             2.08,
-                            1.47,
                             1.52,
-                            1.37,
-                            1.26,
-                            1.26,
-                            1.1,
-                            1.22,
-                            1.12,
-                            1.19,
-                            1.2,
-                            1.19,
-                            1.12,
-                            1.12,
+                            1.54,
+                            1.39,
+                            1.29,
+                            1.28,
                             1.15,
-                            1.06,
-                            0.998,
-                            0.998,
+                            1.26,
+                            1.15,
+                            1.2,
+                            1.24,
+                            1.2,
+                            1.15,
+                            1.14,
+                            1.19,
+                            1.09,
+                            1.01,
                             1.01,
                             1.04,
-                            1.17,
+                            1.07,
+                            1.19,
                             3.6
                         ],
                         [
                             2.21,
                             1.56,
-                            1.41,
-                            1.2,
-                            1.22,
-                            1.28,
-                            1.26,
-                            1.1,
-                            0.97,
-                            0.97,
-                            1.12,
-                            0.956,
-                            0.943,
-                            1.03,
+                            1.47,
                             1.24,
+                            1.26,
+                            1.29,
+                            1.26,
+                            1.19,
+                            1.03,
+                            1.03,
+                            1.14,
                             0.998,
-                            0.956,
-                            0.998,
-                            1.06,
+                            0.984,
                             1.04,
-                            1.09,
+                            1.26,
+                            1.01,
+                            0.97,
+                            1.01,
+                            1.07,
+                            1.07,
+                            1.1,
                             3.6
                         ],
                         [
                             1.94,
-                            1.03,
-                            0.903,
-                            0.916,
                             1.04,
-                            0.998,
-                            0.84,
-                            0.77,
-                            0.727,
-                            0.738,
-                            0.804,
-                            0.828,
-                            0.877,
-                            0.943,
-                            0.943,
-                            1.22,
+                            0.916,
+                            0.916,
+                            1.06,
+                            1.01,
                             0.852,
+                            0.793,
+                            0.738,
+                            0.748,
+                            0.816,
+                            0.852,
+                            0.89,
+                            0.943,
+                            0.956,
+                            1.24,
                             0.864,
                             0.877,
+                            0.89,
                             1.19,
                             0.984,
                             3.6

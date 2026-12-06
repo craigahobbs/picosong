@@ -7,7 +7,11 @@
     "about": "The plectrum part, like for like: Brauchler's string (as brauchler2020-release) plucked at its middle by the plectrum's mechanics - a motor-driven thin standard pick (0.46 mm), clamped (no grip's compliance), moved slowly across the string. The pick's material, its free length, its edge, its friction, and the mechanism's angle and depth aren't given: the setup is one draw of them that leaves the measured detachment force and direction (0.166 N, 51 degrees below the plane - fitted, as Brauchler fitted his model's), sampled over their ranges (measure/strat/plectrum/), and its unknowns' ranges are the setup's uncertainty. What's compared is what the release leaves on the string: the first free edge of its velocity 15 mm beside the middle (as brauchler2020-release reads it), in the audible difference between the notes whose raised-cosine releases leave the model's edge and the measured. The release's first rise (0.45 ms) is in the label - with the pick's mechanics it's the model's, too.",
     "tests": {
         "plainLossAngle": null,
-        "plainDislocationQ": null
+        "steelExpansion": null,
+        "steelHeatCapacity": null,
+        "steelConductivity": null,
+        "temperature": null,
+        "terminationCompliance": null
     },
     "setup": {
         "name": "brauchler2020-plectrum-string",
@@ -83,7 +87,7 @@
             "air": {
                 "constants": {
                     "airViscosity": {
-                        "value": 0.000018,
+                        "value": 1.8e-05,
                         "unit": "kg/(m s)",
                         "status": "measured",
                         "source": "Pate 2014"
@@ -104,11 +108,41 @@
                         "status": "measured",
                         "source": "Pate 2014 (Valette's typical value)"
                     },
-                    "plainDislocationQ": {
-                        "value": 5500,
-                        "unit": "-",
+                    "steelExpansion": {
+                        "value": 1.13e-05,
+                        "unit": "1/K",
                         "status": "measured",
-                        "source": "Pate 2014 (fitted to Fig. 5)"
+                        "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                    },
+                    "steelHeatCapacity": {
+                        "value": 475,
+                        "unit": "J/(kg K)",
+                        "status": "measured",
+                        "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                    },
+                    "steelConductivity": {
+                        "value": 45,
+                        "unit": "W/(m K)",
+                        "status": "measured",
+                        "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                    },
+                    "temperature": {
+                        "value": 293,
+                        "unit": "K",
+                        "status": "specified",
+                        "source": "a room at 20 degrees C"
+                    }
+                }
+            },
+            "terminationLoss": {
+                "on": true,
+                "about": "the instrument under test's (tested)",
+                "constants": {
+                    "terminationCompliance": {
+                        "value": 6.7e-08,
+                        "unit": "m/N",
+                        "status": "similar",
+                        "source": "Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire 'stretched between two bearings on a heavy stone table' - the bearings aren't described; Zollner: air friction explains its low partials 'only if the bearing attenuation is very small', p. 7-67), fitted (plainloss.mjs): its tension from its inharmonicity, its own loss derived"
                     }
                 }
             },
@@ -225,12 +259,12 @@
                         "source": "a standard pick's"
                     },
                     "pickEdgeRadius": {
-                        "value": 0.00006,
+                        "value": 6e-05,
                         "unit": "m",
                         "status": "similar",
                         "uncertainty": {
                             "range": [
-                                0.00002,
+                                2e-05,
                                 0.0001
                             ],
                             "basis": "not given - a die-cut edge's"
@@ -303,9 +337,9 @@
                     },
                     "pickDepth": {
                         "value": {
-                            "pp": 0.0000745912,
-                            "mf": 0.0000745912,
-                            "ff": 0.0000745912
+                            "pp": 7.45912e-05,
+                            "mf": 7.45912e-05,
+                            "ff": 7.45912e-05
                         },
                         "unit": "m",
                         "status": "similar",

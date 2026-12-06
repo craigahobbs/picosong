@@ -91,6 +91,16 @@ As it stands (2026-12-05): the plain strings (G3, B3, E4) in regime (a) are comp
   - The whole-Strat decays (`zollner-strat-decays` - 31 of 34 bands pass, at one neck scaling for each guitar) were
     what prompted the loss's source (the ledger's entry 3), so they can't also validate it.
 
+Since the milestone (2026-12-06), the plain strings' own loss is derived, not fitted. It is air friction plus a
+bending loss: Zener's thermoelastic angle, by gauge and frequency, plus steel's internal friction from the materials
+literature, with its range. A string under tension strains its material, to first order, only by bending, so it has no
+loss of its own that's independent of frequency. The constant Q once fitted to Zollner's wire (`plainDislocationQ`) is
+retired from the string: it's the wire's supports' loss. It's kept as a stand-in for the guitar's terminations
+(`terminationLoss`, rule 11 - ledger entry 15). As a termination its loss scales with the string's T / L, and a guitar's
+is about half the wire's, so the whole-Strat decays now pass 25 of 34 bands (9 fail), not 31. `budget.mjs` is the loss
+budget: what each partial loses beyond the derived string and the measured joints, and the stand-in's share of it -
+about a quarter to a third, in every band.
+
 The milestone's run is kept in `milestones/plain-strings-a/` (`report.md`, `results.json`, `manifest.json`), so its
 numbers can be checked without rendering. The ledger below is what the claim is to be read against, and the known
 residuals after it are what it doesn't cover. `rig/desk-test.md` is the simplest first-party measurement that would
@@ -117,12 +127,16 @@ be read against this list.
 | 11 | Undecided cases: a case passes only if it's within the threshold across the whole range of its paper's unstated quantities, fails only if it's beyond it across the whole range, and is otherwise undecided - not evidence | Claude had first counted a case as undecided whenever the measured value was within the model's range over the unknowns (Pate's capo, the hand; Fleischer's pluck direction) - which turned failures into non-failures | Undecided is no evidence either way | Claude extended the rule; the owner tightened it to this |
 | 12 | `heavier-strings`'s glide expectation in regime (a) restated (down -> unchanged within hearing's threshold); an "unchanged" expectation is judged by hearing's threshold where the description has one | 5 of 6 notes' glides fell (every glide under 2 cents) | Regime (a) is the soft regime: its glide is under a threshold by definition | The owner ruled the restatement; Claude implemented the threshold |
 | 13 | The pickup height the instrument file accepts limited to 2.0 - 3.5 mm (the flux law's validated range); `pickupHeight`'s range's low end raised from 1.6 to 2.0 mm | The flux law's input check failed at 0.5 and 5 mm | The law isn't validated outside that range; a second measurement of the law would be needed to fix it | The owner offered the choice; Claude chose the limit |
+| 15 | `plainDislocationQ` (a frequency-independent Q, fitted to Zollner's wire with the loss angle) retired from the string; the plain loss's angle derived (Zener's thermoelastic angle, and steel's friction from the literature); the wire's remaining loss refitted as its supports' - a lossy stiffness, the termination loss's stand-in (`terminationLoss`, rule 11) | The loss budget (`budget.mjs`): with the constant term off, the whole-Strat decays' unexplained loss rises about as f^1.2 - 1.4 and is the same on every plain string at a frequency - an end conductance's shape, not a stiffness's | No first-order strain of a string under tension but its bending's can give a constant Q; an end of a lossy stiffness does. The stand-in comes from the wire, not from the whole-Strat decays, but its placement (at the terminations) was decided after seeing them: they don't validate it. What would test it: a saddle's and a nut slot's admittance to 8 kHz on a guitar (`rig/`, section 9, row 6), or a plain string's decays on rigid supports of known loss (row 5) | The owner ruled; Claude implemented |
+| 16 | `plectrumDepth`'s test no longer asserts that a slightly shallower depth plucks with less | It failed after 15 (the experimental plectrum's force at 8x oversampling isn't monotonic in the depth - it wasn't before 15 either; the old assertion held by chance) | The search's contract is a depth that plucks with at least the force; the plectrum is off, and its own benchmark judges it | Claude |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
 
-- `zollner-strat-decays`: E4 1.2 - 2.4 kHz (fretboard-normal) 1.03 thresholds - no explanation; nothing is added for it
-  (the owner's ruling).
+- `zollner-strat-decays`: since ledger entry 15, 25 of 34 bands pass (9 fail): the terminations' loss beyond the
+  measured bridge and neck is a stand-in that supplies a quarter to a third of what the decays lose beyond the string
+  (`budget.mjs`). Before it, E4 1.2 - 2.4 kHz (fretboard-normal) failed at 1.03 thresholds, with no explanation;
+  nothing was added for it (the owner's ruling).
 - `zollner-strat-decays`: B3 4.8 - 8 kHz, 1.01 and 1.28 (Fig. 7.77, the solid saddle, twice) - the model loses less
   than the guitar. The bridge isn't the part (Zollner's Strat bridge's conductance is insignificant above 800 Hz, Fig.
   7.124), and the plain loss's range doesn't fit the shape. The longitudinal waves were tested as a prediction
@@ -197,12 +211,15 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
   as a committed record, `limits.json` (the limits, and the hash of the inputs that produced them - the engine's
   source, the instrument's resolved values but the limits, and the method's constants), verified on each run, and
   computed again only when an input changes or on request (`--limits`)
-- `plainloss.mjs` - the plain strings' internal loss, fitted to the nearest isolated measurement of a plain steel string's
-  partials (Zollner's wire on a stone table - `benchmarks/zollner-wire.json`). The plain strings' loss so has no independent
-  part-level test: the wire is its input (an input check), the IJLRA frame's strings (Paté 2014, Issanchou 2017) test
-  only its formula's shape, each with its own fitted values - the frame's own losses were in theirs, which lose more
-  than a whole Strat does - and its only check is the assembled Strats' decays (`zollner-strat-decays`). An isolated
-  measurement of a plain guitar string's loss would close it (`rig/`, section 9, row 5)
+- `plainloss.mjs` - the plain strings' own loss (derived: air, and bending - Zener's angle and steel's friction)
+  checked against the nearest isolated measurement of a plain steel string's partials (Zollner's wire on a stone
+  table - `benchmarks/zollner-wire.json`), and the loss that's left - its supports', a lossy stiffness - fitted: the
+  termination loss's stand-in (`terminationCompliance`). The wire caps steel's friction angle: at its range's top
+  (3e-4) the wire's bending alone loses more than the wire does. An isolated measurement of a plain guitar string's
+  loss on supports of known loss would test the derivation (`rig/`, section 9, row 5)
+- `budget.mjs` - the plain strings' loss budget (a diagnosis, not a part): the string's own loss, derived, against the
+  air's; and the whole-Strat decays' unexplained loss - beyond the string and the measured joints - as a spectrum for
+  each curve, its shape, and the termination stand-in's share of it
 - `rig/` - the specification of a rigid string bench, and the measurements the model needs next (its section 9)
 - `retired/compile/` - the old compile path (the model's notes measured by the electric guitar's pipeline as recordings
   are, and built as a measured instrument), retired: the note format couldn't hold what the model does

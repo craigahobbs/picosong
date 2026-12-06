@@ -21,7 +21,7 @@
 //            overridden - printed, no run is logged)
 
 import {CACHE_ROOT, ENGINE_FILES, createPool} from './pool.mjs';
-import {fitPlainLoss} from './plainloss.mjs';
+import {wireRates, wireString} from './plainloss.mjs';
 import {contactLimits, contactLimitsStatus} from './limits.mjs';
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {meanDescription, realizations, struck} from './ensemble.mjs';
@@ -390,19 +390,16 @@ const EVALUATORS = {
                 'error': `${(model - measured).toFixed(2)} cents`, 'units': hz / erb / thresholds.glide.value, 'rangeUnits': null};
         });
     },
-    // An isolated plain wire's partials (the plain strings' loss's source - a consistency check: the instrument's
-    // constants are fitted to it, plainloss.mjs): each band's mean T30, the wire's air friction and the instrument's
-    // internal loss, at the tension its inharmonicity gives
+    // An isolated plain wire's partials (the plain strings' loss's check, and the termination loss's stand-in's source -
+    // plainloss.mjs): each band's mean T30 - the wire's air friction, its bending loss (derived, at the instrument's
+    // friction angle and steel), and its supports' loss (the instrument's terminationCompliance), at the tension its
+    // inharmonicity gives
     'wire': (bench, under) => {
-        const air = {'eta': under.value('airViscosity'), 'rho': under.value('airDensity')};
-        const {tension} = fitPlainLoss(bench, air);
-        const {diameter, density, modulus} = bench.wire;
-        const str = {'mu': density * Math.PI * diameter * diameter / 4, 'EI': modulus * Math.PI * diameter ** 4 / 64, tension};
-        const delta = under.value('plainLossAngle'), quality = under.value('plainDislocationQ');
+        const value = (name) => under.value(name);
+        const str = wireString(bench);
         const t30 = (frequency) => {
-            const sigmaAir = (2 * Math.PI * air.eta + 2 * Math.PI * diameter * Math.sqrt(Math.PI * air.eta * air.rho * frequency)) / (2 * str.mu);
-            const internal = Math.PI * frequency * (4 * Math.PI ** 2 * str.mu * str.EI * delta * frequency * frequency / tension ** 2 + 1 / quality);
-            return 3 * Math.LN10 / 2 / (sigmaAir + internal);
+            const {air, bending, supports} = wireRates(str, value, frequency, under.value('plainLossAngle'), under.value('terminationCompliance'));
+            return 3 * Math.LN10 / 2 / (air + bending + supports);
         };
         const bands = [150, 300, 600, 1200, 2400, 4800, 8000];
         const cases = [];

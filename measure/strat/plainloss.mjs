@@ -1,94 +1,113 @@
-// The plain strings' internal loss (the plainLoss part's constants), fitted to the nearest isolated measurement of a
-// plain steel string's partials: Zollner's wire on a stone table (benchmarks/zollner-wire.json).
+// The plain strings' loss, checked against the nearest isolated measurement of a plain steel string's partials:
+// Zollner's wire on a stone table (benchmarks/zollner-wire.json) - and the loss of its supports, fitted: the termination
+// loss's stand-in (the terminationLoss part's constant).
 //
 // - Its tension isn't stated, so it's the one its partials' inharmonicity gives: f_n = n f0 sqrt(1 + B n^2), fitted (as
 //   (f_n / n)^2 = f0^2 + f0^2 B n^2), and B = pi^3 E d^4 / (64 T L^2) with L = sqrt(T / mu) / (2 f0) - so
 //   T^2 = pi^3 E d^4 f0^2 mu / (16 B).
-// - Each partial's decay less its air friction (the engine's - Stokes's, as Zollner's) is the internal loss, in
-//   Valette's form: sigma = pi f (4 pi^2 mu E I delta f^2 / T^2 + 1 / Q) - linear in 1 / Q and delta, fitted by least
-//   squares, each partial weighted by its decay (each one's relative error counts the same).
-// - The constants' ranges: the fit's own (each constant's 95% interval) widened by TRANSFER each way - the wire isn't
-//   a guitar string (0.7 mm, its steel unknown) - rule 11.
+// - The string's own loss is derived, not fitted: its air friction (the engine's - Stokes's, as Zollner's) and its
+//   bending loss - the share of each partial's energy in bending (4 pi^2 mu E I f^2 / T^2) times the steel's loss angle:
+//   Zener's thermoelastic angle (the wire's gauge, at the partial's frequency - the engine's zenerAngle) and steel's
+//   other internal friction (the instrument's plainLossAngle - the materials literature's).
+// - What's left of each partial's decay is the supports': a frequency-independent Q (a loss proportional to frequency)
+//   isn't a string's - no first-order strain of a string but its bending's (whose share of the energy rises as f^2) can
+//   give it - but an end of a lossy stiffness gives it: its conductance is omega eta / k, and its decay rate
+//   (T / L) omega eta / k. Its compliance eta / k (both ends') is fitted by least squares, each partial weighted by its
+//   decay (each one's relative error counts the same), at the instrument's friction angle and at its range's ends.
+// - The compliance's range: the fit's own (its 95% interval) across the friction angle's range, widened by TRANSFER each
+//   way - the wire's supports aren't a guitar's saddle and nut - rule 11.
 //
 // usage: node plainloss.mjs           -> the fit, printed, and checked against the instrument file's
-//        node plainloss.mjs --write   -> written into instruments/strat.json (the plainLoss part's constants)
+//        node plainloss.mjs --write   -> written into instruments/strat.json (the terminationLoss part's constant)
 
 import {instrumentPath, readInstrument} from './instrument.mjs';
 import {readFileSync, writeFileSync} from 'node:fs';
+import {zenerAngle} from '../../lib/instruments/stringModel.js';
 
 const HERE = new URL('.', import.meta.url).pathname;
 
-// The widening of the fit's interval, each way, for a constant that's another string's (a factor)
+// The widening of the fit's interval, each way, for a constant that's another support's (a factor)
 const TRANSFER = 3;
 
-// Least squares of rows [x..., y] (each weighted already) - the solution, and its covariance's diagonal
-function leastSquares(rows) {
-    const k = rows[0].length - 1;
-    const ata = Array.from({'length': k}, () => new Array(k).fill(0)), aty = new Array(k).fill(0);
-    for (const row of rows) {
-        for (let ix = 0; ix < k; ix++) {
-            aty[ix] += row[ix] * row[k];
-            for (let jx = 0; jx < k; jx++) {
-                ata[ix][jx] += row[ix] * row[jx];
-            }
-        }
-    }
-    if (k !== 2) {
-        throw new Error('two unknowns only');
-    }
-    const det = ata[0][0] * ata[1][1] - ata[0][1] * ata[1][0];
-    const inverse = [[ata[1][1] / det, -ata[0][1] / det], [-ata[1][0] / det, ata[0][0] / det]];
-    const x = [inverse[0][0] * aty[0] + inverse[0][1] * aty[1], inverse[1][0] * aty[0] + inverse[1][1] * aty[1]];
-    const residual = rows.reduce((sum, row) => sum + (row[0] * x[0] + row[1] * x[1] - row[2]) ** 2, 0) / (rows.length - k);
-    return {x, 'variance': [inverse[0][0] * residual, inverse[1][1] * residual]};
-}
-
-export function fitPlainLoss(bench, air) {
+// The wire: its constants, and its tension and length from its inharmonicity
+export function wireString(bench) {
     const {diameter, density, modulus} = bench.wire;
     const mu = density * Math.PI * diameter * diameter / 4, EI = modulus * Math.PI * diameter ** 4 / 64;
     const points = bench.measured.points;
-
-    // The inharmonicity: (f_n / n)^2 against n^2 (the vertices are the partials, in order)
-    const fit = leastSquares(points.map(([frequency], px) => [1, (px + 1) ** 2, (frequency / (px + 1)) ** 2]));
-    const f0 = Math.sqrt(fit.x[0]), inharmonicity = fit.x[1] / fit.x[0];
+    // (f_n / n)^2 against n^2 (the vertices are the partials, in order) - least squares of a line
+    const xs = points.map((_, px) => (px + 1) ** 2), ys = points.map(([frequency], px) => (frequency / (px + 1)) ** 2);
+    const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+    const slope = xs.reduce((sum, x, kx) => sum + (x - mx) * (ys[kx] - my), 0) / xs.reduce((sum, x) => sum + (x - mx) ** 2, 0);
+    const intercept = my - slope * mx;
+    const f0 = Math.sqrt(intercept), inharmonicity = slope / intercept;
     const tension = Math.sqrt(Math.PI ** 3 * modulus * diameter ** 4 * f0 * f0 * mu / (16 * inharmonicity));
     const length = Math.sqrt(tension / mu) / (2 * f0);
+    return {mu, EI, 'E': modulus, 'core': diameter, 'outer': diameter, tension, length, f0, inharmonicity};
+}
 
-    // The internal loss: each partial's decay rate less its air friction
-    const rows = points.map(([frequency, t30]) => {
+// The wire's decay rate's parts at a frequency (1/s): its air friction, its bending loss (at a friction angle), and its
+// supports' (at a compliance) - the instrument's values ("value" - its air's, its steel's)
+export function wireRates(str, value, frequency, friction, compliance) {
+    const eta = value('airViscosity'), rho = value('airDensity');
+    const air = (2 * Math.PI * eta + 2 * Math.PI * str.outer * Math.sqrt(Math.PI * eta * rho * frequency)) / (2 * str.mu);
+    const share = 4 * Math.PI ** 2 * str.mu * str.EI * frequency * frequency / str.tension ** 2;
+    const angle = friction + zenerAngle({value}, str, frequency);
+    const bending = Math.PI * frequency * share * angle;
+    const supports = str.tension * 2 * Math.PI * frequency * compliance / str.length;
+    return {air, bending, supports, angle};
+}
+
+// The supports' compliance fitted at a friction angle - its value and its standard deviation
+function fitCompliance(bench, str, value, friction) {
+    let sxx = 0, sxy = 0;
+    const rows = bench.measured.points.map(([frequency, t30]) => {
         const sigma = 3 * Math.LN10 / 2 / t30;
-        const sigmaAir = (2 * Math.PI * air.eta + 2 * Math.PI * diameter * Math.sqrt(Math.PI * air.eta * air.rho * frequency)) / (2 * mu);
-        const weight = 1 / sigma;
-        return [Math.PI * frequency * weight, 4 * Math.PI ** 3 * mu * EI * frequency ** 3 / tension ** 2 * weight, (sigma - sigmaAir) * weight];
+        const {air, bending} = wireRates(str, value, frequency, friction, 0);
+        const x = str.tension * 2 * Math.PI * frequency / str.length / sigma, y = (sigma - air - bending) / sigma;
+        sxx += x * x;
+        sxy += x * y;
+        return [x, y];
     });
-    const loss = leastSquares(rows);
-    const [inverseQ, delta] = loss.x;
-    const [sQ, sDelta] = loss.variance.map(Math.sqrt);
-    const range = (value, sd) => [Math.max(value - 1.96 * sd, value / 10) / TRANSFER, (value + 1.96 * sd) * TRANSFER];
-    return {f0, inharmonicity, tension, length, inverseQ, delta, 'inverseQRange': range(inverseQ, sQ), 'deltaRange': range(delta, sDelta)};
+    const compliance = sxy / sxx;
+    const residual = rows.reduce((sum, [x, y]) => sum + (y - x * compliance) ** 2, 0) / (rows.length - 1);
+    return {compliance, 'sd': Math.sqrt(residual / sxx)};
+}
+
+export function fitPlainLoss(bench, value) {
+    const str = wireString(bench);
+    const [low, high] = value.range('plainLossAngle');
+    const fits = [value('plainLossAngle'), low, high].map((friction) => fitCompliance(bench, str, value, friction));
+    const ends = fits.flatMap(({compliance, sd}) => [compliance - 1.96 * sd, compliance + 1.96 * sd]);
+    const compliance = fits[0].compliance;
+    const range = [Math.max(Math.min(...ends), compliance / 10) / TRANSFER, Math.max(...ends) * TRANSFER];
+    return {str, compliance, range, fits};
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
     const path = instrumentPath('strat');
     const inst = readInstrument(path);
     const bench = JSON.parse(readFileSync(`${HERE}benchmarks/zollner-wire.json`, 'utf8'));
-    const fit = fitPlainLoss(bench, {'eta': inst.value('airViscosity'), 'rho': inst.value('airDensity')});
-    const quality = +(1 / fit.inverseQ).toPrecision(3), delta = +fit.delta.toPrecision(2);
-    const qualityRange = fit.inverseQRange.map((x) => +(1 / x).toPrecision(2)).reverse();
-    const deltaRange = fit.deltaRange.map((x) => +x.toPrecision(2));
-    console.log(`the wire: f0 ${fit.f0.toFixed(1)} Hz, B ${fit.inharmonicity.toExponential(3)}, T ${fit.tension.toFixed(1)} N, L ${fit.length.toFixed(3)} m`);
-    console.log(`Q ${quality} (${qualityRange.join(' - ')}), delta ${delta} (${deltaRange.join(' - ')})`);
-    const source = 'Zollner 7.7.2, Fig. 7.64 (a 0.7 mm steel wire on a heavy stone table - each partial\'s T30; benchmarks/zollner-wire.json), fitted (plainloss.mjs): its tension from its inharmonicity';
-    const basis = `the fit's 95% interval, widened ${TRANSFER}x each way - the wire isn't a guitar string (0.7 mm, its steel unknown). Not the IJLRA frame's strings (Pate 2014's G3 fundamentals - a constant Q can't be told there from the frame's end losses, which grow with the fundamental as it does; Issanchou 2017's partials, at 2.6 times a guitar's tension): a constant Q of about 5000 alone loses more than Zollner's assembled Strats' plain strings lose in all (zollner-strat-decays)`;
+    const value = Object.assign((name) => inst.value(name), {'range': (name) => inst.spec.parts.plainLoss.constants[name].uncertainty.range});
+    const fit = fitPlainLoss(bench, value);
+    const {str} = fit;
+    console.log(`the wire: f0 ${str.f0.toFixed(1)} Hz, B ${str.inharmonicity.toExponential(3)}, T ${str.tension.toFixed(1)} N, L ${str.length.toFixed(3)} m`);
+    console.log(`its supports' compliance (eta / k, both ends): ${fit.compliance.toExponential(3)} m/N (range ${fit.range.map((x) => x.toExponential(2)).join(' - ')}) - at the friction angle's range's ends ${fit.fits.slice(1).map((f) => f.compliance.toExponential(2)).join(', ')}`);
+    console.log('| f (Hz) | measured (1/s) | air | bending (its angle) | supports | the model |');
+    console.log('|---|---|---|---|---|---|');
+    for (const [frequency, t30] of bench.measured.points) {
+        const r = wireRates(str, value, frequency, value('plainLossAngle'), fit.compliance);
+        console.log(`| ${frequency.toFixed(0)} | ${(3 * Math.LN10 / 2 / t30).toFixed(3)} | ${r.air.toFixed(3)} | ${r.bending.toFixed(3)} (${r.angle.toExponential(2)}) | ${r.supports.toFixed(3)} | ${(r.air + r.bending + r.supports).toFixed(3)} |`);
+    }
+    const compliance = +fit.compliance.toPrecision(2), range = fit.range.map((x) => +x.toPrecision(2));
     if (process.argv[2] === '--write') {
         const spec = JSON.parse(readFileSync(path, 'utf8'));
-        const constants = spec.parts.plainLoss.constants;
-        constants.plainLossAngle = {'value': delta, 'unit': '-', 'status': 'similar', 'uncertainty': {'range': deltaRange, basis}, source};
-        constants.plainDislocationQ = {'value': quality, 'unit': '-', 'status': 'similar', 'uncertainty': {'range': qualityRange, basis}, source};
+        const constant = spec.parts.terminationLoss.constants.terminationCompliance;
+        constant.value = compliance;
+        constant.uncertainty.range = range;
         writeFileSync(path, `${JSON.stringify(spec, null, 4)}\n`);
         console.log('-> instruments/strat.json');
     } else {
-        const same = inst.value('plainLossAngle') === delta && inst.value('plainDislocationQ') === quality;
-        console.log(same ? 'the instrument file\'s constants are these' : 'the instrument file\'s constants differ - run with --write');
+        const same = inst.value('terminationCompliance') === compliance;
+        console.log(same ? 'the instrument file\'s constant is this' : 'the instrument file\'s constant differs - run with --write');
     }
 }

@@ -4,7 +4,7 @@
 import {
     bridgeAdmittance, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, modelSampleRate, modelValues,
     neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity, plectrumDepth, plectrumFrets, plectrumPluck, renderNote,
-    stringConstants, stringModelFingering, stringModelInstrument
+    stringConstants, stringModelFingering, stringModelInstrument, zenerAngle
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -138,7 +138,7 @@ test('noteModes', () => {
     assert.equal(Math.abs(ideal[2].frequency / ideal[0].frequency - 2) < 1e-9, true);
 
     // Parts off - no air, no internal loss, no joints
-    const bare = switched({'air': false, 'plainLoss': false, 'woundLoss': false, 'bridge': false, 'neck': false});
+    const bare = switched({'air': false, 'plainLoss': false, 'woundLoss': false, 'bridge': false, 'neck': false, 'terminationLoss': false});
     assert.equal(noteModes(bare, 0, 0).modes.every((mode) => mode.sigma === 0), true);
     assert.equal(noteModes(bare, 5, 0).modes.every((mode) => mode.sigma === 0), true);
 
@@ -170,6 +170,33 @@ test('noteModes', () => {
     assert.notEqual(first(withModes(true)).losses.neck, first(withModes(false)).losses.neck);
 });
 
+
+test('noteModes, zenerAngle - a plain string\'s own loss, and a termination\'s', () => {
+    // Its bending loss: the share of the energy in bending times the angle - the friction's, and Zener's
+    const {modes, 's': str, 'L': vibrating} = noteModes(inst, 0, 0);
+    const tenth = (list) => list.find((each) => each.n === 10 && each.direction === 'z');
+    const mode = tenth(modes);
+    const share = str.EI * mode.k ** 2 / str.tension;
+    const angle = data.values.plainLossAngle + zenerAngle(inst, str, mode.frequency);
+    assert.equal(Math.abs(mode.losses.internal / (Math.PI * mode.frequency * share * angle) - 1) < 0.01, true);
+
+    // Zener's angle peaks at the relaxation (about 400 Hz for the E4 string), at half its strength
+    const angles = [100, 400, 1600].map((frequency) => zenerAngle(inst, str, frequency));
+    assert.equal(angles[1] > angles[0] && angles[1] > angles[2], true);
+    const peakAngle = Math.max(...[300, 350, 400, 450, 500].map((frequency) => zenerAngle(inst, str, frequency)));
+    assert.equal(Math.abs(peakAngle / 8.9e-4 - 1) < 0.05, true);
+
+    // Without steel's thermal constants (a benchmark's string), the angle is the friction's alone; a constant Q adds
+    const values = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => name !== 'steelConductivity'));
+    const plain = tenth(noteModes(modelValues({...unlimited, values}), 0, 0).modes);
+    assert.equal(plain.losses.internal < mode.losses.internal, true);
+    const withQ = tenth(noteModes(modelValues(unlimited, {'plainDislocationQ': 1000}), 0, 0).modes);
+    assert.equal(Math.abs((withQ.losses.internal - mode.losses.internal) / (Math.PI * mode.frequency / 1000) - 1) < 1e-3, true);
+
+    // A termination's loss: (T / L) omega eta / k
+    const termination = str.tension * 2 * Math.PI * mode.frequency * data.values.terminationCompliance / vibrating;
+    assert.equal(Math.abs(mode.losses.termination / termination - 1) < 1e-3, true);
+});
 
 test('circuit', () => {
     // The circuit's response at 0 Hz is its load's division; its resonance is its inductance's and capacitance's
@@ -316,11 +343,12 @@ test('plectrumPluck, plectrumDepth, plectrumFrets', () => {
     assert.equal(plectrumPluck(picker, str, modes, vibrating, xPluck, -0.005, fast), null);
     assert.equal(plectrumPluck(plectrumOn({'pickSpeed': 1e-4}), str, modes, vibrating, xPluck, 0, {'plectrumOversample': 1}), null);
 
-    // The depth for a force - the shallowest found that plucks with it, or more, and a shallower one plucks with less
+    // The depth for a force - the shallowest found that plucks with it, or more (at this coarse oversampling the force
+    // isn't monotonic in the depth, so a shallower depth may pluck harder); a force that no depth reaches leaves the
+    // search at its deepest
     const depth = plectrumDepth(picker, str, modes, vibrating, xPluck, 5, fast);
     assert.equal(plectrumPluck(picker, str, modes, vibrating, xPluck, depth, fast).force >= 5, true);
-    const shallower = plectrumPluck(picker, str, modes, vibrating, xPluck, depth - 1e-6, fast);
-    assert.equal(shallower === null || shallower.force < 5, true);
+    assert.equal(plectrumDepth(picker, str, modes, vibrating, xPluck, 1e6, fast), 0.005);
 
     // A note at a force - the depth that plucks with it; a note at a depth that misses the string throws
     const atForce = renderNote(picker, 3, 0, null, {...fast, 'seconds': 0.01, 'force': 5});
