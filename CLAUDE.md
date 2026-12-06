@@ -342,7 +342,10 @@ The application, `static/app/`:
 
 - `static/app/app.js` - the application (`Plunk`): its state, its views, and its event handlers
 - `static/app/output.js` - the audio output (`Output`): the audio context that all of the application's sound plays in
-- `static/app/player.js` - the player (`Player`): the queue, the songs' audio, and the Media Session
+- `static/app/player.js` - the player (`Player`): the queue, the songs' audio, and the Media Session - and a hidden
+  setting, an experiment's (local storage's `plunk.playAs` - no view, and not the skill's or the documentation's): a
+  song's voices played as other instruments, by a voice's name or its instrument's (`songPlayedAs`, in `lib/steps.js`),
+  so that an experimental instrument (the modeled guitar) is heard in any song without changing it
 - `static/app/library.js` - the albums (`Library`): the user's, in local storage (and an album's website's album,
   built in)
 - `static/app/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls

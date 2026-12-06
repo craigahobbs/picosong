@@ -1,10 +1,10 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Player, storagePlayer} from '../../static/app/player.js';
+import {MockAudioContext, MockOfflineAudioContext} from '../lib/audioMock.js';
+import {Player, storagePlayAs, storagePlayer} from '../../static/app/player.js';
 import {testAlbum, testStorage} from './util.js';
 import {Library} from '../../static/app/library.js';
-import {MockAudioContext} from '../lib/audioMock.js';
 import {Output} from '../../static/app/output.js';
 import {SongAudio} from '../../lib/play.js';
 import {strict as assert} from 'node:assert';
@@ -587,4 +587,52 @@ test('Player, its state stored and restored', async () => {
     }});
     full.play(songs[0]);
     assert.equal(full.song, songs[0]);
+});
+
+
+test('Player.playAs', () => {
+    // The hidden setting of the songs' voices played as other instruments - none if it isn't set, or isn't an object
+    const storage = testStorage();
+    const {player} = testPlayer({storage});
+    assert.equal(storagePlayAs, 'plunk.playAs');
+    assert.deepEqual(player.playAs(), {});
+    storage.items[storagePlayAs] = '{"electricGuitar": "electricGuitarModel"}';
+    assert.deepEqual(player.playAs(), {'electricGuitar': 'electricGuitarModel'});
+    for (const text of ['{', '[]', '"guitar"', 'null']) {
+        storage.items[storagePlayAs] = text;
+        assert.deepEqual(player.playAs(), {}, text);
+    }
+    assert.deepEqual(testPlayer().player.playAs(), {});
+});
+
+
+test('Player, a song played as other instruments', async () => {
+    // The player renders a song with its voices played as the hidden setting says - the electric piano's voice is
+    // played as the square synthesizer (oscillators)
+    const window = mockWindow();
+    window.AudioContext = MockAudioContext;
+    window.OfflineAudioContext = MockOfflineAudioContext;
+    const storage = testStorage({[storagePlayAs]: '{"electricPiano": "synthSquare"}'});
+    const library = new Library(testStorage(), testAlbum('Originals', 'One'));
+    const player = new Player({window, library, 'output': new Output(window), storage});
+    const [{song}] = library.songs;
+    assert.equal(song.voices.lead.instrument, 'electricPiano');
+    const rendered = async () => {
+        const audio = player.render(song, () => null);
+        await new Promise((resolve) => {
+            audio.listen(() => {
+                if (audio.done) {
+                    resolve();
+                }
+            });
+        });
+        const {oscillators, sources} = MockOfflineAudioContext.contexts.at(-1);
+        return [oscillators.length, sources.length];
+    };
+    const [playedOscillators, playedSources] = await rendered();
+    delete storage.items[storagePlayAs];
+    const [oscillators, sources] = await rendered();
+    assert.equal(playedOscillators > oscillators, true);
+    assert.equal(playedSources < sources, true);
+    assert.equal(song.voices.lead.instrument, 'electricPiano');
 });

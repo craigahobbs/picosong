@@ -5,6 +5,7 @@
 
 import {SongPlayback, renderAudio} from 'plunk/lib/play.js';
 import {renderSeconds} from 'plunk/lib/render.js';
+import {songPlayedAs} from 'plunk/lib/steps.js';
 
 
 // The most songs whose audio is kept - the playing song's, the next song's, and the song's that was just played
@@ -32,6 +33,15 @@ const historyStored = 20;
  * played (see Player.store)
  */
 export const storagePlayer = 'plunk.player';
+
+
+/**
+ * The local storage key of the songs' voices played as other instruments - a hidden setting, for an experiment: the
+ * JSON of an object of each voice's name, or instrument's name, to the instrument it's played as (see
+ * [songPlayedAs]{@link module:lib/steps.songPlayedAs}) - e.g. {"electricGuitar": "electricGuitarModel"}. It's read
+ * when a song is rendered.
+ */
+export const storagePlayAs = 'plunk.playAs';
 
 
 /**
@@ -72,7 +82,7 @@ export class Player {
         this.window = window;
         this.library = library;
         this.output = output;
-        this.render = render ?? ((song, onProgress) => renderAudio(song, {window, onProgress}));
+        this.render = render ?? ((song, onProgress) => renderAudio(songPlayedAs(song, this.playAs()), {window, onProgress}));
         output.onRestart = () => this.onRestart();
         this.artworkImage = artworkImage;
         this.onChange = onChange;
@@ -488,6 +498,18 @@ export class Player {
                 this.changed();
             }
         }
+    }
+
+    // Get the songs' voices that are played as other instruments (the hidden setting - see storagePlayAs) - none if it
+    // isn't set, or isn't an object's JSON
+    playAs() {
+        let playAs = null;
+        try {
+            playAs = JSON.parse(this.storage?.getItem(storagePlayAs) ?? 'null');
+        } catch {
+            // The setting isn't JSON
+        }
+        return playAs !== null && typeof playAs === 'object' && !Array.isArray(playAs) ? playAs : {};
     }
 
     // Get a song's audio - a song is rendered once, and its audio is kept while it's one of the last songs played

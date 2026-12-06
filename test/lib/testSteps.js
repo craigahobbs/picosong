@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {beatChord, partBars, patternNotes, songPans, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
+import {beatChord, partBars, patternNotes, songPans, songPlayedAs, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
 import {originals, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
@@ -235,4 +235,30 @@ test('patternNotes', () => {
     assert.deepEqual(notes('C', 'major', 48, 'chord3'), [55]);
     assert.deepEqual(notes('C', 'major', 48, 'chord4'), [60]);
     assert.deepEqual(notes('C', 'power', 48, 'chord4'), [67]);
+});
+
+
+test('songPlayedAs', () => {
+    // A voice is played as its name's instrument, or else as its instrument's - the song isn't changed
+    const song = testSong('Song');
+    song.voices = {
+        'lead': {'instrument': 'electricGuitar', 'volume': 1},
+        'rhythm': {'instrument': 'electricGuitar', 'volume': 0.5},
+        'bass': {'instrument': 'bass', 'volume': 1}
+    };
+    const voices = structuredClone(song.voices);
+    const played = songPlayedAs(song, {'electricGuitar': 'electricGuitarModel', 'rhythm': 'acousticGuitar'});
+    assert.deepEqual(played.voices, {
+        'lead': {'instrument': 'electricGuitarModel', 'volume': 1},
+        'rhythm': {'instrument': 'acousticGuitar', 'volume': 0.5},
+        'bass': {'instrument': 'bass', 'volume': 1}
+    });
+    assert.equal(played.voices.bass, song.voices.bass);
+    assert.deepEqual(song.voices, voices);
+    assert.equal(played.title, song.title);
+
+    // A name that isn't an instrument's, or the voice's own instrument, changes nothing - the song itself is returned
+    assert.equal(songPlayedAs(song, {}), song);
+    assert.equal(songPlayedAs(song, {'lead': 'kazoo', 'bass': 'bass', 'electricGuitar': 3, 'toString': 'piano'}), song);
+    assert.equal(songPlayedAs(song, {'lead': null, 'electricGuitar': 'piano'}).voices.lead.instrument, 'electricGuitar');
 });
