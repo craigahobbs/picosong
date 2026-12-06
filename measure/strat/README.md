@@ -140,7 +140,12 @@ Since the milestone (2026-12-06):
   beam, its width from its mass) is the weakest of the construction's assumptions: a Strat's body has its cutaways
   and its routs (the vibrato's cavity through it, the pickups' under the pickguard) where it meets the neck. Either a
   measurement (the joint's, and the body's stiffness at the pocket - rig row 8) or a body that isn't a beam (asked for
-  first - a 3-D body is not to be built without asking) would decide it.
+  first - a 3-D body is not to be built without asking) would decide it. Kept as an experimental part that failed its
+  benchmark (the owner's choice). For a later attempt (not started): Fleischer's second mode is a coupled pair -
+  bending with torsion, at 196.5 and 251.5 Hz - and the beam's one bending mode at 241 Hz falls between them; a beam
+  that only bends can't make the pair. The first thing to try is a one-dimensional beam that bends and twists, coupled
+  by the headstock's and the body's asymmetry - before any two- or three-dimensional body. The owner lifted the
+  restriction on a torsion model for that attempt.
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is
