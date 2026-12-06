@@ -1,0 +1,34 @@
+{
+    "name": "nut-lossier",
+    "base": "strat",
+    "change": "a lossier nut - its groove cut or seated more loosely (nutFit x2: the nut's own conductance above 1 kHz doubled, the top of the build spread)",
+    "runs": [
+        {
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "highDecay",
+                    "direction": "up",
+                    "notes": "open",
+                    "why": "an open string's high partials are reflected at the nut: its conductance above 1 kHz is a loss at each reflection (sigma = T G / L), so doubling it adds to their decay - the nut's part supplies 0.2 - 0.4 1/s at its stated value (budget.mjs)"
+                },
+                {
+                    "quantity": "highDecay",
+                    "direction": "unchanged",
+                    "notes": "fretted",
+                    "why": "a fretted note ends at its fret, not at the nut - the nut's conductance isn't in it (the fret's and the finger's own aren't modelled)"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "unchanged",
+                    "why": "the conductance takes energy as the note decays, not at the pluck - the level at 0.1 s barely moves"
+                }
+            ],
+            "found": "As expected on every note: the open strings' high partials decay faster (E4 9.0 -> 10.7, B3 7.1 -> 8.6, G3 5.9 -> 7.8 dB/s) - audible (2.4 thresholds, spectrum, E4 open); the fretted notes' are exactly unchanged (the nut isn't in them); the level is unchanged (within 0.1 dB)."
+        }
+    ],
+    "overrides": {
+        "nutFit": 2
+    }
+}

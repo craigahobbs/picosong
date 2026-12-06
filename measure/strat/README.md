@@ -83,13 +83,17 @@ As it stands (2026-12-05): the plain strings (G3, B3, E4) in regime (a) are comp
   - the circuit (`zollner-circuit`);
   - fidelity (what plays is the model - item 6);
   - speed (item 9).
-- Plausible but unvalidated: the decay. The string's own loss and the neck's coupling have no independent test.
-  - The string's loss has no part-level test at all: its input is Zollner's wire, and the IJLRA frame's strings test
-    only the formula's shape.
-  - The neck's coupling has no decided one: every case where it dominates is undecided over its paper's unstated
-    quantities.
-  - The whole-Strat decays (`zollner-strat-decays` - 31 of 34 bands pass, at one neck scaling for each guitar) were
-    what prompted the loss's source (the ledger's entry 3), so they can't also validate it.
+- Accounted for, conditional on the build: the decay (since 2026-12-05 - ledger entries 18 and 19). The string's own
+  loss is derived, with no empirical constant: air, and - under hearing on every plain gauge the derivation is checked
+  to, so switched off - bending. The terminations are measured parts, each a construction choice with a stated value
+  from a real instrument (the neck's modes, Fleischer's; the nut's groove and the saddle, Zollner's), and how a build's
+  parts differ is the build spread (the neck's modes' frequencies, the nut's fit, the saddle's seating). The whole-Strat
+  decays pass 33 of 34 bands, each guitar at one build within that spread. That isn't an independent validation, and
+  can't be for a guitar whose contacts weren't measured: the terminations' values were chosen after the decays showed
+  where the model was short, and the spread is where the passes are found. The model's claim is conditional on the
+  build - rig rows 6 and 7 (a guitar's own saddles and nut slots, under load) would test it on a specific guitar.
+  - The neck's coupling has no decided part-level test: every case where it dominates is undecided over its paper's
+    unstated quantities.
 
 Since the milestone (2026-12-06):
 
@@ -97,17 +101,19 @@ Since the milestone (2026-12-06):
   by gauge and frequency, plus steel's internal friction from the materials literature, with its range. A string under
   tension strains its material, to first order, only by bending, so it has no loss of its own that's independent of
   frequency: the constant Q once fitted to Zollner's wire (`plainDislocationQ`) was its supports' loss, and it's
-  retired (ledger entries 15 and 17).
-- Above 1 kHz the string's terminations are measured parts, each another guitar's ("similar"): the saddle's
-  conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the nut's own a Les Paul's E4
-  nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is still the neck's modes at its
-  fret and the hand's damping of them). Below 1 kHz they're as before (Fleischer's hardtail bridge, and the neck's
-  modes).
-- The whole-Strat decays pass 30 of 34 bands (4 fail - B3 at 4.8 - 8 kHz on all three of its curves, and E4's
-  fretboard-normal 0.6 - 1.2 kHz). `budget.mjs` is the loss budget: what each band loses beyond the derived string and
-  Fleischer's joints, what the saddle and the nut supply of it, and what remains. The nut supplies most of it at 1 -
-  2 kHz, and a third to a half above 2 kHz; the saddle almost none. What remains rises with frequency (log - log slope
-  1.0 - 1.5) and is much the same on each string at a frequency: about 0.5 - 1.1 1/s at 4 - 8 kHz.
+  retired (ledger entries 15 and 17). The bending loss is under hearing on every plain gauge to the wire's 0.7 mm (at
+  most 0.8 thresholds, a G string of 0.7 mm), so it's off (rule 10 - entry 19), kept for the wire's check.
+- Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
+  instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
+  nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is
+  still the neck's modes at its fret and the hand's damping of them). A build's are set by two factors on them - the
+  saddle's seating (`saddleSeating`) and the nut's fit (`nutFit`), 0.5 - 2 (the spread between builds, and the range
+  the instrument file accepts). Below 1 kHz they're as before (Fleischer's hardtail bridge, and the neck's modes).
+- The whole-Strat decays pass 33 of 34 bands, each guitar at one build (the neck's modes' frequencies, the nut's fit,
+  and the saddle's seating, each across its spread); at the stated values alone (every factor 1) 30 pass. The one that
+  fails - E4's fretboard-normal 0.6 - 1.2 kHz - fails under every build; its two-dimensional analysis passes, so it's
+  recorded as a question about that measurement's analysis. `budget.mjs` is the loss budget: what each band loses
+  beyond the derived string and Fleischer's joints, what the saddle and the nut supply of it, and what remains.
 
 The milestone's run is kept in `milestones/plain-strings-a/` (`report.md`, `results.json`, `manifest.json`), so its
 numbers can be checked without rendering. The ledger below is what the claim is to be read against, and the known
@@ -138,24 +144,25 @@ be read against this list.
 | 15 | `plainDislocationQ` (a frequency-independent Q, fitted to Zollner's wire with the loss angle) retired from the string; the plain loss's angle derived (Zener's thermoelastic angle, and steel's friction from the literature); the wire's remaining loss refitted as its supports' - a lossy stiffness, the termination loss's stand-in (`terminationLoss`, rule 11) | The loss budget (`budget.mjs`): with the constant term off, the whole-Strat decays' unexplained loss rises about as f^1.2 - 1.4 and is the same on every plain string at a frequency - an end conductance's shape, not a stiffness's | No first-order strain of a string under tension but its bending's can give a constant Q; an end of a lossy stiffness does. The stand-in comes from the wire, not from the whole-Strat decays, but its placement (at the terminations) was decided after seeing them: they don't validate it. What would test it: a saddle's and a nut slot's admittance to 8 kHz on a guitar (`rig/`, section 9, row 6), or a plain string's decays on rigid supports of known loss (row 5) | The owner ruled; Claude implemented |
 | 16 | The plectrum's test runs at the plectrum's own resolution (32x oversampling), not 8x | After 15, its assertions that a shallower depth plucks with less, and a deeper one harder, failed: at 8x (and 16x) the experimental plectrum's force isn't monotonic in its depth (ff plucked softer than mf at 8x) - before 15 too; they held by chance. (First relaxed - the shallower-depth assertion dropped - then restored at 32x, where both hold.) At 32x no pluck reaches the edge's flat contact (the string leaves over a corner at every pick angle tried, -40 to 25 degrees), so that branch is covered by one 8x pluck whose step overshoots onto it, labelled so | A test of the plectrum at a resolution where it's wrong tests nothing; the plectrum is off, and its own benchmark judges it | Claude |
 | 17 | The terminations above 1 kHz: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124), the nut's a Les Paul's E4 nut groove's (Fig. 7.74), each by third-octave band, "similar", its range the band's spread widened 2x; the stand-in (`terminationLoss`, 15) removed | The loss budget after 15: the whole-Strat decays' unexplained loss, about an end conductance's shape, at 0.15 - 1.5 1/s | Part-level measurements of the parts the model was short of (rule 9), from other guitars (rule 11). They were chosen after the whole-Strat decays showed where the model was short, so the decays don't independently validate them; rig rows 6 and 7 (each part's admittance under the string's load, to 8 kHz, several specimens) would. The wire's bearings stood in for parts that now have their own measurements, so none of the stand-in is kept: the wire's supports' loss is the wire's alone (`plainloss.mjs`). In the plane of the fingerboard nothing is measured of either - the normal direction's values (rule 11) | The owner chose the measurements (option 1, and the nut); Claude implemented |
+| 18 | The nut's and the saddle's conductances above 1 kHz reclassified as construction choices (stated values from real instruments, as the neck's modes are), with a build's factors on them (`nutFit`, `saddleSeating`: 0.5 - 2 - the spread, and the range the file accepts); the whole-Strat decays judged with the build spread on the nut and the saddle as well as the neck - one build for each measured guitar across all its bands | 30 of 34 bands passed at the stated values; the remainder at high frequencies was much the same on each string, the shape of an end's conductance | Contact losses are a property of the build: how each contact is cut and seated (Zollner: identical saddles differ, p. 7-81; a nut groove's beats came back changed when the string was set in it again, p. 7-72). No part-level spread between specimens is measured - the 2x each way is rule 11's widening. With it 33 of 34 pass, but the decay isn't independently validated, and can't be for a guitar whose contacts weren't measured: the values were chosen after the decays showed the shortfall, and the passes are found within the spread (Fig. 7.77's guitar only with its nut at 2x, the top of the range). The model's claim on the decay is conditional on the build. Rig rows 6 and 7 are the measurements that would test it on a specific guitar | The owner |
+| 19 | `plainLoss` (the bending loss) switched off by rule 10, kept for the wire's check | On the instrument's own strings it moved the output 0.4 thresholds at most | Tested at the heaviest plain gauges (E4 to .013", B3 to .018", G3 to .026" and Zollner's wire's 0.7 mm): at most 0.81 thresholds (G3 of 0.7 mm, fret 5) - under hearing across the whole range the derivation is checked to. The instrument file sets no limit on a gauge, so a heavier plain string would need the test again | The owner (the rule); Claude (the test) |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
 
-- `zollner-strat-decays`: since ledger entry 17, 30 of 34 bands pass (4 fail): B3 at 4.8 - 8 kHz on all three of its
-  curves (1.07 - 1.44 thresholds), and E4's fretboard-normal 0.6 - 1.2 kHz (1.17 - its two-dimensional analysis
-  passes). What remains beyond the derived string and the measured terminations rises with frequency and is much the
-  same on each string (`budget.mjs`: about 0.5 - 1.1 1/s at 4 - 8 kHz); no part is added for it.
-- `zollner-strat-decays`: B3 4.8 - 8 kHz, 1.01 and 1.28 (Fig. 7.77, the solid saddle, twice) - the model loses less
-  than the guitar. The bridge isn't the part (Zollner's Strat bridge's conductance is insignificant above 800 Hz, Fig.
-  7.124), and the plain loss's range doesn't fit the shape. The longitudinal waves were tested as a prediction
-  (`longitudinal.mjs`): the plain strings' open partials don't all dip at the same frequencies, and fretted shorter,
-  the dips don't rise in proportion - so the part wasn't added. The measurement that would settle it: `rig/`'s row 6.
-- `zollner-strat-decays`: Fig. 7.82's Strat passes all of its bands only at a neck scaling of x0.91 - 0.925, the
-  bottom of the spread between builds (its G3's fundamental, on a neck mode, needs it). Fig. 7.77's guitar ties at
-  six scalings, and Fig. 7.81's at all thirteen (its E4 is clear of the neck's modes). So the pass holds even if all
-  three were one guitar - at x0.91 or x0.925. That pass is fragile: it rests on the edge of the neck's spread, and a
-  narrower spread (or this guitar's neck, measured) could turn its G3's fundamental into a failure.
+- `zollner-strat-decays`: since ledger entry 18, 33 of 34 bands pass, each guitar at one build. The one that fails,
+  E4's fretboard-normal 0.6 - 1.2 kHz (1.17 thresholds), fails under every build of the spread; its two-dimensional
+  analysis, of the same pluck, passes (0.44) - a question about that measurement's analysis (Zollner: a beating or a
+  bending decay curve makes the fretboard-normal analysis ambiguous, p. 7-82), not a part the model lacks.
+- `zollner-strat-decays`: the passes rest on the build spread. Fig. 7.77's non-trem Strat passes all of its bands only
+  with its nut at 2x (the top of the nut's fit's range) and its neck at x0.91 - 1.045; Fig. 7.82's Strat only with its
+  nut at 1.41x - 2x and its neck at x1.06; Fig. 7.81's at most builds. At the stated values alone (every factor 1),
+  B3 at 4.8 - 8 kHz fails on all three of its curves and Fig. 7.82's G3 fundamental fails (on a neck mode). A narrower
+  spread - a guitar's nut and saddles measured (rig rows 6 and 7) - could turn them back into failures.
+- The saddle's stated conductance is small: across its whole range it moves the decays by a few hundredths of 1/s
+  (the `saddle-better-seated` experiment: under hearing). Zollner's vintage saddles halve the high partials' decay
+  times (Fig. 7.77) - a saddle that absorbs that much is far beyond 2x of this one's conductance, so the seating's range
+  doesn't cover a sheet-metal saddle.
 - The neck's coupling has no decided part-level test (11): its formula is checked against the exact modes (exact
   case 9), and the assembled Strats' decays are its only measured check.
 - The plain strings' own loss has no independent part-level test (3, 4): the assembled Strats' decays are its only

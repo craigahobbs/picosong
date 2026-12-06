@@ -1,0 +1,27 @@
+{
+    "name": "saddle-better-seated",
+    "base": "strat",
+    "change": "a better-seated saddle - its screws and its string's notch firmer (saddleSeating x0.5: the saddle's conductance above 1 kHz halved, the bottom of the build spread)",
+    "runs": [
+        {
+            "regime": "a",
+            "written": "2026-12-05, before its first run in regime (a)",
+            "expected": [
+                {
+                    "quantity": "highDecay",
+                    "direction": "down",
+                    "why": "every note's string is reflected at the saddle: halving its conductance above 1 kHz halves its loss there, so the high partials decay more slowly - on every note, open or fretted. The saddle's measured conductance is small (its part supplies a few hundredths of 1/s - budget.mjs), so the change may be under hearing"
+                },
+                {
+                    "quantity": "level",
+                    "direction": "unchanged",
+                    "why": "the conductance takes energy as the note decays, not at the pluck"
+                }
+            ],
+            "found": "As expected in direction on every note - the high partials decay 0.1 - 0.2 dB/s more slowly, open and fretted - but under hearing (0.3 thresholds at most): the saddle's stated conductance above 1 kHz (a vibrato Strat's, Zollner) is small beside the nut's and the air's losses, so halving it moves little. The level is unchanged."
+        }
+    ],
+    "overrides": {
+        "saddleSeating": 0.5
+    }
+}

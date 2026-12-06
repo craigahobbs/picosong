@@ -40,6 +40,14 @@ function brightness(samples) {
     return num / den;
 }
 
+// The high partials' decay rate (dB/s): the partials from 1 kHz, each one's first span's (0.1 - 1 s), weighted by its
+// power at 0.1 s
+function highDecay(d) {
+    const high = d.partials.filter((p) => p.f >= 1000 && p.decay1 !== null);
+    const weights = high.map((p) => 10 ** (p.levels[1] / 10));
+    return high.reduce((sum, p, px) => sum - p.decay1 * weights[px], 0) / weights.reduce((sum, w) => sum + w, 0);
+}
+
 function measure(inst, ix, fret, dynamic) {
     const note = dynamic === 'a' ? renderNote(inst, ix, fret, null, {'force': REGIME_A_FORCE, 'seconds': 2.6}) :
         renderNote(inst, ix, fret, dynamic, {'seconds': 2.6});
@@ -49,10 +57,11 @@ function measure(inst, ix, fret, dynamic) {
         'level': d.level,
         'inharmonicity': d.B,
         'glide': Math.max(...d.glide.map(Math.abs)),
-        'contacts': note.contacts ? note.contacts.reduce((sum, count) => sum + count, 0) : 0
+        'contacts': note.contacts ? note.contacts.reduce((sum, count) => sum + count, 0) : 0,
+        'highDecay': highDecay(d)
     }};
 }
-const UNITS = {'brightness': 'Hz', 'level': 'dB', 'inharmonicity': '', 'glide': 'cents', 'contacts': ''};
+const UNITS = {'brightness': 'Hz', 'level': 'dB', 'inharmonicity': '', 'glide': 'cents', 'contacts': '', 'highDecay': 'dB/s'};
 
 const wanted = process.argv.slice(2);
 const files = readdirSync(`${HERE}instruments/experiments`).filter((file) => file.endsWith('.json')).sort();

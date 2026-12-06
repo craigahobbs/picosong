@@ -62,6 +62,8 @@ const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'pool.mjs', 'ensemble.mjs',
 const ENSEMBLE = 32;
 // An assembled guitar's test: the neck's spread, in this many steps
 const SPREAD_STEPS = 13;
+// ... and the nut's fit and the saddle's seating (build factors), in this many steps each
+const BUILD_STEPS = 5;
 
 const only = process.argv.indexOf('--benchmark');
 const onlyBenchmark = only === -1 ? null : process.argv[only + 1];
@@ -415,26 +417,43 @@ const EVALUATORS = {
     },
     // An assembled guitar's decays (a test - the guitar under test, set as the measurement): each curve's partials' T30
     // (one vertex per partial), against the model's fretboard-normal modes' - each band's mean (geometric). The
-    // measured guitar is another specimen: its neck's modes are where any Strat's may be (their frequencies moved
-    // together through their uncertainty - the spread between builds). One measured guitar has one neck: each guitar's
-    // curves (a curve's "guitar") are judged at one neck scaling for all of its bands - the scaling under which the
-    // most of its bands pass. A band passes if it passes under every scaling that ties for the most, fails if it fails
-    // under every one, and is otherwise undecided.
+    // measured guitar is another build: its construction's choices that differ between builds - the neck's modes
+    // (their frequencies moved together through their spread), the nut's fit, and the saddle's seating (each across its
+    // range, BUILD_STEPS steps evenly in log) - are where any Strat's may be. One measured guitar is one build: each
+    // guitar's curves (a curve's "guitar") are judged at one build for all of its bands - the builds under which the
+    // most of its bands pass. A band passes if it passes under every build that ties for the most, fails if it fails
+    // under every one, and is otherwise undecided; and whether it fails under every build of the whole spread is said.
     'decays': (bench, under, setupOverrides = {}) => {
         const m = bench.measured;
         const setup = under.with({'off': bench.off ?? [], 'overrides': {...bench.overrides, ...setupOverrides}});
         const spread = setup.on('neck') ? setup.spec.parts.neck.constants.neckModes.uncertainty.fields.frequency : 0;
         const scales = Array.from({'length': SPREAD_STEPS}, (_, kx) => 1 - spread + 2 * spread * kx / (SPREAD_STEPS - 1));
-        const necks = scales.map((scale) => (scale === 1 ? setup : setup.with({'overrides': {
-            'neckModes': setup.value('neckModes').map((mode) => ({...mode, 'frequency': mode.frequency * scale}))
-        }})));
+        // A build factor's steps (evenly in log across its range), or its value alone
+        const factorSteps = (name, part) => {
+            if (!setup.has(name) || !setup.on(part)) { return [null]; }
+            const [lo, hi] = setup.constants().find((c) => c.name === name).uncertainty.range;
+            return Array.from({'length': BUILD_STEPS}, (_, kx) => +(lo * (hi / lo) ** (kx / (BUILD_STEPS - 1))).toPrecision(6));
+        };
+        const builds = [];
+        for (const neck of scales) {
+            for (const nutFit of factorSteps('nutFit', 'nut')) {
+                for (const saddleSeating of factorSteps('saddleSeating', 'bridge')) {
+                    builds.push({neck, nutFit, saddleSeating});
+                }
+            }
+        }
+        const variants = builds.map(({neck, nutFit, saddleSeating}) => setup.with({'overrides': {
+            ...(neck === 1 ? {} : {'neckModes': setup.value('neckModes').map((mode) => ({...mode, 'frequency': mode.frequency * neck}))}),
+            ...(nutFit === null ? {} : {nutFit}),
+            ...(saddleSeating === null ? {} : {saddleSeating})
+        }}));
         const cases = [];
         for (const curve of m.curves) {
             const t30s = (inst) => {
                 const {modes} = noteModes(inst, curve.string, curve.fret ?? 0);
                 return new Map(modes.filter((x) => x.direction === 'z').map((x) => [x.n, 3 * Math.LN10 / 2 / x.sigma]));
             };
-            const centre = t30s(setup), others = necks.map(t30s);
+            const centre = t30s(setup), others = variants.map(t30s);
             const pairs = [];
             curve.points.forEach(([frequency, measured], px) => {
                 const n = px + 1;
@@ -453,14 +472,18 @@ const EVALUATORS = {
                     'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': null, unitsAt, 'guitar': curve.guitar, 'error': `decay rate x${ratio.toFixed(2)}`});
             });
         }
+        const span = (list) => [Math.min(...list), Math.max(...list)];
         for (const guitar of new Set(cases.map((c) => c.guitar))) {
             const its = cases.filter((c) => c.guitar === guitar);
-            const passes = scales.map((scale, sx) => its.filter((c) => c.unitsAt[sx] <= 1).length);
-            const best = scales.map((scale, sx) => sx).filter((sx) => passes[sx] === Math.max(...passes));
+            const passes = builds.map((build, bx) => its.filter((c) => c.unitsAt[bx] <= 1).length);
+            const best = builds.map((build, bx) => bx).filter((bx) => passes[bx] === Math.max(...passes));
+            const chosen = best.map((bx) => builds[bx]);
+            const ranges = Object.fromEntries(['neck', 'nutFit', 'saddleSeating'].map((key) => [key, chosen[0][key] === null ? null : span(chosen.map((b) => b[key]))]));
             for (const c of its) {
-                const pass = best.filter((sx) => c.unitsAt[sx] <= 1).length;
+                const pass = best.filter((bx) => c.unitsAt[bx] <= 1).length;
                 c.verdict = pass === best.length ? 'pass' : pass === 0 ? 'fail' : 'undecided';
-                c.neck = {'scales': best.map((sx) => scales[sx]), 'units': best.map((sx) => c.unitsAt[sx])};
+                c.build = {'count': best.length, 'of': builds.length, ranges, 'units': span(best.map((bx) => c.unitsAt[bx])),
+                    'least': Math.min(...c.unitsAt)};
             }
         }
         return cases;
@@ -586,10 +609,10 @@ function runBenchmark(bench, under, setupOverrides = {}) {
     }
     const verdicts = (v) => cases.filter((c) => c.verdict === v).length;
     const undecided = verdicts('undecided');
-    // (an assembled guitar's test: each guitar's neck scaling)
-    const necks = cases.some((c) => c.neck) ? Object.fromEntries([...new Set(cases.map((c) => c.guitar))].map((g) => [g, cases.find((c) => c.guitar === g).neck.scales])) : null;
+    // (an assembled guitar's test: each guitar's builds)
+    const builds = cases.some((c) => c.build) ? Object.fromEntries([...new Set(cases.map((c) => c.guitar))].map((g) => [g, cases.find((c) => c.guitar === g).build])) : null;
     const sorted = cases.map((c) => c.units).sort((a, b) => a - b);
-    return {cases, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), necks, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
+    return {cases, within, undecided, 'passed': verdicts('pass'), 'failed': verdicts('fail'), builds, 'count': cases.length, 'median': sorted[sorted.length >> 1], 'worst': sorted[sorted.length - 1]};
 }
 
 // ---- The run
@@ -646,7 +669,9 @@ for (const bench of benches) {
         ends[u.label] = await Promise.all(u.range.map(async (value) => (await benchmarkResult(bench, inst, {[u.name]: value})).worst));
     }
     results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {}), 'regime': bench.regime, 'role': bench.role ?? null};
-    const spread = r.necks ? `; each guitar at one neck scaling - ${Object.entries(r.necks).map(([g, scales]) => `${g}: x${scales.map((x) => x.toFixed(3)).join(', x')}`).join('; ')}` : '';
+    const range = ([lo, hi], digits = 3) => (lo === hi ? `x${lo.toFixed(digits)}` : `x${lo.toFixed(digits)} - ${hi.toFixed(digits)}`);
+    const buildOf = (b) => `${b.count} of ${b.of} builds tie - neck x${range(b.ranges.neck).slice(1)}${b.ranges.nutFit ? `, nut fit ${range(b.ranges.nutFit, 2)}` : ''}${b.ranges.saddleSeating ? `, saddle seating ${range(b.ranges.saddleSeating, 2)}` : ''}`;
+    const spread = r.builds ? `; each guitar at one build - ${Object.entries(r.builds).map(([g, b]) => `${g}: ${buildOf(b)}`).join('; ')}` : '';
     say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.passed} pass, ${r.failed} fail, ${r.undecided} undecided, of ${r.count} (${r.within} within the threshold at the centre${spread}); median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
     say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);
     for (const [label, [lo, hi]] of Object.entries(ends)) { say(`- the setup's ${label} at its ends: worst ${lo.toFixed(2)} / ${hi.toFixed(2)}`); }
@@ -656,7 +681,7 @@ for (const bench of benches) {
     for (const c of r.cases) {
         const fmt = (x) => (typeof x === 'number' ? (Math.abs(x) >= 100 ? x.toFixed(0) : Math.abs(x) >= 1 ? x.toFixed(2) : x.toExponential(2)) : x);
         const interval = c.rangeUnits ? ` (its interval ${c.rangeUnits.map((x) => x.toFixed(1)).join(' to ')})` : '';
-        const neck = c.neck ? ` (at its guitar's neck scaling: ${c.neck.units.map((x) => x.toFixed(2)).join(', ')})` : '';
+        const neck = c.build ? ` (at its guitar's builds: ${c.build.units.map((x) => x.toFixed(2)).join(' - ')}; across the whole spread at least ${c.build.least.toFixed(2)}${c.build.least > 1 ? ' - fails under every build' : ''})` : '';
         const over = c.unitsRange ? ` (over the unknowns ${c.unitsRange.map((x) => x.toFixed(2)).join(' - ')})` : '';
         say(`| ${c.label} | ${fmt(c.measured)} | ${fmt(c.model)} | ${c.error} | ${c.units.toFixed(2)}${interval}${neck}${over} - ${c.verdict} |`);
     }
@@ -797,11 +822,11 @@ say('\n## Regime (a), the plain strings (E4, B3, G3)\n');
     say('Item 1 - the part-level benchmarks:\n');
     for (const entry of regimeA.filter(([, r]) => !r.role)) { say(line(entry)); }
     say('\nThe neck\'s coupling (the joints\' admittance, Paté\'s eq. 20) has no decided part-level test: every case where the coupling dominates the string\'s loss - Fleischer\'s, and Paté\'s with the capo or the hand - is undecided over its paper\'s unstated quantities, and Paté\'s two decided passes are the cases where the coupling is a small share of the loss (23% and 10% - his measured isolated Q dominates). Exact case 9 checks the formula against the coupled string\'s exact modes; the assembled Strats\' decays (zollner-strat-decays) are its only measured check.');
-    say('\nItem 2 - the assembled guitars\' tests (judges only - another build\'s guitar, within the spread between builds: one neck scaling for each measured guitar):\n');
+    say('\nItem 2 - the assembled guitars\' tests (judges only - another build\'s guitar, within the spread between builds - the neck\'s modes, the nut\'s fit, and the saddle\'s seating: one build for each measured guitar):\n');
     for (const entry of regimeA.filter(([, r]) => r.role === 'test')) { say(line(entry)); }
     say('\nNot counted - the formula\'s shape only (each run with its own fitted values), and input checks (the measurement an input came from):\n');
     for (const entry of regimeA.filter(([, r]) => r.role === 'form' || r.role === 'input')) { say(`${line(entry)} (${ROLES[entry[1].role]})`); }
-    say('\nThe plain strings\' own loss (plainLoss) has no independent part-level test: its input is Zollner\'s wire (an input check), the IJLRA frame\'s strings test only its formula\'s shape, and its only check is the assembled Strats\' decays (zollner-strat-decays). An isolated measurement of a plain guitar string\'s loss would close it (rig/README.md section 9, row 5).');
+    say('\nThe plain strings\' own loss is air\'s, and their bending\'s (plainLoss - derived, and off: under hearing on every gauge to the wire\'s 0.7 mm); the bending\'s input is Zollner\'s wire (an input check). The decay is accounted for conditional on the build: the terminations above 1 kHz are construction choices, and the assembled Strats\' decays pass within the build spread - not an independent validation; a guitar\'s own saddles and nut slots, measured (rig/README.md section 9, rows 6 and 7), would test it on that guitar.');
 
     // Rule 10, across the regimes the main model plays: a part stays on if it's audible in any of them (any string)
     const regimeCells = (label) => NAMES.map((name) => `${name} ${label}`);

@@ -172,8 +172,12 @@ test('noteModes', () => {
 
 
 test('noteModes, zenerAngle - a plain string\'s own loss', () => {
+    // Off in the instrument (under hearing - rule 10): none
+    assert.equal(noteModes(inst, 0, 0).modes[0].losses.internal, 0);
+
     // Its bending loss: the share of the energy in bending times the angle - the friction's, and Zener's
-    const {modes, 's': str} = noteModes(inst, 0, 0);
+    const bending = switched({'plainLoss': true});
+    const {modes, 's': str} = noteModes(bending, 0, 0);
     const tenth = (list) => list.find((each) => each.n === 10 && each.direction === 'z');
     const mode = tenth(modes);
     const share = str.EI * mode.k ** 2 / str.tension;
@@ -188,9 +192,9 @@ test('noteModes, zenerAngle - a plain string\'s own loss', () => {
 
     // Without steel's thermal constants (a benchmark's string), the angle is the friction's alone; a constant Q adds
     const values = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => name !== 'steelConductivity'));
-    const plain = tenth(noteModes(modelValues({...unlimited, values}), 0, 0).modes);
+    const plain = tenth(noteModes(modelValues({...unlimited, values, 'on': {...data.on, 'plainLoss': true}}), 0, 0).modes);
     assert.equal(plain.losses.internal < mode.losses.internal, true);
-    const withQ = tenth(noteModes(modelValues(unlimited, {'plainDislocationQ': 1000}), 0, 0).modes);
+    const withQ = tenth(noteModes(switched({'plainLoss': true}, {'plainDislocationQ': 1000}), 0, 0).modes);
     assert.equal(Math.abs((withQ.losses.internal - mode.losses.internal) / (Math.PI * mode.frequency / 1000) - 1) < 1e-3, true);
 });
 
@@ -204,6 +208,16 @@ test('bridgeAdmittance, noteModes - the saddle\'s and the nut\'s measured tables
     const values = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => name !== 'bridgeTable'));
     const untabled = modelValues({...unlimited, values});
     assert.equal(bridgeAdmittance(untabled, 5000)[0], data.values.bridgeConductance);
+    // The saddle's seating scales its table's conductance, not the flat conductance below it
+    const seated = modelValues(unlimited, {'saddleSeating': 0.5});
+    assert.equal(bridgeAdmittance(seated, table[0][0])[0], 0.5 * table[0][1]);
+    assert.equal(bridgeAdmittance(seated, 500)[0], data.values.bridgeConductance);
+    // A model without the build's factors (a benchmark's) has its tables as they are
+    const unbuilt = Object.fromEntries(Object.entries(unlimited.values).filter(([name]) => name !== 'saddleSeating' && name !== 'nutFit'));
+    const asMeasured = modelValues({...unlimited, 'values': unbuilt});
+    assert.equal(bridgeAdmittance(asMeasured, table[0][0])[0], table[0][1]);
+    const tenthLoss = (model) => noteModes(model, 0, 0).modes.find((each) => each.n === 10 && each.direction === 'z').losses.neck;
+    assert.equal(tenthLoss(asMeasured), tenthLoss(modelValues(unlimited, {'nutFit': 1})));
 
     // The nut's: an open string's, above its first frequency, in both directions; not a fretted note's, nor with it off
     const nutG = (model, fret, partial, direction) => {
@@ -217,6 +231,9 @@ test('bridgeAdmittance, noteModes - the saddle\'s and the nut\'s measured tables
         assert.equal(added > 0.5 * data.values.nutTable[5][1] && added < 2 * data.values.nutTable[6][1], true);
         assert.equal(nutG(inst, 0, 1, direction), nutG(nutOff, 0, 1, direction));
         assert.equal(nutG(inst, 5, 10, direction), nutG(nutOff, 5, 10, direction));
+        // The nut's fit scales it
+        const looser = nutG(modelValues(unlimited, {'nutFit': 2}), 0, 10, direction) - nutG(nutOff, 0, 10, direction);
+        assert.equal(Math.abs(looser / added - 2) < 1e-9, true);
     }
 });
 
