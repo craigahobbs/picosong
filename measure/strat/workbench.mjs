@@ -29,6 +29,7 @@ import {STRIKE_SPANS} from './worker.mjs';
 import {createHash} from 'node:crypto';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
+import {guitarBeam} from './neck.mjs';
 import {circuitAnalog, circuitResponse, noteModes, plectrumPluck, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {bands, glide} from './strike.mjs';
 import {describe} from './describe.mjs';
@@ -272,6 +273,57 @@ const EVALUATORS = {
             return {'label': `${c.label ?? `fret ${c.fret ?? m.fret ?? 0} partial ${n} ${direction}`}${over}`, unitsRange, 'measured': c[quantity], 'model': model, quantity,
                 'units': benchmarkUnits('decay', ratio, thresholds), 'rangeUnits': range ? range.map((r) => benchmarkUnits('decay', r, thresholds)) : null, 'error': `decay rate x${ratio.toFixed(2)}`};
         });
+    },
+    // The neck's modes from its construction (neck.mjs), like for like: each mode's frequency (the conductance the
+    // model's mode has at the measured frequency, relative to its peak - the dead spot it would make on the measured
+    // note) and its shape (the conductance's ratio at each measured point where the measured shape is at least the
+    // threshold of its largest; the shape's scale the log-mean's), each in decay thresholds as if the coupling
+    // dominated the decay - over the setup's unknowns' ends (one at a time)
+    'neckBeam': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        const setup = setupOf(bench, under, setupOverrides);
+        const ends = setup.uncertain().filter((u) => setup.index.get(u.constant).constant.input === 'neckBeam').flatMap((u) => [u.low, u.high]);
+        const variants = [setup, ...ends.map((end) => setup.with({'overrides': end, 'unvalidated': 'mark'}))];
+        const beams = variants.map((variant) => guitarBeam((name) => variant.value(name), m.modes.length));
+        const shapeRatios = (beam, k) => {
+            const mode = beam.modes[k];
+            const points = m.modes[k].shape.filter(([, y]) => y !== null && Math.abs(y) >= m.threshold);
+            const model = points.map(([x]) => mode.phi(x * beam.nut));
+            // (the sign: the model's at the measured largest point)
+            const [xMax] = m.modes[k].shape.reduce((a, b) => (b[1] !== null && Math.abs(b[1]) > Math.abs(a[1]) ? b : a));
+            const sign = Math.sign(mode.phi(xMax * beam.nut)) * Math.sign(m.modes[k].shape.find(([x]) => x === xMax)[1]);
+            const same = points.map(([, y], px) => Math.sign(model[px] * sign) === Math.sign(y));
+            const logs = points.map(([, y], px) => Math.log(Math.abs(model[px] / y))).filter((_, px) => same[px]);
+            const scale = Math.exp(logs.reduce((sum, x) => sum + x, 0) / Math.max(logs.length, 1));
+            // (a point of the opposite sign - a node on the wrong side of it - is the shape's worst: its conductance
+            // a thousandth)
+            return points.map(([x, y], px) => ({x, 'ratio': same[px] ? (model[px] / scale / y) ** 2 : 1e-3, y}));
+        };
+        const cases = [];
+        m.modes.forEach((measured, k) => {
+            const centre = beams[0].modes[k];
+            // The frequency
+            const deadSpot = (mode) => 1 / (1 + ((mode.frequency / measured.frequency - measured.frequency / mode.frequency) / (2 * mode.damping)) ** 2);
+            const frequencyUnits = beams.map((beam) => benchmarkUnits('decay', deadSpot(beam.modes[k]), thresholds));
+            const fs = beams.map((beam) => beam.modes[k].frequency);
+            cases.push({
+                'label': `${measured.label}'s frequency: ${measured.frequency} Hz measured, the model's ${centre.frequency.toFixed(1)} Hz (${Math.min(...fs).toFixed(0)} - ${Math.max(...fs).toFixed(0)} over the unknowns' ends; its damping ratio ${centre.damping.toFixed(4)})`,
+                'measured': measured.frequency, 'model': centre.frequency, 'units': frequencyUnits[0], 'unitsRange': [Math.min(...frequencyUnits), Math.max(...frequencyUnits)],
+                'error': `the frequency x${(centre.frequency / measured.frequency).toFixed(3)}`
+            });
+            // The shape: its worst point
+            const worst = (beam) => shapeRatios(beam, k).reduce((a, b) => (benchmarkUnits('decay', b.ratio, thresholds) > benchmarkUnits('decay', a.ratio, thresholds) ? b : a));
+            const shapeUnits = beams.map((beam) => benchmarkUnits('decay', worst(beam).ratio, thresholds));
+            const w = worst(beams[0]);
+            // (the read's error: the measured shape's point moved by it)
+            const readUnits = [-1, 1].map((d) => benchmarkUnits('decay', w.ratio * (w.y / (w.y + d * m.readError * Math.sign(w.y))) ** 2, thresholds));
+            cases.push({
+                'label': `${measured.label}'s shape, its worst point (${(w.x * 100).toFixed(0)}% of the way to the nut: measured ${w.y.toFixed(2)}, the conductance x${w.ratio.toFixed(2)})`,
+                'measured': w.y, 'model': w.ratio, 'units': shapeUnits[0], 'unitsRange': [Math.min(...shapeUnits), Math.max(...shapeUnits)],
+                'rangeUnits': readUnits, 'error': `the conductance x${w.ratio.toFixed(2)}`
+            });
+        });
+        return cases;
     },
     'inharmonicity': (bench, under) => {
         const setup = setupOf(bench, under);

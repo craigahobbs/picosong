@@ -592,6 +592,385 @@
                         ],
                         "basis": "near the nut: the nut to the second fret"
                     }
+                },
+                "neckModulus": {
+                    "material": "maple",
+                    "property": "modulusL",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "neckDensity": {
+                    "material": "maple",
+                    "property": "density",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "neckLoss": {
+                    "material": "maple",
+                    "property": "lossFactor",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "neckShearModulus": {
+                    "material": "maple",
+                    "property": "shearModulusLR",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "boardModulus": {
+                    "material": "rosewood",
+                    "property": "modulusL",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "boardDensity": {
+                    "material": "rosewood",
+                    "property": "density",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "boardLoss": {
+                    "material": "rosewood",
+                    "property": "lossFactor",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "bodyModulus": {
+                    "material": "ash",
+                    "property": "modulusL",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "bodyDensity": {
+                    "material": "ash",
+                    "property": "density",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "bodyLoss": {
+                    "material": "ash",
+                    "property": "lossFactor",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "bodyShearModulus": {
+                    "material": "ash",
+                    "property": "shearModulusLR",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "rodModulus": {
+                    "material": "steel",
+                    "property": "modulus",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "rodDensity": {
+                    "material": "steel",
+                    "property": "density",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "fretDensity": {
+                    "material": "nickelSilver",
+                    "property": "density",
+                    "input": "neckBeam",
+                    "kind": "construction"
+                },
+                "neckWidthNut": {
+                    "value": 0.0419,
+                    "unit": "m",
+                    "status": "maker",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "source": "Fender's nut width, 1.650 inch (the American Vintage II 1957 Stratocaster's: 42 mm)"
+                },
+                "neckWidth12": {
+                    "value": 0.052,
+                    "unit": "m",
+                    "status": "typical",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.051,
+                            0.055
+                        ],
+                        "basis": "the typical range"
+                    },
+                    "source": "Zollner, Physics of the Electric Guitar, 7.1: at the 12th fret, typically 5.1 - 5.5 cm"
+                },
+                "neckThickness1": {
+                    "value": 0.023,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.0215,
+                            0.0245
+                        ],
+                        "basis": "a thick neck's range at the 1st fret (Zollner's 2.3 - 2.5 cm, the 1st fret its lower end)"
+                    },
+                    "source": "a thick neck, as the measured Stratocaster SRV's (Fleischer 2001: its neck's section about 5 x 2.5 cm) - Zollner, Physics of the Electric Guitar, 7.1: 'baseball bats' 2.3 - 2.5 cm, slender necks 1.8 - 2.0 cm, measured at the 1st and the 12th frets, with the fingerboard"
+                },
+                "neckThickness12": {
+                    "value": 0.025,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.0235,
+                            0.0265
+                        ],
+                        "basis": "a thick neck's range at the 12th fret"
+                    },
+                    "source": "a thick neck, as the measured Stratocaster SRV's (Fleischer 2001: about 2.5 cm) - Zollner, Physics of the Electric Guitar, 7.1: 'baseball bats' 2.3 - 2.5 cm"
+                },
+                "fingerboardThickness": {
+                    "value": 0.004,
+                    "unit": "m",
+                    "status": "typical",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.003,
+                            0.005
+                        ],
+                        "basis": "the typical range"
+                    },
+                    "source": "Zollner, Physics of the Electric Guitar, 7.1: a glued-on fingerboard of about 3 - 5 mm"
+                },
+                "trussRodDiameter": {
+                    "value": 0.0048,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.004,
+                            0.0056
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "a single-action steel rod, 3/16 inch - an estimate (no maker's specification found); at the neutral axis, from the heel's end to the 1st fret"
+                },
+                "fretSection": {
+                    "value": 3e-06,
+                    "unit": "m^2",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            2.2e-06,
+                            3.9e-06
+                        ],
+                        "basis": "vintage to jumbo wire"
+                    },
+                    "source": "the fret wire's section, its crown and its tang - an estimate between a vintage wire (about 2.0 x 1.1 mm crown) and a jumbo (about 2.8 x 1.4 mm), the crown a half-ellipse and the tang about 0.5 x 1.5 mm"
+                },
+                "neckJointFret": {
+                    "value": 16,
+                    "unit": "fret",
+                    "status": "typical",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            15.5,
+                            17
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "a Stratocaster's body meets its neck at about the 16th fret - an estimate from its outline"
+                },
+                "heelLength": {
+                    "value": 0.076,
+                    "unit": "m",
+                    "status": "typical",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.07,
+                            0.082
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "the neck's heel in the body's pocket - about 3 inches, an estimate"
+                },
+                "headstockLength": {
+                    "value": 0.18,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.16,
+                            0.2
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "the headstock beyond the nut - an estimate"
+                },
+                "headstockWidth": {
+                    "value": 0.07,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.06,
+                            0.08
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "the headstock's mean width - an estimate"
+                },
+                "headstockThickness": {
+                    "value": 0.0145,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.013,
+                            0.016
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "the headstock's thickness - an estimate"
+                },
+                "tunerMass": {
+                    "value": 0.03,
+                    "unit": "kg",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.025,
+                            0.05
+                        ],
+                        "basis": "vintage-style to heavier sealed tuners - an estimate"
+                    },
+                    "source": "each tuner, a vintage-style (Kluson-type) tuner with its bushing - an estimate: no maker's mass found"
+                },
+                "bodyMass": {
+                    "value": 2.2,
+                    "unit": "kg",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            1.8,
+                            2.7
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "an ash Stratocaster body, finished, without its hardware - an estimate: no maker's mass found"
+                },
+                "bodyThickness": {
+                    "value": 0.0445,
+                    "unit": "m",
+                    "status": "typical",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.043,
+                            0.046
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "a Stratocaster's body, 1-3/4 inch thick - an estimate"
+                },
+                "bodyTail": {
+                    "value": 0.125,
+                    "unit": "m",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.11,
+                            0.14
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "the body's tail behind the saddles - an estimate"
+                },
+                "bridgeMass": {
+                    "value": 0.34,
+                    "unit": "kg",
+                    "status": "typical",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.3,
+                            0.43
+                        ],
+                        "basis": "the listings' range"
+                    },
+                    "source": "a Fender vintage-style tremolo bridge, 0.75 lb (339 g - a dealer's listing, Mojotone); a Wilkinson/Gotoh vintage tremolo is 0.95 lb (StewMac's listing)"
+                },
+                "pickguardMass": {
+                    "value": 0.3,
+                    "unit": "kg",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.2,
+                            0.4
+                        ],
+                        "basis": "an estimate"
+                    },
+                    "source": "the pickguard with its three pickups and its controls - an estimate, spread over the pickups"
+                },
+                "jointStiffness": {
+                    "value": 56000.0,
+                    "unit": "N m/rad",
+                    "status": "derived",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            5600.0,
+                            110000.0
+                        ],
+                        "basis": "rule 11 - the derivation widened: a finish, the fit, and the screws' preload can only make the contact softer than a perfect one's (down to a tenth); the woods' stiffer ends, and the heel's and the floor's finite depth, up to twice"
+                    },
+                    "source": "the heel on the pocket's floor as a rigid block rocking on the two woods across the grain: a rigid circular punch's rocking stiffness on an elastic half-space, 4/3 E* a^3 (Borowicka's), a the radius of the circle with the pocket's (56 x 76 mm) second moment (40 mm), 1/E* the sum of the two woods' compliances across the grain (maple's and ash's E_R / E_L and E_T / E_L, Wood Handbook Table 5-1: 0.65 GPa between their ends) - no joint's stiffness is measured",
+                    "measurement": "a neck bolted to a body block, its joint's rotation under a moment, statically and tapped (rig/README.md)"
+                },
+                "jointLoss": {
+                    "value": 0.025,
+                    "unit": "-",
+                    "status": "chosen",
+                    "input": "neckBeam",
+                    "kind": "construction",
+                    "uncertainty": {
+                        "range": [
+                            0.0064,
+                            0.1
+                        ],
+                        "basis": "from the woods' handbook low end to a lossy interface - widened (rule 11)"
+                    },
+                    "source": "the joint's loss factor - no bolted neck joint's loss is measured: at least the woods' (its strain energy is in the wood under the contact), and a dry interface's friction could add many times more - an estimate, the geometric centre",
+                    "measurement": "a neck bolted to a body block, tapped: its joint's mode's decay (rig/README.md)"
                 }
             }
         },

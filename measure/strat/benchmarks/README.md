@@ -26,7 +26,10 @@ A benchmark of a part that's in the instrument file but off (`brauchler2020-plec
 the part alone, on its paper's setup - its unknowns (the paper's pick's material, length, edge, friction, and speed)
 are its setup's constants with ranges, and what the paper measured of the mechanism's own settings (its detachment's
 force and direction) fits the settings it didn't give, for every setup the run tries (`../plectrum.mjs`). A part
-is switched on in the guitar only once its benchmark passes.
+is switched on in the guitar only once its benchmark passes. So with a derivation that the main model doesn't use
+yet (`fleischer2001-srv-neck`: the neck's modes from its construction, `../neck.mjs`): its setup has the derived
+constant, and its construction's constants with their ranges - the measured guitar's own, as far as the paper states
+them - and the measured neck stays the main model's until it passes.
 
 ## Not reproducible like for like
 

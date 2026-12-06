@@ -121,6 +121,26 @@ Since the milestone (2026-12-06):
   (`lib/instruments/stringModelTypes.js` - Schema Markdown, as the song models are): the module is validated against it
   before it's written, and a test checks that every value the engine reads is declared. A layer above it (a materials
   library, a parts library, presets) resolves to it, without touching the engine.
+- The neck's modes from its construction (`neck.mjs`, `beam.mjs`) - built, judged like for like, and not adopted: the
+  measured neck (`neckModes`, Fleischer's) is still the main model's. The whole guitar as one Timoshenko beam (the
+  ash body with its hardware's masses, the bolt-on joint as a rotational spring, the tapered maple neck - a rosewood
+  board on a half-elliptical back, its truss rod and frets - and the headstock with its tuners), its woods from the
+  materials library and its dimensions and masses construction constants (their `input` is the derivation's, so the
+  engine's input is unchanged until a constant is derived). Its benchmark is Fleischer's Stratocaster SRV
+  (`fleischer2001-srv-neck`: Fig. 28's operating shapes at 20 points between the bridge and the nut, and the modes'
+  frequencies), each mode judged as a string sees it - its frequency by the conductance the model's mode has at the
+  measured frequency (a dead spot moved off its note), its shape by the conductance's ratio at each measured point -
+  in decay thresholds, over every unstated quantity's ends. 0 pass, 5 fail, 1 undecided: the model's modes are 67,
+  241, and 532 Hz against 64, 196.5, and 458, and its nodes sit nearer the nut than the measured ones (the third mode's
+  bridge-side node at 43% of the way to the nut, against about 25%). The shear correction (Timoshenko's) was added
+  after the first comparison - it lowered the modes by 1 - 4%, not the 20% missing. Diagnosis (rule 9, nothing
+  adopted): no unknown at its range's ends, one at a time, closes it. A softer joint (a tenth of the derived stiffness)
+  fixes the second mode's shape but drops the first mode to 57 Hz; a body beam at a quarter of its wood's stiffness
+  brings the third mode within threshold (460 Hz) but not the second's frequency (224 Hz) - the 1-D body (a uniform
+  beam, its width from its mass) is the weakest of the construction's assumptions: a Strat's body has its cutaways
+  and its routs (the vibrato's cavity through it, the pickups' under the pickguard) where it meets the neck. Either a
+  measurement (the joint's, and the body's stiffness at the pocket - rig row 8) or a body that isn't a beam (asked for
+  first - a 3-D body is not to be built without asking) would decide it.
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is

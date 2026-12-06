@@ -5,7 +5,15 @@
 // every value through it (value, on), so a benchmark's instrument is its paper's own parts, and never this guitar's.
 
 import {createHash} from 'node:crypto';
+import {neckBeamModes} from './neck.mjs';
 import {readFileSync} from 'node:fs';
+
+// The derivations - a constant whose value is computed from other constants (its "derived": a derivation's name), a
+// layer above the engine: each is given the instrument's value(name). A derivation's own inputs are constants marked
+// with its name (their "input") - they aren't the engine's, so the engine's input (resolved) leaves them out.
+export const DERIVATIONS = {
+    'neckBeam': neckBeamModes
+};
 
 export function readInstrument(path) {
     return new Instrument(readSpec(path));
@@ -18,11 +26,16 @@ export function playerPath(name) {
 }
 
 export const MATERIALS_PATH = new URL('materials.json', import.meta.url).pathname;
+let materialsRead = null;
+const materialsFile = () => {
+    materialsRead ??= JSON.parse(readFileSync(MATERIALS_PATH, 'utf8')).materials;
+    return materialsRead;
+};
 
 // A spec's constants that refer to a material's property ({material, property}) resolved from the materials library
 // (materials.json): the property's value, unit, status, spread (the constant's uncertainty), source, and measurement,
 // and the constant's own kind and validated range. An unknown material or property is an error.
-export function resolveMaterials(spec, materials = JSON.parse(readFileSync(MATERIALS_PATH, 'utf8')).materials) {
+export function resolveMaterials(spec, materials = materialsFile()) {
     const resolve = (name, constant) => {
         if (constant.material === undefined) { return constant; }
         const {material, property, ...own} = constant;
@@ -67,8 +80,12 @@ export const UNVALIDATED = ['refuse', 'mark'];
 export class Instrument {
     constructor(spec, overrides = {}, off = [], on = [], unvalidated = 'refuse') {
         if (!UNVALIDATED.includes(unvalidated)) { throw new Error(`${spec.name}: unvalidated is one of ${UNVALIDATED.join(', ')}`); }
-        this.spec = spec;
+        // (a spec - a benchmark's setup - whose constants refer to materials has them resolved)
+        const refers = Object.values(spec.parts).some((p) => Object.values(p.constants ?? {}).some((c) => c.material !== undefined));
+        this.spec = refers ? resolveMaterials(spec) : spec;
+        spec = this.spec;
         this.overrides = overrides;
+        this.derived = new Map();
         this.off = new Set(off);
         this.onParts = new Set(on);
         this.unvalidated = unvalidated;
@@ -129,6 +146,11 @@ export class Instrument {
         if (name in this.overrides) { return this.overrides[name]; }
         const entry = this.index.get(name);
         if (!entry) { throw new Error(`${this.spec.name}: no constant ${name}`); }
+        const {derived} = entry.constant;
+        if (derived !== undefined) {
+            if (!this.derived.has(name)) { this.derived.set(name, DERIVATIONS[derived]((input) => this.value(input))); }
+            return this.derived.get(name);
+        }
         return entry.constant.value;
     }
 
@@ -140,14 +162,18 @@ export class Instrument {
 
     parts() { return Object.keys(this.spec.parts); }
     switchable() { return this.parts().filter((part) => this.spec.parts[part].switchable !== false && this.on(part)); }
-    constants() { return [...this.index].map(([name, {part, constant}]) => ({name, part, ...constant})); }
+    constants() {
+        return [...this.index].map(([name, {part, constant}]) => ({name, part, ...constant, ...(constant.derived ? {'value': this.value(name)} : {})}));
+    }
 
     // Each uncertain constant's ends - [{constant, label, low, high}], each end an overrides object. A constant whose
     // uncertainty is by field (an object's, or each of an array's objects') has one entry for each field.
     uncertain() {
         const out = [];
-        for (const {name, part, value, uncertainty, status} of this.constants()) {
-            if (!uncertainty || !this.on(part)) { continue; }
+        // (a derivation's input counts only if a constant is derived by it)
+        const derivations = new Set([...this.index.values()].map(({constant}) => constant.derived).filter((d) => d !== undefined));
+        for (const {name, part, value, uncertainty, status, input} of this.constants()) {
+            if (!uncertainty || !this.on(part) || (input !== undefined && !derivations.has(input))) { continue; }
             const u = uncertainty;
             // (a table by gauge - [[gauge, value], ...] - scales its values, not its gauges)
             const table = Array.isArray(value) && Array.isArray(value[0]) && value[0].length === 2;
@@ -192,7 +218,9 @@ export class Instrument {
     // What the engine reads, resolved - for a cache's key
     resolved() {
         const values = {};
-        for (const name of this.index.keys()) { values[name] = this.value(name); }
+        for (const [name, {constant}] of this.index) {
+            if (constant.input === undefined) { values[name] = this.value(name); }
+        }
         const on = Object.fromEntries(this.parts().map((part) => [part, this.on(part)]));
         return {'name': this.spec.name, values, on};
     }

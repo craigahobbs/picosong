@@ -1,0 +1,769 @@
+{
+    "name": "fleischer2001-srv-neck",
+    "regime": "a",
+    "kind": "neckBeam",
+    "paper": "Fleischer, Schwingungen von E-Gitarren (2001), section 4.3, Figs. 27 - 28: Instrument Nr. 3, a Fender Stratocaster SRV",
+    "about": "The neck's modes from its construction, like for like: Fleischer's Stratocaster SRV, held on a player's lap (its body on the right thigh, a hand on the neck near the nut - Fig. 26), its operating deflection shapes measured with a laser vibrometer at 80 points between the bridge and the nut (four lines of 20, along the neck), excited by a shaker at the 7th fret: the bending modes at 64 Hz, 193 / 200 Hz (with torsion), and 458 Hz (438 / 465 Hz beside it). The beam is free; the lap and the hand are left out (Le Carrou, Pate & Chomette 2019: a hand moves the neck's modes' frequencies and shapes by under 2.5%). Each mode is judged as a string sees it - the conductance at a point, which sets a coupled partial's decay: its frequency by the conductance the model's mode has at the measured frequency, relative to its peak (a dead spot moved off its note); its shape by the conductance's ratio at each measured point where the shape is at least 0.3 of its largest (the shape's unknown scale the log-mean's), each in decay thresholds as if the coupling dominated the decay. The torsion's companion (245 / 258 Hz) isn't modeled (the neck's torsion modes stay measured).",
+    "tests": {
+        "jointStiffness": null,
+        "jointLoss": null
+    },
+    "setup": {
+        "name": "fleischer2001-srv",
+        "about": "Fleischer's Stratocaster SRV (Instrument Nr. 3): its construction - a white ash body, a maple neck with a rosewood fingerboard, 21 frets, a bolt-on neck, a vibrato - with what Fleischer doesn't state at the instrument's own values and ranges (the woods' spreads between samples, the neck's dimensions, the hardware's masses, the joint's)",
+        "parts": {
+            "strings": {
+                "constants": {
+                    "length": {
+                        "value": [
+                            0.652,
+                            0.652,
+                            0.652,
+                            0.652,
+                            0.652,
+                            0.652
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Fleischer 1996, p. 13: the bridge-to-nut distance, 65.2 cm"
+                    }
+                }
+            },
+            "frets": {
+                "constants": {
+                    "fretCount": {
+                        "value": 21,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Fleischer 2001, Tab. 1: 21 frets"
+                    }
+                }
+            },
+            "pickup": {
+                "constants": {
+                    "pickupPosition": {
+                        "value": [
+                            0.038,
+                            0.041,
+                            0.045,
+                            0.046,
+                            0.049,
+                            0.049
+                        ],
+                        "unit": "m from the saddle",
+                        "status": "measured",
+                        "uncertainty": {
+                            "absolute": 0.001,
+                            "basis": "the table's last digit"
+                        },
+                        "source": "Mohamad, Dixon & Harte 2017, Table I",
+                        "kind": "construction"
+                    },
+                    "pickupPositionMiddle": {
+                        "value": [
+                            0.099,
+                            0.1,
+                            0.102,
+                            0.101,
+                            0.102,
+                            0.1
+                        ],
+                        "unit": "m from the saddle",
+                        "status": "measured",
+                        "source": "Mohamad, Dixon & Harte, JASA 142(6) 2017, Table I - the middle pickup's distance from each saddle (a Squier Stratocaster)",
+                        "uncertainty": {
+                            "absolute": 0.001,
+                            "basis": "the table's last digit"
+                        },
+                        "kind": "construction"
+                    },
+                    "pickupPositionNeck": {
+                        "value": [
+                            0.157,
+                            0.158,
+                            0.16,
+                            0.159,
+                            0.16,
+                            0.158
+                        ],
+                        "unit": "m from the saddle",
+                        "status": "measured",
+                        "source": "Mohamad, Dixon & Harte 2017, Table I - the neck pickup's distance from each saddle",
+                        "uncertainty": {
+                            "absolute": 0.001,
+                            "basis": "the table's last digit"
+                        },
+                        "kind": "construction"
+                    }
+                }
+            },
+            "neck": {
+                "constants": {
+                    "neckModes": {
+                        "derived": "neckBeam",
+                        "unit": "(modes)",
+                        "status": "derived",
+                        "kind": "construction",
+                        "source": "the neck's modes from its construction (neck.mjs) - what this benchmark tests"
+                    },
+                    "neckTorsionModes": {
+                        "value": [],
+                        "unit": "(modes)",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "source": "none - the torsion modes are not tested"
+                    },
+                    "neckModulus": {
+                        "material": "maple",
+                        "property": "modulusL",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "neckDensity": {
+                        "material": "maple",
+                        "property": "density",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "neckLoss": {
+                        "material": "maple",
+                        "property": "lossFactor",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "neckShearModulus": {
+                        "material": "maple",
+                        "property": "shearModulusLR",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "boardModulus": {
+                        "material": "rosewood",
+                        "property": "modulusL",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "boardDensity": {
+                        "material": "rosewood",
+                        "property": "density",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "boardLoss": {
+                        "material": "rosewood",
+                        "property": "lossFactor",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "bodyModulus": {
+                        "material": "ash",
+                        "property": "modulusL",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "bodyDensity": {
+                        "material": "ash",
+                        "property": "density",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "bodyLoss": {
+                        "material": "ash",
+                        "property": "lossFactor",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "bodyShearModulus": {
+                        "material": "ash",
+                        "property": "shearModulusLR",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "rodModulus": {
+                        "material": "steel",
+                        "property": "modulus",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "rodDensity": {
+                        "material": "steel",
+                        "property": "density",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "fretDensity": {
+                        "material": "nickelSilver",
+                        "property": "density",
+                        "input": "neckBeam",
+                        "kind": "construction"
+                    },
+                    "neckWidthNut": {
+                        "value": 0.0419,
+                        "unit": "m",
+                        "status": "maker",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "source": "Fender's nut width, 1.650 inch (the American Vintage II 1957 Stratocaster's: 42 mm)"
+                    },
+                    "neckWidth12": {
+                        "value": 0.052,
+                        "unit": "m",
+                        "status": "typical",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.051,
+                                0.055
+                            ],
+                            "basis": "the typical range"
+                        },
+                        "source": "Zollner, Physics of the Electric Guitar, 7.1: at the 12th fret, typically 5.1 - 5.5 cm"
+                    },
+                    "neckThickness1": {
+                        "value": 0.023,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.0215,
+                                0.0245
+                            ],
+                            "basis": "a thick neck's range at the 1st fret (Zollner's 2.3 - 2.5 cm, the 1st fret its lower end)"
+                        },
+                        "source": "a thick neck, as the measured Stratocaster SRV's (Fleischer 2001: its neck's section about 5 x 2.5 cm) - Zollner, Physics of the Electric Guitar, 7.1: 'baseball bats' 2.3 - 2.5 cm, slender necks 1.8 - 2.0 cm, measured at the 1st and the 12th frets, with the fingerboard"
+                    },
+                    "neckThickness12": {
+                        "value": 0.025,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.0235,
+                                0.0265
+                            ],
+                            "basis": "a thick neck's range at the 12th fret"
+                        },
+                        "source": "a thick neck, as the measured Stratocaster SRV's (Fleischer 2001: about 2.5 cm) - Zollner, Physics of the Electric Guitar, 7.1: 'baseball bats' 2.3 - 2.5 cm"
+                    },
+                    "fingerboardThickness": {
+                        "value": 0.004,
+                        "unit": "m",
+                        "status": "typical",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.003,
+                                0.005
+                            ],
+                            "basis": "the typical range"
+                        },
+                        "source": "Zollner, Physics of the Electric Guitar, 7.1: a glued-on fingerboard of about 3 - 5 mm"
+                    },
+                    "trussRodDiameter": {
+                        "value": 0.0048,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.004,
+                                0.0056
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "a single-action steel rod, 3/16 inch - an estimate (no maker's specification found); at the neutral axis, from the heel's end to the 1st fret"
+                    },
+                    "fretSection": {
+                        "value": 3e-06,
+                        "unit": "m^2",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                2.2e-06,
+                                3.9e-06
+                            ],
+                            "basis": "vintage to jumbo wire"
+                        },
+                        "source": "the fret wire's section, its crown and its tang - an estimate between a vintage wire (about 2.0 x 1.1 mm crown) and a jumbo (about 2.8 x 1.4 mm), the crown a half-ellipse and the tang about 0.5 x 1.5 mm"
+                    },
+                    "neckJointFret": {
+                        "value": 16,
+                        "unit": "fret",
+                        "status": "typical",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                15.5,
+                                17
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "a Stratocaster's body meets its neck at about the 16th fret - an estimate from its outline"
+                    },
+                    "heelLength": {
+                        "value": 0.076,
+                        "unit": "m",
+                        "status": "typical",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.07,
+                                0.082
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "the neck's heel in the body's pocket - about 3 inches, an estimate"
+                    },
+                    "headstockLength": {
+                        "value": 0.18,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.16,
+                                0.2
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "the headstock beyond the nut - an estimate"
+                    },
+                    "headstockWidth": {
+                        "value": 0.07,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.06,
+                                0.08
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "the headstock's mean width - an estimate"
+                    },
+                    "headstockThickness": {
+                        "value": 0.0145,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.013,
+                                0.016
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "the headstock's thickness - an estimate"
+                    },
+                    "tunerMass": {
+                        "value": 0.03,
+                        "unit": "kg",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.025,
+                                0.05
+                            ],
+                            "basis": "vintage-style to heavier sealed tuners - an estimate"
+                        },
+                        "source": "each tuner, a vintage-style (Kluson-type) tuner with its bushing - an estimate: no maker's mass found"
+                    },
+                    "bodyMass": {
+                        "value": 2.2,
+                        "unit": "kg",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                1.8,
+                                2.7
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "an ash Stratocaster body, finished, without its hardware - an estimate: no maker's mass found"
+                    },
+                    "bodyThickness": {
+                        "value": 0.0445,
+                        "unit": "m",
+                        "status": "typical",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.043,
+                                0.046
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "a Stratocaster's body, 1-3/4 inch thick - an estimate"
+                    },
+                    "bodyTail": {
+                        "value": 0.125,
+                        "unit": "m",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.11,
+                                0.14
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "the body's tail behind the saddles - an estimate"
+                    },
+                    "bridgeMass": {
+                        "value": 0.34,
+                        "unit": "kg",
+                        "status": "typical",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.3,
+                                0.43
+                            ],
+                            "basis": "the listings' range"
+                        },
+                        "source": "a Fender vintage-style tremolo bridge, 0.75 lb (339 g - a dealer's listing, Mojotone); a Wilkinson/Gotoh vintage tremolo is 0.95 lb (StewMac's listing)"
+                    },
+                    "pickguardMass": {
+                        "value": 0.3,
+                        "unit": "kg",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.2,
+                                0.4
+                            ],
+                            "basis": "an estimate"
+                        },
+                        "source": "the pickguard with its three pickups and its controls - an estimate, spread over the pickups"
+                    },
+                    "jointStiffness": {
+                        "value": 56000.0,
+                        "unit": "N m/rad",
+                        "status": "derived",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                5600.0,
+                                110000.0
+                            ],
+                            "basis": "rule 11 - the derivation widened: a finish, the fit, and the screws' preload can only make the contact softer than a perfect one's (down to a tenth); the woods' stiffer ends, and the heel's and the floor's finite depth, up to twice"
+                        },
+                        "source": "the heel on the pocket's floor as a rigid block rocking on the two woods across the grain: a rigid circular punch's rocking stiffness on an elastic half-space, 4/3 E* a^3 (Borowicka's), a the radius of the circle with the pocket's (56 x 76 mm) second moment (40 mm), 1/E* the sum of the two woods' compliances across the grain (maple's and ash's E_R / E_L and E_T / E_L, Wood Handbook Table 5-1: 0.65 GPa between their ends) - no joint's stiffness is measured",
+                        "measurement": "a neck bolted to a body block, its joint's rotation under a moment, statically and tapped (rig/README.md)"
+                    },
+                    "jointLoss": {
+                        "value": 0.025,
+                        "unit": "-",
+                        "status": "chosen",
+                        "input": "neckBeam",
+                        "kind": "construction",
+                        "uncertainty": {
+                            "range": [
+                                0.0064,
+                                0.1
+                            ],
+                            "basis": "from the woods' handbook low end to a lossy interface - widened (rule 11)"
+                        },
+                        "source": "the joint's loss factor - no bolted neck joint's loss is measured: at least the woods' (its strain energy is in the wood under the contact), and a dry interface's friction could add many times more - an estimate, the geometric centre",
+                        "measurement": "a neck bolted to a body block, tapped: its joint's mode's decay (rig/README.md)"
+                    }
+                }
+            }
+        }
+    },
+    "measured": {
+        "how": "The frequencies are Fleischer's text's (section 4.3: 64, 193 / 200 - their mean - and 458 Hz). The shapes read from Fig. 28 at 300 dpi on the panels' common axis (the bridge at the left end, the nut at the right - the photo above them, and the 458 Hz shape's node near the 3rd fret, as the text says), at the 20 evenly spaced points of a line (the mesh's columns), the middle of the four lines' band, each shape normalized to its largest; the read's error is about 0.03 of the largest.",
+        "readError": 0.03,
+        "threshold": 0.3,
+        "modes": [
+            {
+                "label": "bending 1",
+                "frequency": 64,
+                "shape": [
+                    [
+                        0.0,
+                        -0.178
+                    ],
+                    [
+                        0.0526,
+                        -0.072
+                    ],
+                    [
+                        0.1053,
+                        0.078
+                    ],
+                    [
+                        0.1579,
+                        0.226
+                    ],
+                    [
+                        0.2105,
+                        0.34
+                    ],
+                    [
+                        0.2632,
+                        0.438
+                    ],
+                    [
+                        0.3158,
+                        0.552
+                    ],
+                    [
+                        0.3684,
+                        0.8
+                    ],
+                    [
+                        0.4211,
+                        0.874
+                    ],
+                    [
+                        0.4737,
+                        0.952
+                    ],
+                    [
+                        0.5263,
+                        0.988
+                    ],
+                    [
+                        0.5789,
+                        1.0
+                    ],
+                    [
+                        0.6316,
+                        0.799
+                    ],
+                    [
+                        0.6842,
+                        0.7
+                    ],
+                    [
+                        0.7368,
+                        0.554
+                    ],
+                    [
+                        0.7895,
+                        0.397
+                    ],
+                    [
+                        0.8421,
+                        0.177
+                    ],
+                    [
+                        0.8947,
+                        -0.04
+                    ],
+                    [
+                        0.9474,
+                        -0.22
+                    ],
+                    [
+                        1.0,
+                        -0.37
+                    ]
+                ]
+            },
+            {
+                "label": "bending 2",
+                "frequency": 196.5,
+                "frequencies": [
+                    193,
+                    200
+                ],
+                "shape": [
+                    [
+                        0.0,
+                        -0.033
+                    ],
+                    [
+                        0.0526,
+                        -0.028
+                    ],
+                    [
+                        0.1053,
+                        0.106
+                    ],
+                    [
+                        0.1579,
+                        0.207
+                    ],
+                    [
+                        0.2105,
+                        0.224
+                    ],
+                    [
+                        0.2632,
+                        0.207
+                    ],
+                    [
+                        0.3158,
+                        0.16
+                    ],
+                    [
+                        0.3684,
+                        0.113
+                    ],
+                    [
+                        0.4211,
+                        0.04
+                    ],
+                    [
+                        0.4737,
+                        -0.092
+                    ],
+                    [
+                        0.5263,
+                        -0.221
+                    ],
+                    [
+                        0.5789,
+                        -0.357
+                    ],
+                    [
+                        0.6316,
+                        -0.497
+                    ],
+                    [
+                        0.6842,
+                        -0.619
+                    ],
+                    [
+                        0.7368,
+                        -0.747
+                    ],
+                    [
+                        0.7895,
+                        -0.926
+                    ],
+                    [
+                        0.8421,
+                        -1.0
+                    ],
+                    [
+                        0.8947,
+                        -0.903
+                    ],
+                    [
+                        0.9474,
+                        -0.69
+                    ],
+                    [
+                        1.0,
+                        -0.571
+                    ]
+                ]
+            },
+            {
+                "label": "bending 3",
+                "frequency": 458,
+                "shape": [
+                    [
+                        0.0,
+                        -0.042
+                    ],
+                    [
+                        0.0526,
+                        0.042
+                    ],
+                    [
+                        0.1053,
+                        -0.101
+                    ],
+                    [
+                        0.1579,
+                        -0.063
+                    ],
+                    [
+                        0.2105,
+                        0.052
+                    ],
+                    [
+                        0.2632,
+                        0.042
+                    ],
+                    [
+                        0.3158,
+                        0.121
+                    ],
+                    [
+                        0.3684,
+                        0.303
+                    ],
+                    [
+                        0.4211,
+                        0.584
+                    ],
+                    [
+                        0.4737,
+                        0.878
+                    ],
+                    [
+                        0.5263,
+                        0.985
+                    ],
+                    [
+                        0.5789,
+                        1.0
+                    ],
+                    [
+                        0.6316,
+                        0.985
+                    ],
+                    [
+                        0.6842,
+                        0.892
+                    ],
+                    [
+                        0.7368,
+                        0.566
+                    ],
+                    [
+                        0.7895,
+                        0.149
+                    ],
+                    [
+                        0.8421,
+                        -0.262
+                    ],
+                    [
+                        0.8947,
+                        -0.569
+                    ],
+                    [
+                        0.9474,
+                        -0.819
+                    ],
+                    [
+                        1.0,
+                        -0.933
+                    ]
+                ]
+            }
+        ]
+    }
+}
