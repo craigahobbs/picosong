@@ -56,7 +56,7 @@ const read = (path) => readFileSync(path, 'utf8');
 
 // The files that produce a run - their hashes are its log, and the engine's are its notes' cache key
 const RUN_FILES = [...ENGINE_FILES, 'workbench.mjs', 'pool.mjs', 'ensemble.mjs', 'audibility.mjs', 'exact.mjs', 'limits.mjs', 'limits.json', 'plainloss.mjs',
-    'plectrum.mjs', 'strike.mjs', 'thresholds.json'];
+    'plectrum.mjs', 'strike.mjs', 'thresholds.json', 'materials.json'];
 // The ensemble's size, for a note that strikes the frets (ensembleSize.mjs: from 16 to 32 its floor halves, and
 // doubling 32 moves its mean by 0.5 thresholds or less on all but one note)
 const ENSEMBLE = 32;

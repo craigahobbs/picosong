@@ -1,0 +1,250 @@
+{
+    "about": "The materials library - each material's properties, as the materials literature gives them: each property's value, unit, status (its evidence: measured, typical, or similar - see an instrument file's statuses), its spread between samples, and its source. An instrument's constant refers to a material's property by name ({\"material\": \"steel\", \"property\": \"density\"}, in place of its value, unit, status, uncertainty, and source); instrument.mjs resolves it, so the engine's input is unchanged - the constant keeps its name. Small and flat: a material is a name and its properties.",
+    "materials": {
+        "steel": {
+            "about": "plain high-carbon steel (AISI 1080 - 1095) - music wire: a plain string, a wound string's core, the truss rod",
+            "properties": {
+                "density": {
+                    "value": 7850,
+                    "unit": "kg/m^3",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            7800,
+                            7870
+                        ],
+                        "basis": "the handbook's carbon steels (7.85 g/cm^3), and the makers' plain strings (D'Addario's unit weights over their nominal areas: 7800 - 7820)"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), 7.85 g/cm^3"
+                },
+                "modulus": {
+                    "value": 200000000000,
+                    "unit": "Pa",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            180000000000,
+                            220000000000
+                        ],
+                        "basis": "Zollner 1.2: steel 200 - 220 GPa; cores as low as 180 GPa"
+                    },
+                    "source": "Zollner 1.2; Pate, Le Carrou & Fabre, JASA 135 (2014), Table I - a wound string's core"
+                },
+                "wireModulusByGauge": {
+                    "value": [
+                        [
+                            0.000254,
+                            178700000000
+                        ],
+                        [
+                            0.00033,
+                            188400000000
+                        ],
+                        [
+                            0.000432,
+                            177600000000
+                        ]
+                    ],
+                    "unit": "Pa, by gauge (m)",
+                    "status": "measured",
+                    "spread": {
+                        "relative": 0.03,
+                        "basis": "Grimes's stated scatter, about 3%"
+                    },
+                    "source": "Grimes 2014, Table 2: Ernie Ball plain .010 .013 .017 (tin-plated high-carbon steel), measured on a tensile tester - steel's modulus by gauge (a plain string's bending and stretch; a gauge between them is between them; beyond them, the nearest's)"
+                },
+                "expansion": {
+                    "value": 1.13e-05,
+                    "unit": "1/K",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            1.1e-05,
+                            1.17e-05
+                        ],
+                        "basis": "the handbook's range for these steels"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                },
+                "heatCapacity": {
+                    "value": 475,
+                    "unit": "J/(kg K)",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            460,
+                            490
+                        ],
+                        "basis": "the handbook's range for these steels"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                },
+                "conductivity": {
+                    "value": 45,
+                    "unit": "W/(m K)",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            40,
+                            50
+                        ],
+                        "basis": "the handbook's range for these steels (cold drawing lowers it a little)"
+                    },
+                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                },
+                "lossAngle": {
+                    "value": 7.7e-05,
+                    "unit": "-",
+                    "status": "similar",
+                    "spread": {
+                        "range": [
+                            2e-05,
+                            0.0003
+                        ],
+                        "basis": "the materials literature's range for steel (Cremer & Heckl's 0.2 - 3e-4, which holds Kollmann's and Lieber's) - the geometric centre. A tabulated loss factor of steel is measured on specimens whose own thermoelastic loss is in it, so this may count some of it twice: at its low end it doesn't"
+                    },
+                    "source": "Zollner 7.7.2 (p. 7-67), the materials literature's loss factors of steel as he quotes them: Cremer & Heckl (Structure-borne sound) 0.2 - 3e-4, Kollmann (Maschinenakustik, 1993) 1e-4, Lieber (Acustica 82 suppl., 1996) 1.7e-4",
+                    "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
+                },
+                "poisson": {
+                    "value": 0.29,
+                    "unit": "-",
+                    "status": "typical",
+                    "source": "steel - a handbook's value (0.27 - 0.30)"
+                }
+            }
+        },
+        "nickelSilver": {
+            "about": "nickel silver, CuNi18Zn20 (C76200) - fret wire",
+            "properties": {
+                "modulus": {
+                    "value": 127000000000,
+                    "unit": "Pa",
+                    "status": "typical",
+                    "source": "nickel silver (CuNi18Zn20, fret wire's alloy) - a handbook's value (Copper Development Association, C76200: 127 GPa)"
+                },
+                "poisson": {
+                    "value": 0.33,
+                    "unit": "-",
+                    "status": "typical",
+                    "source": "nickel silver - a copper alloy's"
+                }
+            }
+        },
+        "acetal": {
+            "about": "acetal homopolymer (Delrin) - Dunlop's Tortex picks",
+            "properties": {
+                "modulus": {
+                    "value": 2900000000,
+                    "unit": "Pa",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            2600000000,
+                            3100000000
+                        ],
+                        "basis": "acetal's published flexural and tensile moduli (420 kpsi, 2.9 GPa; a nylon pick's, 410 kpsi, is within it)"
+                    },
+                    "source": "DuPont Delrin 100 (acetal homopolymer - Dunlop's Tortex is an acetal): tensile modulus 2.9 - 3.1 GPa; Inside Guitar, 'Guitar pick durability: comparing plastics' (acetal 420 kpsi, nylon 6/6 410 kpsi flexural)"
+                },
+                "density": {
+                    "value": 1410,
+                    "unit": "kg/m^3",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            1390,
+                            1420
+                        ],
+                        "basis": "acetal's grades"
+                    },
+                    "source": "DuPont Delrin's data sheets: 1.41 - 1.42 g/cm^3"
+                },
+                "poisson": {
+                    "value": 0.35,
+                    "unit": "-",
+                    "status": "measured",
+                    "spread": {
+                        "range": [
+                            0.3,
+                            0.4
+                        ],
+                        "basis": "acetal's published values"
+                    },
+                    "source": "acetal homopolymer's data sheets: 0.35 - 0.37"
+                },
+                "loss": {
+                    "value": 0.03,
+                    "unit": "-",
+                    "status": "similar",
+                    "spread": {
+                        "range": [
+                            0.01,
+                            0.1
+                        ],
+                        "basis": "no mechanical loss factor of acetal at kilohertz was found; a semicrystalline polymer's below its glass transition - widened"
+                    },
+                    "source": "not measured - the rig's (rig/README.md section 9)"
+                }
+            }
+        },
+        "maple": {
+            "about": "hard maple (sugar maple, Acer saccharum) at 12% moisture content, clear and straight-grained - a neck's",
+            "properties": {
+                "density": {
+                    "value": 706,
+                    "unit": "kg/m^3",
+                    "status": "typical",
+                    "spread": {
+                        "relative": 0.1,
+                        "basis": "specific gravity's coefficient of variation between samples, 10% (Table 5-6, p. 5-26 - about 50 species)"
+                    },
+                    "source": "USDA Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material (FPL-GTR-282, 2021), ch. 5, Table 5-3a (p. 5-5): sugar maple's specific gravity at 12% moisture content, 0.63 (oven-dry weight over the volume at 12%), times 1.12 for the water's weight"
+                },
+                "modulusL": {
+                    "value": 13860000000.0,
+                    "unit": "Pa",
+                    "status": "typical",
+                    "spread": {
+                        "relative": 0.22,
+                        "basis": "the modulus of elasticity's coefficient of variation between samples, 22% (Table 5-6, p. 5-26)"
+                    },
+                    "source": "USDA Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material (FPL-GTR-282, 2021), ch. 5, Table 5-3a (p. 5-5): sugar maple's modulus of elasticity in static bending at 12% moisture content, 12,600 MPa, increased by 10% to remove the test's shear deflection (p. 5-2; Table 5-1's footnote) - along the grain"
+                },
+                "shearModulusLR": {
+                    "value": 1540000000.0,
+                    "unit": "Pa",
+                    "status": "typical",
+                    "spread": {
+                        "relative": 0.22,
+                        "basis": "as the modulus along the grain (Table 5-6 gives no shear modulus's)"
+                    },
+                    "source": "USDA Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material (FPL-GTR-282, 2021), ch. 5, Table 5-1 (p. 5-2): sugar maple's G_LR / E_L, 0.111, times modulusL"
+                },
+                "shearModulusLT": {
+                    "value": 873000000.0,
+                    "unit": "Pa",
+                    "status": "typical",
+                    "spread": {
+                        "relative": 0.22,
+                        "basis": "as the modulus along the grain (Table 5-6 gives no shear modulus's)"
+                    },
+                    "source": "USDA Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material (FPL-GTR-282, 2021), ch. 5, Table 5-1 (p. 5-2): sugar maple's G_LT / E_L, 0.063, times modulusL"
+                },
+                "lossFactor": {
+                    "value": 0.0143,
+                    "unit": "-",
+                    "status": "similar",
+                    "spread": {
+                        "range": [
+                            0.0064,
+                            0.032
+                        ],
+                        "basis": "the handbook's range for wood, any species: a logarithmic decrement of 0.02 (hot, dry) to 0.1 (hot, moist), cool wood between - divided by pi; the geometric centre. Maple's own, measured along the grain (Bremaud et al. 2012, Ann. For. Sci. 69: 98 wood types' tan delta), would narrow it - not read here"
+                    },
+                    "source": "USDA Forest Products Laboratory, Wood Handbook: Wood as an Engineering Material (FPL-GTR-282, 2021), ch. 5, Internal Friction (p. 5-17, 5-21): logarithmic decrement 0.02 - 0.1, as a loss factor (decrement over pi)"
+                }
+            }
+        }
+    }
+}

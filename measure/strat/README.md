@@ -177,6 +177,10 @@ be read against this list.
   nut at 1.41x - 2x and its neck at x1.06; Fig. 7.81's at most builds. At the stated values alone (every factor 1),
   B3 at 4.8 - 8 kHz fails on all three of its curves and Fig. 7.82's G3 fundamental fails (on a neck mode). A narrower
   spread - a guitar's nut and saddles measured (rig rows 6 and 7) - could turn them back into failures.
+- Two of the three measured guitars pass their decays only with the nut at the lossy end of its range (Fig. 7.77's at
+  2x, Fig. 7.82's at 1.41 - 2x): either real nuts are lossier than the one measured value (Zollner's Les Paul's E4
+  groove), or a loss at the nut end is still missing. A Strat's nut slots measured under load (rig row 7) would say
+  which.
 - The saddle's stated conductance is small: across its whole range it moves the decays by a few hundredths of 1/s
   (the `saddle-better-seated` experiment: under hearing). Zollner's vintage saddles halve the high partials' decay
   times (Fig. 7.77) - a saddle that absorbs that much is far beyond 2x of this one's conductance, so the seating's range
@@ -187,6 +191,20 @@ be read against this list.
   check; `rig/`'s row 5 would close it.
 - `fleischer2006-squier`'s cases where the Squier's own wound string's loss dominates: 3 fail - Fleischer's estimate
   of that loss, which his own decays exceed; not a part of the plain strings'.
+
+## Recorded for later (not built)
+
+- A fast estimate of the contact limits, checked against the pipeline (`limits.mjs` - rule 8): required before an
+  instrument can be configured inside a song, since the limits are a table that a slow pipeline (minutes on every
+  core) computes from every value, and a song's instrument would need its own at load. After the neck and the
+  magnet's pull.
+- The saddle's type as a construction choice - sheet metal (vintage) against solid - which the seating factor's range
+  doesn't cover (Zollner's vintage saddles halve the high partials' decay times, Fig. 7.77). The measurement that would
+  support it: each type's admittance at the string's contact, under the string's load, to 8 kHz, on several saddles of
+  each (rig row 6). The saddle built from its construction - its mass, its screws' and the string's contact stiffness,
+  the contacts' loss - is for then too, with that measurement as its test.
+- Parts with several instances, when the layers are built: the three pickups as three instances of one part (today
+  three separately named constants - pickupPosition, pickupPositionMiddle, pickupPositionNeck).
 
 ## The workbench
 
@@ -216,6 +234,10 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
   (our own: a setup's condition, a build's setting, or an estimate where nothing is published, said so). A benchmark's
   setup's unstated or unused values are `chosen`
 - `instruments/players/default.json` - the player, merged into the instrument that names it
+- `materials.json` - the materials library: each material (steel, nickel silver, acetal, maple) and its properties,
+  each with its value, its status, its spread between samples, and its source from the materials literature. An
+  instrument's constant refers to a material's property by name (`{"material": "steel", "property": "density"}`), and
+  `instrument.mjs` resolves it - the constant keeps its name, so the engine's input doesn't change
 - `benchmarks/*.json` - each a paper's setup (an instrument of its own) and what it measured, and its `role`: none (a
   part-level benchmark), `form` (run with its own fitted values - the formula's shape only), `input` (the measurement
   an input came from - an input check), or `test` (an assembled guitar's - a judge only); `benchmarks/README.md` lists

@@ -19,17 +19,8 @@
             "about": "the six strings: each its gauge and its material - a plain string's mass and stretch steel's density and modulus (by gauge) times its area; a wound string's its maker's unit weight and its measured stretch, by gauge, over its outer area, and its core a ratio of its gauge",
             "constants": {
                 "steelDensity": {
-                    "value": 7850,
-                    "unit": "kg/m^3",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            7800,
-                            7870
-                        ],
-                        "basis": "the handbook's carbon steels (7.85 g/cm^3), and the makers' plain strings (D'Addario's unit weights over their nominal areas: 7800 - 7820)"
-                    },
-                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), 7.85 g/cm^3"
+                    "material": "steel",
+                    "property": "density"
                 },
                 "woundDensity": {
                     "value": [
@@ -148,17 +139,8 @@
                     "kind": "construction"
                 },
                 "steelModulus": {
-                    "value": 200000000000,
-                    "unit": "Pa",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            180000000000,
-                            220000000000
-                        ],
-                        "basis": "Zollner 1.2: steel 200 - 220 GPa; cores as low as 180 GPa"
-                    },
-                    "source": "Zollner 1.2; Pate, Le Carrou & Fabre, JASA 135 (2014), Table I - a wound string's core"
+                    "material": "steel",
+                    "property": "modulus"
                 },
                 "woundCoreRatio": {
                     "value": [
@@ -213,27 +195,8 @@
                     "source": "Grimes, PLoS ONE 9(7) 2014, Tables 1-2: each wound string's measured effective modulus over its outer area is its core's, E_core A_core"
                 },
                 "plainModulus": {
-                    "value": [
-                        [
-                            0.000254,
-                            178700000000
-                        ],
-                        [
-                            0.00033,
-                            188400000000
-                        ],
-                        [
-                            0.000432,
-                            177600000000
-                        ]
-                    ],
-                    "unit": "Pa, by gauge (m)",
-                    "status": "measured",
-                    "uncertainty": {
-                        "relative": 0.03,
-                        "basis": "Grimes's stated scatter, about 3%"
-                    },
-                    "source": "Grimes 2014, Table 2: Ernie Ball plain .010 .013 .017 (tin-plated high-carbon steel), measured on a tensile tester - steel's modulus by gauge (a plain string's bending and stretch; a gauge between them is between them; beyond them, the nearest's)"
+                    "material": "steel",
+                    "property": "wireModulusByGauge"
                 },
                 "woundModulus": {
                     "value": [
@@ -297,57 +260,20 @@
             "about": "a plain steel string's own loss, derived: its bending loss in Valette's form - the share of a partial's energy in bending (4 pi^2 mu E I f^2 / T^2) times the steel's loss angle in bending, which is Zener's thermoelastic angle (a round wire's: one relaxation, by its gauge and the steel's thermal constants, at each frequency - the engine's zenerAngle) plus the steel's other internal friction (plainLossAngle). A string under tension strains its material, to first order, only by bending (its stretch is second order in its amplitude), so it has no loss of its own that's independent of frequency: the frequency-independent Q once fitted here (plainDislocationQ, to Zollner's wire) was its supports', and it's retired: the guitar's terminations are their own measured parts (bridge, nut). Checked against the wire (zollner-wire): the angle fitted to its partials (9.5e-5, with the Q) is within the derived angle's range at its frequencies (plainloss.mjs prints them). Off (rule 10): switched off, it moves the output by under a threshold on every plain gauge the derivation is checked to - at most 0.8 thresholds, on a G string of Zollner's wire's 0.7 mm (2026-12-05); it's kept for the wire's check.",
             "constants": {
                 "plainLossAngle": {
-                    "value": 7.7e-05,
-                    "unit": "-",
-                    "status": "similar",
-                    "uncertainty": {
-                        "range": [
-                            2e-05,
-                            0.0003
-                        ],
-                        "basis": "the materials literature's range for steel (Cremer & Heckl's 0.2 - 3e-4, which holds Kollmann's and Lieber's) - the geometric centre. A tabulated loss factor of steel is measured on specimens whose own thermoelastic loss is in it, so this may count some of it twice: at its low end it doesn't"
-                    },
-                    "source": "Zollner 7.7.2 (p. 7-67), the materials literature's loss factors of steel as he quotes them: Cremer & Heckl (Structure-borne sound) 0.2 - 3e-4, Kollmann (Maschinenakustik, 1993) 1e-4, Lieber (Acustica 82 suppl., 1996) 1.7e-4",
-                    "measurement": "rig/README.md section 9, row 5 - a plain guitar string's partials on rigid supports"
+                    "material": "steel",
+                    "property": "lossAngle"
                 },
                 "steelExpansion": {
-                    "value": 1.13e-05,
-                    "unit": "1/K",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            1.1e-05,
-                            1.17e-05
-                        ],
-                        "basis": "the handbook's range for these steels"
-                    },
-                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                    "material": "steel",
+                    "property": "expansion"
                 },
                 "steelHeatCapacity": {
-                    "value": 475,
-                    "unit": "J/(kg K)",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            460,
-                            490
-                        ],
-                        "basis": "the handbook's range for these steels"
-                    },
-                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                    "material": "steel",
+                    "property": "heatCapacity"
                 },
                 "steelConductivity": {
-                    "value": 45,
-                    "unit": "W/(m K)",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            40,
-                            50
-                        ],
-                        "basis": "the handbook's range for these steels (cold drawing lowers it a little)"
-                    },
-                    "source": "ASM Handbook vol. 1 (Properties and Selection: Irons, Steels): plain high-carbon steels, AISI 1080 - 1095 (music wire), near 20 C"
+                    "material": "steel",
+                    "property": "conductivity"
                 },
                 "temperature": {
                     "value": 293,
@@ -900,22 +826,16 @@
                     }
                 },
                 "fretModulus": {
-                    "value": 127000000000,
-                    "unit": "Pa",
-                    "status": "typical",
-                    "source": "nickel silver (CuNi18Zn20, fret wire's alloy) - a handbook's value (Copper Development Association, C76200: 127 GPa)"
+                    "material": "nickelSilver",
+                    "property": "modulus"
                 },
                 "fretPoisson": {
-                    "value": 0.33,
-                    "unit": "-",
-                    "status": "typical",
-                    "source": "nickel silver - a copper alloy's"
+                    "material": "nickelSilver",
+                    "property": "poisson"
                 },
                 "stringPoisson": {
-                    "value": 0.29,
-                    "unit": "-",
-                    "status": "typical",
-                    "source": "steel"
+                    "material": "steel",
+                    "property": "poisson"
                 },
                 "contactStiffnessFactor": {
                     "value": 1,
@@ -1383,56 +1303,20 @@
             "about": "the plectrum (Brauchler, Ziegler & Eberhard 2020; Pate et al. 2017; Perng 2012): a pick of its material, its thickness, its outline (a standard 351 shape), and its edge's rounding, held by the player's grip and moved across the string by the hand at a speed, an angle, and a depth - the string slides along its face and slips off its edge (Hertz's contact, Coulomb's friction), and the note starts as it leaves. The release's duration, its force, and its direction are its outcomes, not inputs (plectrumPluck). Validated alone first: Brauchler's string, like for like, its pick's unknowns sampled (measure/strat/plectrum/). Off, the pick is the player's force, released over the release time - and it's off until it passes brauchler2020-plectrum (rig/README.md section 9, items 1 and 1b).",
             "constants": {
                 "pickModulus": {
-                    "value": 2900000000,
-                    "unit": "Pa",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            2600000000,
-                            3100000000
-                        ],
-                        "basis": "acetal's published flexural and tensile moduli (420 kpsi, 2.9 GPa; a nylon pick's, 410 kpsi, is within it)"
-                    },
-                    "source": "DuPont Delrin 100 (acetal homopolymer - Dunlop's Tortex is an acetal): tensile modulus 2.9 - 3.1 GPa; Inside Guitar, 'Guitar pick durability: comparing plastics' (acetal 420 kpsi, nylon 6/6 410 kpsi flexural)"
+                    "material": "acetal",
+                    "property": "modulus"
                 },
                 "pickDensity": {
-                    "value": 1410,
-                    "unit": "kg/m^3",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            1390,
-                            1420
-                        ],
-                        "basis": "acetal's grades"
-                    },
-                    "source": "DuPont Delrin's data sheets: 1.41 - 1.42 g/cm^3"
+                    "material": "acetal",
+                    "property": "density"
                 },
                 "pickPoisson": {
-                    "value": 0.35,
-                    "unit": "-",
-                    "status": "measured",
-                    "uncertainty": {
-                        "range": [
-                            0.3,
-                            0.4
-                        ],
-                        "basis": "acetal's published values"
-                    },
-                    "source": "acetal homopolymer's data sheets: 0.35 - 0.37"
+                    "material": "acetal",
+                    "property": "poisson"
                 },
                 "pickLoss": {
-                    "value": 0.03,
-                    "unit": "-",
-                    "status": "similar",
-                    "uncertainty": {
-                        "range": [
-                            0.01,
-                            0.1
-                        ],
-                        "basis": "no mechanical loss factor of acetal at kilohertz was found; a semicrystalline polymer's below its glass transition - widened"
-                    },
-                    "source": "not measured - the rig's (rig/README.md section 9)"
+                    "material": "acetal",
+                    "property": "loss"
                 },
                 "pickThickness": {
                     "value": 0.00073,

@@ -17,11 +17,34 @@ export function playerPath(name) {
     return new URL(`instruments/players/${name}.json`, import.meta.url).pathname;
 }
 
+export const MATERIALS_PATH = new URL('materials.json', import.meta.url).pathname;
+
+// A spec's constants that refer to a material's property ({material, property}) resolved from the materials library
+// (materials.json): the property's value, unit, status, spread (the constant's uncertainty), source, and measurement,
+// and the constant's own kind and validated range. An unknown material or property is an error.
+export function resolveMaterials(spec, materials = JSON.parse(readFileSync(MATERIALS_PATH, 'utf8')).materials) {
+    const resolve = (name, constant) => {
+        if (constant.material === undefined) { return constant; }
+        const {material, property, ...own} = constant;
+        const found = materials[material]?.properties[property];
+        if (found === undefined) { throw new Error(`${spec.name}: ${name} - no material property ${material}.${property}`); }
+        const {spread, ...rest} = found;
+        return {...rest, ...(spread ? {'uncertainty': spread} : {}), 'source': `${material}'s ${property} (materials.json): ${found.source}`, ...own};
+    };
+    const parts = Object.fromEntries(Object.entries(spec.parts).map(([partName, part]) => [partName, {
+        ...part, 'constants': Object.fromEntries(Object.entries(part.constants).map(([name, constant]) => [name, resolve(name, constant)]))
+    }]));
+    return {...spec, parts};
+}
+
 // An instrument file's spec, with its player's merged in - the file's "player", instruments/players/<name>.json: a
 // player's parts are added to the instrument's, and its constants for a part of the instrument's (the plectrum's
-// gesture) are added to that part. A constant in both is an error.
+// gesture) are added to that part. A constant in both is an error. Its constants' materials are resolved.
 export function readSpec(path) {
-    const spec = JSON.parse(readFileSync(path, 'utf8'));
+    return resolveMaterials(mergePlayer(JSON.parse(readFileSync(path, 'utf8'))));
+}
+
+function mergePlayer(spec) {
     if (spec.player === undefined) { return spec; }
     const player = JSON.parse(readFileSync(playerPath(spec.player), 'utf8'));
     const parts = {...spec.parts};
