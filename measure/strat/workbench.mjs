@@ -73,7 +73,8 @@ const thresholds = readThresholds();
 const benchmarkFiles = readdirSync(`${HERE}benchmarks`).filter((name) => name.endsWith('.json')).sort();
 const manifest = {
     'instrument': instrumentName,
-    'files': Object.fromEntries([...RUN_FILES, `instruments/${instrumentName}.json`, ...benchmarkFiles.map((name) => `benchmarks/${name}`)]
+    'files': Object.fromEntries([...RUN_FILES, `instruments/${instrumentName}.json`, ...(inst.spec.player ? [`instruments/players/${inst.spec.player}.json`] : []),
+        ...benchmarkFiles.map((name) => `benchmarks/${name}`)]
         .map((file) => [file, sha(read(HERE + file)).slice(0, 16)]))
 };
 const started = Date.now();

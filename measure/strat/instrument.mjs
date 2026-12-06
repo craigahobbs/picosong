@@ -8,10 +8,33 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 export function readInstrument(path) {
-    return new Instrument(JSON.parse(readFileSync(path, 'utf8')));
+    return new Instrument(readSpec(path));
 }
 export function instrumentPath(name) {
     return new URL(`instruments/${name}.json`, import.meta.url).pathname;
+}
+export function playerPath(name) {
+    return new URL(`instruments/players/${name}.json`, import.meta.url).pathname;
+}
+
+// An instrument file's spec, with its player's merged in - the file's "player", instruments/players/<name>.json: a
+// player's parts are added to the instrument's, and its constants for a part of the instrument's (the plectrum's
+// gesture) are added to that part. A constant in both is an error.
+export function readSpec(path) {
+    const spec = JSON.parse(readFileSync(path, 'utf8'));
+    if (spec.player === undefined) { return spec; }
+    const player = JSON.parse(readFileSync(playerPath(spec.player), 'utf8'));
+    const parts = {...spec.parts};
+    for (const [name, part] of Object.entries(player.parts)) {
+        if (!(name in parts)) {
+            parts[name] = part;
+            continue;
+        }
+        const both = Object.keys(part.constants).filter((constant) => constant in parts[name].constants);
+        if (both.length) { throw new Error(`${spec.name}: ${both.join(', ')} in both the instrument and its player (${spec.player})`); }
+        parts[name] = {...parts[name], 'constants': {...parts[name].constants, ...part.constants}};
+    }
+    return {...spec, parts};
 }
 
 // A value outside its constant's validated range: refused (the default), or marked unvalidated ('mark' - an

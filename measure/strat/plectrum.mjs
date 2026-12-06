@@ -10,7 +10,7 @@
 // usage: node plectrum.mjs           -> fits the benchmark's setup, and writes its angle and depth into the benchmark's file
 //        node plectrum.mjs --depths  -> the guitar's pick depths, written into instruments/strat.json
 import {readFileSync, writeFileSync} from 'node:fs';
-import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
+import {Instrument, instrumentPath, playerPath, readInstrument} from './instrument.mjs';
 import {noteModes, plectrumDepth, plectrumFrets, plectrumPluck} from '../../lib/instruments/stringModel.js';
 
 const HERE = new URL('.', import.meta.url).pathname;
@@ -60,13 +60,15 @@ function guitarDepths() {
     const {modes, s, L} = noteModes(inst, 3, 0);
     const options = {'pickFrets': plectrumFrets(inst, 3, 0)};
     const depth = (force) => Number(plectrumDepth(inst, s, modes, L, inst.value('pluckPosition'), force, options).toExponential(4));
-    const spec = JSON.parse(readFileSync(path, 'utf8'));
+    // (the forces and the depths are the player's - its file)
+    const playerFile = playerPath(JSON.parse(readFileSync(path, 'utf8')).player);
+    const spec = JSON.parse(readFileSync(playerFile, 'utf8'));
     const forces = spec.parts.player.constants.pluckForce;
     const constant = spec.parts.plectrum.constants.pickDepth;
     constant.value = Object.fromEntries(Object.entries(forces.value).map(([dynamic, force]) => [dynamic, depth(force)]));
     constant.uncertainty.ranges = Object.fromEntries(Object.entries(forces.uncertainty.ranges).map(([dynamic, range]) => [dynamic, range.map(depth)]));
     console.log(JSON.stringify({'value': constant.value, 'ranges': constant.uncertainty.ranges}));
-    writeFileSync(path, `${JSON.stringify(spec, null, 4)}\n`);
+    writeFileSync(playerFile, `${JSON.stringify(spec, null, 4)}\n`);
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname && process.argv[2] === '--depths') {

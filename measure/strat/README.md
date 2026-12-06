@@ -115,6 +115,12 @@ Since the milestone (2026-12-06):
   specifications, and Zollner's measured Strat), the pickup's height, the nut's fit, and the saddle's seating. The
   instrument file refuses a value outside its range; a variant may mark it unvalidated instead (`unvalidated: 'mark'`)
   - the construction experiments do, and say so (`heavier-strings`, `shorter-scale`).
+- The player's values are their own file (`instruments/players/default.json` - the pick's gesture, the release, the
+  fretting hand, and how the plectrum is held and moved), named by the instrument file (its `player`) and merged in by
+  `instrument.mjs`. The flat set of values the engine reads is its declared input
+  (`lib/instruments/stringModelTypes.js` - Schema Markdown, as the song models are): the module is validated against it
+  before it's written, and a test checks that every value the engine reads is declared. A layer above it (a materials
+  library, a parts library, presets) resolves to it, without touching the engine.
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is
