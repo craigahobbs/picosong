@@ -73,6 +73,22 @@ test('neckModes, neckAdmittance, bridgeAdmittance', () => {
 });
 
 
+test('neckModes, neckAdmittance - a tabulated mode', () => {
+    // A computed mode's mass-normalized shape: its peak is 1 / (2 xi omega), and its conductance at resonance is its
+    // shape squared times that - interpolated between its samples, and constant beyond its ends
+    const table = {'from': 0, 'step': 0.1, 'values': [0, 1, 3]};
+    const mode = {'name': 'bending 1', 'frequency': 100, 'damping': 0.01, table};
+    const tabulated = modelValues({...unlimited, 'on': {...data.on, 'hand': false}}, {'neckModes': [mode]});
+    const [tab] = neckModes(tabulated, 0);
+    const peak = 1 / (2 * 0.01 * 2 * Math.PI * 100);
+    assert.equal(Math.abs(tab.peak - peak) < 1e-12, true);
+    for (const [position, shape] of [[0.05, 0.5], [0.15, 2], [-1, 0], [9, 3]]) {
+        const [conductance] = neckAdmittance([tab], 'z', position, 100);
+        assert.equal(Math.abs(conductance - shape ** 2 * peak) < 1e-9, true);
+    }
+});
+
+
 test('handRatio', () => {
     // A mode's held damping over its free, by the hand's fret - between the measured frets, and the nearest beyond them
     const {frets, ratios} = data.values.handDamping;
