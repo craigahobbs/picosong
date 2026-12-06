@@ -47,6 +47,21 @@ harder than its contact limit can't be played honestly, so it's neither fitted n
 exceeds the model's at the note's contact limit by more than the glide's threshold. The report says how many notes
 that excludes, by string and by set.
 
+### The screen's first run (2026-12-06, before any fitting)
+
+`node fit/screen.mjs` -> `egfxset-screen.json`. As written above, the screen excludes only fret 22 (30 notes, 4%):
+the default instrument has 21 frets, so it has no contact limit there (a 22-fret preset's limits are to be computed).
+No note is excluded by its glide - but that's because hearing's glide threshold (0.1 ERB) is 30 - 60 cents at these
+pitches, and no recorded glide is over 13 cents: by hearing, no glide here is distinguishable, which isn't the same as
+a soft pluck.
+
+The glide's size is the pluck's measure. The model's glide grows as the force's square (halving the force divides it
+by 3 - 4), so a note's force re its contact limit is the root of its glide's ratio to the model's at the limit. By
+that, the recording's median pluck is 1.58 times its limit (10% - 90%: 0.75 - 2.54); 465 of the 660 notes with a limit
+were plucked over 1.25 times it, even 15 of the 30 open notes, which no fretting finger raises. On the fitting set, 65
+of 204 notes would remain. Most of the recording is regime (c) - the owner decides whether the fit runs on what
+remains, or the screen is reconsidered.
+
 ## The stages
 
 Each stage tunes a few values against the features they physically control, so each value is identifiable. The
@@ -55,10 +70,31 @@ instrument's values are one set for the whole guitar; the gesture is fitted per 
 | stage | values | features | class |
 |---|---|---|---|
 | 1. geometry | the pick's position (per note); the three pickups' positions; each string's saddle (its length) and tuning; the string set (10-46 or 9-42) | the pattern of weak partials (the pluck's and the pickups' combs); the fretted notes' pitch (intonation); inharmonicity | gesture; construction; setup |
-| 2. the circuit | the cable's capacitance, the volume pot, the input's resistance and capacitance | the spectral envelope (the pickup's resonance) | build; the recording chain |
+| 2. the circuit | the pickup's inductance, resistance, capacitance, and eddy-current loss; the cable's capacitance, the volume pot, the input's resistance and capacitance | the spectral envelope (the pickup's resonance) | build (one specimen's values - below); the recording chain |
 | 3. decay | the saddles' seating, the nut's fit, the neck's joint, the hand's damping, the wound strings' loss (it stands in for their age) | each partial's decay | construction; gesture; the strings' state |
 | 4. the attack | the release's time and angle, the pluck's force (per note) | the onset's spectrum; the glide | gesture |
 | 5. beating | the magnets' strength - only if the magnets' pull is used; it isn't (experimental, undecided on its test) | the beat | construction |
+
+**Values that describe one specimen.** A validated part's law stays; where its values are one specimen's, they're
+build values for a preset of another guitar - fitted, each within the published range for that kind of part, and
+labelled fitted:
+
+- the pickup's circuit (`pickupR`, `pickupL`, `pickupC`, `pickupRq` - Zollner's one 1972 Stratocaster pickup): fitted
+  in stage 2, within the published range of Stratocaster single-coil pickups. The recording's guitar has three
+  pickups; a preset has one circuit for all three (their measured differences aren't known), said with the result.
+- the input: the Audient iD14's instrument input is published as ">500 kOhm, unbalanced" (its mark I's specification
+  - the interface of the recording's time); its range is 500 kOhm to 1 MOhm (1 MOhm a JFET input's usual top - an
+  assumption, said so), and its capacitance 0 - 100 pF (unpublished).
+- the bridge's and the nut's measured admittances (`bridgeTable`, `nutTable` - one bridge's, one nut's): already
+  construction, each scaled by its fit's factor (`saddleSeating`, `nutFit`) within its range - stage 3.
+- the neck's measured modes (`neckModes`, `neckInPlane` - one neck's): their frequencies and dampings, within their
+  stated uncertainties, in stage 3 - only where a note's decay identifies one (a dead spot).
+- one pickup's other measured values - its flux law (`pickupFluxLaw`), its aperture (`pickupAperture`), its winding's
+  efficiency, its in-plane ratio, its transfer: one specimen's, but not identifiable from this recording (the
+  aperture's roll-off and the circuit's resonance shape the same envelope; the rest set levels, which the normalization
+  removed) - kept at their values, and named if the residual points at them.
+- not one specimen's, and fixed: the laws, the materials (the strings' moduli and densities, the air), and the
+  strings' loss on rigid supports.
 
 Stages run in order, each with the previous stages' values fixed, and the whole is repeated once if a later stage
 moves an earlier stage's features by more than a threshold.

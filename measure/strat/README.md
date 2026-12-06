@@ -311,6 +311,10 @@ be read against this list.
 
 ## Recorded for later (not built)
 
+- The note synthesis's yielding: a long note's synthesis holds the page for up to a second (the render yields between
+  notes, not within one - `song-speed.mjs`). Before the modeled guitar ships in songs, its synthesis should yield
+  within a note, or run off the main thread.
+
 - A fast estimate of the contact limits, checked against the pipeline (`limits.mjs` - rule 8): required before an
   instrument can be configured inside a song, since the limits are a table that a slow pipeline (minutes on every
   core) computes from every value, and a song's instrument would need its own at load. After the neck and the
