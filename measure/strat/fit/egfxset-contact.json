@@ -1,0 +1,6427 @@
+{
+ "about": "The sign of contact's calibration (fit/contactCalibration.mjs): the rule - the gaps' excess over 8 dB in a frame centred from 0.45 to 2 s - on the model's notes with and without contact at the recording's noise floor (-97 dB), and on EGFxSet - clean notes.",
+ "model": {
+  "renders": 642,
+  "withContact": 570,
+  "seenByStrikes": {
+   "under 30": "7 of 16",
+   "30 - 300": "34 of 64",
+   "300 and over": "465 of 490"
+  },
+  "seenAtTheFirstStepWithContact": "34 of 72",
+  "seenWhereContactEndsBefore": {
+   "0.45 s": "0 of 24",
+   "later": "506 of 546"
+  },
+  "falseSigns": "0 of 642 notes without contact"
+ },
+ "recording": {
+  "floor": -95.3,
+  "excessOverTime": {
+   "0.1 s": {
+    "median": 4,
+    "p90": 12.9,
+    "p99": 21.4
+   },
+   "0.2 s": {
+    "median": 2.2,
+    "p90": 6.9,
+    "p99": 14.7
+   },
+   "0.3 s": {
+    "median": 1.7,
+    "p90": 4.3,
+    "p99": 8.2
+   },
+   "0.45 s": {
+    "median": 0.9,
+    "p90": 2.8,
+    "p99": 4.8
+   },
+   "0.6 s": {
+    "median": 0.6,
+    "p90": 2.6,
+    "p99": 4.4
+   },
+   "1.2 s": {
+    "median": 0.1,
+    "p90": 2,
+    "p99": 3.7
+   }
+  },
+  "correlationWithTheGlideByString": {
+   "at 0.1 s": [
+    0.13,
+    -0.07,
+    0.37,
+    0.27,
+    0.02,
+    0.01
+   ],
+   "sustained": [
+    -0.3,
+    -0.11,
+    -0.13,
+    -0.15,
+    -0.15,
+    0.01
+   ]
+  },
+  "signed": [
+   "Bridge/2-12.wav (8.6 dB)",
+   "Bridge/4-15.wav (9.8 dB)",
+   "Bridge/5-18.wav (13 dB)",
+   "Bridge/6-19.wav (10.9 dB)"
+  ]
+ },
+ "renders": [
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.097,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.2
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.589,
+   "contacts": 207,
+   "lastMs": 140,
+   "on": 1.9,
+   "off": 2
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.14,
+   "contacts": 220,
+   "lastMs": 110,
+   "on": 2.1,
+   "off": 1.9
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.757,
+   "contacts": 637,
+   "lastMs": 1070,
+   "on": 6.6,
+   "off": 2
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.447,
+   "contacts": 273,
+   "lastMs": 130,
+   "on": 2.1,
+   "off": 1.9
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 7.221,
+   "contacts": 740,
+   "lastMs": 1210,
+   "on": 13.7,
+   "off": 1.9
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 8.088,
+   "contacts": 774,
+   "lastMs": 1110,
+   "on": 13.2,
+   "off": 2
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 9.058,
+   "contacts": 806,
+   "lastMs": 630,
+   "on": 12.1,
+   "off": 2.4
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 10.145,
+   "contacts": 1164,
+   "lastMs": 910,
+   "on": 30.9,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.097,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.589,
+   "contacts": 207,
+   "lastMs": 140,
+   "on": 1.9,
+   "off": 2.2
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.14,
+   "contacts": 220,
+   "lastMs": 110,
+   "on": 1.8,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.757,
+   "contacts": 637,
+   "lastMs": 1070,
+   "on": 6.2,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.447,
+   "contacts": 273,
+   "lastMs": 130,
+   "on": 1.8,
+   "off": 2.5
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 7.221,
+   "contacts": 740,
+   "lastMs": 1210,
+   "on": 14.7,
+   "off": 2.5
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 8.088,
+   "contacts": 774,
+   "lastMs": 1110,
+   "on": 8.8,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 9.058,
+   "contacts": 806,
+   "lastMs": 630,
+   "on": 8,
+   "off": 2.5
+  },
+  {
+   "ix": 0,
+   "fret": 0,
+   "setting": "neck",
+   "force": 10.145,
+   "contacts": 1164,
+   "lastMs": 910,
+   "on": 27.3,
+   "off": 2.3
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.344,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.745,
+   "contacts": 150,
+   "lastMs": 430,
+   "on": 2.9,
+   "off": 3
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.194,
+   "contacts": 287,
+   "lastMs": 640,
+   "on": 17.6,
+   "off": 3
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.698,
+   "contacts": 507,
+   "lastMs": 530,
+   "on": 13.6,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.261,
+   "contacts": 791,
+   "lastMs": 590,
+   "on": 21.4,
+   "off": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.893,
+   "contacts": 1504,
+   "lastMs": 1420,
+   "on": 22.6,
+   "off": 3.5
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 6.6,
+   "contacts": 1762,
+   "lastMs": 1410,
+   "on": 16.6,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 7.392,
+   "contacts": 2977,
+   "lastMs": 1280,
+   "on": 31.9,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 8.279,
+   "contacts": 3219,
+   "lastMs": 1760,
+   "on": 27,
+   "off": 3
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.344,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.745,
+   "contacts": 150,
+   "lastMs": 430,
+   "on": 2.5,
+   "off": 2.6
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.194,
+   "contacts": 287,
+   "lastMs": 640,
+   "on": 16.8,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.698,
+   "contacts": 507,
+   "lastMs": 530,
+   "on": 6.8,
+   "off": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.261,
+   "contacts": 791,
+   "lastMs": 590,
+   "on": 17.6,
+   "off": 2.6
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.893,
+   "contacts": 1504,
+   "lastMs": 1420,
+   "on": 20.6,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 6.6,
+   "contacts": 1762,
+   "lastMs": 1410,
+   "on": 14.6,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 7.392,
+   "contacts": 2977,
+   "lastMs": 1280,
+   "on": 28.5,
+   "off": 2.6
+  },
+  {
+   "ix": 0,
+   "fret": 2,
+   "setting": "neck",
+   "force": 8.279,
+   "contacts": 3219,
+   "lastMs": 1760,
+   "on": 27.3,
+   "off": 3.5
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.827,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.167,
+   "contacts": 198,
+   "lastMs": 350,
+   "on": 3.5,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.547,
+   "contacts": 182,
+   "lastMs": 210,
+   "on": 2.9,
+   "off": 3
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.972,
+   "contacts": 331,
+   "lastMs": 670,
+   "on": 13.3,
+   "off": 2.6
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.449,
+   "contacts": 1148,
+   "lastMs": 640,
+   "on": 19.5,
+   "off": 2.4
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.983,
+   "contacts": 2398,
+   "lastMs": 940,
+   "on": 20.9,
+   "off": 2.7
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.581,
+   "contacts": 2005,
+   "lastMs": 610,
+   "on": 20.8,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 6.251,
+   "contacts": 2549,
+   "lastMs": 940,
+   "on": 21.2,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 7.001,
+   "contacts": 2886,
+   "lastMs": 1400,
+   "on": 29.2,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.827,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.167,
+   "contacts": 198,
+   "lastMs": 350,
+   "on": 3.1,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.547,
+   "contacts": 182,
+   "lastMs": 210,
+   "on": 3.1,
+   "off": 3.4
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.972,
+   "contacts": 331,
+   "lastMs": 670,
+   "on": 12.9,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.449,
+   "contacts": 1148,
+   "lastMs": 640,
+   "on": 14.8,
+   "off": 2.7
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.983,
+   "contacts": 2398,
+   "lastMs": 940,
+   "on": 18.9,
+   "off": 2.7
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.581,
+   "contacts": 2005,
+   "lastMs": 610,
+   "on": 17.3,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 6.251,
+   "contacts": 2549,
+   "lastMs": 940,
+   "on": 17.4,
+   "off": 3.3
+  },
+  {
+   "ix": 0,
+   "fret": 5,
+   "setting": "neck",
+   "force": 7.001,
+   "contacts": 2886,
+   "lastMs": 1400,
+   "on": 28.6,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.669,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.99,
+   "contacts": 206,
+   "lastMs": 260,
+   "on": 3.1,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.348,
+   "contacts": 212,
+   "lastMs": 810,
+   "on": 15.3,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.75,
+   "contacts": 1281,
+   "lastMs": 1090,
+   "on": 16.4,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.2,
+   "contacts": 1815,
+   "lastMs": 990,
+   "on": 11,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.704,
+   "contacts": 2561,
+   "lastMs": 980,
+   "on": 19.3,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 5.269,
+   "contacts": 3743,
+   "lastMs": 1510,
+   "on": 17.4,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 5.901,
+   "contacts": 3292,
+   "lastMs": 720,
+   "on": 24.1,
+   "off": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 6.609,
+   "contacts": 4004,
+   "lastMs": 1260,
+   "on": 20.1,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.669,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.99,
+   "contacts": 206,
+   "lastMs": 260,
+   "on": 3.1,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.348,
+   "contacts": 212,
+   "lastMs": 810,
+   "on": 11.8,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.75,
+   "contacts": 1281,
+   "lastMs": 1090,
+   "on": 13.2,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.2,
+   "contacts": 1815,
+   "lastMs": 990,
+   "on": 14.8,
+   "off": 3.1
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.704,
+   "contacts": 2561,
+   "lastMs": 980,
+   "on": 12.8,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 5.269,
+   "contacts": 3743,
+   "lastMs": 1510,
+   "on": 17.1,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 5.901,
+   "contacts": 3292,
+   "lastMs": 720,
+   "on": 22.7,
+   "off": 3.2
+  },
+  {
+   "ix": 0,
+   "fret": 9,
+   "setting": "neck",
+   "force": 6.609,
+   "contacts": 4004,
+   "lastMs": 1260,
+   "on": 19.6,
+   "off": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.117,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.4
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.371,
+   "contacts": 248,
+   "lastMs": 390,
+   "on": 3.3,
+   "off": 3.5
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.655,
+   "contacts": 242,
+   "lastMs": 210,
+   "on": 3.2,
+   "off": 2.8
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.974,
+   "contacts": 790,
+   "lastMs": 670,
+   "on": 19.6,
+   "off": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.331,
+   "contacts": 1130,
+   "lastMs": 1150,
+   "on": 9.7,
+   "off": 3.4
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.731,
+   "contacts": 3477,
+   "lastMs": 1100,
+   "on": 17.5,
+   "off": 3.6
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.178,
+   "contacts": 3015,
+   "lastMs": 1120,
+   "on": 21.2,
+   "off": 2.7
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.68,
+   "contacts": 3105,
+   "lastMs": 1670,
+   "on": 20.7,
+   "off": 2.2
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 5.241,
+   "contacts": 3633,
+   "lastMs": 860,
+   "on": 17.7,
+   "off": 2.2
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.117,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.4
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.371,
+   "contacts": 248,
+   "lastMs": 390,
+   "on": 3.1,
+   "off": 3.3
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.655,
+   "contacts": 242,
+   "lastMs": 210,
+   "on": 3.4,
+   "off": 2.7
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.974,
+   "contacts": 790,
+   "lastMs": 670,
+   "on": 17.2,
+   "off": 3.4
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.331,
+   "contacts": 1130,
+   "lastMs": 1150,
+   "on": 8.7,
+   "off": 3.4
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.731,
+   "contacts": 3477,
+   "lastMs": 1100,
+   "on": 22.4,
+   "off": 3.6
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.178,
+   "contacts": 3015,
+   "lastMs": 1120,
+   "on": 18.6,
+   "off": 2.9
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.68,
+   "contacts": 3105,
+   "lastMs": 1670,
+   "on": 15.5,
+   "off": 2.2
+  },
+  {
+   "ix": 0,
+   "fret": 14,
+   "setting": "neck",
+   "force": 5.241,
+   "contacts": 3633,
+   "lastMs": 860,
+   "on": 12.8,
+   "off": 3.3
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.406,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.695,
+   "contacts": 979,
+   "lastMs": 530,
+   "on": 2.6,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.018,
+   "contacts": 1782,
+   "lastMs": 1070,
+   "on": 18.8,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.38,
+   "contacts": 1799,
+   "lastMs": 520,
+   "on": 2.1,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.786,
+   "contacts": 2115,
+   "lastMs": 770,
+   "on": 13.4,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.24,
+   "contacts": 3728,
+   "lastMs": 1040,
+   "on": 13.7,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.749,
+   "contacts": 4980,
+   "lastMs": 880,
+   "on": 14.9,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 5.319,
+   "contacts": 4702,
+   "lastMs": 1430,
+   "on": 20.8,
+   "off": 2.2
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 5.957,
+   "contacts": 6548,
+   "lastMs": 1570,
+   "on": 19,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.406,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.695,
+   "contacts": 979,
+   "lastMs": 530,
+   "on": 2.7,
+   "off": 2
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.018,
+   "contacts": 1782,
+   "lastMs": 1070,
+   "on": 19.5,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.38,
+   "contacts": 1799,
+   "lastMs": 520,
+   "on": 1.9,
+   "off": 2
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.786,
+   "contacts": 2115,
+   "lastMs": 770,
+   "on": 16.3,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.24,
+   "contacts": 3728,
+   "lastMs": 1040,
+   "on": 15.9,
+   "off": 2
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.749,
+   "contacts": 4980,
+   "lastMs": 880,
+   "on": 25.5,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 5.319,
+   "contacts": 4702,
+   "lastMs": 1430,
+   "on": 20.3,
+   "off": 2.1
+  },
+  {
+   "ix": 0,
+   "fret": 19,
+   "setting": "neck",
+   "force": 5.957,
+   "contacts": 6548,
+   "lastMs": 1570,
+   "on": 20,
+   "off": 2.1
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 3.921,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.392,
+   "contacts": 529,
+   "lastMs": 1050,
+   "on": 10.9,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.919,
+   "contacts": 495,
+   "lastMs": 1530,
+   "on": 18.3,
+   "off": 2.2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.509,
+   "contacts": 859,
+   "lastMs": 1680,
+   "on": 23.1,
+   "off": 2.1
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.17,
+   "contacts": 463,
+   "lastMs": 1110,
+   "on": 13.3,
+   "off": 1.9
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.911,
+   "contacts": 693,
+   "lastMs": 1260,
+   "on": 19.2,
+   "off": 1.8
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 7.74,
+   "contacts": 1160,
+   "lastMs": 2360,
+   "on": 23.2,
+   "off": 1.8
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 8.669,
+   "contacts": 1557,
+   "lastMs": 2340,
+   "on": 21.8,
+   "off": 2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 9.709,
+   "contacts": 1636,
+   "lastMs": 2430,
+   "on": 25.5,
+   "off": 2.4
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 3.921,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.392,
+   "contacts": 529,
+   "lastMs": 1050,
+   "on": 13.3,
+   "off": 2.2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.919,
+   "contacts": 495,
+   "lastMs": 1530,
+   "on": 19.6,
+   "off": 2.2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.509,
+   "contacts": 859,
+   "lastMs": 1680,
+   "on": 28,
+   "off": 2.3
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.17,
+   "contacts": 463,
+   "lastMs": 1110,
+   "on": 16.2,
+   "off": 2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.911,
+   "contacts": 693,
+   "lastMs": 1260,
+   "on": 19.7,
+   "off": 2.2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 7.74,
+   "contacts": 1160,
+   "lastMs": 2360,
+   "on": 24.3,
+   "off": 2
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 8.669,
+   "contacts": 1557,
+   "lastMs": 2340,
+   "on": 20.9,
+   "off": 1.9
+  },
+  {
+   "ix": 1,
+   "fret": 0,
+   "setting": "neck",
+   "force": 9.709,
+   "contacts": 1636,
+   "lastMs": 2430,
+   "on": 23.9,
+   "off": 2.1
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.852,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.194,
+   "contacts": 80,
+   "lastMs": 650,
+   "on": 3,
+   "off": 2.1
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.578,
+   "contacts": 1197,
+   "lastMs": 2190,
+   "on": 10.8,
+   "off": 2.2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.007,
+   "contacts": 2757,
+   "lastMs": 2410,
+   "on": 21.1,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.488,
+   "contacts": 1738,
+   "lastMs": 2350,
+   "on": 19.7,
+   "off": 2.3
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.026,
+   "contacts": 3388,
+   "lastMs": 3050,
+   "on": 17,
+   "off": 2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.629,
+   "contacts": 4199,
+   "lastMs": 3020,
+   "on": 20.7,
+   "off": 2.2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 6.305,
+   "contacts": 3944,
+   "lastMs": 2700,
+   "on": 29.7,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 7.061,
+   "contacts": 3839,
+   "lastMs": 3200,
+   "on": 31.7,
+   "off": 2.8
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.852,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.194,
+   "contacts": 80,
+   "lastMs": 650,
+   "on": 3,
+   "off": 2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.578,
+   "contacts": 1197,
+   "lastMs": 2190,
+   "on": 11.7,
+   "off": 2.1
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.007,
+   "contacts": 2757,
+   "lastMs": 2410,
+   "on": 23.4,
+   "off": 2
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.488,
+   "contacts": 1738,
+   "lastMs": 2350,
+   "on": 21.4,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.026,
+   "contacts": 3388,
+   "lastMs": 3050,
+   "on": 18.9,
+   "off": 2.3
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.629,
+   "contacts": 4199,
+   "lastMs": 3020,
+   "on": 27.3,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 6.305,
+   "contacts": 3944,
+   "lastMs": 2700,
+   "on": 33.4,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 2,
+   "setting": "neck",
+   "force": 7.061,
+   "contacts": 3839,
+   "lastMs": 3200,
+   "on": 32.5,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.546,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.852,
+   "contacts": 412,
+   "lastMs": 1140,
+   "on": 4.2,
+   "off": 1.7
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.194,
+   "contacts": 1214,
+   "lastMs": 2680,
+   "on": 14.4,
+   "off": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.578,
+   "contacts": 2032,
+   "lastMs": 2740,
+   "on": 18.9,
+   "off": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.007,
+   "contacts": 3895,
+   "lastMs": 1600,
+   "on": 28.2,
+   "off": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.488,
+   "contacts": 2474,
+   "lastMs": 3160,
+   "on": 18.8,
+   "off": 1.7
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.026,
+   "contacts": 4013,
+   "lastMs": 2090,
+   "on": 33.5,
+   "off": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.629,
+   "contacts": 2492,
+   "lastMs": 2100,
+   "on": 35.6,
+   "off": 1.4
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 6.305,
+   "contacts": 6449,
+   "lastMs": 3110,
+   "on": 19.1,
+   "off": 1.3
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.546,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.6
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.852,
+   "contacts": 412,
+   "lastMs": 1140,
+   "on": 6.1,
+   "off": 1.6
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.194,
+   "contacts": 1214,
+   "lastMs": 2680,
+   "on": 13.8,
+   "off": 1.6
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.578,
+   "contacts": 2032,
+   "lastMs": 2740,
+   "on": 14,
+   "off": 1.7
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.007,
+   "contacts": 3895,
+   "lastMs": 1600,
+   "on": 22.4,
+   "off": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.488,
+   "contacts": 2474,
+   "lastMs": 3160,
+   "on": 14.9,
+   "off": 1.6
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.026,
+   "contacts": 4013,
+   "lastMs": 2090,
+   "on": 26.4,
+   "off": 1.4
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.629,
+   "contacts": 2492,
+   "lastMs": 2100,
+   "on": 35.4,
+   "off": 1.7
+  },
+  {
+   "ix": 1,
+   "fret": 5,
+   "setting": "neck",
+   "force": 6.305,
+   "contacts": 6449,
+   "lastMs": 3110,
+   "on": 16.9,
+   "off": 1.5
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.932,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.164,
+   "contacts": 212,
+   "lastMs": 830,
+   "on": 6.6,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.423,
+   "contacts": 1594,
+   "lastMs": 1870,
+   "on": 16.8,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.714,
+   "contacts": 2354,
+   "lastMs": 2100,
+   "on": 26.4,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.04,
+   "contacts": 3093,
+   "lastMs": 1910,
+   "on": 27.6,
+   "off": 3
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.404,
+   "contacts": 4851,
+   "lastMs": 2140,
+   "on": 34.7,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.813,
+   "contacts": 4323,
+   "lastMs": 2400,
+   "on": 26.9,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.271,
+   "contacts": 5831,
+   "lastMs": 2680,
+   "on": 36.9,
+   "off": 3.2
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.783,
+   "contacts": 6291,
+   "lastMs": 2850,
+   "on": 35.9,
+   "off": 3.5
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.932,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.1
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.164,
+   "contacts": 212,
+   "lastMs": 830,
+   "on": 4.5,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.423,
+   "contacts": 1594,
+   "lastMs": 1870,
+   "on": 21.4,
+   "off": 3.1
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.714,
+   "contacts": 2354,
+   "lastMs": 2100,
+   "on": 26.6,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.04,
+   "contacts": 3093,
+   "lastMs": 1910,
+   "on": 26.8,
+   "off": 3.4
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.404,
+   "contacts": 4851,
+   "lastMs": 2140,
+   "on": 32.9,
+   "off": 3.4
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.813,
+   "contacts": 4323,
+   "lastMs": 2400,
+   "on": 27.9,
+   "off": 3.5
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.271,
+   "contacts": 5831,
+   "lastMs": 2680,
+   "on": 27.1,
+   "off": 3.3
+  },
+  {
+   "ix": 1,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.783,
+   "contacts": 6291,
+   "lastMs": 2850,
+   "on": 29.3,
+   "off": 3.1
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 1.725,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 1.932,
+   "contacts": 28,
+   "lastMs": 420,
+   "on": 2.7,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.164,
+   "contacts": 2414,
+   "lastMs": 1950,
+   "on": 18.2,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.423,
+   "contacts": 3574,
+   "lastMs": 1390,
+   "on": 30.4,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.714,
+   "contacts": 4151,
+   "lastMs": 2380,
+   "on": 28.3,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.04,
+   "contacts": 4909,
+   "lastMs": 2270,
+   "on": 33.9,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.404,
+   "contacts": 5135,
+   "lastMs": 2340,
+   "on": 31.4,
+   "off": 2.8
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.813,
+   "contacts": 6426,
+   "lastMs": 2600,
+   "on": 34.4,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.271,
+   "contacts": 6658,
+   "lastMs": 2990,
+   "on": 35.1,
+   "off": 2.8
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 1.725,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 1.932,
+   "contacts": 28,
+   "lastMs": 420,
+   "on": 2.2,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.164,
+   "contacts": 2414,
+   "lastMs": 1950,
+   "on": 13.2,
+   "off": 2.6
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.423,
+   "contacts": 3574,
+   "lastMs": 1390,
+   "on": 26.7,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.714,
+   "contacts": 4151,
+   "lastMs": 2380,
+   "on": 23.9,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.04,
+   "contacts": 4909,
+   "lastMs": 2270,
+   "on": 32.5,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.404,
+   "contacts": 5135,
+   "lastMs": 2340,
+   "on": 32.4,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.813,
+   "contacts": 6426,
+   "lastMs": 2600,
+   "on": 24.3,
+   "off": 2.5
+  },
+  {
+   "ix": 1,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.271,
+   "contacts": 6658,
+   "lastMs": 2990,
+   "on": 37.6,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 1.932,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.2
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.164,
+   "contacts": 1798,
+   "lastMs": 1970,
+   "on": 12.1,
+   "off": 3.2
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.423,
+   "contacts": 3300,
+   "lastMs": 1350,
+   "on": 23.2,
+   "off": 3.3
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.714,
+   "contacts": 4094,
+   "lastMs": 1720,
+   "on": 26,
+   "off": 3.2
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.04,
+   "contacts": 4338,
+   "lastMs": 1810,
+   "on": 26.3,
+   "off": 3
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.404,
+   "contacts": 5167,
+   "lastMs": 1910,
+   "on": 23.7,
+   "off": 3.2
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.813,
+   "contacts": 7414,
+   "lastMs": 1990,
+   "on": 24,
+   "off": 3
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.271,
+   "contacts": 7678,
+   "lastMs": 2100,
+   "on": 35.5,
+   "off": 2.3
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.783,
+   "contacts": 8475,
+   "lastMs": 2400,
+   "on": 28,
+   "off": 2.8
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 1.932,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.1
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.164,
+   "contacts": 1798,
+   "lastMs": 1970,
+   "on": 3.3,
+   "off": 3
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.423,
+   "contacts": 3300,
+   "lastMs": 1350,
+   "on": 25.6,
+   "off": 3.1
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.714,
+   "contacts": 4094,
+   "lastMs": 1720,
+   "on": 26.4,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.04,
+   "contacts": 4338,
+   "lastMs": 1810,
+   "on": 28.2,
+   "off": 2.9
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.404,
+   "contacts": 5167,
+   "lastMs": 1910,
+   "on": 26.4,
+   "off": 3.2
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.813,
+   "contacts": 7414,
+   "lastMs": 1990,
+   "on": 37,
+   "off": 3.1
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.271,
+   "contacts": 7678,
+   "lastMs": 2100,
+   "on": 39.7,
+   "off": 2.7
+  },
+  {
+   "ix": 1,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.783,
+   "contacts": 8475,
+   "lastMs": 2400,
+   "on": 29.9,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.274,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.787,
+   "contacts": 551,
+   "lastMs": 1170,
+   "on": 25.1,
+   "off": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.361,
+   "contacts": 700,
+   "lastMs": 1020,
+   "on": 21,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.004,
+   "contacts": 865,
+   "lastMs": 1730,
+   "on": 23.2,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.725,
+   "contacts": 1128,
+   "lastMs": 1900,
+   "on": 26.6,
+   "off": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 7.532,
+   "contacts": 758,
+   "lastMs": 1510,
+   "on": 24.1,
+   "off": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 8.435,
+   "contacts": 1282,
+   "lastMs": 1690,
+   "on": 25.7,
+   "off": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 9.448,
+   "contacts": 1229,
+   "lastMs": 1770,
+   "on": 28.6,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 10.581,
+   "contacts": 1630,
+   "lastMs": 1960,
+   "on": 28.1,
+   "off": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.274,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.787,
+   "contacts": 551,
+   "lastMs": 1170,
+   "on": 26.1,
+   "off": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.361,
+   "contacts": 700,
+   "lastMs": 1020,
+   "on": 23.2,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.004,
+   "contacts": 865,
+   "lastMs": 1730,
+   "on": 26.1,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.725,
+   "contacts": 1128,
+   "lastMs": 1900,
+   "on": 28.1,
+   "off": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 7.532,
+   "contacts": 758,
+   "lastMs": 1510,
+   "on": 26.5,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 8.435,
+   "contacts": 1282,
+   "lastMs": 1690,
+   "on": 29.2,
+   "off": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 9.448,
+   "contacts": 1229,
+   "lastMs": 1770,
+   "on": 32.2,
+   "off": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 0,
+   "setting": "neck",
+   "force": 10.581,
+   "contacts": 1630,
+   "lastMs": 1960,
+   "on": 30.1,
+   "off": 3
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 1.908,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.9
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.137,
+   "contacts": 120,
+   "lastMs": 1620,
+   "on": 12.4,
+   "off": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.393,
+   "contacts": 397,
+   "lastMs": 1800,
+   "on": 18.9,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.68,
+   "contacts": 701,
+   "lastMs": 1980,
+   "on": 23.3,
+   "off": 1.9
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.002,
+   "contacts": 652,
+   "lastMs": 2040,
+   "on": 20.3,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.362,
+   "contacts": 794,
+   "lastMs": 2100,
+   "on": 19.4,
+   "off": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.766,
+   "contacts": 2239,
+   "lastMs": 2680,
+   "on": 28.4,
+   "off": 2.9
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.218,
+   "contacts": 3345,
+   "lastMs": 3010,
+   "on": 26.2,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.724,
+   "contacts": 3883,
+   "lastMs": 3200,
+   "on": 28.2,
+   "off": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 1.908,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.1
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.137,
+   "contacts": 120,
+   "lastMs": 1620,
+   "on": 13.2,
+   "off": 2.1
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.393,
+   "contacts": 397,
+   "lastMs": 1800,
+   "on": 17,
+   "off": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.68,
+   "contacts": 701,
+   "lastMs": 1980,
+   "on": 24.2,
+   "off": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.002,
+   "contacts": 652,
+   "lastMs": 2040,
+   "on": 19.7,
+   "off": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.362,
+   "contacts": 794,
+   "lastMs": 2100,
+   "on": 18.5,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.766,
+   "contacts": 2239,
+   "lastMs": 2680,
+   "on": 28.8,
+   "off": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.218,
+   "contacts": 3345,
+   "lastMs": 3010,
+   "on": 31,
+   "off": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.724,
+   "contacts": 3883,
+   "lastMs": 3200,
+   "on": 30.7,
+   "off": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.874,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.1
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.219,
+   "contacts": 2162,
+   "lastMs": 2860,
+   "on": 14.4,
+   "off": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.605,
+   "contacts": 3362,
+   "lastMs": 3150,
+   "on": 32.2,
+   "off": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.038,
+   "contacts": 6167,
+   "lastMs": 3060,
+   "on": 27.9,
+   "off": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.522,
+   "contacts": 5343,
+   "lastMs": 3150,
+   "on": 30.4,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.065,
+   "contacts": 7404,
+   "lastMs": 3010,
+   "on": 33.9,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.673,
+   "contacts": 9552,
+   "lastMs": 3200,
+   "on": 29.4,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.874,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.219,
+   "contacts": 2162,
+   "lastMs": 2860,
+   "on": 14.2,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.605,
+   "contacts": 3362,
+   "lastMs": 3150,
+   "on": 32.9,
+   "off": 2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.038,
+   "contacts": 6167,
+   "lastMs": 3060,
+   "on": 31.9,
+   "off": 2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.522,
+   "contacts": 5343,
+   "lastMs": 3150,
+   "on": 30.9,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.065,
+   "contacts": 7404,
+   "lastMs": 3010,
+   "on": 31,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.673,
+   "contacts": 9552,
+   "lastMs": 3200,
+   "on": 29.5,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.144,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.401,
+   "contacts": 188,
+   "lastMs": 1950,
+   "on": 14.1,
+   "off": 1.9
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.689,
+   "contacts": 2189,
+   "lastMs": 2240,
+   "on": 25.1,
+   "off": 2.7
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.012,
+   "contacts": 2451,
+   "lastMs": 1850,
+   "on": 27.2,
+   "off": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.373,
+   "contacts": 4121,
+   "lastMs": 3200,
+   "on": 9.5,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.778,
+   "contacts": 6722,
+   "lastMs": 3200,
+   "on": 21.5,
+   "off": 1.9
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.232,
+   "contacts": 8517,
+   "lastMs": 3080,
+   "on": 21.5,
+   "off": 2.2
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.74,
+   "contacts": 10209,
+   "lastMs": 2790,
+   "on": 24.8,
+   "off": 2.3
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 5.308,
+   "contacts": 7967,
+   "lastMs": 3200,
+   "on": 26.8,
+   "off": 1.8
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.144,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.401,
+   "contacts": 188,
+   "lastMs": 1950,
+   "on": 9.4,
+   "off": 2.1
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.689,
+   "contacts": 2189,
+   "lastMs": 2240,
+   "on": 24.1,
+   "off": 2
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.012,
+   "contacts": 2451,
+   "lastMs": 1850,
+   "on": 19,
+   "off": 2.1
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.373,
+   "contacts": 4121,
+   "lastMs": 3200,
+   "on": 8.1,
+   "off": 2
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.778,
+   "contacts": 6722,
+   "lastMs": 3200,
+   "on": 17.4,
+   "off": 2
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.232,
+   "contacts": 8517,
+   "lastMs": 3080,
+   "on": 30.7,
+   "off": 1.7
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.74,
+   "contacts": 10209,
+   "lastMs": 2790,
+   "on": 24.2,
+   "off": 2.1
+  },
+  {
+   "ix": 2,
+   "fret": 9,
+   "setting": "neck",
+   "force": 5.308,
+   "contacts": 7967,
+   "lastMs": 3200,
+   "on": 27.8,
+   "off": 2
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 1.826,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.046,
+   "contacts": 1639,
+   "lastMs": 2540,
+   "on": 26.8,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.291,
+   "contacts": 2861,
+   "lastMs": 1680,
+   "on": 28.4,
+   "off": 2.9
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.566,
+   "contacts": 4097,
+   "lastMs": 1370,
+   "on": 30.9,
+   "off": 2.9
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.874,
+   "contacts": 5021,
+   "lastMs": 2970,
+   "on": 27.7,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.219,
+   "contacts": 7569,
+   "lastMs": 2970,
+   "on": 29.8,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.605,
+   "contacts": 9412,
+   "lastMs": 2900,
+   "on": 37,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.038,
+   "contacts": 10102,
+   "lastMs": 2870,
+   "on": 33.5,
+   "off": 3.6
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.522,
+   "contacts": 10733,
+   "lastMs": 3190,
+   "on": 31.9,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 1.826,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.4
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.046,
+   "contacts": 1639,
+   "lastMs": 2540,
+   "on": 22.6,
+   "off": 2.9
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.291,
+   "contacts": 2861,
+   "lastMs": 1680,
+   "on": 28.2,
+   "off": 2.6
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.566,
+   "contacts": 4097,
+   "lastMs": 1370,
+   "on": 31.8,
+   "off": 3
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.874,
+   "contacts": 5021,
+   "lastMs": 2970,
+   "on": 31.5,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.219,
+   "contacts": 7569,
+   "lastMs": 2970,
+   "on": 32,
+   "off": 3.9
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.605,
+   "contacts": 9412,
+   "lastMs": 2900,
+   "on": 35.8,
+   "off": 3
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.038,
+   "contacts": 10102,
+   "lastMs": 2870,
+   "on": 34.9,
+   "off": 2.9
+  },
+  {
+   "ix": 2,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.522,
+   "contacts": 10733,
+   "lastMs": 3190,
+   "on": 33.7,
+   "off": 3.5
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 1.908,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.9
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.137,
+   "contacts": 118,
+   "lastMs": 390,
+   "on": 3.1,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.393,
+   "contacts": 4657,
+   "lastMs": 2090,
+   "on": 30.9,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.68,
+   "contacts": 5035,
+   "lastMs": 1580,
+   "on": 33.7,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.002,
+   "contacts": 6561,
+   "lastMs": 2340,
+   "on": 32.2,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.362,
+   "contacts": 7942,
+   "lastMs": 2450,
+   "on": 36.9,
+   "off": 3
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.766,
+   "contacts": 7373,
+   "lastMs": 2360,
+   "on": 33.7,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.218,
+   "contacts": 10221,
+   "lastMs": 2230,
+   "on": 35.2,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.724,
+   "contacts": 10353,
+   "lastMs": 2390,
+   "on": 39,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 1.908,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.5
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.137,
+   "contacts": 118,
+   "lastMs": 390,
+   "on": 3.2,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.393,
+   "contacts": 4657,
+   "lastMs": 2090,
+   "on": 31.4,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.68,
+   "contacts": 5035,
+   "lastMs": 1580,
+   "on": 36.5,
+   "off": 2.8
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.002,
+   "contacts": 6561,
+   "lastMs": 2340,
+   "on": 33.9,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.362,
+   "contacts": 7942,
+   "lastMs": 2450,
+   "on": 37,
+   "off": 3.2
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.766,
+   "contacts": 7373,
+   "lastMs": 2360,
+   "on": 35.3,
+   "off": 3.4
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.218,
+   "contacts": 10221,
+   "lastMs": 2230,
+   "on": 40.6,
+   "off": 3.1
+  },
+  {
+   "ix": 2,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.724,
+   "contacts": 10353,
+   "lastMs": 2390,
+   "on": 38.1,
+   "off": 3.2
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.091,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.582,
+   "contacts": 641,
+   "lastMs": 2070,
+   "on": 15.7,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.132,
+   "contacts": 1272,
+   "lastMs": 2670,
+   "on": 17.2,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.748,
+   "contacts": 1404,
+   "lastMs": 2580,
+   "on": 14.2,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.438,
+   "contacts": 1849,
+   "lastMs": 3200,
+   "on": 17.4,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 7.21,
+   "contacts": 2406,
+   "lastMs": 3200,
+   "on": 19.5,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 8.075,
+   "contacts": 2635,
+   "lastMs": 2760,
+   "on": 17.8,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 9.044,
+   "contacts": 2538,
+   "lastMs": 3200,
+   "on": 20.6,
+   "off": 2.2
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 10.13,
+   "contacts": 3632,
+   "lastMs": 3200,
+   "on": 18.9,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.091,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.582,
+   "contacts": 641,
+   "lastMs": 2070,
+   "on": 12.9,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.132,
+   "contacts": 1272,
+   "lastMs": 2670,
+   "on": 18.7,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.748,
+   "contacts": 1404,
+   "lastMs": 2580,
+   "on": 15.6,
+   "off": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.438,
+   "contacts": 1849,
+   "lastMs": 3200,
+   "on": 19.5,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 7.21,
+   "contacts": 2406,
+   "lastMs": 3200,
+   "on": 17.6,
+   "off": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 8.075,
+   "contacts": 2635,
+   "lastMs": 2760,
+   "on": 17.7,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 9.044,
+   "contacts": 2538,
+   "lastMs": 3200,
+   "on": 23.7,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 0,
+   "setting": "neck",
+   "force": 10.13,
+   "contacts": 3632,
+   "lastMs": 3200,
+   "on": 19.8,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.931,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.5
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.282,
+   "contacts": 323,
+   "lastMs": 2490,
+   "on": 7.1,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.676,
+   "contacts": 729,
+   "lastMs": 1770,
+   "on": 18.4,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.117,
+   "contacts": 2574,
+   "lastMs": 3190,
+   "on": 14.9,
+   "off": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.611,
+   "contacts": 3802,
+   "lastMs": 3020,
+   "on": 18.1,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.165,
+   "contacts": 6618,
+   "lastMs": 3200,
+   "on": 17.9,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.785,
+   "contacts": 6086,
+   "lastMs": 3120,
+   "on": 20.9,
+   "off": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 6.479,
+   "contacts": 6522,
+   "lastMs": 3200,
+   "on": 21.1,
+   "off": 2.3
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 7.256,
+   "contacts": 6553,
+   "lastMs": 3160,
+   "on": 21.5,
+   "off": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.931,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.5
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.282,
+   "contacts": 323,
+   "lastMs": 2490,
+   "on": 5.4,
+   "off": 1.5
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.676,
+   "contacts": 729,
+   "lastMs": 1770,
+   "on": 15.9,
+   "off": 1.5
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.117,
+   "contacts": 2574,
+   "lastMs": 3190,
+   "on": 11.7,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.611,
+   "contacts": 3802,
+   "lastMs": 3020,
+   "on": 20.5,
+   "off": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.165,
+   "contacts": 6618,
+   "lastMs": 3200,
+   "on": 16.2,
+   "off": 1.3
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.785,
+   "contacts": 6086,
+   "lastMs": 3120,
+   "on": 23.5,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 6.479,
+   "contacts": 6522,
+   "lastMs": 3200,
+   "on": 21.1,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 2,
+   "setting": "neck",
+   "force": 7.256,
+   "contacts": 6553,
+   "lastMs": 3160,
+   "on": 22.3,
+   "off": 1.6
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.213,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.6
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.478,
+   "contacts": 10,
+   "lastMs": 870,
+   "on": 5.3,
+   "off": 3.1
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.776,
+   "contacts": 94,
+   "lastMs": 1540,
+   "on": 10.4,
+   "off": 2.9
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.109,
+   "contacts": 321,
+   "lastMs": 2160,
+   "on": 11.2,
+   "off": 3.2
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.482,
+   "contacts": 1449,
+   "lastMs": 3090,
+   "on": 18.3,
+   "off": 2.9
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.9,
+   "contacts": 2537,
+   "lastMs": 2730,
+   "on": 23.4,
+   "off": 3.1
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.368,
+   "contacts": 2640,
+   "lastMs": 1980,
+   "on": 31,
+   "off": 3
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.892,
+   "contacts": 2786,
+   "lastMs": 1540,
+   "on": 29.3,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.479,
+   "contacts": 3156,
+   "lastMs": 1780,
+   "on": 27.9,
+   "off": 3.4
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.213,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.9
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.478,
+   "contacts": 10,
+   "lastMs": 870,
+   "on": 4.9,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.776,
+   "contacts": 94,
+   "lastMs": 1540,
+   "on": 10.2,
+   "off": 3.1
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.109,
+   "contacts": 321,
+   "lastMs": 2160,
+   "on": 13,
+   "off": 2.9
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.482,
+   "contacts": 1449,
+   "lastMs": 3090,
+   "on": 17.3,
+   "off": 2.9
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.9,
+   "contacts": 2537,
+   "lastMs": 2730,
+   "on": 25.1,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.368,
+   "contacts": 2640,
+   "lastMs": 1980,
+   "on": 33.5,
+   "off": 3.2
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.892,
+   "contacts": 2786,
+   "lastMs": 1540,
+   "on": 34.9,
+   "off": 3.1
+  },
+  {
+   "ix": 3,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.479,
+   "contacts": 3156,
+   "lastMs": 1780,
+   "on": 32.9,
+   "off": 3.1
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.301,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.577,
+   "contacts": 18,
+   "lastMs": 1030,
+   "on": 10.1,
+   "off": 2.2
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.887,
+   "contacts": 260,
+   "lastMs": 2230,
+   "on": 5.8,
+   "off": 2.4
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.233,
+   "contacts": 3068,
+   "lastMs": 3190,
+   "on": 7.5,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.621,
+   "contacts": 4594,
+   "lastMs": 3200,
+   "on": 20,
+   "off": 2.4
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.056,
+   "contacts": 5936,
+   "lastMs": 3200,
+   "on": 28,
+   "off": 2.9
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.542,
+   "contacts": 8828,
+   "lastMs": 3000,
+   "on": 29.3,
+   "off": 2.8
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 5.087,
+   "contacts": 8780,
+   "lastMs": 3200,
+   "on": 31.2,
+   "off": 2.2
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 5.698,
+   "contacts": 9031,
+   "lastMs": 3200,
+   "on": 23.9,
+   "off": 2.3
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.301,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.3
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.577,
+   "contacts": 18,
+   "lastMs": 1030,
+   "on": 7,
+   "off": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.887,
+   "contacts": 260,
+   "lastMs": 2230,
+   "on": 5.7,
+   "off": 2.5
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.233,
+   "contacts": 3068,
+   "lastMs": 3190,
+   "on": 8.9,
+   "off": 2.6
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.621,
+   "contacts": 4594,
+   "lastMs": 3200,
+   "on": 21.5,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.056,
+   "contacts": 5936,
+   "lastMs": 3200,
+   "on": 27.3,
+   "off": 2.2
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.542,
+   "contacts": 8828,
+   "lastMs": 3000,
+   "on": 29.5,
+   "off": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 5.087,
+   "contacts": 8780,
+   "lastMs": 3200,
+   "on": 30.8,
+   "off": 2.5
+  },
+  {
+   "ix": 3,
+   "fret": 9,
+   "setting": "neck",
+   "force": 5.698,
+   "contacts": 9031,
+   "lastMs": 3200,
+   "on": 24.9,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.511,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.813,
+   "contacts": 160,
+   "lastMs": 1210,
+   "on": 3.8,
+   "off": 2.2
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.15,
+   "contacts": 2003,
+   "lastMs": 1570,
+   "on": 17.9,
+   "off": 2.4
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.528,
+   "contacts": 3155,
+   "lastMs": 1500,
+   "on": 22.3,
+   "off": 2.3
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.952,
+   "contacts": 9144,
+   "lastMs": 3200,
+   "on": 18.1,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.426,
+   "contacts": 12086,
+   "lastMs": 3190,
+   "on": 29.1,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.957,
+   "contacts": 11425,
+   "lastMs": 3200,
+   "on": 26.6,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 5.552,
+   "contacts": 11578,
+   "lastMs": 3200,
+   "on": 29.3,
+   "off": 2
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 6.218,
+   "contacts": 13437,
+   "lastMs": 3200,
+   "on": 36.3,
+   "off": 1.6
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.511,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.813,
+   "contacts": 160,
+   "lastMs": 1210,
+   "on": 4,
+   "off": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.15,
+   "contacts": 2003,
+   "lastMs": 1570,
+   "on": 20.4,
+   "off": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.528,
+   "contacts": 3155,
+   "lastMs": 1500,
+   "on": 25.3,
+   "off": 2.3
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.952,
+   "contacts": 9144,
+   "lastMs": 3200,
+   "on": 17.1,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.426,
+   "contacts": 12086,
+   "lastMs": 3190,
+   "on": 28.7,
+   "off": 2.3
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.957,
+   "contacts": 11425,
+   "lastMs": 3200,
+   "on": 24.5,
+   "off": 1.9
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 5.552,
+   "contacts": 11578,
+   "lastMs": 3200,
+   "on": 29.3,
+   "off": 1.8
+  },
+  {
+   "ix": 3,
+   "fret": 14,
+   "setting": "neck",
+   "force": 6.218,
+   "contacts": 13437,
+   "lastMs": 3200,
+   "on": 36.3,
+   "off": 1.7
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 1.809,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 4.2
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.026,
+   "contacts": 358,
+   "lastMs": 960,
+   "on": 3.7,
+   "off": 4.3
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.269,
+   "contacts": 1438,
+   "lastMs": 920,
+   "on": 4.4,
+   "off": 3
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.541,
+   "contacts": 3331,
+   "lastMs": 1380,
+   "on": 26.3,
+   "off": 3
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.846,
+   "contacts": 4417,
+   "lastMs": 1340,
+   "on": 31.7,
+   "off": 2.6
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.188,
+   "contacts": 5758,
+   "lastMs": 1780,
+   "on": 28.5,
+   "off": 2.2
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.57,
+   "contacts": 6932,
+   "lastMs": 1830,
+   "on": 26.5,
+   "off": 3
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.999,
+   "contacts": 8526,
+   "lastMs": 1610,
+   "on": 37.7,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.479,
+   "contacts": 9113,
+   "lastMs": 2070,
+   "on": 38.7,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 1.809,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.026,
+   "contacts": 358,
+   "lastMs": 960,
+   "on": 4.3,
+   "off": 2.1
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.269,
+   "contacts": 1438,
+   "lastMs": 920,
+   "on": 4.7,
+   "off": 2.5
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.541,
+   "contacts": 3331,
+   "lastMs": 1380,
+   "on": 25.7,
+   "off": 2.6
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.846,
+   "contacts": 4417,
+   "lastMs": 1340,
+   "on": 33.4,
+   "off": 2.4
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.188,
+   "contacts": 5758,
+   "lastMs": 1780,
+   "on": 30.1,
+   "off": 3.1
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.57,
+   "contacts": 6932,
+   "lastMs": 1830,
+   "on": 27.6,
+   "off": 2.8
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.999,
+   "contacts": 8526,
+   "lastMs": 1610,
+   "on": 39.6,
+   "off": 2.7
+  },
+  {
+   "ix": 3,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.479,
+   "contacts": 9113,
+   "lastMs": 2070,
+   "on": 39.1,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.347,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.868,
+   "contacts": 1356,
+   "lastMs": 3200,
+   "on": -0.1,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.453,
+   "contacts": 1249,
+   "lastMs": 2990,
+   "on": 6,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.107,
+   "contacts": 1648,
+   "lastMs": 3200,
+   "on": 15.4,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.84,
+   "contacts": 2109,
+   "lastMs": 3200,
+   "on": 19.9,
+   "off": 2.5
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 7.661,
+   "contacts": 3809,
+   "lastMs": 3200,
+   "on": 11.8,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 8.58,
+   "contacts": 3288,
+   "lastMs": 3200,
+   "on": 19.2,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 9.609,
+   "contacts": 3681,
+   "lastMs": 3200,
+   "on": 12.2,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 10.763,
+   "contacts": 3878,
+   "lastMs": 3200,
+   "on": 12.9,
+   "off": 2.4
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.347,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.5
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.868,
+   "contacts": 1356,
+   "lastMs": 3200,
+   "on": -0.4,
+   "off": 2.7
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.453,
+   "contacts": 1249,
+   "lastMs": 2990,
+   "on": 5.5,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.107,
+   "contacts": 1648,
+   "lastMs": 3200,
+   "on": 17.4,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.84,
+   "contacts": 2109,
+   "lastMs": 3200,
+   "on": 22.6,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 7.661,
+   "contacts": 3809,
+   "lastMs": 3200,
+   "on": 11.8,
+   "off": 2.5
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 8.58,
+   "contacts": 3288,
+   "lastMs": 3200,
+   "on": 16.5,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 9.609,
+   "contacts": 3681,
+   "lastMs": 3200,
+   "on": 13.7,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 0,
+   "setting": "neck",
+   "force": 10.763,
+   "contacts": 3878,
+   "lastMs": 3200,
+   "on": 14.4,
+   "off": 2
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.476,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.7
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.773,
+   "contacts": 127,
+   "lastMs": 1800,
+   "on": 13.5,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.106,
+   "contacts": 391,
+   "lastMs": 2150,
+   "on": 16.2,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.479,
+   "contacts": 824,
+   "lastMs": 3060,
+   "on": 12.8,
+   "off": 1.8
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.896,
+   "contacts": 895,
+   "lastMs": 2510,
+   "on": 15.2,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.364,
+   "contacts": 1612,
+   "lastMs": 3190,
+   "on": 16,
+   "off": 1.9
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 4.888,
+   "contacts": 3426,
+   "lastMs": 3200,
+   "on": 21.2,
+   "off": 1.7
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 5.474,
+   "contacts": 3596,
+   "lastMs": 3200,
+   "on": 25.9,
+   "off": 1.9
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 6.131,
+   "contacts": 4822,
+   "lastMs": 3200,
+   "on": 22.2,
+   "off": 2
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.476,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.7
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.773,
+   "contacts": 127,
+   "lastMs": 1800,
+   "on": 10.8,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.106,
+   "contacts": 391,
+   "lastMs": 2150,
+   "on": 14.2,
+   "off": 1.5
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.479,
+   "contacts": 824,
+   "lastMs": 3060,
+   "on": 11.5,
+   "off": 2
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.896,
+   "contacts": 895,
+   "lastMs": 2510,
+   "on": 14.5,
+   "off": 1.9
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.364,
+   "contacts": 1612,
+   "lastMs": 3190,
+   "on": 15.5,
+   "off": 2.4
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 4.888,
+   "contacts": 3426,
+   "lastMs": 3200,
+   "on": 17,
+   "off": 2
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 5.474,
+   "contacts": 3596,
+   "lastMs": 3200,
+   "on": 25.8,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 2,
+   "setting": "neck",
+   "force": 6.131,
+   "contacts": 4822,
+   "lastMs": 3200,
+   "on": 22.9,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.248,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.4
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.518,
+   "contacts": 82,
+   "lastMs": 2220,
+   "on": 9.4,
+   "off": 1.5
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.82,
+   "contacts": 720,
+   "lastMs": 2250,
+   "on": 20,
+   "off": 1.6
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.158,
+   "contacts": 1294,
+   "lastMs": 2690,
+   "on": 18.8,
+   "off": 1.3
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.537,
+   "contacts": 2112,
+   "lastMs": 3160,
+   "on": 20.6,
+   "off": 1.8
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.962,
+   "contacts": 3792,
+   "lastMs": 3200,
+   "on": 9.4,
+   "off": 1.9
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.437,
+   "contacts": 4262,
+   "lastMs": 3200,
+   "on": 13.9,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.969,
+   "contacts": 5346,
+   "lastMs": 3200,
+   "on": 25.9,
+   "off": 1.7
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 5.566,
+   "contacts": 7802,
+   "lastMs": 3200,
+   "on": 20.3,
+   "off": 1.7
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.248,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.4
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.518,
+   "contacts": 82,
+   "lastMs": 2220,
+   "on": 10,
+   "off": 1.2
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.82,
+   "contacts": 720,
+   "lastMs": 2250,
+   "on": 20,
+   "off": 1.9
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.158,
+   "contacts": 1294,
+   "lastMs": 2690,
+   "on": 20.2,
+   "off": 1.3
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.537,
+   "contacts": 2112,
+   "lastMs": 3160,
+   "on": 19,
+   "off": 1.5
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.962,
+   "contacts": 3792,
+   "lastMs": 3200,
+   "on": 9.1,
+   "off": 1.8
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.437,
+   "contacts": 4262,
+   "lastMs": 3200,
+   "on": 11.5,
+   "off": 1.5
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.969,
+   "contacts": 5346,
+   "lastMs": 3200,
+   "on": 26.9,
+   "off": 1.6
+  },
+  {
+   "ix": 4,
+   "fret": 5,
+   "setting": "neck",
+   "force": 5.566,
+   "contacts": 7802,
+   "lastMs": 3200,
+   "on": 20.2,
+   "off": 1.6
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.703,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.3
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.908,
+   "contacts": 41,
+   "lastMs": 1490,
+   "on": 15.8,
+   "off": 3.2
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.137,
+   "contacts": 337,
+   "lastMs": 1930,
+   "on": 23.5,
+   "off": 3.8
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.393,
+   "contacts": 857,
+   "lastMs": 3090,
+   "on": 23.3,
+   "off": 3.8
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.68,
+   "contacts": 1429,
+   "lastMs": 3140,
+   "on": 13.7,
+   "off": 3.7
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.002,
+   "contacts": 1862,
+   "lastMs": 3150,
+   "on": 10.6,
+   "off": 3.8
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.362,
+   "contacts": 2461,
+   "lastMs": 3150,
+   "on": 21.1,
+   "off": 3.8
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.766,
+   "contacts": 3831,
+   "lastMs": 3200,
+   "on": 26,
+   "off": 4.5
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 4.218,
+   "contacts": 5221,
+   "lastMs": 3200,
+   "on": 22.1,
+   "off": 4.7
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.703,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3.8
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.908,
+   "contacts": 41,
+   "lastMs": 1490,
+   "on": 12.7,
+   "off": 2.8
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.137,
+   "contacts": 337,
+   "lastMs": 1930,
+   "on": 23.1,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.393,
+   "contacts": 857,
+   "lastMs": 3090,
+   "on": 21.1,
+   "off": 3.4
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.68,
+   "contacts": 1429,
+   "lastMs": 3140,
+   "on": 14.1,
+   "off": 3.5
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.002,
+   "contacts": 1862,
+   "lastMs": 3150,
+   "on": 11.1,
+   "off": 3.3
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.362,
+   "contacts": 2461,
+   "lastMs": 3150,
+   "on": 19,
+   "off": 3.2
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.766,
+   "contacts": 3831,
+   "lastMs": 3200,
+   "on": 23,
+   "off": 3.4
+  },
+  {
+   "ix": 4,
+   "fret": 9,
+   "setting": "neck",
+   "force": 4.218,
+   "contacts": 5221,
+   "lastMs": 3200,
+   "on": 21.4,
+   "off": 4.5
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.178,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.4
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.439,
+   "contacts": 22,
+   "lastMs": 780,
+   "on": 9.5,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.732,
+   "contacts": 843,
+   "lastMs": 1420,
+   "on": 23.5,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.059,
+   "contacts": 1918,
+   "lastMs": 1710,
+   "on": 24.9,
+   "off": 2.8
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.427,
+   "contacts": 4305,
+   "lastMs": 2450,
+   "on": 27.3,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.838,
+   "contacts": 5084,
+   "lastMs": 2530,
+   "on": 29.9,
+   "off": 2.7
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.298,
+   "contacts": 6552,
+   "lastMs": 2000,
+   "on": 23.1,
+   "off": 3.1
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 4.814,
+   "contacts": 6653,
+   "lastMs": 1880,
+   "on": 28.3,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 5.392,
+   "contacts": 6926,
+   "lastMs": 2130,
+   "on": 27.1,
+   "off": 2.9
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.178,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.7
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.439,
+   "contacts": 22,
+   "lastMs": 780,
+   "on": 8.1,
+   "off": 2.5
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.732,
+   "contacts": 843,
+   "lastMs": 1420,
+   "on": 22.9,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.059,
+   "contacts": 1918,
+   "lastMs": 1710,
+   "on": 24.6,
+   "off": 2.4
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.427,
+   "contacts": 4305,
+   "lastMs": 2450,
+   "on": 28.7,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.838,
+   "contacts": 5084,
+   "lastMs": 2530,
+   "on": 30.2,
+   "off": 2.5
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.298,
+   "contacts": 6552,
+   "lastMs": 2000,
+   "on": 22.4,
+   "off": 2.6
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 4.814,
+   "contacts": 6653,
+   "lastMs": 1880,
+   "on": 29.1,
+   "off": 2.8
+  },
+  {
+   "ix": 4,
+   "fret": 14,
+   "setting": "neck",
+   "force": 5.392,
+   "contacts": 6926,
+   "lastMs": 2130,
+   "on": 33.3,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.566,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.874,
+   "contacts": 117,
+   "lastMs": 550,
+   "on": 22.3,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.219,
+   "contacts": 670,
+   "lastMs": 770,
+   "on": 25,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.605,
+   "contacts": 675,
+   "lastMs": 660,
+   "on": 23.5,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.038,
+   "contacts": 8939,
+   "lastMs": 2770,
+   "on": 24.2,
+   "off": 2.4
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.522,
+   "contacts": 13572,
+   "lastMs": 2950,
+   "on": 34.6,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 5.065,
+   "contacts": 13028,
+   "lastMs": 2590,
+   "on": 31,
+   "off": 2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 5.673,
+   "contacts": 13794,
+   "lastMs": 2970,
+   "on": 31.3,
+   "off": 2.1
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.566,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.874,
+   "contacts": 117,
+   "lastMs": 550,
+   "on": 22.7,
+   "off": 2.5
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.219,
+   "contacts": 670,
+   "lastMs": 770,
+   "on": 25.9,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.605,
+   "contacts": 675,
+   "lastMs": 660,
+   "on": 24.9,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.038,
+   "contacts": 8939,
+   "lastMs": 2770,
+   "on": 29.9,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.522,
+   "contacts": 13572,
+   "lastMs": 2950,
+   "on": 36.8,
+   "off": 2.2
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 5.065,
+   "contacts": 13028,
+   "lastMs": 2590,
+   "on": 33.9,
+   "off": 2.3
+  },
+  {
+   "ix": 4,
+   "fret": 19,
+   "setting": "neck",
+   "force": 5.673,
+   "contacts": 13794,
+   "lastMs": 2970,
+   "on": 31,
+   "off": 2.7
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 3.407,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 3.816,
+   "contacts": 24,
+   "lastMs": 2390,
+   "on": 0.5,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.274,
+   "contacts": 450,
+   "lastMs": 1880,
+   "on": 27.5,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 4.787,
+   "contacts": 1334,
+   "lastMs": 3200,
+   "on": 16.1,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 5.361,
+   "contacts": 1147,
+   "lastMs": 2650,
+   "on": 22.4,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.004,
+   "contacts": 1975,
+   "lastMs": 3200,
+   "on": 19.5,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 6.725,
+   "contacts": 1247,
+   "lastMs": 2150,
+   "on": 27.7,
+   "off": 2.1
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 7.532,
+   "contacts": 1608,
+   "lastMs": 3200,
+   "on": 29.5,
+   "off": 2.2
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "bridge",
+   "force": 8.435,
+   "contacts": 2907,
+   "lastMs": 3190,
+   "on": 7,
+   "off": 1.9
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 3.407,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 3.816,
+   "contacts": 24,
+   "lastMs": 2390,
+   "on": 0.1,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.274,
+   "contacts": 450,
+   "lastMs": 1880,
+   "on": 27.3,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 4.787,
+   "contacts": 1334,
+   "lastMs": 3200,
+   "on": 30.3,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 5.361,
+   "contacts": 1147,
+   "lastMs": 2650,
+   "on": 20.1,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.004,
+   "contacts": 1975,
+   "lastMs": 3200,
+   "on": 21,
+   "off": 1.9
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 6.725,
+   "contacts": 1247,
+   "lastMs": 2150,
+   "on": 31.9,
+   "off": 2.6
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 7.532,
+   "contacts": 1608,
+   "lastMs": 3200,
+   "on": 28.2,
+   "off": 1.4
+  },
+  {
+   "ix": 5,
+   "fret": 0,
+   "setting": "neck",
+   "force": 8.435,
+   "contacts": 2907,
+   "lastMs": 3190,
+   "on": 7.4,
+   "off": 1.3
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 1.563,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 1.751,
+   "contacts": 4,
+   "lastMs": 790,
+   "on": 11.9,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 1.961,
+   "contacts": 70,
+   "lastMs": 1080,
+   "on": 19.6,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.196,
+   "contacts": 172,
+   "lastMs": 1210,
+   "on": 23.3,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.459,
+   "contacts": 302,
+   "lastMs": 1310,
+   "on": 26.6,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 2.755,
+   "contacts": 452,
+   "lastMs": 1710,
+   "on": 26.6,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.085,
+   "contacts": 620,
+   "lastMs": 1880,
+   "on": 26.7,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.455,
+   "contacts": 1866,
+   "lastMs": 3200,
+   "on": 23.5,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "bridge",
+   "force": 3.87,
+   "contacts": 4123,
+   "lastMs": 3180,
+   "on": 7,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 1.563,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 1.751,
+   "contacts": 4,
+   "lastMs": 790,
+   "on": 11.9,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 1.961,
+   "contacts": 70,
+   "lastMs": 1080,
+   "on": 19.4,
+   "off": 1.4
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.196,
+   "contacts": 172,
+   "lastMs": 1210,
+   "on": 22.6,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.459,
+   "contacts": 302,
+   "lastMs": 1310,
+   "on": 25.1,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 2.755,
+   "contacts": 452,
+   "lastMs": 1710,
+   "on": 24.9,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.085,
+   "contacts": 620,
+   "lastMs": 1880,
+   "on": 24.5,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.455,
+   "contacts": 1866,
+   "lastMs": 3200,
+   "on": 22.3,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 2,
+   "setting": "neck",
+   "force": 3.87,
+   "contacts": 4123,
+   "lastMs": 3180,
+   "on": 8.1,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 1.935,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.168,
+   "contacts": 16,
+   "lastMs": 540,
+   "on": 22.2,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.428,
+   "contacts": 93,
+   "lastMs": 1230,
+   "on": 24.9,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 2.719,
+   "contacts": 203,
+   "lastMs": 1230,
+   "on": 26.1,
+   "off": 1.9
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.045,
+   "contacts": 344,
+   "lastMs": 1400,
+   "on": 22.5,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.411,
+   "contacts": 401,
+   "lastMs": 1980,
+   "on": 21.1,
+   "off": 2.1
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 3.82,
+   "contacts": 334,
+   "lastMs": 1590,
+   "on": 19.3,
+   "off": 2.1
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.279,
+   "contacts": 4084,
+   "lastMs": 3200,
+   "on": 20.6,
+   "off": 1.9
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "bridge",
+   "force": 4.792,
+   "contacts": 4874,
+   "lastMs": 3200,
+   "on": 17.1,
+   "off": 2
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 1.935,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.168,
+   "contacts": 16,
+   "lastMs": 540,
+   "on": 17.1,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.428,
+   "contacts": 93,
+   "lastMs": 1230,
+   "on": 20.5,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 2.719,
+   "contacts": 203,
+   "lastMs": 1230,
+   "on": 24.1,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.045,
+   "contacts": 344,
+   "lastMs": 1400,
+   "on": 20.5,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.411,
+   "contacts": 401,
+   "lastMs": 1980,
+   "on": 19.8,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 3.82,
+   "contacts": 334,
+   "lastMs": 1590,
+   "on": 18.8,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.279,
+   "contacts": 4084,
+   "lastMs": 3200,
+   "on": 19.7,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 5,
+   "setting": "neck",
+   "force": 4.792,
+   "contacts": 4874,
+   "lastMs": 3200,
+   "on": 23.9,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.296,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.452,
+   "contacts": 37,
+   "lastMs": 1070,
+   "on": 22,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.626,
+   "contacts": 256,
+   "lastMs": 1280,
+   "on": 24.4,
+   "off": 1.4
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 1.821,
+   "contacts": 556,
+   "lastMs": 1840,
+   "on": 25,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.039,
+   "contacts": 1237,
+   "lastMs": 2050,
+   "on": 25.8,
+   "off": 1.4
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.284,
+   "contacts": 1372,
+   "lastMs": 2090,
+   "on": 27.3,
+   "off": 2
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.558,
+   "contacts": 1477,
+   "lastMs": 3200,
+   "on": 25.8,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 2.865,
+   "contacts": 2182,
+   "lastMs": 3200,
+   "on": 21.1,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "bridge",
+   "force": 3.209,
+   "contacts": 3252,
+   "lastMs": 3200,
+   "on": 10.8,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.296,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.452,
+   "contacts": 37,
+   "lastMs": 1070,
+   "on": 22,
+   "off": 1.3
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.626,
+   "contacts": 256,
+   "lastMs": 1280,
+   "on": 20.7,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 1.821,
+   "contacts": 556,
+   "lastMs": 1840,
+   "on": 24.2,
+   "off": 1.1
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.039,
+   "contacts": 1237,
+   "lastMs": 2050,
+   "on": 22.9,
+   "off": 1.3
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.284,
+   "contacts": 1372,
+   "lastMs": 2090,
+   "on": 25.1,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.558,
+   "contacts": 1477,
+   "lastMs": 3200,
+   "on": 25.4,
+   "off": 1.5
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 2.865,
+   "contacts": 2182,
+   "lastMs": 3200,
+   "on": 20.2,
+   "off": 1.6
+  },
+  {
+   "ix": 5,
+   "fret": 9,
+   "setting": "neck",
+   "force": 3.209,
+   "contacts": 3252,
+   "lastMs": 3200,
+   "on": 13.6,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 1.479,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 1.656,
+   "contacts": 53,
+   "lastMs": 550,
+   "on": 30.7,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 1.855,
+   "contacts": 295,
+   "lastMs": 1100,
+   "on": 27.2,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.077,
+   "contacts": 890,
+   "lastMs": 970,
+   "on": 25.6,
+   "off": 2.2
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.327,
+   "contacts": 1570,
+   "lastMs": 1710,
+   "on": 23.3,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.606,
+   "contacts": 2368,
+   "lastMs": 1750,
+   "on": 33,
+   "off": 2.5
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 2.919,
+   "contacts": 3131,
+   "lastMs": 1480,
+   "on": 26.6,
+   "off": 1.9
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.269,
+   "contacts": 3655,
+   "lastMs": 1390,
+   "on": 26.2,
+   "off": 2.2
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "bridge",
+   "force": 3.661,
+   "contacts": 4443,
+   "lastMs": 1380,
+   "on": 33.3,
+   "off": 2.5
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 1.479,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.5
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 1.656,
+   "contacts": 53,
+   "lastMs": 550,
+   "on": 29,
+   "off": 2.5
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 1.855,
+   "contacts": 295,
+   "lastMs": 1100,
+   "on": 24.2,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.077,
+   "contacts": 890,
+   "lastMs": 970,
+   "on": 23.1,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.327,
+   "contacts": 1570,
+   "lastMs": 1710,
+   "on": 22.5,
+   "off": 1.8
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.606,
+   "contacts": 2368,
+   "lastMs": 1750,
+   "on": 21.7,
+   "off": 1.7
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 2.919,
+   "contacts": 3131,
+   "lastMs": 1480,
+   "on": 27.9,
+   "off": 1.9
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.269,
+   "contacts": 3655,
+   "lastMs": 1390,
+   "on": 29.4,
+   "off": 2
+  },
+  {
+   "ix": 5,
+   "fret": 14,
+   "setting": "neck",
+   "force": 3.661,
+   "contacts": 4443,
+   "lastMs": 1380,
+   "on": 33,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.09,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 2.6
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.341,
+   "contacts": 21,
+   "lastMs": 120,
+   "on": 2.2,
+   "off": 2.6
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.621,
+   "contacts": 211,
+   "lastMs": 450,
+   "on": 3.7,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 2.936,
+   "contacts": 755,
+   "lastMs": 740,
+   "on": 20.7,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.288,
+   "contacts": 1259,
+   "lastMs": 710,
+   "on": 25.1,
+   "off": 3.2
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 3.683,
+   "contacts": 2861,
+   "lastMs": 1200,
+   "on": 32.6,
+   "off": 2.9
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.125,
+   "contacts": 2532,
+   "lastMs": 920,
+   "on": 25.5,
+   "off": 3.5
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 4.62,
+   "contacts": 4070,
+   "lastMs": 860,
+   "on": 27.9,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "bridge",
+   "force": 5.174,
+   "contacts": 3749,
+   "lastMs": 680,
+   "on": 22.4,
+   "off": 2.6
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.09,
+   "contacts": 0,
+   "lastMs": 0,
+   "on": 3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.341,
+   "contacts": 21,
+   "lastMs": 120,
+   "on": 2.6,
+   "off": 2.6
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.621,
+   "contacts": 211,
+   "lastMs": 450,
+   "on": 4.2,
+   "off": 2.6
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 2.936,
+   "contacts": 755,
+   "lastMs": 740,
+   "on": 20.1,
+   "off": 3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.288,
+   "contacts": 1259,
+   "lastMs": 710,
+   "on": 21.7,
+   "off": 2.1
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 3.683,
+   "contacts": 2861,
+   "lastMs": 1200,
+   "on": 20.7,
+   "off": 2.9
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.125,
+   "contacts": 2532,
+   "lastMs": 920,
+   "on": 22.6,
+   "off": 2.3
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 4.62,
+   "contacts": 4070,
+   "lastMs": 860,
+   "on": 28,
+   "off": 2.5
+  },
+  {
+   "ix": 5,
+   "fret": 19,
+   "setting": "neck",
+   "force": 5.174,
+   "contacts": 3749,
+   "lastMs": 680,
+   "on": 23.7,
+   "off": 2.8
+  }
+ ]
+}

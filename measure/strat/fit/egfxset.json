@@ -40,5 +40,5 @@
         },
         "counts": {"fitting": 204, "heldOut": 486, "heldOutBy": {"pickupSettingOnly": 136, "stringOnly": 102, "fretOnly": 72, "more than one": 176}}
     },
-    "honesty": "The main model's regimes apply: a note is fitted and judged only if the model plays it honestly - its pluck reaches no fret. A recorded note whose initial pitch glide is larger than the model's at that note's contact limit (rendered at the limit, by more than the glide's threshold) was plucked harder than the limit, and is excluded from fitting and from judging; how many are excluded, by string and set, is reported."
+    "honesty": "The main model's regimes apply: a note is fitted and judged only if the model plays it honestly - its pluck reaches no fret. A recorded note is within the regimes if the recording shows no sign of fret contact (sustained broadband energy between its partials - contact.mjs) and some gesture and setup within the allowed ranges plays it at its measured glide without contact, checked by a render with the frets on (screen.mjs); it is excluded only if it fails one. The screen's result is fit/egfxset-screen.json, and how many notes it excludes, and why, is in fit/README.md."
 }
