@@ -93,8 +93,12 @@ level over time, irregular partial levels - don't separate the model's contact f
   is the maker's specification's - a wound string set higher than that is common: the edge is the range's, or those
   two notes touched a fret briefly, which the sign can't see.
 - The contact bounds the setup and the gesture from one side only - the strings no lower than those, each note's
-  angle no steeper than its own - so it doesn't identify either. The string height's own evidence is the fretted
-  notes' pitch (pressing a higher string to its fret stretches it more), which is stage 1's.
+  angle no steeper than its own - so it doesn't identify either. Nothing else in the main model does: with the frets
+  off, the string height and the relief change no note's sound. (A real guitar's string height shows in its fretted
+  notes' pitch - pressing a higher string to its fret stretches it more - but the model has no fretting stretch: a
+  fretted note's pitch is its open string's, equal-tempered. That's a missing part, not a value to tune.) So the
+  preset's setup is the maker's, raised to the screen's bound where a string's notes need it, and labelled not
+  identified.
 - **The release angles the notes need** (each note's steepest angle without contact, at its best position): at the
   maker's setup (1.6 mm, relief 0.25 mm), 43 degrees plays 282 of 686, and the other 400's steepest angles are a
   median 27 degrees (10% - 90%: 16 - 39); one angle for every note plays 541 at 25 degrees (79%), 659 at 15, and 682
@@ -111,10 +115,10 @@ instrument's values are one set for the whole guitar; the gesture is fitted per 
 
 | stage | values | features | class |
 |---|---|---|---|
-| 1. geometry | the pick's position (per note); the three pickups' positions; each string's saddle (its length) and tuning; the string height, the relief, and the fret count (22); the string set (10-46 or 9-42) | the pattern of weak partials (the pluck's and the pickups' combs); the fretted notes' pitch (intonation); inharmonicity | gesture; construction; setup |
+| 1. geometry | the pick's position (per note); the three pickups' positions (each string's); each string's tuning; the fret count (22). Not fitted: the string height and the relief (not identified - above); each string's saddle (the model's frets follow its length, so it sets no pitch); the string set (the model is validated at 10-46's plain gauges only - the recording's inharmonicity is reported against it) | the pattern of weak partials (the pluck's and the pickups' combs); each string's notes' pitch | gesture; construction; setup |
 | 2. the circuit | the pickup's inductance, resistance, capacitance, and eddy-current loss; the cable's capacitance, the volume pot, the input's resistance and capacitance | the spectral envelope (the pickup's resonance) | build (one specimen's values - below); the recording chain |
-| 3. decay | the saddles' seating, the nut's fit, the neck's joint, the hand's damping, the wound strings' loss (it stands in for their age) | each partial's decay | construction; gesture; the strings' state |
-| 4. the attack | the release's time and angle (per note, no steeper than the screen's angle for it), the pluck's force (per note) | the onset's spectrum; the glide | gesture |
+| 3. decay | the saddles' seating, the nut's fit, the neck's modes (their damping, peaks, and frequencies, each one factor), the hand's damping, the wound strings' loss (it stands in for their age) | each partial's decay | construction; gesture; the strings' state |
+| 4. the attack | the release's time and angle (per note; the angle flattened until the fitted pluck clears the setup's frets), the pluck's force (per note, from its glide) | the onset's spectrum; the glide | gesture |
 | 5. beating | the magnets' strength - only if the magnets' pull is used; it isn't (experimental, undecided on its test) | the beat | construction |
 
 **Values that describe one specimen.** A validated part's law stays; where its values are one specimen's, they're
@@ -151,9 +155,122 @@ Each fitted value against its allowed range (one that ends at an edge signals mi
 remaining difference on the fitting set and on the held-out set, by attribute (pitch, levels, decay, attack) and by
 string, in thresholds; what the fit couldn't remove, described physically and matched to the catalogue of missing
 parts (rule 9) - no parts are added; and the same comparison for Plunk's measured electric guitar, as a reference.
+`egfxset-report.md` is the tool's own report - every table; `egfxset-fit.json` has every note's gesture and
+differences.
+
+## The result (2026-12-07)
+
+**The fit helps, and it holds on the notes it never saw - but no note is within hearing's thresholds, and the values
+that set the decay ran to the lossy ends of their ranges: the model is missing a loss, most of it at a fretted note's
+stopped end.** 690 notes: 4 excluded by the screen (0.6%), 203 fitted, 483 held out.
+
+### What remains (the median of the notes' differences, in thresholds; 1 is the threshold of hearing)
+
+| | notes | pitch | spectrum | decay (to 1 s) | decay (1 - 2.5 s) | onset | glide |
+|---|---|---|---|---|---|---|---|
+| the fitted preset, the fitting set | 203 | 0.76 | 11.4 | 2.25 | 1.98 | 5.2 | 0.06 |
+| the fitted preset, held out | 483 | 0.67 | 12.9 | 2.26 | 1.88 | 6.1 | 0.05 |
+| the default guitar, unfitted, the fitting set | 203 | 0.80 | 14.7 | 3.09 | 2.71 | 9.8 | 0.07 |
+| the default guitar, unfitted, held out | 483 | 0.63 | 16.2 | 2.82 | 2.64 | 11.8 | 0.06 |
+| Plunk's measured electric guitar, the fitting set | 203 | 1.16 | 15.8 | 1.45 | 1.19 | 9.5 | 0.18 |
+| Plunk's measured electric guitar, held out | 483 | 0.91 | 14.9 | 1.34 | 1.04 | 10.4 | 0.18 |
+
+- Within the threshold: the glide on every note (it set the force), the pitch on 65%; the spectrum and the onset on
+  none, the decay on 8 - 17%.
+- The held-out notes are as close as the fitting ones, whichever way they're held out (the spectrum: by the pickup
+  setting alone 12.2, by the string alone 13.3, by the fret alone 12.1) - the fitted values are the guitar's, not the
+  notes'.
+- By string (the spectrum / the decay): E4 8.7 / 2.4, B3 12.5 / 2.3, G3 13.0 / 3.1, D3 11.1 / 2.0, A2 14.0 / 2.2, E2
+  14.9 / 1.6. G3 decays worst (its partials at 0.5 - 3 kHz 5 times faster than the model's).
+- The measured electric guitar is another guitar (a hollow-body's samples): closer in decay than the fitted preset
+  (1.3 - 1.5 against 2.3), farther in spectrum, onset, and pitch. The reference says how far a measured instrument
+  that isn't this one is - the fitted model is closer to this guitar than that in all but the decay.
+- At one typical gesture for every note (the fitting notes' medians) instead of each note's own: the spectrum 13.9,
+  the onset 9.5 - the note-to-note gesture is worth about 2.5 and 4 thresholds.
+
+### The fitted values
+
+A value moves from the default guitar's only if its stage's loss falls by more than 0.5% - so one at an edge was
+pushed there. Ten are at an edge (`egfxset-report.md`'s table):
+
+- **The circuit** (stage 2): the pickup's capacitance at its top (200 pF) and the volume pot's load at its top
+  (300 kOhm); the inductance 2.43 H (2.18 - 2.8) and the cable 443 pF (100 - 1000) inside their ranges - the cable the
+  only one identified from both sides. The resonance moves from 4.7 to 4.0 kHz. The resistance, the eddy-current
+  loss, and the input aren't identified. The whole stage lowers its loss by 4% in the first pass and 2% in the second:
+  the circuit isn't where the spectrum's error is.
+- **The decay** (stage 3): the neck's damping (1.4), its peaks (1.5), and its modes' frequencies (1.09), the hand's
+  damping (1.6), and the wound strings' loss (the loss angle 0.01, Q 5400) - every one at its lossy end. The saddles'
+  seating is inside (1.33, identified), and the nut's fit stays (few of the fitting notes are open). The stage
+  lowers its loss from 13.5 to 7.2 (thresholds squared) over the two passes, and no further.
+- **The geometry** (stage 1): the tuning 1.7 - 4.7 cents sharp; the pickups within 4.1 mm of the default's (range 5).
+  The setup isn't identified (above).
+- **The gesture**, each note's own (the fitting notes' 10% / median / 90%): the pick 6.2 / 8.6 / 11.2 cm from the
+  saddle (21 of 203 at an end of 6 - 12), the release's time 198 / 324 / 450 us (12 at an end), the force 1.0 / 1.9 /
+  3.1 N. The release's angle isn't identified by the sound: 84 of 203 at an end, a median of 25 degrees (it moves only
+  for a 2% gain, and is flattened where the fitted pluck would strike a fret of the setup). Three notes' fitted plucks
+  strike a fret even at 7 degrees (G3 fret 15 at two settings, B3 fret 14) - at their fitted positions; the screen
+  allowed any position.
+
+**The release angle against the default's 25 degrees** (the screen's step 4): this player's isn't much flatter. The
+sound doesn't decide it; the contact does, from one side - at the maker's setup each note's steepest angle without
+contact is a median 27 degrees, and one angle of 25 plays 79% of the notes (93% with the strings at 2.0 mm). So the
+default gesture stands, and the default guitar's limits at it are the played limits (`../README.md`): 1.3 - 2.6 times
+the range's - the soft dynamic is its own on 125 of 132 notes, the medium on 11, the loud on 6. The loud regime still
+needs the frets.
+
+### What the fit couldn't remove (rule 9: first an existing part that could be wrong, then a missing one)
+
+No part is added here. In the order of their size:
+
+1. **The high partials ring too long, more so up the neck** - the spectrum's error, and the decay's. The preset's bands
+   above 2.5 kHz, re the recording's: 5 dB short in the first 23 ms, level by 0.25 s, 7 dB over at 0.25 - 0.75 s, 15 dB
+   over at 0.75 - 1.5 s. The recorded partials at 0.5 - 3 kHz decay 16 - 28 dB/s on the plain strings where the
+   preset's decay 6 - 7 (the wound: 24 - 41 against 9 - 30) - with every loss already at its top. By the fret, the
+   recorded rate over the preset's (plain / wound): open 1.8 / 1.3, frets 1 - 4 2.6 / 2.0, 5 - 9 2.7 / 2.2, 10 - 14
+   3.4 / 2.8, 15 - 22 4.3 / 3.0. It's the same at every pickup setting (2.5 - 2.7), so it's the string's, not the
+   circuit's.
+   - Existing parts that could be wrong: the saddle - its seating's range doesn't cover a sheet-metal saddle, which
+     halves the high partials' decay times (`../README.md`'s known residuals; this guitar's saddles aren't
+     documented); the nut, for the open notes (the same residuals: two of three measured Strats need it at its lossy
+     end); the plain strings' own loss - a new wire's on rigid supports, where this guitar's strings' age isn't known
+     (a material's value, not tuned).
+   - **Missing: the stopped end's loss.** A fretted note's end is the fret and the fingertip behind it. The model
+     gives that end the neck's modes only - the nut's conductance is an open string's, and nothing stands in its place
+     at a fret - and its decays are tested on open strings alone (`zollner-strat-decays`; Zollner's capo curves are
+     set aside as not modeled). The open notes' gap (1.3 - 1.8) is the saddle's and the nut's known residual; the rest
+     of the fretted notes' gap, growing up the neck, is this part's. Its part-level measurement: a fretted string's
+     decay with the stopping finger, per partial, against the same string open on the same guitar.
+   - Also missing below 1 kHz: the vibrato bridge on its springs (the model's bridge there is a hardtail's).
+2. **The attack** - the onset 5 - 6 thresholds (2 dB each). The preset's first 23 ms are short above 2.5 kHz, and
+   every recorded note has broadband energy between its partials in its first half second that the model has none of
+   (above - not diagnosed). Existing part that could be wrong: the release - a smooth release of the force, where a
+   2.0 mm pick slips off. Missing: the pick's own interaction - the plectrum part is off.
+3. **Note-to-note scatter of the levels above 1 kHz** in the first quarter second: 5 - 9 dB (the standard deviation
+   between notes, band by band) after the pluck's and the pickups' combs are fitted (the comb's residual stays at
+   4.7 thresholds squared). Not diagnosed. Existing parts that could be wrong: the pickup's aperture (one specimen's),
+   one circuit for three pickups; the pick's width.
+4. **The wound strings' inharmonicity**: A2 3.5 and E2 6.9 thresholds (the plain strings 0.1 - 0.9, D3 1.2). An
+   existing part's value: the recording's string set isn't documented, and the model's wound strings are 10-46's -
+   the core's and the winding's gauges are a construction choice that this fit didn't tune.
+5. **The fretted notes' pitch**: 3 - 6 cents sharp of the model's, re each string's open note, along the whole neck.
+   Missing: the fretting stretch and the saddles' compensation (above) - the model's fretted note is its open string's,
+   equal-tempered. Within the threshold on 65% of the notes all the same.
+
+### What this says about the next part
+
+The largest error is one part's: the loss at a fretted note's stopped end, with the saddle's type behind it. Both are
+losses at the string's ends, which the owner treats as a build's; neither has a part-level measurement in hand. The
+loud regime - the frets - is a separate gap, which this recording barely reaches (4 notes of 690).
 
 ## The tool
 
-`node fit.mjs <recording spec>` (this folder's `egfxset.json`): one command, its slow steps cached (`../cache/fit/`),
-its run logged (`../runs/`), producing a preset in the instrument layer (`../instruments/presets/`), labelled fitted,
-with its recording named. Fitting another guitar is the same command with another recording's spec.
+`node fit/fit.mjs [fit/egfxset.json]`: one command, its slow steps cached (`../cache/fit/` - 240,648 notes, an hour
+on 16 cores the first time, 15 seconds from the cache), its run logged (`../runs/`), producing the preset in the
+instrument layer (`../instruments/presets/egfxset.json`), labelled fitted, with its recording named - and
+`egfxset-fit.json` and `egfxset-report.md`. `node fit/preset.mjs` loads the preset as an instrument and plays a note of
+it. Fitting another guitar is the same command with another recording's spec. The preset has no contact limits of its
+own: before it plays in a song, its limits are computed (`../limits.mjs`).
+
+Its parts: `notes.mjs` (a note of the model, the recording, or the library, described), `pool.mjs` (the workers and
+the cache), `loss.mjs` (each stage's loss, in thresholds), `search.mjs` (the bounded searches), `inharmonicity.mjs`
+(a recording's measured inharmonicity).

@@ -335,6 +335,17 @@ be read against this list.
   support it: each type's admittance at the string's contact, under the string's load, to 8 kHz, on several saddles of
   each (rig row 6). The saddle built from its construction - its mass, its screws' and the string's contact stiffness,
   the contacts' loss - is for then too, with that measurement as its test.
+- Missing parts that the first fitted preset's residual points at (`fit/README.md`, 2026-12-07 - one recording of one
+  guitar, so each is a candidate until a part-level measurement says so; none is built):
+  - the stopped end's loss - a fretted note's end at its fret and the fingertip behind it has the neck's modes only,
+    where an open string's has the nut's conductance; the recorded guitar's fretted notes' partials at 0.5 - 3 kHz
+    decay 2 - 4 times faster than the model's, more up the neck, against 1.3 - 1.8 on its open strings. Its
+    measurement: a fretted string's decay with the stopping finger, per partial, against the same string open;
+  - the fretting stretch and the saddles' compensation - the model's fretted note is its open string's, equal-tempered
+    (the recorded guitar's are 3 - 6 cents sharp of that), so the string height shows in no pitch;
+  - the vibrato bridge below 1 kHz (the model's bridge there is a hardtail's);
+  - the pick's own interaction (the plectrum part, off), and the broadband energy between the partials in a recorded
+    note's first half second (not diagnosed).
 - Parts with several instances, when the layers are built: the three pickups as three instances of one part (today
   three separately named constants - pickupPosition, pickupPositionMiddle, pickupPositionNeck).
 
