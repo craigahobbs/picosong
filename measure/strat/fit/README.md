@@ -163,7 +163,9 @@ differences.
 **The first fit found a missing part - a fretted note's stopped end - and it's built (`../README.md`, ledger entry
 22). Refitted with it, the preset is a third closer in spectrum and decay, and the fretted notes' gap no longer grows
 up the neck. No note is within hearing's thresholds yet: the decay's values are still at their lossy ends - the
-stopped end's absorption among them - and what's left is a loss that open and fretted notes share.** 690 notes: 4
+stopped end's absorption among them - but what's left of the decay is mostly not a loss: the recorded partials decay
+in two stages and differently from take to take, which is the string's two directions exchanging energy at its ends
+(a part the model lacks). The largest error left is the pick's.** 690 notes: 4
 excluded by the screen (0.6%), 203 fitted, 483 held out.
 
 ### What remains (the median of the notes' differences, in thresholds; 1 is the threshold of hearing)
@@ -243,13 +245,36 @@ No part is added here. In the order of their size:
      1.4 - 1.8 at 1 - 1.5 kHz - at every fret, and on the open notes too. The fretted wound strings: 1.4 - 1.7 at
      0.5 - 1 kHz, level at 1.5 - 2 kHz, and 0.5 - 0.8 above 2 kHz (the model too fast). The open notes: about 2 from
      0.5 kHz up, on every string.
-   - So what's left isn't a stopped end's (which grows with the frequency squared and up the neck). A loss that every
-     note has, largest around 0.5 - 1.5 kHz, is at the end that every note shares: the bridge. Existing part that
-     could be wrong: the saddle - its seating is at its top, and the range doesn't cover a sheet-metal saddle
-     (`../README.md`'s known residuals; this guitar's saddles aren't documented). Missing: the vibrato bridge on its
-     springs (the model's bridge below 1 kHz is a hardtail's). The open notes' larger gap is the nut's known residual
-     besides (two of three measured Strats need it at its lossy end; the fit can't move it - few fitting notes are
-     open).
+   - What's left isn't a stopped end's (which grows with the frequency squared and up the neck) - and, diagnosed
+     (2026-12-08, from the notes in hand; nothing fitted), most of it isn't a loss at all:
+     - **The recorded partials decay in two stages, and differently from take to take.** Over 0.1 - 1 s they fall
+       1.2 - 1.5 times as fast as over 1 - 2.5 s (the plain strings, 0.25 - 2 kHz); the preset's fall at one rate
+       (1.00 - 1.07). And the same partial of the same note, in the takes of the five pickup settings, decays at rates
+       1.5 - 1.8 apart (the fastest take's over the slowest's, the median; the preset's 1.0 - 1.4). A loss decays a
+       partial at one rate, every time.
+     - **The slowest take of each partial is near the preset**: 1.1 - 1.3 times its rate in every band but the plain
+       strings' 0.5 - 1 kHz (1.7). So the missing dissipation is small; the rest is how the pickup sees the motion.
+     - **The cause, as far as the literature has it: the string's two directions are coupled at its ends.** Zollner
+       measured it on a Stratocaster with two vibrometers (7.7.4.1, Figs. 7.67 - 7.69): the fretboard-normal motion,
+       which the pickup senses, hands its energy to the fretboard-parallel motion and takes it back - a partial's
+       normal level 22 dB down after 2.5 s while its energy fell 13 - and the coupling is the nut groove's or the
+       saddle's, changed by reseating the string: a build's accident. The model's two directions don't exchange
+       energy: each mode is one direction's, and the ends' values are the same in both (rule 11). Its own test already
+       shows it: `zollner-strat-decays`'s one failing open band is the fretboard-normal analysis of a pluck whose
+       two-dimensional analysis passes.
+     - Checked, and not it: a loss in the normal direction only (a scratch copy of the engine, an end conductance on
+       the normal direction alone - sized as below, and three times that) leaves the pickup's signal decaying at one
+       rate at every release angle (early over late 1.01 - 1.08) - the pickup hears the normal direction, so without
+       an exchange there is no second stage.
+     - The dissipation that is missing, sized from parts' measurements in hand (not built): the vibrato bridge - this
+       guitar has one, the model's bridge below 1 kHz is a hardtail's - whose measured saddle's conductance (Zollner
+       Fig. 7.124: its springs' peaks at 500 - 800 Hz, "not very pronounced") adds 1 - 2 dB/s at 0.5 - 1 kHz; and the
+       neck above its fourth mode (458 Hz), where a fretted note's end has no neck at all - a beam's mean conductance
+       there adds 0.7 - 1.6 dB/s. Together they take the fretted plain strings' 0.5 - 1 kHz from 2.1 to 1.5, and
+       little else: each is about half a threshold of decay. An earlier reading here - that what's left is the
+       bridge's - was wrong: the bridge is a quarter of it.
+     - The open notes' larger gap is the nut's known residual besides (two of three measured Strats need it at its
+       lossy end; the fit can't move it - few fitting notes are open).
    - The wound strings above 2 kHz, where the model is now too fast: the stopped end at twice the capo's absorption,
      or the wound strings' own loss with D3's Q at its lossy end (their stiffness isn't it - the recorded
      inharmonicity is within 0.8 - 1.1 of the model's). Not diagnosed.
@@ -257,9 +282,15 @@ No part is added here. In the order of their size:
    partials in its first half second that the model has none of (not diagnosed). Existing part that could be wrong:
    the release - a smooth release of the force, where a 2.0 mm pick slips off. Missing: the pick's own interaction -
    the plectrum part is off.
-3. **Note-to-note scatter of the levels above 1 kHz** in the first quarter second, after the pluck's and the pickups'
-   combs are fitted (the comb's residual stays at 4.2 thresholds squared). Not diagnosed. Existing parts that could be
-   wrong: the pickup's aperture (one specimen's), one circuit for three pickups; the pick's width.
+3. **Note-to-note scatter of the partials' levels** - the largest part of the spectrum's error. Partial by partial,
+   20 ms into the note, the preset's level differs from the recording's by 5.7 dB (the standard deviation; 4 - 5 dB
+   clear of the combs' nodes, growing with the partial's number: 3 dB at the first two, 5 at the 5th - 16th), and it's
+   the take's own: the same partial of the same note at two pickup settings - two plucks - has errors that barely
+   agree (a correlation of 0.17). So it's the pluck, beyond the four values a release has here (its position, time,
+   angle, and force): the pick. A partial with a node at the pluck is 7 dB louder in the recording than in the preset
+   (the model's comb is too deep - a point force, released in place). By 1 s the scatter is 7.7 dB, and the guitar's
+   own share has grown (the correlation 0.4 - 0.6: the partials' decays). Missing: the pick's own interaction (the
+   plectrum part - off, its benchmark undecided on its pick's unpublished values: rig row 1).
 4. **The wound strings' inharmonicity**: A2 3.4 and E2 6.8 thresholds (the plain strings 0.1 - 0.9, D3 1.2). An
    existing part's value: the recording's string set isn't documented, and the model's wound strings are 10-46's -
    the core's and the winding's gauges are a construction choice that this fit didn't tune.
@@ -270,10 +301,22 @@ No part is added here. In the order of their size:
 
 ### What this says about the next part
 
-The stopped end was the largest error, and its signature is gone. The largest that's left is at the other end: a loss
-that every note has, 0.5 - 1.5 kHz, with the open notes' behind it - the bridge (a vibrato bridge, and its saddles'
-type) and the nut. Both are a build's contacts, and neither has a part-level measurement in hand (rig rows 6 and 7).
-The loud regime - the frets - is a separate gap, which this recording barely reaches (4 notes of 690).
+The stopped end was the largest error, and its signature is gone. What's left, in the order of its size:
+
+- **The pick** (the levels' scatter, and the onset): blocked on a measurement - a pick's release with the pick known
+  (rig row 1).
+- **The two directions' coupling at the string's ends** (the two-stage decays, the take-to-take spread, the beats):
+  a build's property with a derivable law - each end's admittance a 2 x 2 matrix, whose axes a groove or a saddle
+  turns - and tests in hand (Zollner's normal and two-dimensional analyses of one pluck; his reseated B string). It
+  changes what a mode is in the engine (a partial's two modes are no longer the two directions'), so it's a part to
+  decide on, not a value. A perfectly cut guitar - the default's - has none, and stays as it is.
+- **Two small losses** (the vibrato bridge as a construction choice, from its measured conductance; the neck's
+  conductance at a fret above its modes, derived): half a threshold each.
+
+**The player's forces** (each note's, fitted from its pitch glide): 0.8 - 3.2 N (5% - 95%), a median 1.8 N - one
+player's ordinary clean notes with a 2.0 mm pick. The default guitar plays 73% of them within its played limits; the
+default player's mf (3.5 N) is beyond this player's 95th percentile, and its ff (7.5 N) beyond every note. The loud
+regime - the frets - is a separate gap, which this recording barely reaches (4 notes of 690).
 
 ## The tool
 

@@ -380,9 +380,18 @@ be read against this list.
   - the fretted notes' intonation - the fretting stretch, the ends' stiffening of the note (the stopped end's and the
     saddle's - 1 / (2 kappa L) each), and the saddles' compensation: the model's fretted note is its open string's,
     equal-tempered (the recorded guitar's are 3 - 6 cents sharp of that), so the string height shows in no pitch;
-  - the bridge's loss around 0.5 - 1.5 kHz - what the refit leaves: the recorded partials decay 1.5 - 2.4 times
-    faster than the preset's there at every fret, and on the open notes; the candidates are the vibrato bridge on its
-    springs (the model's bridge below 1 kHz is a hardtail's) and a sheet-metal saddle (a known residual);
+  - the coupling of the string's two directions at its ends - what the refit leaves is mostly it: the recorded
+    partials decay in two stages (1.2 - 1.5 times faster over the first second than after), and the same partial
+    1.5 - 1.8 times faster in one take than in another, where a loss gives one rate every time. Zollner measured the
+    exchange on a Stratocaster (7.7.4.1: the nut groove's and the saddle's doing, changed by reseating the string - a
+    build's property); the model's two directions don't exchange energy. Its law is derivable (each end's admittance
+    a 2 x 2 matrix), and its tests are in hand (Zollner's normal and two-dimensional analyses of one pluck - today
+    `zollner-strat-decays`'s failing open band);
+  - the vibrato bridge as a construction choice (the model's bridge below 1 kHz is a hardtail's; a vibrato Strat's
+    saddle's conductance is measured from 100 Hz - `inputs/zollner-saddle.json` - its springs' peaks at 500 - 800 Hz),
+    and the neck's conductance at a fret above its fourth mode (a fretted note's end has none above 458 Hz; a beam's
+    mean conductance, derived): sized against the recording at 1 - 2 dB/s each at 0.5 - 1 kHz - about half a threshold
+    of decay each, so small;
   - the pick's own interaction (the plectrum part, off), and the broadband energy between the partials in a recorded
     note's first half second (not diagnosed).
 - Parts with several instances, when the layers are built: the three pickups as three instances of one part (today
