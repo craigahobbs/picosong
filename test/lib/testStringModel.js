@@ -6,7 +6,8 @@ import {
     magnetDeflection,
     magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
-    renderNote, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing, zenerAngle
+    renderNote, stoppedEndRate, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing,
+    zenerAngle
 } from '../../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
@@ -714,7 +715,8 @@ test('renderNote, contact limits', () => {
                 'it would reach the frets, and the frets part is off'
         }
     );
-    assert.throws(() => renderNote(limited, 2, 5, null, {'force': limit * 1.01, 'pluckAt': 0.12, 'seconds': 0.01}), /above 1\.04 N/);
+    assert.throws(() => renderNote(limited, 2, 5, null, {'force': limit * 1.01, 'pluckAt': 0.12, 'seconds': 0.01}),
+        {'message': new RegExp(`above ${limit.toFixed(2).replace('.', '\\.')} N`, 'u')});
     assert.throws(() => renderNote(limited, 5, 8, 'mf', {'seconds': 0.01}), /The model doesn't play string 5 at fret 8/);
     assert.throws(() => renderNote(limited, 0, 30, null, {'force': 0.1, 'seconds': 0.01}), /above 0.00 N/);
 
@@ -762,6 +764,40 @@ test('noteModes, capo', () => {
     assert.equal(held.length, free.length);
     assert.notDeepEqual(held.map((mode) => mode.losses.neck), free.map((mode) => mode.losses.neck));
     assert.equal(held.every((mode) => Number.isFinite(mode.sigma) && mode.sigma > 0), true);
+});
+
+
+test('noteModes, the stopped end', () => {
+    // A fretted note's stopped end: the string's stiffness carries each wave past the fret, to the finger - a loss
+    // that an open note doesn't have, the same in both directions
+    const fretted = noteModes(inst, 2, 4).modes, open = noteModes(inst, 2, 0).modes;
+    assert.equal(open.every((mode) => mode.losses.stop === 0), true);
+    assert.equal(fretted.every((mode) => mode.losses.stop > 0), true);
+    const normal = fretted.filter((mode) => mode.direction === 'z'), inPlane = fretted.filter((mode) => mode.direction === 'y');
+    assert.equal(normal.every((mode, mx) => mode.losses.stop === inPlane[mx].losses.stop), true);
+
+    // It grows with the frequency squared (to first order, cg k^2 / (4 kappa^2 L)), and with the string's stiffness
+    const str = stringConstants(inst, 2), length = str.length * 2 ** (-4 / 12);
+    const [first, , , , fifth] = normal;
+    const firstOrder = Math.sqrt(str.tension / str.mu) * first.k ** 2 / (4 * (str.tension / str.EI) * length);
+    assert.equal(Math.abs(first.losses.stop / firstOrder - 1) < 0.01, true);
+    assert.equal(Math.abs(fifth.losses.stop / (25 * first.losses.stop) - 1) < 0.05, true);
+    const w0 = Math.sqrt((str.tension * first.k ** 2 + str.EI * first.k ** 4) / str.mu);
+    assert.equal(first.losses.stop, stoppedEndRate(str, str.EI, length, first.k, w0));
+    assert.equal(stoppedEndRate(str, 2 * str.EI, length, first.k, w0) > 1.9 * first.losses.stop, true);
+
+    // The finger's absorption scales it; a flexible string's fret passes nothing; and the part switches it off
+    const half = noteModes(modelValues(unlimited, {'stoppedEndAbsorption': 0.5}), 2, 4).modes;
+    assert.equal(Math.abs(half[0].losses.stop / fretted[0].losses.stop - 0.5) < 1e-12, true);
+    assert.equal(noteModes(inst, 2, 4, {'noStiffness': true}).modes.every((mode) => mode.losses.stop === 0), true);
+    assert.equal(stoppedEndRate(str, 0, length, first.k, w0), 0);
+    const off = noteModes(switched({'stoppedEnd': false}), 2, 4).modes;
+    assert.equal(off.every((mode) => mode.losses.stop === 0), true);
+    assert.equal(off[0].sigma < fretted[0].sigma, true);
+
+    // Its loss is one of the modes' losses (lossOnly)
+    const only = noteModes(inst, 2, 4, {'lossOnly': 'stop'}).modes;
+    assert.equal(only.every((mode, mx) => mode.sigma === fretted[mx].losses.stop), true);
 });
 
 

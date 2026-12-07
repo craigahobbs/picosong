@@ -1,6 +1,6 @@
 {
     "name": "default",
-    "about": "the player of the modeled guitar - a performance's values, kept apart from the instrument's construction: the pick's gesture (where and how hard, its release), the fretting hand's damping of the neck's modes (by the neck's modes' names - measured on a Strat's neck, so this player's hand is for that neck's modes), and how the plectrum is held and moved. Merged into an instrument that names it (its \"player\") by instrument.mjs; its parts are added to the instrument's, and its constants for a part of the instrument's (the plectrum's gesture) are added to that part.",
+    "about": "the player of the modeled guitar - a performance's values, kept apart from the instrument's construction: the pick's gesture (where and how hard, its release), the fretting hand's damping of the neck's modes (by the neck's modes' names - measured on a Strat's neck, so this player's hand is for that neck's modes), the fretting finger behind a fretted note's fret (how much of what passes the fret it absorbs), and how the plectrum is held and moved. Merged into an instrument that names it (its \"player\") by instrument.mjs; its parts are added to the instrument's, and its constants for a part of the instrument's (the plectrum's gesture) are added to that part.",
     "parts": {
         "hand": {
             "about": "the player's fretting hand on the neck - a point damper (Le Carrou, Pate & Chomette 2019: it changes neither the neck's modes' shapes nor their frequencies, by more than 2.5% above the first two): each neck mode's damping times its held / free ratio at the hand's fret (the note's; an open note's, the nut's - the hand isn't on the neck), its peak admittance divided by it. Off, the neck is free.",
@@ -76,6 +76,26 @@
                         ],
                         "basis": "the ratios' excess over 1 across the methods (operational vs hammer), the postures (standing vs sitting), and the two free references - mode 6 at the 12th fret: 1.6 to 3.7"
                     },
+                    "kind": "gesture"
+                }
+            }
+        },
+        "stoppedEnd": {
+            "about": "a fretted note's stopped end - the fret, and the finger (or a capo's pad) behind it. A fret pins the string's displacement, not its slope: the string continues past it, and its bending stiffness carries a share of each wave on - |t|^2 = k^2 / (k^2 + kappa^2), kappa^2 = k^2 + T / EI (a flexible string's fret would pass none). What passes is the finger's to absorb. The law is derived (the stiff string's own - its tension and its bending stiffness, no value of this part's): with the string beyond the fret taking what passes and returning none, each mode's decay is its group velocity times Im(k), tan(k L) = k / (2 kappa - i k) (stoppedEndRate; exact case 17 checks it against the continued string's exact modes). It grows with the frequency squared, with the string's stiffness, and up the neck (a shorter string meets its fret more often). The same in both directions (rule 11). An open note has none - its nut's measured conductance is its end's loss. The end's stiffening of the note (its pitch's rise, 1 / (2 kappa L)) isn't modelled: an open string's ends have it too, and the saddles are set against it (the fretted notes' intonation - not modelled). Off, a fretted note's end is the neck's modes alone.",
+            "constants": {
+                "stoppedEndAbsorption": {
+                    "value": 1,
+                    "unit": "- (the absorbed power over what a string continuing past the fret for ever would take)",
+                    "status": "chosen",
+                    "uncertainty": {
+                        "range": [
+                            0.5,
+                            2
+                        ],
+                        "basis": "an assumption (2x each way - rule 11): nothing is measured of a fingertip, or of a capo's pad, on a string behind its fret. It isn't bounded by 1: the passed wave drives what's behind the fret through the string's boundary layer at the fret (1 - 2 mm), and the power it gives up goes as that termination's resistance over the string's wave impedance - a pad more resistive than the string takes more than the continued string would, one that clamps the string or springs back takes less"
+                    },
+                    "source": "the law's reference: 1 is a string that continues past the fret and returns nothing - a termination behind the fret whose resistance is the string's own wave impedance. A fingertip's pad is a lossy, overdamped termination a few millimetres behind the fret (fingertip impedance measurements, to about 500 Hz, give it a damping of a few N s/m over a centimetre of string - a resistance of the string's wave impedance's order at kilohertz, by extrapolation); how hard and how near the fret it presses is the player's. No measurement at 1 - 8 kHz was found, so the value is the reference, not a measurement (said so). Zollner's capo curves (Fig. 7.82 - a test, never an input) are a Shubb capo's, not a finger's: he reports that a hand can damp more than the capo",
+                    "measurement": "rig/README.md section 9, row 10 - a fretted string's partials' decays with the stopping finger (and with a capo), against the same string open on the same neck",
                     "kind": "gesture"
                 }
             }

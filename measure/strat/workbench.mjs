@@ -543,7 +543,8 @@ const EVALUATORS = {
     // (one vertex per partial), against the model's fretboard-normal modes' - each band's mean (geometric). The
     // measured guitar is another build: its construction's choices that differ between builds - the neck's modes
     // (their frequencies moved together through their spread), the nut's fit, and the saddle's seating (each across its
-    // range, BUILD_STEPS steps evenly in log) - are where any Strat's may be. One measured guitar is one build: each
+    // range, BUILD_STEPS steps evenly in log) - are where any Strat's may be, and so is what stops its fretted curves'
+    // strings (a capo's pad - the stopped end's absorption, across its range). One measured guitar is one build: each
     // guitar's curves (a curve's "guitar") are judged at one build for all of its bands - the builds under which the
     // most of its bands pass. A band passes if it passes under every build that ties for the most, fails if it fails
     // under every one, and is otherwise undecided; and whether it fails under every build of the whole spread is said.
@@ -558,18 +559,23 @@ const EVALUATORS = {
             const [lo, hi] = setup.constants().find((c) => c.name === name).uncertainty.range;
             return Array.from({'length': BUILD_STEPS}, (_, kx) => +(lo * (hi / lo) ** (kx / (BUILD_STEPS - 1))).toPrecision(6));
         };
+        // (the stopped end's absorption only where a curve is fretted)
+        const stops = m.curves.some((curve) => curve.fret > 0) ? factorSteps('stoppedEndAbsorption', 'stoppedEnd') : [null];
         const builds = [];
         for (const neck of scales) {
             for (const nutFit of factorSteps('nutFit', 'nut')) {
                 for (const saddleSeating of factorSteps('saddleSeating', 'bridge')) {
-                    builds.push({neck, nutFit, saddleSeating});
+                    for (const stoppedEndAbsorption of stops) {
+                        builds.push({neck, nutFit, saddleSeating, stoppedEndAbsorption});
+                    }
                 }
             }
         }
-        const variants = builds.map(({neck, nutFit, saddleSeating}) => setup.with({'overrides': {
+        const variants = builds.map(({neck, nutFit, saddleSeating, stoppedEndAbsorption}) => setup.with({'overrides': {
             ...(neck === 1 ? {} : {'neckModes': setup.value('neckModes').map((mode) => ({...mode, 'frequency': mode.frequency * neck}))}),
             ...(nutFit === null ? {} : {nutFit}),
-            ...(saddleSeating === null ? {} : {saddleSeating})
+            ...(saddleSeating === null ? {} : {saddleSeating}),
+            ...(stoppedEndAbsorption === null ? {} : {stoppedEndAbsorption})
         }}));
         const cases = [];
         for (const curve of m.curves) {
@@ -602,7 +608,7 @@ const EVALUATORS = {
             const passes = builds.map((build, bx) => its.filter((c) => c.unitsAt[bx] <= 1).length);
             const best = builds.map((build, bx) => bx).filter((bx) => passes[bx] === Math.max(...passes));
             const chosen = best.map((bx) => builds[bx]);
-            const ranges = Object.fromEntries(['neck', 'nutFit', 'saddleSeating'].map((key) => [key, chosen[0][key] === null ? null : span(chosen.map((b) => b[key]))]));
+            const ranges = Object.fromEntries(['neck', 'nutFit', 'saddleSeating', 'stoppedEndAbsorption'].map((key) => [key, chosen[0][key] === null ? null : span(chosen.map((b) => b[key]))]));
             for (const c of its) {
                 const pass = best.filter((bx) => c.unitsAt[bx] <= 1).length;
                 c.verdict = pass === best.length ? 'pass' : pass === 0 ? 'fail' : 'undecided';
@@ -800,7 +806,7 @@ for (const bench of benches) {
     }
     results.benchmarks[bench.name] = {...r, 'setupEnds': ends, 'paper': bench.paper, 'tests': Object.keys(bench.tests ?? {}), 'regime': bench.regime, 'role': bench.role ?? null};
     const range = ([lo, hi], digits = 3) => (lo === hi ? `x${lo.toFixed(digits)}` : `x${lo.toFixed(digits)} - ${hi.toFixed(digits)}`);
-    const buildOf = (b) => `${b.count} of ${b.of} builds tie - neck x${range(b.ranges.neck).slice(1)}${b.ranges.nutFit ? `, nut fit ${range(b.ranges.nutFit, 2)}` : ''}${b.ranges.saddleSeating ? `, saddle seating ${range(b.ranges.saddleSeating, 2)}` : ''}`;
+    const buildOf = (b) => `${b.count} of ${b.of} builds tie - neck x${range(b.ranges.neck).slice(1)}${b.ranges.nutFit ? `, nut fit ${range(b.ranges.nutFit, 2)}` : ''}${b.ranges.saddleSeating ? `, saddle seating ${range(b.ranges.saddleSeating, 2)}` : ''}${b.ranges.stoppedEndAbsorption ? `, the stopped end's absorption ${range(b.ranges.stoppedEndAbsorption, 2)}` : ''}`;
     const spread = r.builds ? `; each guitar at one build - ${Object.entries(r.builds).map(([g, b]) => `${g}: ${buildOf(b)}`).join('; ')}` : '';
     say(`### ${bench.name}${bench.role ? ` (${ROLES[bench.role]})` : ''} - ${r.passed} pass, ${r.failed} fail, ${r.undecided} undecided, of ${r.count}${r.recorded ? ` (and ${r.recorded} recorded, not judged)` : ''} (${r.within} within the threshold at the centre${spread}); median ${r.median.toFixed(2)}, worst ${r.worst.toFixed(2)}`);
     say(`${bench.paper}${Object.keys(bench.tests ?? {}).length ? ` - tests ${Object.keys(bench.tests).join(', ')}` : ''}`);

@@ -30,6 +30,9 @@
 // 14. The main model's boundary (see below)
 // 15. The magnets' pull: its rendered splits against the modes' exact shifts, and its energy bounded
 // 16. The make-up gain's rule: below a note's limit, its level follows its pluck's force
+// 17. The stopped end: a stiff string pinned at its fret and continuing past it for ever (nothing returns) - its exact
+//     modes (the roots of k cos(kL) = sin(kL) (kappa (1 + coth(kappa L)) - i k), k and kappa the stiff string's
+//     wavenumbers at a complex frequency) against the engine's decay rate for the stopped end (stoppedEndRate)
 //
 // usage: node exact.mjs  -> its report (or exactCases(inst) from the workbench)
 
@@ -266,12 +269,12 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
 {
     const names = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
     log('\n8. The energy audit: each mechanism\'s share of the energy a note loses (open strings, mf, the centre guitar)');
-    log('   string   | whole note: air  internal  bridge  neck | fundamental: air  internal  bridge  neck | air\'s share, partials 2-5');
+    log('   string   | whole note: air  internal  bridge  neck  stopped end | fundamental: air  internal  bridge  neck  stopped end | air\'s share, partials 2-5');
     for (const fret of [0, 5]) {
         for (let ix = 0; ix < 6; ix++) {
             const {s, L, modes} = noteModes(inst, ix, fret);
             const xp = partValue('pluckPosition'), F = partValue('pluckForce').mf, angle = partValue('releaseAngle') * Math.PI / 180;
-            const sums = {'air': 0, 'internal': 0, 'bridge': 0, 'neck': 0}, fund = {...sums}, low = {...sums};
+            const sums = {'air': 0, 'internal': 0, 'bridge': 0, 'neck': 0, 'stop': 0}, fund = {...sums}, low = {...sums};
             for (const m of modes) {
                 const part = m.direction === 'z' ? Math.sin(angle) : Math.cos(angle);
                 const stat = F * part * Math.sin(m.k * xp) / (s.mu * L / 2 * m.omega ** 2);
@@ -340,6 +343,46 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         lines.push(`${label}: exact sigma / eq. 20's ${ratio.toFixed(3)} (${decayUnits.toFixed(2)} decay thresholds), frequency ${shift >= 0 ? '+' : ''}${shift.toFixed(2)} cents from the perturbation's (${pitchUnits.toFixed(2)} pitch thresholds)`);
     }
     check('9. the coupled string, exact against the joints\' perturbation (Pate eq. 20) - a string on one resonance, weak (Pate\'s 9th fret) to strong coupling', worstWeak < 1, `${lines.join('; ')} - the perturbation's error at the guitar's coupling (the first two) is inaudible - its decay time's and its pitch's within hearing's thresholds: the exact root's frequency is complex, and a decaying string sees the resonance's admittance a little higher`);
+}
+// 17. The stopped end - the continued string's exact modes against the engine's rate
+{
+    // (complex numbers as [re, im])
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+    const div = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+    const root = (a) => { const r = Math.sqrt(Math.hypot(a[0], a[1])), th = Math.atan2(a[1], a[0]) / 2; return [r * Math.cos(th), r * Math.sin(th)]; };
+    const sin = (a) => [Math.sin(a[0]) * Math.cosh(a[1]), Math.cos(a[0]) * Math.sinh(a[1])];
+    const cos = (a) => [Math.cos(a[0]) * Math.cosh(a[1]), -Math.sin(a[0]) * Math.sinh(a[1])];
+    // (coth(kappa L) is 1 to the last digit: the evanescent wave from the far end is gone - kappa L is over 100)
+    const thr = readThresholds();
+    const on = inst.with({'on': ['stoppedEnd'], 'overrides': {'stoppedEndAbsorption': 1}});
+    const lines = [];
+    let worst = 0, worstUnits = 0;
+    for (const [ix, fret] of [[0, 12], [1, 3], [2, 4], [2, 19], [5, 5]]) {
+        const {s: str, L, modes} = noteModes(on, ix, fret);
+        const {tension: T, EI, mu} = str;
+        const kOf = (w) => root(div(add([-T, 0], root(add([T * T, 0], mul([4 * EI * mu, 0], mul(w, w))))), [2 * EI, 0]));
+        const F = (w) => {
+            const k = kOf(w), kappa = root(add(mul(k, k), [T / EI, 0])), kL = mul(k, [L, 0]);
+            return sub(mul(k, cos(kL)), mul(sin(kL), sub(mul(kappa, [2, 0]), mul([0, 1], k))));
+        };
+        const ratios = [];
+        for (const mode of modes.filter((m) => m.direction === 'z' && [1, 3, 8, 16].includes(m.n) && m.frequency < 9000)) {
+            const w0 = Math.sqrt((T * mode.k ** 2 + EI * mode.k ** 4) / mu);
+            let w = [w0 * (1 + 1 / (2 * Math.sqrt(mode.k ** 2 + T / EI) * L)), mode.losses.stop];
+            for (let it = 0; it < 80; it++) {
+                const f = F(w), h = [1e-7 * w[0], 0];
+                w = sub(w, div(f, div(sub(F(add(w, h)), f), h)));
+            }
+            const ratio = w[1] / mode.losses.stop;
+            worst = Math.max(worst, Math.abs(ratio - 1));
+            worstUnits = Math.max(worstUnits, benchmarkUnits('decay', ratio, thr));
+            ratios.push(`${mode.frequency.toFixed(0)} Hz ${ratio.toFixed(4)}`);
+        }
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} (kappa L ${(Math.sqrt(T / EI) * L).toFixed(0)}): ${ratios.join(', ')}`);
+    }
+    check('17. the stopped end: the exact decay of a stiff string that continues past its fret, over the engine\'s rate', worst < 0.03,
+        `the largest difference ${(100 * worst).toFixed(2)}% (${worstUnits.toFixed(3)} decay thresholds) - the engine's rate is at the pinned mode's wavenumber; ${lines.join('; ')}`);
 }
 // 10. Cabannes's obstacle
 if (options.frets) {

@@ -36,7 +36,7 @@ honestly: a pluck that could reach a fret is refused (`renderNote` throws), not 
 each fret - the largest pluck that reaches no fret, rendered with the frets on at the player's gesture's range - is the
 frets part's `contactLimit` (`limits.mjs`, cached). That's the limit of a pluck at any gesture in range - the worst of
 them, the steepest release's. A pluck at the player's own gesture (its release angle and its pluck's position) has
-that gesture's own limit, which is higher (`contactLimitPlayed`, of the gesture `contactLimitGesture` - about 1.8 times;
+that gesture's own limit, which is higher (`contactLimitPlayed`, of the gesture `contactLimitGesture` - about 1.85 times;
 `contactLimitOf` chooses). The playing instrument, whose notes are all plucked at the player's gesture, plucks a note
 whose dynamic's force is beyond its played limit at the limit, and makes it louder in the mix by the forces' ratio (its
 make-up gain,
@@ -195,14 +195,41 @@ Since the milestone (2026-12-06):
 - Above 1 kHz the string's terminations are measured parts, each a construction choice with a stated value from a real
   instrument: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124, `bridgeTable`), and the
   nut's own a Les Paul's E4 nut groove's (Fig. 7.74, `nutTable` - an open string's; a fretted note's termination is
-  still the neck's modes at its fret and the hand's damping of them). A build's are set by two factors on them - the
+  the neck's modes at its fret, the hand's damping of them, and its stopped end's own loss - below). A build's are set by two factors on them - the
   saddle's seating (`saddleSeating`) and the nut's fit (`nutFit`), 0.5 - 2 (the spread between builds, and the range
   the instrument file accepts). Below 1 kHz they're as before (Fleischer's hardtail bridge, and the neck's modes).
-- The whole-Strat decays pass 33 of 34 bands, each guitar at one build (the neck's modes' frequencies, the nut's fit,
-  and the saddle's seating, each across its spread); at the stated values alone (every factor 1) 30 pass. The one that
-  fails - E4's fretboard-normal 0.6 - 1.2 kHz - fails under every build; its two-dimensional analysis passes, so it's
-  recorded as a question about that measurement's analysis. `budget.mjs` is the loss budget: what each band loses
+- The whole-Strat decays pass 44 of 46 bands (33 of 34 before the capo's curves were a test - below), each guitar at
+  one build (the neck's modes' frequencies, the nut's fit, and the saddle's seating, each across its spread); at the
+  stated values alone (every factor 1) 36 are within the threshold. One that fails - E4's fretboard-normal
+  0.6 - 1.2 kHz - fails under every build; its two-dimensional analysis passes, so it's recorded as a question about
+  that measurement's analysis. The other is a capo's band (below). `budget.mjs` is the loss budget: what each band loses
   beyond the derived string and Fleischer's joints, what the saddle and the nut supply of it, and what remains.
+- **A fretted note's stopped end** (`stoppedEnd`, 2026-12-07 - ledger entry 22) is derived. A fret pins the string's
+  displacement, not its slope: the string goes on past it, and its bending stiffness carries a share of each wave on,
+  |t|^2 = k^2 / (k^2 + kappa^2), kappa^2 = k^2 + T / EI - to the finger (or the capo's pad) behind the fret, which
+  absorbs it. With the string beyond the fret taking what passes and returning none, each mode's decay follows from
+  the stiff string alone - its tension and its bending stiffness, no value of the part's (`stoppedEndRate`; exact
+  case 17: within 1.4% of the continued string's exact modes). It grows with the frequency squared, with the string's
+  stiffness (G3's is eight times E4's), and up the neck (a shorter string meets its fret more often): on G3 at the 4th
+  fret 1.2 1/s at 2 kHz and 4.7 at 4 kHz, where the rest of the note's losses are 0.5 and 0.7. An open note has none
+  (its nut's measured conductance is its end's). What isn't derived is the finger: `stoppedEndAbsorption`, the share
+  of that reference that what's behind the fret takes - 1, the reference itself (a termination as resistive as the
+  string's own wave impedance), its range 0.5 - 2 an assumption (it isn't bounded by 1; rig row 10 would measure it).
+  - Its test is Zollner's capo curves (`zollner-strat-decays`, Fig. 7.82: the same Strat's B3 and G3, open and stopped
+    by a capo - a test, never an input). Without the part the model's stopped notes decayed 2 - 8.5 times too slowly
+    above 1.2 kHz, and slower than its open strings where the measured ones are faster. With it, 11 of the capo's 12
+    bands pass, the guitar at one build - whose absorption, anywhere in 0.5 - 2, the data put at 1. The band that
+    fails, B3's 0.6 - 1.2 kHz (two partials, 1.8 thresholds), fails under every build: the capo's own doing there
+    isn't the stiff string's (not diagnosed).
+  - It was found by the first fitted preset (`fit/README.md`): a recorded guitar's fretted notes' partials decayed
+    2 - 4 times faster than the model's, more up the neck and most on G3 - which a whole instrument's recording could
+    point at, and not judge.
+  - Not modelled: the end's stiffening of the note (its pitch's rise, 1 / (2 kappa L) - 2 to 8 cents - which an open
+    string's ends have too, and the saddles' compensation answers); the fretted notes' intonation is a missing part.
+  - Its importance: switched off, it moves the fretted notes more than any other part does - up to 41 thresholds
+    (G3 at the 12th fret; E4 2.7, B3 9.1, the wound strings 20 - 35). Its absorption's range (0.5 - 2) moves them up to
+    9.3 (E2; 7.6 on the plain strings): audible, so the finger's absorption is a measurement to make (rig row 10).
+  - The contact limits rose with it (a median 7% - the high partials die sooner, so fewer late contacts).
 
 The milestone's run is kept in `milestones/plain-strings-a/` (`report.md`, `results.json`, `manifest.json`), so its
 numbers can be checked without rendering. The ledger below is what the claim is to be read against, and the known
@@ -215,31 +242,31 @@ add a judge.
 contact limit: a note whose dynamic's force is beyond its limit is plucked at the limit and made louder in the mix
 (its make-up gain - exact case 16 checks the rule). Its limit is its played one - the player's own gesture's (25
 degrees, 9 cm from the bridge), which every note of it is plucked at (2026-12-07; before, the range's worst case).
-Each string's status, from the workbench (2026-12-06):
+Each string's status, from the workbench (2026-12-06; the limits 2026-12-07, with the stopped end):
 
 | string | regime (a) - soft | regime (b) - medium, to the contact limit | its own loss | its contact limit, any gesture in range (frets 0 - 20) | its played limit (frets 0 - 20) |
 |---|---|---|---|---|---|
 | E4 .010 plain | validated - pitch, stiffness, the circuit, fidelity, speed; the decay accounted for, conditional on the build | validated - the glide (`issanchou2017-glide`, 10 of 10) | derived (air; its bending under hearing - off) | 1.35 - 1.86 N | 2.08 - 4.03 N |
-| B3 .013 plain | as E4 | as E4 | derived | 1.07 - 1.78 N | 1.66 - 3.82 N |
-| G3 .017 plain | as E4 | as E4 | derived | 0.96 - 1.94 N | 1.69 - 4.03 N |
-| D3 .026 wound | plays, not validated: its loss is borrowed | plays, not validated: its loss is borrowed | **borrowed** - settled by rig row 9 | 0.98 - 2.08 N | 1.55 - 3.89 N |
-| A2 .036 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.94 - 2.21 N | 1.60 - 4.31 N |
-| E2 .046 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.73 - 1.94 N | 1.22 - 3.38 N |
+| B3 .013 plain | as E4 | as E4 | derived | 1.12 - 1.78 N | 1.72 - 3.82 N |
+| G3 .017 plain | as E4 | as E4 | derived | 1.06 - 1.94 N | 1.84 - 4.03 N |
+| D3 .026 wound | plays, not validated: its loss is borrowed | plays, not validated: its loss is borrowed | **borrowed** - settled by rig row 9 | 1.09 - 2.08 N | 1.88 - 3.89 N |
+| A2 .036 wound | as D3 | as D3 | **borrowed** - rig row 9 | 1.07 - 2.21 N | 2.01 - 4.31 N |
+| E2 .046 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.88 - 1.94 N | 1.45 - 3.38 N |
 
 The wound strings' own loss (`woundLossAngle`, `woundQ` - "similar") is borrowed from the nearest isolated
 measurements of other wound strings: Christian's bronze-wound guitar string in vacuum and Issanchou's nickel
-round-wound bass string, at their geometric centre. It's the largest part on those strings (switched off, it moves
-them 11 - 42 thresholds), its range is audible (up to 32 thresholds on E2), and `fleischer2006-squier`'s cases where
-it dominates fail (3). Their stiffness rests on `woundCoreRatio` too (its range up to 16 thresholds of inharmonicity
+round-wound bass string, at their geometric centre. It's the largest part on those strings' open notes (switched off, it moves
+them 6 - 37 thresholds; the stopped end is as large on their fretted ones), its range is audible (up to 32 thresholds
+on E2), and `fleischer2006-squier`'s cases where it dominates fail (5). Their stiffness rests on `woundCoreRatio` too (its range up to 16 thresholds of inharmonicity
 on E2). No isolated guitar wound string's loss is measured; each of the three constants names the measurement that
 would settle it - rig row 9: the instrument's own wound strings' partials on rigid supports (each partial's decay, in
 both directions, and its frequency), which would replace the borrowed values.
 
-**The limitation.** A soft note is now its own: of the 132 notes (frets 0 - 21), 125 play pp (1.5 N) at its own force
-(22 did, by the range's limits; the other 7 are E2's frets 6 - 11 and 14, at 1.22 - 1.42 N). But nearly every played
-limit (1.22 - 4.31 N; a median 2.1 N) is still below the medium pluck's force (mf, 3.5 N): 11 notes play mf at its own
-force, and 6 play ff (7.5 N - the 21st fret, which has no fret beyond it). So until regime (c) works, a note's mf and
-its ff are both its limit's pluck - about a 2 N pluck's tone, not a 1.2 N pluck's - raised in the mix. Real players touch the frets briefly at ordinary
+**The limitation.** A soft note is now its own: of the 132 notes (frets 0 - 21), 131 play pp (1.5 N) at its own force
+(29 would, by the range's limits; the one that doesn't is E2's 9th fret, at 1.45 N). But nearly every played limit
+(1.45 - 4.31 N; a median 2.3 N) is still below the medium pluck's force (mf, 3.5 N): 12 notes play mf at its own force,
+and 6 play ff (7.5 N - the 21st fret, which has no fret beyond it). So until regime (c) works, a note's mf and
+its ff are both its limit's pluck - about a 2.3 N pluck's tone - raised in the mix. Real players touch the frets briefly at ordinary
 strengths without an audible buzz, so "no contact at all" is stricter than real playing - that's why regime (c)
 matters for musical use. A question for when it's reopened: whether the boundary should be no audible contact,
 rather than no contact.
@@ -289,17 +316,22 @@ be read against this list.
 | 19 | `plainLoss` (the bending loss) switched off by rule 10, kept for the wire's check | On the instrument's own strings it moved the output 0.4 thresholds at most | Tested at the heaviest plain gauges (E4 to .013", B3 to .018", G3 to .026" and Zollner's wire's 0.7 mm): at most 0.81 thresholds (G3 of 0.7 mm, fret 5) - under hearing across the whole range the derivation is checked to. The instrument file sets no limit on a gauge, so a heavier plain string would need the test again | The owner (the rule); Claude (the test) |
 | 20 | The magnets' pull's magnitude a measured construction constant (`magnetStrength`: one Alnico-5 single coil's pull on the reference wire at 2 mm, 42 mN - Zollner's Fig. 4.49; its range 14 - 57 mN, real pickups' magnets' fields at 2 mm, as the field's square), not derived from the flux law alone; the rest of Fig. 4.49 an input check (the force) and the shape's benchmark (its stiffness) - the same measurement, labelled both ways | The pull's shape follows from the flux law (Zollner's B^2 / 2 mu0, its field as 1 / (Delta + d)^2), but its magnitude can't without a new constant | Magnets differ by grade, size, and age: a pickup's pull is a build's choice, as its height is | The owner (option 1) |
 | 21 | The magnet's test judged at 2.5 mm only (`zollner-magnet-beat`); Fig. 4.56's 1 mm case recorded as out of range, not judged; Fig. 4.54's beat, whose distance isn't stated, recorded with the distance at which the model gives it; each case as the partial's frequency's error in pitch thresholds | At 1 mm the model's beat is half Zollner's (2.0 Hz against the text's 4 Hz) | The flux law - the pull's shape - is validated only from 2.0 to 3.5 mm (entry 13); no threshold for a beat's rate is in `thresholds.json` | The owner (the range); Claude (the unstated distance, and the units) |
+| 22 | A fretted note's stopped end added to the main model (`stoppedEnd`: the stiff string's wave past its fret, absorbed behind it - derived; the absorption, `stoppedEndAbsorption`, 1, its range 0.5 - 2 an assumption), and Zollner's capo curves (Fig. 7.82) moved from "not compared" into `zollner-strat-decays`, the capo's absorption one more of that guitar's build's unknowns (one value for all its bands, across the range); `pate2014-coupled` and `fleischer2006-squier`, whose notes were stopped by a capo or a finger, given the part too (like for like) | The first fitted preset (`fit/README.md`): with every loss at its range's lossy end, a recorded guitar's fretted notes' partials still decayed 2 - 4 times faster than the model's, more up the neck. A whole instrument's recording can't judge the physics, so the part was derived from the string's own law and tested on the capo curves, which were already in hand: 11 of their 12 bands pass, at an absorption of 1 | A fretted note's end had the neck's modes only - nothing stood where an open string has its nut's conductance, and the decays were tested on open strings alone. The capo's curves were set aside when no part could answer them; a derived one now does. The absorption is treated as the build's factors are (one specimen's unknown), which is where the pass is found - not an independent validation of its value. `fleischer2006-squier` goes from 3 failures to 5: its string's estimated loss already decays faster than its measurements (the known residual), and the stopped end's 4 - 5% tips two borderline cases | Claude proposed (rule 9); the owner said to proceed |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
 
-- `zollner-strat-decays`: since ledger entry 18, 33 of 34 bands pass, each guitar at one build. The one that fails,
+- `zollner-strat-decays`: since ledger entry 22, 44 of 46 bands pass, each guitar at one build. One that fails is the
+  capo's B3 band at 0.6 - 1.2 kHz (1.8 thresholds; under every build at least 1.3): the stopped note's third and
+  fourth partials decay faster than the stiff string's wave past the fret explains - something of the capo's own
+  (its pad, or its mass on the neck there), not diagnosed. The other,
   E4's fretboard-normal 0.6 - 1.2 kHz (1.17 thresholds), fails under every build of the spread; its two-dimensional
   analysis, of the same pluck, passes (0.44) - a question about that measurement's analysis (Zollner: a beating or a
   bending decay curve makes the fretboard-normal analysis ambiguous, p. 7-82), not a part the model lacks.
 - `zollner-strat-decays`: the passes rest on the build spread. Fig. 7.77's non-trem Strat passes all of its bands only
-  with its nut at 2x (the top of the nut's fit's range) and its neck at x0.91 - 1.045; Fig. 7.82's Strat only with its
-  nut at 1.41x - 2x and its neck at x1.06; Fig. 7.81's at most builds. At the stated values alone (every factor 1),
+  with its nut at 2x (the top of the nut's fit's range) and its neck at x0.91 - 1.045; Fig. 7.82's Strat - its open and its
+  capo's curves together, all but one band - only with its nut at 1.41x - 2x, its neck at x1.06, its saddles at
+  0.5 - 0.71x, and its capo's absorption at 1 (4 of the 1,625 builds); Fig. 7.81's at most builds. At the stated values alone (every factor 1),
   B3 at 4.8 - 8 kHz fails on all three of its curves and Fig. 7.82's G3 fundamental fails (on a neck mode). A narrower
   spread - a guitar's nut and saddles measured (rig rows 6 and 7) - could turn them back into failures.
 - Two of the three measured guitars pass their decays only with the nut at the lossy end of its range (Fig. 7.77's at
@@ -314,8 +346,12 @@ be read against this list.
   case 9), and the assembled Strats' decays are its only measured check.
 - The plain strings' own loss has no independent part-level test (3, 4): the assembled Strats' decays are its only
   check; `rig/`'s row 5 would close it.
-- `fleischer2006-squier`'s cases where the Squier's own wound string's loss dominates: 3 fail - Fleischer's estimate
-  of that loss, which his own decays exceed; not a part of the plain strings'.
+- `fleischer2006-squier`'s cases where the Squier's own wound string's loss dominates: 5 fail (3 before the stopped
+  end, which adds 4 - 5% to two borderline ones) - Fleischer's estimate of that loss, which his own decays exceed; not
+  a part of the plain strings'.
+- The stopped end's absorption (`stoppedEndAbsorption`) is the reference's 1, not a measurement: its only test is one
+  Shubb capo on one guitar's two plain strings at the 3rd and 4th frets. No finger's is measured, nor a wound
+  string's, nor a high fret's - where the part's loss is largest (rig row 10).
 
 ## Recorded for later (not built)
 
@@ -337,12 +373,10 @@ be read against this list.
   the contacts' loss - is for then too, with that measurement as its test.
 - Missing parts that the first fitted preset's residual points at (`fit/README.md`, 2026-12-07 - one recording of one
   guitar, so each is a candidate until a part-level measurement says so; none is built):
-  - the stopped end's loss - a fretted note's end at its fret and the fingertip behind it has the neck's modes only,
-    where an open string's has the nut's conductance; the recorded guitar's fretted notes' partials at 0.5 - 3 kHz
-    decay 2 - 4 times faster than the model's, more up the neck, against 1.3 - 1.8 on its open strings. Its
-    measurement: a fretted string's decay with the stopping finger, per partial, against the same string open;
-  - the fretting stretch and the saddles' compensation - the model's fretted note is its open string's, equal-tempered
-    (the recorded guitar's are 3 - 6 cents sharp of that), so the string height shows in no pitch;
+  - (the stopped end's loss - built 2026-12-07, ledger entry 22);
+  - the fretted notes' intonation - the fretting stretch, the ends' stiffening of the note (the stopped end's and the
+    saddle's - 1 / (2 kappa L) each), and the saddles' compensation: the model's fretted note is its open string's,
+    equal-tempered (the recorded guitar's are 3 - 6 cents sharp of that), so the string height shows in no pitch;
   - the vibrato bridge below 1 kHz (the model's bridge there is a hardtail's);
   - the pick's own interaction (the plectrum part, off), and the broadband energy between the partials in a recorded
     note's first half second (not diagnosed).
@@ -400,7 +434,7 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `audibility.mjs` - two descriptions' differences, and a benchmark's error, in thresholds
 - `exact.mjs` - the exact cases: an ideal and a stiff string's modes, energy's conservation, a known loss's decay, the
   circuit, reciprocity, the stretched string's statics, the joints' perturbation against a coupled string's exact
-  modes; and the energy audit
+  modes, the stopped end against a continued string's exact modes; and the energy audit
 - `fidelity.mjs` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
   agrees with the exact one) - each played note against the exact render of it, in hearing's units
 - `strike.mjs` - a signal benchmark's description: a recorded displacement (WAV), its fundamental traced over time

@@ -83,6 +83,24 @@
                     }
                 }
             },
+            "stoppedEnd": {
+                "about": "the fretted notes' stopped ends - how each was held (a finger, or a capo) isn't stated, but a fretted note is stopped by one or the other, and the string's stiffness carries a share of each wave past the fret to it (the guitar's stoppedEnd part): 2 - 9% of these partials' decay rates. The string's own loss (measuredLoss - Fleischer's estimate of its internal loss) has none of it",
+                "constants": {
+                    "stoppedEndAbsorption": {
+                        "value": 1,
+                        "unit": "- (the absorbed power over what a string continuing past the fret for ever would take)",
+                        "status": "chosen",
+                        "uncertainty": {
+                            "range": [
+                                0.5,
+                                2
+                            ],
+                            "basis": "what stopped the notes isn't stated: the guitar's part's range (an assumption - 2x each way)"
+                        },
+                        "source": "the guitar's stopped end's reference (instruments/players/default.json): 1 is a string that continues past the fret and returns nothing"
+                    }
+                }
+            },
             "measuredLoss": {
                 "constants": {
                     "isolatedQ": {

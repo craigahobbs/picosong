@@ -74,6 +74,24 @@
                     }
                 }
             },
+            "stoppedEnd": {
+                "about": "the notes' stopped ends - each was held at its fret by a capo (Fig. 9) or by a finger (Fig. 11), and the string's stiffness carries a share of each wave past the fret to it (the guitar's stoppedEnd part). The isolated string's measured loss (measuredLoss - on a rigid frame, at each fret's length) has no stopped end, so the mounted, stopped string has this loss besides: 4 - 8% of these fundamentals' decay rates",
+                "constants": {
+                    "stoppedEndAbsorption": {
+                        "value": 1,
+                        "unit": "- (the absorbed power over what a string continuing past the fret for ever would take)",
+                        "status": "chosen",
+                        "uncertainty": {
+                            "range": [
+                                0.5,
+                                2
+                            ],
+                            "basis": "the capo's pad's and the finger's absorption aren't stated: the guitar's part's range (an assumption - 2x each way)"
+                        },
+                        "source": "the guitar's stopped end's reference (instruments/players/default.json): 1 is a string that continues past the fret and returns nothing"
+                    }
+                }
+            },
             "measuredLoss": {
                 "constants": {
                     "isolatedQ": {
