@@ -223,7 +223,10 @@ Since the milestone (2026-12-06):
     isn't the stiff string's (not diagnosed).
   - It was found by the first fitted preset (`fit/README.md`): a recorded guitar's fretted notes' partials decayed
     2 - 4 times faster than the model's, more up the neck and most on G3 - which a whole instrument's recording could
-    point at, and not judge.
+    point at, and not judge. Refitted with the part, that preset is a third closer (the spectrum's median 11.4 -> 7.8
+    thresholds, the decay's 2.25 -> 1.61), the growth up the neck is gone, and the wound strings' loss angle is off
+    its lossy end; the fit runs the absorption to its range's top (2), where it stands in for a loss of another
+    shape - not a measurement of a finger.
   - Not modelled: the end's stiffening of the note (its pitch's rise, 1 / (2 kappa L) - 2 to 8 cents - which an open
     string's ends have too, and the saddles' compensation answers); the fretted notes' intonation is a missing part.
   - Its importance: switched off, it moves the fretted notes more than any other part does - up to 41 thresholds
@@ -377,7 +380,9 @@ be read against this list.
   - the fretted notes' intonation - the fretting stretch, the ends' stiffening of the note (the stopped end's and the
     saddle's - 1 / (2 kappa L) each), and the saddles' compensation: the model's fretted note is its open string's,
     equal-tempered (the recorded guitar's are 3 - 6 cents sharp of that), so the string height shows in no pitch;
-  - the vibrato bridge below 1 kHz (the model's bridge there is a hardtail's);
+  - the bridge's loss around 0.5 - 1.5 kHz - what the refit leaves: the recorded partials decay 1.5 - 2.4 times
+    faster than the preset's there at every fret, and on the open notes; the candidates are the vibrato bridge on its
+    springs (the model's bridge below 1 kHz is a hardtail's) and a sheet-metal saddle (a known residual);
   - the pick's own interaction (the plectrum part, off), and the broadband energy between the partials in a recorded
     note's first half second (not diagnosed).
 - Parts with several instances, when the layers are built: the three pickups as three instances of one part (today

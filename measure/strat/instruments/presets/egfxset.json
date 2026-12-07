@@ -5,59 +5,60 @@
     "base": "strat",
     "overrides": {
         "openFrequency": [
-            330.04994,
-            247.22438,
-            196.19526,
-            147.23368,
-            110.2684,
-            82.583818
+            330.0448,
+            247.29665,
+            196.31316,
+            147.21437,
+            110.30694,
+            82.652395
         ],
         "pickupPosition": [
-            0.04108,
-            0.04051,
-            0.04094,
-            0.04233,
-            0.04622,
-            0.04712
+            0.041,
+            0.0405,
+            0.041,
+            0.04217,
+            0.04631,
+            0.04744
         ],
         "pickupPositionMiddle": [
-            0.09692,
-            0.09815,
-            0.10038,
-            0.09967,
-            0.10119,
-            0.099702
+            0.09768,
+            0.09751,
+            0.09835,
+            0.09903,
+            0.10101,
+            0.1
         ],
         "pickupPositionNeck": [
-            0.15708,
-            0.15785,
-            0.15962,
-            0.158,
-            0.16026,
-            0.15953
+            0.1565,
+            0.15741,
+            0.15933,
+            0.15817,
+            0.16059,
+            0.16
         ],
         "pickupR": 5880,
-        "pickupL": 2.434,
+        "pickupL": 2.19,
         "pickupC": 2e-10,
-        "pickupRq": 1634000,
-        "cable": 4.425e-10,
+        "pickupRq": 2000000,
+        "cable": 7.147e-10,
         "volumePot": 300000,
         "inputR": 1000000,
         "inputC": 0,
-        "saddleSeating": 1.329,
+        "saddleSeating": 2,
         "nutFit": 1,
+        "stoppedEndAbsorption": 2,
         "neckModes": [
             {
                 "name": "bending 1",
-                "frequency": 69.76,
-                "damping": 0.02051,
+                "frequency": 58.24,
+                "damping": 0.0204075,
                 "shape": 1,
                 "nut": null
             },
             {
                 "name": "bending 2 (with torsion)",
-                "frequency": 214.185,
-                "damping": 0.01372,
+                "frequency": 178.815,
+                "damping": 0.0136514,
                 "shape": 2,
                 "nut": [
                     0.0138,
@@ -70,8 +71,8 @@
             },
             {
                 "name": "torsion (with bending 2)",
-                "frequency": 274.135,
-                "damping": 0.01918,
+                "frequency": 228.865,
+                "damping": 0.0190841,
                 "shape": 2,
                 "nut": [
                     0.0195,
@@ -85,8 +86,8 @@
             },
             {
                 "name": "bending 3",
-                "frequency": 499.22,
-                "damping": 0.01036,
+                "frequency": 416.78,
+                "damping": 0.0103082,
                 "shape": 3,
                 "nut": [
                     0.0255,
@@ -162,17 +163,17 @@
             null,
             null,
             null,
-            0.01,
-            0.01,
-            0.01
+            0.0025,
+            0.0025,
+            0.0025
         ],
         "woundQ": [
             null,
             null,
             null,
             5400,
-            5400,
-            5400
+            5671,
+            5942
         ],
         "relief": 0.00025,
         "action": [
@@ -186,8 +187,8 @@
         "fretCount": 22
     },
     "player": {
-        "pluckPosition": 0.0865,
-        "releaseTime": 0.000324,
+        "pluckPosition": 0.09,
+        "releaseTime": 0.000267,
         "releaseAngle": 25,
         "about": "the fitting notes' gestures' medians - each recorded note has its own (fit/egfxset-fit.json)"
     },

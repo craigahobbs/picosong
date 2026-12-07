@@ -7,41 +7,42 @@ Fitted by `fit/fit.mjs` to EGFxSet - clean notes (H. Pedroza, G. Meza, and I. R.
 
 | stage | value | fitted | the default guitar's | its range | at an edge | identified by the fitting notes |
 |---|---|---|---|---|---|---|
-| 2 | pickupL (specimen) | 2.434 | 2.19 | 2.18 - 2.8 |  | from one side |
+| 2 | pickupL (specimen) | 2.19 | 2.19 | 2.18 - 2.8 |  | no - it stays |
 | 2 | pickupC (specimen) | 200 pF | 133 pF | 100 pF - 200 pF | high edge | from one side |
-| 2 | cable (chain) | 443 pF | 390 pF | 100 pF - 1000 pF |  | yes |
+| 2 | cable (chain) | 715 pF | 390 pF | 100 pF - 1000 pF |  | yes |
 | 2 | pickupR (specimen) | 5.88 k | 5.88 k | 5.7 k - 6.3 k |  | no - it stays |
-| 2 | pickupRq (specimen) | 1630 k | 1000 k | 500 k - 2000 k |  | no |
+| 2 | pickupRq (specimen) | 2000 k | 1000 k | 500 k - 2000 k | high edge | from one side |
 | 2 | volumePot (build) | 300 k | 250 k | 100 k - 300 k | high edge | from one side |
 | 2 | inputR (chain) | 1000 k | 1000 k | 500 k - 1000 k |  | no - it stays |
 | 2 | inputC (chain) | 0 pF | 0 pF | 0 pF - 100 pF |  | no - it stays |
-| 3 | saddleSeating (build) | 1.329 | 1 | 0.5 - 2 |  | yes |
+| 3 | stoppedEndAbsorption (gesture) | 2 | 1 | 0.5 - 2 | high edge | from one side |
+| 3 | saddleSeating (build) | 2 | 1 | 0.5 - 2 | high edge | from one side |
 | 3 | nutFit (build) | 1 | 1 | 0.5 - 2 |  | no - it stays |
-| 3 | neckDamping (specimen) | 1.4 | 1 | 0.6 - 1.4 | high edge | from one side |
+| 3 | neckDamping (specimen) | 1.393 | 1 | 0.6 - 1.4 | high edge | from one side |
 | 3 | neckPeak (specimen) | 1.5 | 1 | 0.5 - 1.5 | high edge | from one side |
-| 3 | neckFrequency (specimen) | 1.09 | 1 | 0.91 - 1.09 | high edge | from one side |
+| 3 | neckFrequency (specimen) | 0.91 | 1 | 0.91 - 1.09 | low edge | from one side |
 | 3 | handScale (gesture) | 1.6 | 1 | 0.4 - 1.6 | high edge | from one side |
-| 3 | woundLossAngle (D3) (state) | 0.01 | 0.0025 | 0.0002 - 0.01 | high edge | no |
-| 3 | woundLossAngle (E2) (state) | 0.01 | 0.0025 | 0.0002 - 0.01 | high edge | from one side |
+| 3 | woundLossAngle (D3) (state) | 0.0025 | 0.0025 | 0.0002 - 0.01 |  | no - it stays |
+| 3 | woundLossAngle (E2) (state) | 0.0025 | 0.0025 | 0.0002 - 0.01 |  | no - it stays |
 | 3 | woundQ (D3) (state) | 5400 | 30000 | 5400 - 167000 | low edge | from one side |
-| 3 | woundQ (E2) (state) | 5400 | 30000 | 5400 - 167000 | low edge | from one side |
+| 3 | woundQ (E2) (state) | 5942 | 30000 | 5400 - 167000 |  | from one side |
 
-The tuning (cents, range +-10): E4 2.2, B3 2.0*, G3 1.7, D3 4.7, A2 4.2*, E2 3.7 (* a held-out string - its neighbours' mean).
-The pickups' positions, re the default guitar's (mm, range +-5; E4 first, * as above): bridge 3.1 -0.5* -4.1 -3.7 -2.8* -1.9; middle -2.1 -1.9* -1.6 -1.3 -0.8* -0.3; neck 0.1 -0.1* -0.4 -1.0 0.3* 1.5.
-At an edge of its range: pickupC (high edge), volumePot (high edge), neckDamping (high edge), neckPeak (high edge), neckFrequency (high edge), handScale (high edge), woundLossAngle (D3) (high edge), woundLossAngle (E2) (high edge), woundQ (D3) (low edge), woundQ (E2) (low edge).
-The circuit's resonance: 4025 Hz (the default guitar's 4703 Hz); its load 231 k.
+The tuning (cents, range +-10): E4 2.2, B3 2.5*, G3 2.8, D3 4.5, A2 4.8*, E2 5.2 (* a held-out string - its neighbours' mean).
+The pickups' positions, re the default guitar's (mm, range +-5; E4 first, * as above): bridge 3.0 -0.5* -4.0 -3.8 -2.7* -1.6; middle -1.3 -2.5* -3.6 -2.0 -1.0* 0.0; neck -0.5 -0.6* -0.7 -0.8 0.6* 2.0.
+At an edge of its range: pickupC (high edge), pickupRq (high edge), volumePot (high edge), stoppedEndAbsorption (high edge), saddleSeating (high edge), neckDamping (high edge), neckPeak (high edge), neckFrequency (low edge), handScale (high edge), woundQ (D3) (low edge).
+The circuit's resonance: 3556 Hz (the default guitar's 4703 Hz); its load 231 k.
 The setup (not identified by the recording - bounded below by the screen): the strings 1.6 / 1.6 / 1.6 / 2.0 / 1.6 / 2.0 mm at the 17th fret, the relief 0.25 mm, 22 frets.
 
 ## The gesture - each note's own, fitted
 
 | | the default player's | its range | the fitting notes: 10% / median / 90% | at an edge | the held-out notes: 10% / median / 90% |
 |---|---|---|---|---|---|
-| pluckAt (cm) | 9.0 | 6.0 - 12.0 | 6.2 / 8.6 / 11.2 | 21 of 203 | 6.4 / 8.3 / 11.6 |
-| releaseTime (us) | 350 | 85 - 500 | 198 / 324 / 450 | 12 of 203 | 182 / 301 / 469 |
-| angle (degrees) | 25 | 7 - 43 | 7 / 25 / 43 | 84 of 203 | 7 / 25 / 43 |
-| force (N) | 1.5 / 3.5 / 7.5 (pp / mf / ff) | 0.20 - 10.00 | 1.01 / 1.88 / 3.09 | 2 of 203 | 1.00 / 1.88 / 2.83 |
+| pluckAt (cm) | 9.0 | 6.0 - 12.0 | 6.4 / 9.0 / 11.3 | 16 of 203 | 6.4 / 8.7 / 11.7 |
+| releaseTime (us) | 350 | 85 - 500 | 132 / 267 / 380 | 10 of 203 | 92 / 235 / 422 |
+| angle (degrees) | 25 | 7 - 43 | 7 / 25 / 43 | 71 of 203 | 7 / 27 / 43 |
+| force (N) | 1.5 / 3.5 / 7.5 (pp / mf / ff) | 0.20 - 10.00 | 1.00 / 1.76 / 2.99 | 3 of 203 | 1.05 / 1.82 / 2.77 |
 
-Notes whose fitted pluck would strike a fret of the setup: 3 - Bridge-Middle G3 fret 15, Middle G3 fret 15, Neck B3 fret 14.
+Notes whose fitted pluck would strike a fret of the setup: 0.
 
 ## What remains - by attribute
 
@@ -51,37 +52,37 @@ pitch; spectrum (the levels - the ear's bands through the note); decay (to 1 s) 
 
 | | notes | pitch | spectrum | decay | decayLate | onset | glide | inharmonicity |
 |---|---|---|---|---|---|---|---|---|
-| the fitting set | 203 | 0.76 / 1.79 (65%) | 11.36 / 16.76 (0%) | 2.25 / 4.50 (8%) | 1.98 / 3.51 (13%) | 5.20 / 10.93 (0%) | 0.06 / 0.15 (100%) | 0.77 / 8.26 (55%) |
-| held out - all | 483 | 0.67 / 1.85 (65%) | 12.91 / 17.17 (0%) | 2.26 / 4.05 (10%) | 1.88 / 3.41 (17%) | 6.13 / 11.37 (0%) | 0.05 / 0.13 (100%) | 0.51 / 6.51 (62%) |
-| held out - the pickup setting only | 136 | 0.83 / 2.26 (55%) | 12.20 / 17.11 (0%) | 2.16 / 4.17 (16%) | 1.79 / 3.44 (20%) | 6.11 / 10.27 (1%) | 0.06 / 0.15 (100%) | 0.51 / 5.53 (61%) |
-| held out - the string only | 101 | 0.48 / 1.45 (74%) | 13.27 / 16.82 (0%) | 2.30 / 3.60 (6%) | 1.86 / 3.53 (14%) | 5.77 / 12.82 (0%) | 0.05 / 0.13 (100%) | 0.40 / 4.22 (66%) |
-| held out - the fret only | 71 | 0.73 / 1.65 (68%) | 12.11 / 17.26 (0%) | 2.20 / 4.03 (6%) | 2.05 / 3.09 (15%) | 5.62 / 10.78 (0%) | 0.06 / 0.14 (100%) | 0.80 / 6.91 (55%) |
-| held out - more than one | 175 | 0.67 / 1.81 (66%) | 13.44 / 17.54 (0%) | 2.25 / 3.98 (8%) | 1.82 / 3.14 (18%) | 6.50 / 12.31 (0%) | 0.05 / 0.12 (100%) | 0.30 / 6.42 (64%) |
+| the fitting set | 203 | 0.70 / 1.81 (64%) | 7.77 / 12.44 (0%) | 1.61 / 2.78 (23%) | 1.42 / 2.60 (30%) | 4.25 / 8.83 (1%) | 0.05 / 0.13 (100%) | 0.78 / 7.97 (55%) |
+| held out - all | 483 | 0.67 / 1.77 (66%) | 7.48 / 11.67 (0%) | 1.58 / 2.93 (19%) | 1.20 / 2.30 (40%) | 4.78 / 9.17 (0%) | 0.05 / 0.12 (100%) | 0.50 / 6.58 (62%) |
+| held out - the pickup setting only | 136 | 0.72 / 2.01 (61%) | 7.28 / 11.07 (0%) | 1.92 / 3.31 (23%) | 1.35 / 2.64 (33%) | 4.86 / 8.07 (1%) | 0.06 / 0.14 (100%) | 0.51 / 5.51 (58%) |
+| held out - the string only | 101 | 0.55 / 1.47 (75%) | 7.58 / 12.24 (0%) | 1.47 / 2.54 (19%) | 1.15 / 2.28 (40%) | 4.24 / 10.94 (0%) | 0.05 / 0.12 (100%) | 0.40 / 4.31 (66%) |
+| held out - the fret only | 71 | 0.62 / 1.77 (69%) | 7.83 / 12.99 (0%) | 1.60 / 3.26 (14%) | 1.44 / 2.22 (37%) | 4.68 / 9.17 (1%) | 0.06 / 0.13 (100%) | 0.79 / 6.70 (55%) |
+| held out - more than one | 175 | 0.71 / 1.74 (65%) | 7.45 / 11.24 (0%) | 1.55 / 2.58 (18%) | 1.06 / 2.05 (46%) | 5.01 / 9.67 (0%) | 0.04 / 0.11 (100%) | 0.30 / 6.52 (66%) |
 
 ### The fitted preset, by string (every judged note; * a held-out string)
 
 | | notes | pitch | spectrum | decay | decayLate | onset | glide | inharmonicity |
 |---|---|---|---|---|---|---|---|---|
-| E4 | 115 | 0.52 / 1.28 (79%) | 8.73 / 12.44 (0%) | 2.39 / 4.26 (3%) | 2.06 / 2.87 (2%) | 5.38 / 12.46 (1%) | 0.06 / 0.14 (100%) | 0.09 / 0.23 (100%) |
-| B3* | 114 | 0.58 / 1.57 (72%) | 12.48 / 16.74 (0%) | 2.33 / 4.26 (5%) | 2.25 / 2.98 (6%) | 7.83 / 14.71 (0%) | 0.06 / 0.14 (100%) | 0.17 / 0.67 (99%) |
-| G3 | 115 | 0.56 / 1.55 (76%) | 12.99 / 18.28 (0%) | 3.10 / 6.38 (4%) | 2.85 / 4.33 (4%) | 7.00 / 12.35 (0%) | 0.08 / 0.14 (100%) | 0.85 / 1.73 (58%) |
-| D3 | 114 | 1.06 / 2.12 (46%) | 11.05 / 13.99 (0%) | 1.95 / 2.94 (11%) | 1.46 / 2.83 (34%) | 5.08 / 6.87 (0%) | 0.05 / 0.09 (100%) | 1.18 / 3.54 (46%) |
-| A2* | 114 | 0.58 / 1.61 (68%) | 13.95 / 16.93 (0%) | 2.21 / 3.04 (7%) | 1.38 / 3.30 (25%) | 5.21 / 8.02 (0%) | 0.03 / 0.10 (100%) | 3.45 / 11.53 (16%) |
-| E2 | 114 | 1.08 / 2.45 (47%) | 14.87 / 19.21 (0%) | 1.60 / 2.94 (25%) | 1.55 / 3.02 (25%) | 6.03 / 9.66 (0%) | 0.06 / 0.21 (100%) | 6.94 / 24.67 (8%) |
+| E4 | 115 | 0.52 / 1.26 (79%) | 7.33 / 10.63 (0%) | 2.21 / 3.55 (3%) | 1.73 / 2.46 (5%) | 4.50 / 12.42 (3%) | 0.06 / 0.13 (100%) | 0.09 / 0.23 (100%) |
+| B3* | 114 | 0.56 / 1.51 (72%) | 6.94 / 11.42 (0%) | 1.51 / 2.46 (10%) | 1.40 / 2.10 (24%) | 5.18 / 13.14 (0%) | 0.05 / 0.14 (100%) | 0.18 / 0.67 (99%) |
+| G3 | 115 | 0.60 / 1.57 (72%) | 7.09 / 10.99 (0%) | 2.15 / 3.31 (10%) | 1.68 / 2.69 (17%) | 4.08 / 7.31 (1%) | 0.07 / 0.12 (100%) | 0.88 / 1.74 (55%) |
+| D3 | 114 | 1.05 / 2.17 (47%) | 7.01 / 10.39 (0%) | 1.46 / 2.54 (25%) | 0.92 / 2.37 (53%) | 4.58 / 6.52 (0%) | 0.05 / 0.08 (100%) | 1.18 / 3.50 (46%) |
+| A2* | 114 | 0.68 / 1.67 (68%) | 8.10 / 12.20 (0%) | 1.38 / 2.33 (31%) | 0.73 / 1.80 (66%) | 4.31 / 7.12 (0%) | 0.03 / 0.09 (100%) | 3.40 / 11.45 (20%) |
+| E2 | 114 | 0.90 / 2.83 (55%) | 8.81 / 49.55 (0%) | 1.12 / 2.37 (43%) | 0.87 / 2.79 (57%) | 5.78 / 8.42 (0%) | 0.05 / 0.17 (100%) | 6.82 / 24.42 (8%) |
 
 ### The fitted preset, every note at the one typical gesture (the fitting notes' medians)
 
 | | notes | pitch | spectrum | decay | decayLate | onset | glide | inharmonicity |
 |---|---|---|---|---|---|---|---|---|
-| the fitting set | 203 | 0.76 / 1.74 (64%) | 13.93 / 19.06 (0%) | 2.26 / 4.06 (7%) | 2.05 / 4.11 (14%) | 9.48 / 18.39 (0%) | 0.11 / 0.28 (100%) | 0.77 / 8.26 (55%) |
-| held out - all | 483 | 0.63 / 1.76 (68%) | 14.72 / 20.11 (0%) | 2.25 / 4.27 (8%) | 1.96 / 3.43 (17%) | 11.22 / 19.83 (0%) | 0.11 / 0.23 (100%) | 0.51 / 6.51 (62%) |
+| the fitting set | 203 | 0.68 / 1.87 (64%) | 11.37 / 23.49 (0%) | 1.73 / 3.12 (20%) | 1.42 / 2.80 (28%) | 8.91 / 17.97 (0%) | 0.12 / 0.24 (100%) | 0.78 / 7.97 (55%) |
+| held out - all | 483 | 0.65 / 1.72 (68%) | 11.11 / 18.23 (0%) | 1.67 / 3.32 (19%) | 1.23 / 2.56 (39%) | 10.60 / 18.55 (0%) | 0.10 / 0.23 (100%) | 0.50 / 6.58 (62%) |
 
 ### The default guitar, unfitted (its own values and gesture; each note's force from its glide)
 
 | | notes | pitch | spectrum | decay | decayLate | onset | glide | inharmonicity |
 |---|---|---|---|---|---|---|---|---|
-| the fitting set | 203 | 0.80 / 2.35 (57%) | 14.72 / 18.99 (0%) | 3.09 / 5.17 (1%) | 2.71 / 4.92 (4%) | 9.76 / 15.62 (0%) | 0.07 / 0.14 (100%) | 0.76 / 8.23 (55%) |
-| held out - all | 483 | 0.63 / 1.85 (67%) | 16.16 / 20.56 (0%) | 2.82 / 5.11 (5%) | 2.64 / 4.69 (4%) | 11.75 / 19.70 (0%) | 0.06 / 0.14 (100%) | 0.49 / 6.46 (62%) |
+| the fitting set | 203 | 0.89 / 2.35 (55%) | 11.71 / 15.84 (0%) | 2.51 / 4.29 (6%) | 2.20 / 3.58 (6%) | 10.18 / 17.20 (0%) | 0.07 / 0.14 (100%) | 0.76 / 8.23 (55%) |
+| held out - all | 483 | 0.66 / 1.96 (65%) | 13.26 / 18.86 (0%) | 2.37 / 4.48 (8%) | 2.14 / 3.60 (7%) | 12.73 / 21.55 (0%) | 0.06 / 0.14 (100%) | 0.49 / 6.46 (62%) |
 
 ### Plunk's measured electric guitar (another guitar's notes - a reference; each at its nearest dynamic)
 
@@ -91,10 +92,10 @@ pitch; spectrum (the levels - the ear's bands through the note); decay (to 1 s) 
 | held out - all | 483 | 0.91 / 2.29 (54%) | 14.94 / 22.41 (0%) | 1.34 / 2.27 (29%) | 1.04 / 2.13 (48%) | 10.40 / 14.40 (0%) | 0.18 / 0.33 (100%) | 0.49 / 6.46 (62%) |
 
 A held-out string's pitch, as played (its tuning predicted from its neighbours') and re its own open note (the intonation alone), median / 90% in thresholds:
-- B3: as played 0.58 / 1.57 (72%); re its open note 0.66 / 1.67 (its open note 2.9 cents from the model's)
-- A2: as played 0.58 / 1.61 (68%); re its open note 1.93 / 3.06 (its open note 6.9 cents from the model's)
+- B3: as played 0.56 / 1.51 (72%); re its open note 0.57 / 1.51 (its open note 2.8 cents from the model's)
+- A2: as played 0.68 / 1.67 (68%); re its open note 1.74 / 2.89 (its open note 7.4 cents from the model's)
 
-The pitch along the neck (cents, the model's less the recording's, re each string's open note; the median of the strings' notes at the frets): frets 1 - 4: -4.2, frets 5 - 9: -4.4, frets 10 - 14: -3.2, frets 15 - 19: -4.7, frets 20 - 22: -5.9.
+The pitch along the neck (cents, the model's less the recording's, re each string's open note; the median of the strings' notes at the frets): frets 1 - 4: -4.2, frets 5 - 9: -4.1, frets 10 - 14: -3.3, frets 15 - 19: -5.0, frets 20 - 22: -6.0.
 
 ## What the fit couldn't remove - the partials' decay by frequency
 
@@ -102,17 +103,17 @@ Each partial's decay rate over 0.1 - 1 s (dB/s), the medians: the recording's / 
 
 | frequency | the plain strings | the wound strings |
 |---|---|---|
-| 0 - 250 Hz | 9.43 / 8.42 (30) | 9.62 / 7.23 (284) |
-| 250 - 500 Hz | 9.23 / 6.18 (189) | 12.8 / 7.6 (472) |
-| 500 - 1000 Hz | 15.9 / 6.25 (416) | 24.1 / 8.71 (690) |
-| 1000 - 1500 Hz | 20.6 / 5.67 (374) | 37.6 / 13.1 (363) |
-| 1500 - 2000 Hz | 22.6 / 6.17 (328) | 40.1 / 19.3 (194) |
-| 2000 - 3000 Hz | 27.9 / 7.04 (504) | 40.7 / 29.9 (149) |
-| 3000 - 4000 Hz | 37.4 / 8.25 (344) | 47.8 / 49.2 (33) |
-| 4000 - 6000 Hz | 40 / 11.7 (226) | - |
+| 0 - 250 Hz | 9.43 / 9.79 (30) | 9.62 / 7.47 (284) |
+| 250 - 500 Hz | 9.23 / 6.03 (189) | 12.8 / 9.48 (473) |
+| 500 - 1000 Hz | 15.9 / 7.06 (415) | 24.1 / 15 (693) |
+| 1000 - 1500 Hz | 20.8 / 10.5 (378) | 36.6 / 24.3 (357) |
+| 1500 - 2000 Hz | 22.6 / 14.3 (329) | 40 / 39.3 (182) |
+| 2000 - 3000 Hz | 28.1 / 19.3 (524) | 40.3 / 57.8 (153) |
+| 3000 - 4000 Hz | 37.4 / 29.4 (391) | 47.8 / 90.2 (31) |
+| 4000 - 6000 Hz | 41.2 / 33.5 (257) | - |
 
-The ear's bands above 2.5 kHz, the preset's level less the recording's (each re its span's total, the mean): 0 - 23 ms -5.4 dB, 10 - 60 ms -3.0 dB, 50 - 250 ms 0.8 dB, 0.25 - 0.75 s 7.2 dB, 0.75 - 1.5 s 14.6 dB.
+The ear's bands above 2.5 kHz, the preset's level less the recording's (each re its span's total, the mean): 0 - 23 ms -1.5 dB, 10 - 60 ms -0.1 dB, 50 - 250 ms 0.3 dB, 0.25 - 0.75 s 1.5 dB, 0.75 - 1.5 s 3.7 dB.
 
-The passes: pass 1's values against pass 2's - pickupL 2.19 -> 2.43, pickupC 2e-10 -> 2e-10, cable 4.43e-10 -> 4.43e-10, pickupR 5880 -> 5880, pickupRq 1630000 -> 1630000, volumePot 300000 -> 300000, inputR 1000000 -> 1000000, inputC 0 -> 0, saddleSeating 2 -> 1.33, nutFit 1 -> 1, neckDamping 1.4 -> 1.4, neckPeak 1.29 -> 1.5, neckFrequency 1.09 -> 1.09, handScale 1.6 -> 1.6, woundLossAngle.0 0.01 -> 0.01, woundLossAngle.2 0.01 -> 0.01, woundQ.0 5400 -> 5400, woundQ.2 5400 -> 5400.
+The passes: pass 1's values against pass 2's - pickupL 2.19 -> 2.19, pickupC 2e-10 -> 2e-10, cable 7.15e-10 -> 7.15e-10, pickupR 5880 -> 5880, pickupRq 2000000 -> 2000000, volumePot 300000 -> 300000, inputR 1000000 -> 1000000, inputC 0 -> 0, stoppedEndAbsorption 2 -> 2, saddleSeating 2 -> 2, nutFit 1 -> 1, neckDamping 1.39 -> 1.39, neckPeak 1.5 -> 1.5, neckFrequency 0.91 -> 0.91, handScale 1.6 -> 1.6, woundLossAngle.0 0.0025 -> 0.0025, woundLossAngle.2 0.0025 -> 0.0025, woundQ.0 5400 -> 5400, woundQ.2 5940 -> 5940.
 
-240648 notes asked of the model (cached).
+245967 notes asked of the model (cached).

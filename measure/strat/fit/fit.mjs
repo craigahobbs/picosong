@@ -71,6 +71,8 @@ const SCALARS = {
         'basis': 'the Audient iD14\'s instrument input, published as over 500 kohm; 1 Mohm a JFET input\'s usual top (an assumption)'},
     'inputC': {'stage': 2, 'range': [0, 1.0e-10], 'unit': 'F', 'class': 'chain', 'basis': 'unpublished - none to 100 pF (an assumption)'},
     // stage 3 - decay
+    'stoppedEndAbsorption': {'stage': 3, 'range': rangeOf('stoppedEndAbsorption'), 'log': true, 'unit': 'x what a string continuing past the fret would take (the fretting finger\'s)',
+        'class': 'gesture', 'basis': constant('stoppedEndAbsorption').uncertainty.basis},
     'saddleSeating': {'stage': 3, 'range': rangeOf('saddleSeating'), 'log': true, 'unit': 'x the measured saddle\'s conductance', 'class': 'build', 'basis': constant('saddleSeating').uncertainty.basis},
     'nutFit': {'stage': 3, 'range': rangeOf('nutFit'), 'log': true, 'unit': 'x the measured nut\'s conductance', 'class': 'build', 'basis': constant('nutFit').uncertainty.basis},
     'neckFrequency': {'stage': 3, 'range': [0.91, 1.09], 'unit': 'x the measured neck\'s modes\' frequencies', 'class': 'specimen', 'basis': 'the neck\'s modes\' stated spread between Strat-like guitars, 9%'},
@@ -109,7 +111,8 @@ function screenSetup() {
 const values = {
     'tuning': [0, 0, 0, 0, 0, 0],
     'pickup': {'bridge': [0, 0, 0, 0, 0, 0], 'middle': [0, 0, 0, 0, 0, 0], 'neck': [0, 0, 0, 0, 0, 0]},
-    ...Object.fromEntries(['pickupR', 'pickupL', 'pickupC', 'pickupRq', 'cable', 'volumePot', 'inputR', 'inputC', 'saddleSeating', 'nutFit'].map((id) => [id, base.value(id)])),
+    ...Object.fromEntries(['pickupR', 'pickupL', 'pickupC', 'pickupRq', 'cable', 'volumePot', 'inputR', 'inputC', 'saddleSeating', 'nutFit', 'stoppedEndAbsorption'].map((id) =>
+        [id, base.value(id)])),
     'neckFrequency': 1, 'neckDamping': 1, 'neckPeak': 1, 'handScale': base.value('handDamping').scale,
     'woundLossAngle': base.value('woundLossAngle').slice(3), 'woundQ': base.value('woundQ').slice(3),
     ...screenSetup()
@@ -122,7 +125,7 @@ function overridesOf(v) {
         'openFrequency': nominal.map((f, ix) => sig(f * 2 ** (v.tuning[ix] / 1200), 8)),
         ...Object.fromEntries(PICKUPS.map((pickup) => [pickupConstant[pickup], base.value(pickupConstant[pickup]).map((x, ix) => sig(x + v.pickup[pickup][ix], 5))])),
         'pickupR': v.pickupR, 'pickupL': v.pickupL, 'pickupC': v.pickupC, 'pickupRq': v.pickupRq, 'cable': v.cable, 'volumePot': v.volumePot,
-        'inputR': v.inputR, 'inputC': v.inputC, 'saddleSeating': v.saddleSeating, 'nutFit': v.nutFit,
+        'inputR': v.inputR, 'inputC': v.inputC, 'saddleSeating': v.saddleSeating, 'nutFit': v.nutFit, 'stoppedEndAbsorption': v.stoppedEndAbsorption,
         'neckModes': base.value('neckModes').map((mode) => ({
             ...mode, 'frequency': sig(mode.frequency * v.neckFrequency, 6), 'damping': sig(mode.damping * v.neckDamping, 6),
             'nut': mode.nut === null ? null : mode.nut.map((peak) => (peak === null ? null : sig(peak * v.neckPeak, 6)))
@@ -252,7 +255,9 @@ async function coordinate(stage, ids, loss, {releaseTypical = false} = {}) {
     record(stage, `stage ${stage}'s loss (thresholds^2)`, before, await mean(values));
 }
 const CIRCUIT = ['pickupL', 'pickupC', 'cable', 'pickupR', 'pickupRq', 'volumePot', 'inputR', 'inputC'];
-const DECAY = ['saddleSeating', 'nutFit', 'neckDamping', 'neckPeak', 'neckFrequency', 'handScale', 'woundLossAngle.0', 'woundLossAngle.2', 'woundQ.0', 'woundQ.2'];
+// (the decay's values in the order of their losses' sizes on the fretted notes - the largest first, so that a smaller
+// one isn't run to its edge for what a larger one explains)
+const DECAY = ['stoppedEndAbsorption', 'saddleSeating', 'nutFit', 'neckDamping', 'neckPeak', 'neckFrequency', 'handScale', 'woundLossAngle.0', 'woundLossAngle.2', 'woundQ.0', 'woundQ.2'];
 
 // Stage 4 - a note's gesture: its force from its glide; then its release time, its release angle, and its pluck's
 // position, one at a time, against its onset, its spectrum through the note, and its decays - never a pluck that would
