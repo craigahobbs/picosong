@@ -8,7 +8,7 @@
 
 import {inharmonicityThreshold, noteDistance, readThresholds} from './audibility.mjs';
 import {instrumentPath, readInstrument} from './instrument.mjs';
-import {modelSampleRate, renderNote, stringModelFingering} from '../../lib/instruments/stringModel.js';
+import {contactLimitOf, modelSampleRate, renderNote, stringModelFingering} from '../../lib/instruments/stringModel.js';
 import {describe} from './describe.mjs';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
 
@@ -24,9 +24,9 @@ let identical = 0;
 for (const [dyn, dynamic] of Object.entries(DYNAMICS)) {
     for (let note = 40; note <= 85; note++) {
         const [string, fret] = stringModelFingering(inst.value('openNote'), note, reach);
-        // (the instrument's force: its dynamic's, within the note's contact limit - and its make-up gain, divided out with
-        // its level)
-        const requested = inst.value('pluckForce')[dyn], force = Math.min(requested, inst.value('contactLimit')[string][fret]);
+        // (the instrument's force: its dynamic's, within the note's contact limit - its gesture's own - and its make-up
+        // gain, divided out with its level)
+        const requested = inst.value('pluckForce')[dyn], force = Math.min(requested, contactLimitOf(inst, string, fret));
         const exact = renderNote(inst, string, fret, null, {force, seconds});
         const played = electricGuitarModel.samples(note, dynamic, modelSampleRate, {seconds}).map((sample) => sample / (level * requested / force));
         if (played.every((sample, ix) => Math.abs(sample - exact.samples[ix]) <= 1e-6 * Math.abs(exact.samples[ix]) + 1e-12)) {

@@ -229,13 +229,13 @@
             "about": "air friction on the string (Valette): sigma = R / (2 mu), R = 2 pi eta + 2 pi d sqrt(pi eta rho f)",
             "constants": {
                 "airViscosity": {
-                    "value": 1.8e-05,
+                    "value": 0.000018,
                     "unit": "kg/(m s)",
                     "status": "measured",
                     "uncertainty": {
                         "range": [
-                            1.75e-05,
-                            1.85e-05
+                            0.0000175,
+                            0.0000185
                         ],
                         "basis": "15 - 30 degrees C"
                     },
@@ -411,15 +411,15 @@
                         ],
                         [
                             1600,
-                            5.1e-05
+                            0.000051
                         ],
                         [
                             2000,
-                            1.9e-05
+                            0.000019
                         ],
                         [
                             2500,
-                            9.8e-05
+                            0.000098
                         ],
                         [
                             3150,
@@ -543,7 +543,7 @@
                         },
                         "basis": "24 Strat-like guitars' neck modes differ 11 - 18% in frequency and 28 - 77% in damping (Pate et al. 2015, Table 3) - half of each spread; the nut peaks read from figures, a hardtail Strat's on an SRV's modes"
                     },
-                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV (p. 100): a Squier's modal damping on a guitar stand - its percentages are loss factors (p. 97: 'die relative Halbwertsbreite ... entspricht dem Kennverlustfaktor bzw. dem doppelten Lehr\u2019schen D\u00e4mpfungsma\u00df'), so the damping ratio is half of each (corrected - it was read as the damping ratio)",
+                    "source": "Fleischer 2001: Strat SRV operating shapes 64, 193/200, 245/258, 458 Hz; hardtail Strat nut peaks; Fleischer 2006 Tab. XXIV (p. 100): a Squier's modal damping on a guitar stand - its percentages are loss factors (p. 97: 'die relative Halbwertsbreite ... entspricht dem Kennverlustfaktor bzw. dem doppelten Lehr’schen Dämpfungsmaß'), so the damping ratio is half of each (corrected - it was read as the damping ratio)",
                     "kind": "construction"
                 },
                 "neckInPlane": {
@@ -764,15 +764,15 @@
                     "source": "a single-action steel rod, 3/16 inch - an estimate (no maker's specification found); at the neutral axis, from the heel's end to the 1st fret"
                 },
                 "fretSection": {
-                    "value": 3e-06,
+                    "value": 0.000003,
                     "unit": "m^2",
                     "status": "chosen",
                     "input": "neckBeam",
                     "kind": "construction",
                     "uncertainty": {
                         "range": [
-                            2.2e-06,
-                            3.9e-06
+                            0.0000022,
+                            0.0000039
                         ],
                         "basis": "vintage to jumbo wire"
                     },
@@ -944,15 +944,15 @@
                     "source": "the pickguard with its three pickups and its controls - an estimate, spread over the pickups"
                 },
                 "jointStiffness": {
-                    "value": 56000.0,
+                    "value": 56000,
                     "unit": "N m/rad",
                     "status": "derived",
                     "input": "neckBeam",
                     "kind": "construction",
                     "uncertainty": {
                         "range": [
-                            5600.0,
-                            110000.0
+                            5600,
+                            110000
                         ],
                         "basis": "rule 11 - the derivation widened: a finish, the fit, and the screws' preload can only make the contact softer than a perfect one's (down to a tenth); the woods' stiffer ends, and the heel's and the floor's finite depth, up to twice"
                     },
@@ -1382,6 +1382,166 @@
                     "unit": "N (each string - E4 first - at frets 0 to 21)",
                     "status": "derived",
                     "source": "the largest pluck that strikes no fret, rendered with the frets on for 5 s at the player's angle's and position's range's ends and centre, less 10% (limits.mjs) - with the frets part off, a stronger pluck is refused"
+                },
+                "contactLimitPlayed": {
+                    "value": [
+                        [
+                            4.03,
+                            3.27,
+                            3.27,
+                            3.05,
+                            2.89,
+                            2.65,
+                            2.89,
+                            2.7,
+                            2.52,
+                            2.43,
+                            2.31,
+                            2.23,
+                            2.19,
+                            2.12,
+                            2.08,
+                            2.08,
+                            2.08,
+                            2.08,
+                            2.12,
+                            2.19,
+                            2.27,
+                            7.65
+                        ],
+                        [
+                            3.82,
+                            3,
+                            2.8,
+                            2.61,
+                            2.48,
+                            2.39,
+                            2.23,
+                            2.16,
+                            2.01,
+                            1.88,
+                            1.78,
+                            2.12,
+                            1.88,
+                            1.81,
+                            1.72,
+                            1.66,
+                            1.66,
+                            1.66,
+                            1.72,
+                            1.78,
+                            1.91,
+                            7.65
+                        ],
+                        [
+                            4.03,
+                            1.69,
+                            1.72,
+                            1.88,
+                            2.08,
+                            2.65,
+                            2.52,
+                            2.23,
+                            2.16,
+                            2.01,
+                            2.08,
+                            2.16,
+                            1.72,
+                            1.69,
+                            1.69,
+                            1.75,
+                            1.69,
+                            1.72,
+                            1.75,
+                            1.84,
+                            1.94,
+                            7.65
+                        ],
+                        [
+                            3.89,
+                            2.56,
+                            2.7,
+                            2.52,
+                            2.56,
+                            2.19,
+                            2.27,
+                            2.65,
+                            2.05,
+                            2.23,
+                            2.31,
+                            2.27,
+                            2.27,
+                            2.31,
+                            2.31,
+                            2.35,
+                            2.12,
+                            1.55,
+                            1.69,
+                            1.72,
+                            2.52,
+                            7.65
+                        ],
+                        [
+                            4.31,
+                            3.21,
+                            2.27,
+                            1.81,
+                            1.91,
+                            2.16,
+                            2.65,
+                            2.01,
+                            1.69,
+                            1.6,
+                            1.98,
+                            1.72,
+                            1.81,
+                            2.35,
+                            2.16,
+                            2.16,
+                            2.12,
+                            2.19,
+                            2.27,
+                            2.31,
+                            2.35,
+                            7.65
+                        ],
+                        [
+                            3.38,
+                            1.72,
+                            1.55,
+                            1.66,
+                            1.84,
+                            1.75,
+                            1.42,
+                            1.33,
+                            1.26,
+                            1.22,
+                            1.28,
+                            1.37,
+                            1.58,
+                            1.55,
+                            1.37,
+                            2.35,
+                            1.72,
+                            1.84,
+                            1.88,
+                            1.98,
+                            1.94,
+                            7.65
+                        ]
+                    ],
+                    "unit": "N (each string - E4 first - at frets 0 to 21)",
+                    "status": "derived",
+                    "source": "the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with the frets on for 8 s - the longest note that's played - less 10%, and checked at each dynamic's force within it (limits.mjs) - the playing instrument's limit: its notes are all plucked at that gesture"
+                },
+                "contactLimitGesture": {
+                    "value": [
+                        25,
+                        0.09
+                    ],
+                    "unit": "degrees (the release angle), m (the pluck's position)",
+                    "status": "derived",
+                    "source": "the player's release angle and pluck position when contactLimitPlayed was computed (limits.mjs) - a pluck at another gesture has the range's limit (contactLimit)"
                 }
             }
         },
@@ -1768,12 +1928,12 @@
                     "source": "a standard (351) pick's sides: their half-angle at the tip"
                 },
                 "pickEdgeRadius": {
-                    "value": 5e-05,
+                    "value": 0.00005,
                     "unit": "m",
                     "status": "chosen",
                     "uncertainty": {
                         "range": [
-                            2e-05,
+                            0.00002,
                             0.00015
                         ],
                         "basis": "a die-cut edge, to a beveled or worn one"

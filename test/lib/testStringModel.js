@@ -2,7 +2,8 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, fretObstacles, handRatio, magnetDeflection,
+    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, contactLimitOf, fretObstacles, handRatio,
+    magnetDeflection,
     magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
     renderNote, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing, zenerAngle
@@ -15,7 +16,8 @@ import test from 'node:test';
 // The modeled electric guitar's data, and its values - without its contact limits, so that the engine's tests pluck at
 // any force (the limits, and the refusal of a pluck beyond them, are tested on their own)
 const {data} = electricGuitarModel;
-const unlimited = {...data, 'values': Object.fromEntries(Object.entries(data.values).filter(([name]) => name !== 'contactLimit'))};
+const limitNames = ['contactLimit', 'contactLimitPlayed', 'contactLimitGesture'];
+const unlimited = {...data, 'values': Object.fromEntries(Object.entries(data.values).filter(([name]) => !limitNames.includes(name)))};
 const inst = modelValues(unlimited);
 
 // A model with its parts switched (on, or off)
@@ -673,31 +675,83 @@ test('stringModelFingering', () => {
 
 
 test('renderNote, contact limits', () => {
-    // With the frets part off, a pluck stronger than the note's limit (the largest that reaches no fret) is refused
+    // With the frets part off, a pluck stronger than the note's limit (the largest that reaches no fret) is refused - at
+    // the player's own gesture, the gesture's own limit; at another, the limit of the gesture's whole range
     const limited = modelValues(data);
-    const {contactLimit, fretCount} = data.values;
+    const {contactLimit, contactLimitPlayed, contactLimitGesture, fretCount, releaseAngle, pluckPosition} = data.values;
     const [, , [, , , , , limit]] = contactLimit;
+    const [, , [, , , , , played]] = contactLimitPlayed;
     assert.equal(data.on.frets, false);
-    assert.equal(contactLimit.length, 6);
-    assert.equal(contactLimit.every((row) => row.length === fretCount + 1 && row.every((force) => force > 0)), true);
+    assert.deepEqual(contactLimitGesture, [releaseAngle, pluckPosition]);
+    for (const limits of [contactLimit, contactLimitPlayed]) {
+        assert.equal(limits.length, 6);
+        assert.equal(limits.every((row) => row.length === fretCount + 1 && row.every((force) => force > 0)), true);
+    }
+    assert.equal(contactLimitPlayed.every((row, ix) => row.every((force, fret) => force >= contactLimit[ix][fret])), true);
+    assert.equal(played > limit, true);
+    assert.equal(contactLimitOf(limited, 2, 5), played);
+    assert.equal(contactLimitOf(limited, 2, 5, releaseAngle, pluckPosition), played);
+    assert.equal(contactLimitOf(limited, 2, 5, releaseAngle + 1), limit);
+    assert.equal(contactLimitOf(limited, 2, 5, releaseAngle, 0.1), limit);
+    assert.equal(contactLimitOf(limited, 2, 30), undefined);
+    assert.equal(contactLimitOf(limited, 2, 30, 0), undefined);
+    // (a player whose gesture isn't the played limits' has the range's; a model without played limits, too)
+    assert.equal(contactLimitOf(modelValues(data, {'pluckPosition': 0.1}), 2, 5), limit);
+    const rangeOnly = modelValues({...data, 'values': Object.fromEntries(Object.entries(data.values).filter(([name]) =>
+        name !== 'contactLimitPlayed' && name !== 'contactLimitGesture'))});
+    assert.equal(contactLimitOf(rangeOnly, 2, 5), limit);
     assert.throws(
-        () => renderNote(limited, 2, 5, null, {'force': limit * 1.01, 'seconds': 0.01}),
+        () => renderNote(limited, 2, 5, null, {'force': played * 1.01, 'seconds': 0.01}),
+        {
+            'message': `The model doesn't play string 2 at fret 5 with ${(played * 1.01).toFixed(2)} N - above ${played.toFixed(2)} N ` +
+                'it would reach the frets, and the frets part is off'
+        }
+    );
+    assert.throws(
+        () => renderNote(limited, 2, 5, null, {'force': limit * 1.01, 'angle': 43, 'seconds': 0.01}),
         {
             'message': `The model doesn't play string 2 at fret 5 with ${(limit * 1.01).toFixed(2)} N - above ${limit.toFixed(2)} N ` +
                 'it would reach the frets, and the frets part is off'
         }
     );
-    assert.throws(() => renderNote(limited, 0, 0, 'mf', {'seconds': 0.01}), /The model doesn't play string 0 at fret 0/);
+    assert.throws(() => renderNote(limited, 2, 5, null, {'force': limit * 1.01, 'pluckAt': 0.12, 'seconds': 0.01}), /above 1\.04 N/);
+    assert.throws(() => renderNote(limited, 5, 8, 'mf', {'seconds': 0.01}), /The model doesn't play string 5 at fret 8/);
     assert.throws(() => renderNote(limited, 0, 30, null, {'force': 0.1, 'seconds': 0.01}), /above 0.00 N/);
 
-    // At the limit it plays - and, with the frets on, it reaches none of them
-    assert.equal(renderNote(limited, 2, 5, null, {'force': limit, 'seconds': 0.01}).contacts, null);
+    // At the limit it plays - and, with the frets on, it reaches none of them (the played limit at the player's gesture,
+    // the range's at the range's steepest angle)
+    assert.equal(renderNote(limited, 2, 5, null, {'force': played, 'seconds': 0.01}).contacts, null);
     const fretted = modelValues({...data, 'on': {...data.on, 'frets': true}});
-    assert.equal(renderNote(fretted, 2, 5, null, {'force': limit, 'seconds': 0.5}).contacts.every((count) => count === 0), true);
+    assert.equal(renderNote(fretted, 2, 5, null, {'force': played, 'seconds': 0.5}).contacts.every((count) => count === 0), true);
+    const steepest = renderNote(fretted, 2, 5, null, {'force': limit, 'angle': 43, 'seconds': 0.5});
+    assert.equal(steepest.contacts.every((count) => count === 0), true);
 
     // Beyond it, with refusing off (an experiment of the engine's), or with the frets on
-    assert.equal(renderNote(limited, 2, 5, null, {'force': limit * 2, 'seconds': 0.01, 'refuse': false}).samples.length, 441);
-    assert.equal(renderNote(fretted, 2, 5, null, {'force': limit * 2, 'seconds': 0.01}).samples.length, 441);
+    assert.equal(renderNote(limited, 2, 5, null, {'force': played * 2, 'seconds': 0.01, 'refuse': false}).samples.length, 441);
+    assert.equal(renderNote(fretted, 2, 5, null, {'force': played * 2, 'seconds': 0.01}).samples.length, 441);
+});
+
+
+test('renderNote, swing', () => {
+    // The string's swing toward the frets at each fret's place, with the frets off: the note strikes a fret (with them
+    // on) if and only if its swing there is more than the fret's gap
+    const frets = switched({'frets': true}), fretless = switched({'frets': false});
+    const obstacles = fretObstacles(frets, 5, 3);
+    const swingAt = obstacles.map((ob) => ob.x);
+    for (const [force, strikes] of [[0.8, false], [6, true]]) {
+        const {swing, samples} = renderNote(fretless, 5, 3, null, {force, 'seconds': 0.3, swingAt});
+        assert.equal(swing.length, obstacles.length);
+        assert.equal(obstacles.some((ob, jx) => swing[jx] > ob.gap), strikes);
+        const struck = renderNote(frets, 5, 3, null, {force, 'seconds': 0.3});
+        assert.equal(struck.contacts.some((count) => count > 0), strikes);
+        // (the swing changes nothing of the note, and a note that reaches no fret is the same with them on)
+        assert.deepEqual(renderNote(fretless, 5, 3, null, {force, 'seconds': 0.3}).samples, samples);
+        assert.equal(strikes || samples.every((sample, tx) => sample === struck.samples[tx]), true);
+        assert.equal(struck.swing, null);
+    }
+    // (a held string's deflection is its swing's least: a pluck toward the frets, before it's released)
+    const held = renderNote(fretless, 5, 3, null, {'force': 2, 'angle': 90, 'seconds': 0.001, 'swingAt': [0.09]});
+    assert.equal(held.swing[0] >= held.static.deflection * 0.99 && held.static.deflection > 0, true);
 });
 
 
@@ -751,7 +805,7 @@ test('stringModelInstrument', () => {
     assert.equal(rms(pp) < rms(mf) && rms(mf) < rms(ff), true);
     // (a dynamic beyond the note's contact limit: plucked at the limit, and made louder by the forces' ratio - its
     // make-up gain; one within it, at its own force)
-    const {pluckForce, contactLimit} = data.values;
+    const {pluckForce, 'contactLimitPlayed': contactLimit} = data.values;
     const limit = contactLimit[3].at(2);
     assert.equal(limit < pluckForce.mf, true);
     const atLimit = renderNote(modelValues(data), 3, 2, null, {'seconds': 0.1, 'force': limit});

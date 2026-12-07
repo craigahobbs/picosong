@@ -36,7 +36,7 @@
 import {circuitAnalog, circuitDigital, circuitResponse, modelSampleRate as SR, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
 import {instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
-import {LIMIT_SECONDS, contactLimits} from './limits.mjs';
+import {LIMIT_SECONDS, contactLimits, playedLimits} from './limits.mjs';
 import {REGIME_A_FORCE} from './worker.mjs';
 import {glide} from './strike.mjs';
 import {describe} from './describe.mjs';
@@ -474,14 +474,35 @@ if (instrument.has('contactLimit')) {
     let pass = JSON.stringify(limitsComputed) === JSON.stringify(instrument.value('contactLimit'));
     lines.push(pass ? 'the stored limits are limits.mjs\'s' : 'the stored limits differ from limits.mjs\'s - run it with --write');
     const contactOn = instrument.with({'on': ['frets']});
+    const offGesture = instrument.has('contactLimitPlayed') ? {'angle': instrument.value('releaseAngle') + 1} : {};
     for (const [ix, fret] of [[0, 0], [1, 7], [2, 12], [2, 16], [5, 5]]) {
         const limit = instrument.value('contactLimit')[ix][fret];
         const at = renderNote(contactOn, ix, fret, null, {'force': limit, 'seconds': LIMIT_SECONDS});
         const touches = at.contacts.reduce((sum, count) => sum + count, 0);
         let refused = false;
-        try { renderNote(instrument, ix, fret, null, {'force': limit * 1.01, 'seconds': 0.01}); } catch { refused = true; }
+        // (at a gesture that isn't the player's own - at the player's own, the limit is the played one, below)
+        try { renderNote(instrument, ix, fret, null, {'force': limit * 1.01, 'seconds': 0.01, ...offGesture}); } catch { refused = true; }
         pass = pass && touches === 0 && refused;
         lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at ${limit} N: ${touches} contacts, ${refused ? 'above it refused' : 'above it NOT refused'}`);
+    }
+    // (the played limits - the player's own gesture's: the pipeline's, of the player's gesture; a note at its played limit
+    // reaches no fret at that gesture, for as long as the longest note; a stronger one is refused, and so is one above
+    // the range's limit at another gesture)
+    if (instrument.has('contactLimitPlayed')) {
+        const [angle, pluckAt] = instrument.value('contactLimitGesture');
+        const samePlayed = JSON.stringify(options.played?.limits) === JSON.stringify(instrument.value('contactLimitPlayed')) &&
+            angle === instrument.value('releaseAngle') && pluckAt === instrument.value('pluckPosition');
+        pass = pass && samePlayed;
+        lines.push(samePlayed ? 'the stored played limits are limits.mjs\'s, at the player\'s gesture' : 'the stored played limits differ from limits.mjs\'s - run it with --write');
+        for (const [ix, fret] of [[0, 0], [1, 7], [2, 12], [3, 17], [5, 5]]) {
+            const limit = instrument.value('contactLimitPlayed')[ix][fret], range = instrument.value('contactLimit')[ix][fret];
+            const touches = renderNote(contactOn, ix, fret, null, {'force': limit, 'seconds': 8}).contacts.reduce((sum, count) => sum + count, 0);
+            const refuses = (force, opts) => { try { renderNote(instrument, ix, fret, null, {force, 'seconds': 0.01, ...opts}); } catch { return true; } return false; };
+            const ok = touches === 0 && limit >= range && !refuses(limit, {}) && refuses(limit * 1.01, {}) &&
+                (limit === range || refuses(Math.min(limit, range * 1.01), {'angle': angle + 1}));
+            pass = pass && ok;
+            lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at its played limit, ${limit} N: ${touches} contacts${ok ? '' : ' - FAILS'}`);
+        }
     }
     check('14. the main model\'s boundary: the limits are the pipeline\'s, a note at its limit reaches no fret, and a stronger one is refused', pass, lines.join('; '));
 
@@ -511,6 +532,8 @@ return results;
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
     const strat = readInstrument(instrumentPath('strat'));
-    const results = exactCases(strat, console.log, await contactLimits(strat, {'recompute': process.argv.includes('--limits')}), {'frets': process.argv.includes('--frets')});
+    const recompute = process.argv.includes('--limits');
+    const results = exactCases(strat, console.log, await contactLimits(strat, {recompute}),
+        {'frets': process.argv.includes('--frets'), 'played': await playedLimits(strat, {recompute})});
     console.log(`\n${results.filter((r) => r.pass).length} of ${results.length} exact cases pass`);
 }

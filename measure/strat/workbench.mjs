@@ -23,7 +23,7 @@
 
 import {CACHE_ROOT, ENGINE_FILES, createPool} from './pool.mjs';
 import {fitPlainLoss, wireRates} from './plainloss.mjs';
-import {contactLimits, contactLimitsStatus} from './limits.mjs';
+import {contactLimits, contactLimitsStatus, playedLimits} from './limits.mjs';
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {meanDescription, realizations, struck} from './ensemble.mjs';
 import {STRIKE_SPANS} from './worker.mjs';
@@ -758,10 +758,11 @@ if (onlyBenchmark !== null) {
 
 say('\n## Exact cases\n');
 const limits = inst.has('contactLimit') ? await contactLimits(inst, {'recompute': process.argv.includes('--limits')}) : null;
-if (limits) { say(`The contact limits: ${contactLimitsStatus()} (limits.json)\n`); }
+const played = inst.has('contactLimitPlayed') ? await playedLimits(inst, {'recompute': process.argv.includes('--limits')}) : null;
+if (limits) { say(`The contact limits: ${contactLimitsStatus()} (limits.json)${played ? `; the played limits: ${contactLimitsStatus('played')} (limitsPlayed.json)` : ''}\n`); }
 results.exact = (opted.has('frets')
-    ? await cachedResult(['exact', inst.resolved()], () => exactCases(inst, () => {}, limits, {'frets': true}))
-    : exactCases(inst, () => {}, limits)).map(({name, pass, detail}) => ({name, pass, detail}));
+    ? await cachedResult(['exact', inst.resolved()], () => exactCases(inst, () => {}, limits, {'frets': true, played}))
+    : exactCases(inst, () => {}, limits, {played})).map(({name, pass, detail}) => ({name, pass, detail}));
 for (const c of results.exact) { say(`- ${c.pass ? 'PASS' : 'FAIL'} ${c.name}\n  - ${c.detail}`); }
 if (!opted.has('frets')) { say('- (10 - 12, the frets\' own cases: --frets)'); }
 
@@ -930,6 +931,19 @@ say('\n## The contact limits - the largest pluck that reaches no fret (N; limits
         const lowest = Math.min(...row);
         say(`| ${NAMES[ix]} | ${row[0].toFixed(2)} | ${row[5].toFixed(2)} | ${row[12].toFixed(2)} | ${lowest.toFixed(2)} (${row.indexOf(lowest)}) |`);
     });
+    if (inst.has('contactLimitPlayed')) {
+        const [angle, pluckAt] = inst.value('contactLimitGesture');
+        say(`\nThe played limits - at the player's own gesture (${angle} degrees, ${pluckAt * 100} cm from the bridge), which the playing instrument's notes are all plucked at (N):\n`);
+        say(`| string | open | fret 5 | fret 12 | lowest (its fret) |`);
+        say('|---|---|---|---|---|');
+        inst.value('contactLimitPlayed').forEach((row, ix) => {
+            const lowest = Math.min(...row);
+            say(`| ${NAMES[ix]} | ${row[0].toFixed(2)} | ${row[5].toFixed(2)} | ${row[12].toFixed(2)} | ${lowest.toFixed(2)} (${row.indexOf(lowest)}) |`);
+        });
+        const forces = inst.value('pluckForce'), all = inst.value('contactLimitPlayed').flat();
+        say(`\nNotes plucked at their dynamic's own force (within the played limit), of ${all.length}: ${Object.entries(forces).map(([dyn, force]) =>
+            `${dyn} (${force} N) ${all.filter((x) => x >= force).length}`).join(', ')} - the others at their limit, made louder`);
+    }
 }
 say('\n## Regime (a), the plain strings (E4, B3, G3)\n');
 {

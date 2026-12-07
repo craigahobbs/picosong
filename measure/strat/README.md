@@ -34,8 +34,12 @@ physically with it on. The frets don't yet (a hard pluck buzzes for seconds), th
 pull is undecided on its test, so all three are off - experimental parts, worked on beside the main model. With the frets off, the main model plays only what it plays
 honestly: a pluck that could reach a fret is refused (`renderNote` throws), not rendered wrong. Each string's limit at
 each fret - the largest pluck that reaches no fret, rendered with the frets on at the player's gesture's range - is the
-frets part's `contactLimit` (`limits.mjs`, cached). The playing instrument plucks a note whose dynamic's force is
-beyond its limit at the limit, and makes it louder in the mix by the forces' ratio (its make-up gain,
+frets part's `contactLimit` (`limits.mjs`, cached). That's the limit of a pluck at any gesture in range - the worst of
+them, the steepest release's. A pluck at the player's own gesture (its release angle and its pluck's position) has
+that gesture's own limit, which is higher (`contactLimitPlayed`, of the gesture `contactLimitGesture` - about 1.8 times;
+`contactLimitOf` chooses). The playing instrument, whose notes are all plucked at the player's gesture, plucks a note
+whose dynamic's force is beyond its played limit at the limit, and makes it louder in the mix by the forces' ratio (its
+make-up gain,
 `stringModelPluck`) - below the limit the model's level follows its force (exact case 16), so the note is as loud as its
 force would make it, with the limit's tone.
 
@@ -209,16 +213,18 @@ add a judge.
 
 `electricGuitarModel` plays the main model - regimes (a) and (b), the frets part off - so no note is louder than its
 contact limit: a note whose dynamic's force is beyond its limit is plucked at the limit and made louder in the mix
-(its make-up gain - exact case 16 checks the rule). Each string's status, from the workbench (2026-12-06):
+(its make-up gain - exact case 16 checks the rule). Its limit is its played one - the player's own gesture's (25
+degrees, 9 cm from the bridge), which every note of it is plucked at (2026-12-07; before, the range's worst case).
+Each string's status, from the workbench (2026-12-06):
 
-| string | regime (a) - soft | regime (b) - medium, to the contact limit | its own loss | its contact limit (frets 0 - 20) |
-|---|---|---|---|---|
-| E4 .010 plain | validated - pitch, stiffness, the circuit, fidelity, speed; the decay accounted for, conditional on the build | validated - the glide (`issanchou2017-glide`, 10 of 10) | derived (air; its bending under hearing - off) | 1.35 - 1.86 N |
-| B3 .013 plain | as E4 | as E4 | derived | 1.07 - 1.78 N |
-| G3 .017 plain | as E4 | as E4 | derived | 0.96 - 1.94 N |
-| D3 .026 wound | plays, not validated: its loss is borrowed | plays, not validated: its loss is borrowed | **borrowed** - settled by rig row 9 | 0.98 - 2.08 N |
-| A2 .036 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.94 - 2.21 N |
-| E2 .046 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.73 - 1.94 N |
+| string | regime (a) - soft | regime (b) - medium, to the contact limit | its own loss | its contact limit, any gesture in range (frets 0 - 20) | its played limit (frets 0 - 20) |
+|---|---|---|---|---|---|
+| E4 .010 plain | validated - pitch, stiffness, the circuit, fidelity, speed; the decay accounted for, conditional on the build | validated - the glide (`issanchou2017-glide`, 10 of 10) | derived (air; its bending under hearing - off) | 1.35 - 1.86 N | 2.08 - 4.03 N |
+| B3 .013 plain | as E4 | as E4 | derived | 1.07 - 1.78 N | 1.66 - 3.82 N |
+| G3 .017 plain | as E4 | as E4 | derived | 0.96 - 1.94 N | 1.69 - 4.03 N |
+| D3 .026 wound | plays, not validated: its loss is borrowed | plays, not validated: its loss is borrowed | **borrowed** - settled by rig row 9 | 0.98 - 2.08 N | 1.55 - 3.89 N |
+| A2 .036 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.94 - 2.21 N | 1.60 - 4.31 N |
+| E2 .046 wound | as D3 | as D3 | **borrowed** - rig row 9 | 0.73 - 1.94 N | 1.22 - 3.38 N |
 
 The wound strings' own loss (`woundLossAngle`, `woundQ` - "similar") is borrowed from the nearest isolated
 measurements of other wound strings: Christian's bronze-wound guitar string in vacuum and Issanchou's nickel
@@ -229,9 +235,11 @@ on E2). No isolated guitar wound string's loss is measured; each of the three co
 would settle it - rig row 9: the instrument's own wound strings' partials on rigid supports (each partial's decay, in
 both directions, and its frequency), which would replace the borrowed values.
 
-**The limitation.** Every contact limit (0.73 - 2.21 N) is below the medium pluck's force (mf, 3.5 N), so until
-regime (c) works, every note has the tone of a soft pluck made louder: its mf and its ff are both its limit's pluck,
-raised in the mix (and its pp too, where its limit is under 1.5 N). Real players touch the frets briefly at ordinary
+**The limitation.** A soft note is now its own: of the 132 notes (frets 0 - 21), 125 play pp (1.5 N) at its own force
+(22 did, by the range's limits; the other 7 are E2's frets 6 - 11 and 14, at 1.22 - 1.42 N). But nearly every played
+limit (1.22 - 4.31 N; a median 2.1 N) is still below the medium pluck's force (mf, 3.5 N): 11 notes play mf at its own
+force, and 6 play ff (7.5 N - the 21st fret, which has no fret beyond it). So until regime (c) works, a note's mf and
+its ff are both its limit's pluck - about a 2 N pluck's tone, not a 1.2 N pluck's - raised in the mix. Real players touch the frets briefly at ordinary
 strengths without an audible buzz, so "no contact at all" is stricter than real playing - that's why regime (c)
 matters for musical use. A question for when it's reopened: whether the boundary should be no audible contact,
 rather than no contact.
@@ -318,7 +326,10 @@ be read against this list.
 - A fast estimate of the contact limits, checked against the pipeline (`limits.mjs` - rule 8): required before an
   instrument can be configured inside a song, since the limits are a table that a slow pipeline (minutes on every
   core) computes from every value, and a song's instrument would need its own at load. After the neck and the
-  magnet's pull.
+  magnet's pull. (A player whose gesture isn't the played limits' has the range's limits - lower, and still honest.
+  The engine's "swingAt" is a part of it: a render with the frets off gives the string's swing at each fret, which
+  judges contact at any setup - the string height, the relief - without another render; a change of the force, the
+  gesture, or the string still needs its own.)
 - The saddle's type as a construction choice - sheet metal (vintage) against solid - which the seating factor's range
   doesn't cover (Zollner's vintage saddles halve the high partials' decay times, Fig. 7.77). The measurement that would
   support it: each type's admittance at the string's contact, under the string's load, to 8 kHz, on several saddles of
@@ -389,10 +400,12 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `rig/desk-test.md` - the simplest first-party measurement: a whole guitar on a desk, plucked by breaking wire
 - `longitudinal.mjs` - the longitudinal-wave test: a prediction of where a missing part would show in Zollner's per-partial
   decays (`analyses/zollner-partials.json`), tested before any part is built
-- `limits.mjs` - the main model's contact limits (the frets part's `contactLimit`): each string's, at each fret; kept
-  as a committed record, `limits.json` (the limits, and the hash of the inputs that produced them - the engine's
-  source, the instrument's resolved values but the limits, and the method's constants), verified on each run, and
-  computed again only when an input changes or on request (`--limits`)
+- `limits.mjs` - the main model's contact limits: each string's, at each fret - at any gesture in range (the frets
+  part's `contactLimit`), and at the player's own gesture (`contactLimitPlayed`, `contactLimitGesture` - the playing
+  instrument's; each checked with the frets on at every force that's played); kept as committed records, `limits.json`
+  and `limitsPlayed.json` (the limits, and the hash of the inputs that produced them - the engine's source, the
+  instrument's resolved values but the limits, and the method's constants), verified on each run, and computed again
+  only when an input changes or on request (`--limits`)
 - `plainloss.mjs` - the plain strings' own loss (derived: air, and bending - Zener's angle and steel's friction)
   checked against the nearest isolated measurement of a plain steel string's partials (Zollner's wire on a stone
   table - `benchmarks/zollner-wire.json`), and the loss that's left - its supports', a lossy stiffness - fitted (the
