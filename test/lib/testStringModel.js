@@ -671,14 +671,14 @@ test('renderNote, the contact\'s resolution', () => {
     const options = {'seconds': 0.1, 'contactEvery': 441, 'energyEvery': 441, 'track': true};
     const coarse = renderNote(frets, 5, 0, 'ff', options);
     const fine = renderNote(frets, 5, 0, 'ff', {...options, contactResolution});
-    assert.equal(contactResolution, 4);
+    assert.equal(contactResolution, 8);
     assert.equal(fine.samples.length, coarse.samples.length);
     assert.equal(fine.contactTimeline.length, coarse.contactTimeline.length);
     assert.equal(fine.energy.length, coarse.energy.length);
     assert.equal(fine.tension.length, coarse.tension.length);
     assert.equal(fine.contacts.reduce((sum, count) => sum + count, 0) > 0, true);
     const highest = (note) => Math.max(...note.modes.map((mode) => mode.frequency));
-    assert.equal(highest(coarse) <= 18000 && highest(fine) > 18000 && highest(fine) <= 72000, true);
+    assert.equal(highest(coarse) <= 18000 && highest(fine) > 72000 && highest(fine) <= 144000, true);
     assert.notDeepEqual(fine.samples, coarse.samples);
 
     // A soft note, which strikes no fret, is the same note at either resolution (within 1% of its peak, rms)

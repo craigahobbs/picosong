@@ -54,24 +54,40 @@ benchmark, table row, and construction experiment is tagged with the regime it t
 
 ### Regime (c) - its notes (reopened 2026-12-08)
 
-- **The contact's resolution** (2026-12-08). At the playing resolution - 44.1 kHz, the modes to 18 kHz - the frets'
-  contact keeps too much of a strike's energy in the audible band: a strike sends energy up the spectrum, far above
-  hearing, where it's lost in milliseconds, and modes that stop at 18 kHz hold it where it's heard.
-  `issanchou2018-frets`'s bands' rise (re the fundamental's band, the mean of the six bands, ensembles of 24), re
-  Issanchou's own converged simulation of the same experiment, cases B / C: +4.5 / +2.7 dB at the playing
-  resolution; +2.7 / +0.5 at twice it; +1.8 / +0.1 at four times (176.4 kHz, the modes to 72 kHz). A finer step with
-  the modes still to 18 kHz gives a part of it. So the frets' benchmarks and this regime's notes are rendered at four
-  times the playing resolution, filtered down (the engine's `contactResolution` - an option of `renderNote`, off
-  unless it's asked for: the main model, whose notes strike nothing, isn't changed). The benchmark, so:
-  11 pass and 5 undecided of 16, a median 0.69 and a worst 3.42 (case B's 2 kHz band, where her simulation is 7 dB
-  over the measurement too - the model class's) - from 4 pass and 12 undecided, a median 2.48 and a worst 6.78.
-  - Not settled: at eight times the sample rate (the modes to 72 kHz) case B is the same (+2.0), but case C - every
-    fret struck - is +2.6 again (24 realizations). Issanchou's simulations needed 8 - 16 MHz to converge; four times
-    is where the lighter case stops moving, not a limit shown for the heavy one.
-  - An earlier note in the benchmark - that 44.1 kHz and 352.8 kHz agreed within 2 - 3 dB - compared single bands
-    inside the ensembles' spread (+-5 dB), and missed that every band was high.
-  - What it costs: a note with contact renders about five times slower. Before the frets part plays, either this is
-    made fast (rule 8) or the playing resolution's error is accepted and said.
+- **The contact's resolution** (2026-12-08; corrected the same day). At the playing resolution - 44.1 kHz, the modes
+  to 18 kHz - a strike's energy that would go up the spectrum, far above hearing, where it's lost in milliseconds, is
+  held in the audible band by modes that stop at 18 kHz. `issanchou2018-frets`'s bands' rise (re the fundamental's
+  band, the mean of the six bands, ensembles of 24), re Issanchou's own simulation of the same experiment, cases
+  B / C:
+
+  | The rate, the modes | B (the lighter) | C (every fret struck) |
+  |---|---|---|
+  | 44.1 kHz, to 18 kHz (the playing resolution) | +4.5 dB | +2.7 dB |
+  | twice | +2.7 | +0.5 |
+  | four times | +1.8 | +0.1 |
+  | eight times | +1.9 | +3.0 |
+  | eight times the rate, the modes to 72 kHz | +2.0 | +2.6 |
+  | sixteen times the rate, the modes to 72 kHz | +2.2 | +2.7 |
+  | eight times, her contact's law (K 1e13) / no tension's modulation | +1.7 / +2.0 | +3.2 / +3.4 |
+
+  - **It's converged from eight times** - so the frets' benchmarks and this regime's notes are rendered at eight
+    times the playing resolution, filtered down (the engine's `contactResolution` - an option of `renderNote`, off
+    unless it's asked for: the main model, whose notes strike nothing, isn't changed).
+  - **What the playing resolution gets wrong: the lighter case, by 2.5 dB (1.2 thresholds); the heavier, nothing in
+    the mean** (its bands within 2.5 dB either way). The benchmark at eight times: 5 pass, 11 undecided, none fails,
+    of 16 - a median 1.75 and a worst 4.02 (case C's 1 kHz band); at the playing resolution, 4 and 12, 2.48 and 6.78.
+  - **A correction.** This note first said four times was converged, and gave the benchmark there: 11 pass, 5
+    undecided, a median 0.69. Four times isn't converged for the heavier case - its render sits 2.5 dB under the
+    converged one (a dip at two to four times, seen in every run there), which happened to be nearer the
+    measurement. The eight-times check that showed it (+2.6) was recorded as "not settled"; sixteen times settles
+    it.
+  - What's left re her simulation (2 and 3 dB) is a realization's, not the engine's: over the ensemble's 24
+    necks (each fret's height moved within its reading step), a neck's six-band mean has a spread of 1.4 dB (B)
+    and 3.6 dB (C) - and her simulation, as the measurement, is one neck. Nor is it her contact's law (hers is
+    2,500 times stiffer than Hertz's for this string - the same bands), or the tension's modulation (which her
+    model hasn't).
+  - What it costs: a note with contact renders ten to twenty-five times slower. Before the frets part plays, either
+    this is made fast (rule 8) or the playing resolution's error - the lighter case's 2.5 dB - is accepted and said.
 - **The long buzz, diagnosed** (2026-12-08 - G3 fret 5, mf and ff, the frets on; nothing built). A pluck that strikes
   nothing as it's released strikes the frets from 0.1 - 0.2 s on, most at 1 - 2 s (twice a period), and its late
   moments are louder with the frets than without (3 - 9 dB at 0.25 - 2.5 s). It isn't the resolution's (four times
@@ -119,7 +135,12 @@ benchmark, table row, and construction experiment is tagged with the regime it t
   - `zollner-dynamics` (an assembled guitar's, a judge): 5 of 5 fail still - the model's fundamental rises 10.3 dB
     from the lightest pluck to the strongest (measured 6.5), and its bands at 4 and 6.3 kHz 8 - 12 dB too far. The
     friction moves it under 1.5 dB (4 kHz: 40.7 to 40.3 dB; 6.3 kHz: 40.1 to 39.3; 1 kHz: 13.7 to 12.3) - its error
-    isn't the long buzz's.
+    isn't the long buzz's. Nor the wound string's contact's stiffness's (a hundredth to ten times: the 4 kHz band 43.2
+    to 40.0 dB, the others within 3.4). Its own unknowns move it more than its errors (each alone, the friction on):
+    the strongest pluck's force, 5 to 10 N, takes the 4 kHz band from 32.3 to 47.9 dB (measured 32.5) and the
+    fundamental's rise from 9.4 to 4.1 (measured 6.5); the release time's low end takes the 4 kHz band to 20.8. What
+    no end gives is the 500 Hz band: 6.0 to 13.7, against 16.5. So it judges little until its forces are known - the
+    rig's.
 - The magnets' pull, as a diagnostic (2026-12-06 - E2 fret 5 mf, its pluck at the player's angle, the frets on; the
   magnet part on and off): it has two effects, opposed.
   - Its split (the motion toward the poles detuned from the motion along the fretboard) cuts the energy fed from the
@@ -388,6 +409,7 @@ be read against this list.
 | 22 | A fretted note's stopped end added to the main model (`stoppedEnd`: the stiff string's wave past its fret, absorbed behind it - derived; the absorption, `stoppedEndAbsorption`, 1, its range 0.5 - 2 an assumption), and Zollner's capo curves (Fig. 7.82) moved from "not compared" into `zollner-strat-decays`, the capo's absorption one more of that guitar's build's unknowns (one value for all its bands, across the range); `pate2014-coupled` and `fleischer2006-squier`, whose notes were stopped by a capo or a finger, given the part too (like for like) | The first fitted preset (`fit/README.md`): with every loss at its range's lossy end, a recorded guitar's fretted notes' partials still decayed 2 - 4 times faster than the model's, more up the neck. A whole instrument's recording can't judge the physics, so the part was derived from the string's own law and tested on the capo curves, which were already in hand: 11 of their 12 bands pass, at an absorption of 1 | A fretted note's end had the neck's modes only - nothing stood where an open string has its nut's conductance, and the decays were tested on open strings alone. The capo's curves were set aside when no part could answer them; a derived one now does. The absorption is treated as the build's factors are (one specimen's unknown), which is where the pass is found - not an independent validation of its value. `fleischer2006-squier` goes from 3 failures to 5: its string's estimated loss already decays faster than its measurements (the known residual), and the stopped end's 4 - 5% tips two borderline cases | Claude proposed (rule 9); the owner said to proceed |
 | 23 | The frets' benchmarks and regime (c)'s notes rendered at four times the playing resolution (`contactResolution`: 176.4 kHz, the modes to 72 kHz, filtered down); the playing resolution unchanged | `issanchou2018-frets` at the playing resolution: every band's rise above the measurement and above Issanchou's own simulation (4.5 / 2.7 dB, cases B / C); at four times, within 1.8 / 0.1 dB of her simulation | A strike's energy that would leave the audible band can't, with the modes stopped at 18 kHz - a resolution's error, not the contact's law's. Not shown converged for the heavy case (8 times: +2.6 dB again) | Claude (the owner: "do what needs to be done") |
 | 24 | The frets' friction on the in-plane motion added as a part (`fretFriction`: Coulomb's law on the contact's own normal force, the coefficient 0.15, 0.075 - 0.45) - off, experimental with the frets | Issanchou 2017, Fig. 18 (a string over a point obstacle, like for like): the in-plane motion gone in 25 ms, in steps, nearly linearly; the model's with the law within 0.4 decay thresholds at 0.15. Exact case 18 | A missing part with a published test of its own (rule 9); it takes half of a hard pluck's late strikes' impulse, and doesn't end them - said in regime (c)'s notes | Claude (the owner: "do what needs to be done") |
+| 25 | The contact's converged resolution corrected from four times to eight (`contactResolution`) | Ensembles of 24 at eight and sixteen times the rate, with the modes to 72 and 144 kHz, with Issanchou's contact's law, and without the tension's modulation: all within 0.8 dB of each other; four times 2.5 dB under them in the heavier case | Entry 23 took four times for converged on the lighter case's evidence, and recorded the heavier case's eight-times result as unsettled. `issanchou2018-frets` at eight times: 5 pass, 11 undecided, none fails (entry 23's 11 and 5 were the dip's) | Claude |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
