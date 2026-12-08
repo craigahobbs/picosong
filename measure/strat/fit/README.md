@@ -163,10 +163,10 @@ differences.
 **The first fit found a missing part - a fretted note's stopped end - and it's built (`../README.md`, ledger entry
 22). Refitted with it, the preset is a third closer in spectrum and decay, and the fretted notes' gap no longer grows
 up the neck. No note is within hearing's thresholds yet: the decay's values are still at their lossy ends - the
-stopped end's absorption among them - but what's left of the decay is mostly not a loss: the recorded partials decay
-in two stages and differently from take to take, which is the string's two directions exchanging energy at its ends
-(a part the model lacks). The largest error left is the pick's.** 690 notes: 4
-excluded by the screen (0.6%), 203 fitted, 483 held out.
+stopped end's absorption among them - and what's left of the decay is a loss that this recording can't place: its
+plain strings' partials at 0.5 - 2 kHz decay nearly twice as fast as the model's, which decays as the laboratory's
+Stratocasters do. The largest error left is the pick's.** 690 notes: 4 excluded by the screen (0.6%), 203 fitted,
+483 held out.
 
 ### What remains (the median of the notes' differences, in thresholds; 1 is the threshold of hearing)
 
@@ -245,36 +245,48 @@ No part is added here. In the order of their size:
      1.4 - 1.8 at 1 - 1.5 kHz - at every fret, and on the open notes too. The fretted wound strings: 1.4 - 1.7 at
      0.5 - 1 kHz, level at 1.5 - 2 kHz, and 0.5 - 0.8 above 2 kHz (the model too fast). The open notes: about 2 from
      0.5 kHz up, on every string.
-   - What's left isn't a stopped end's (which grows with the frequency squared and up the neck) - and, diagnosed
-     (2026-12-08, from the notes in hand; nothing fitted), most of it isn't a loss at all:
-     - **The recorded partials decay in two stages, and differently from take to take.** Over 0.1 - 1 s they fall
-       1.2 - 1.5 times as fast as over 1 - 2.5 s (the plain strings, 0.25 - 2 kHz); the preset's fall at one rate
-       (1.00 - 1.07). And the same partial of the same note, in the takes of the five pickup settings, decays at rates
-       1.5 - 1.8 apart (the fastest take's over the slowest's, the median; the preset's 1.0 - 1.4). A loss decays a
-       partial at one rate, every time.
-     - **The slowest take of each partial is near the preset**: 1.1 - 1.3 times its rate in every band but the plain
-       strings' 0.5 - 1 kHz (1.7). So the missing dissipation is small; the rest is how the pickup sees the motion.
-     - **The cause, as far as the literature has it: the string's two directions are coupled at its ends.** Zollner
-       measured it on a Stratocaster with two vibrometers (7.7.4.1, Figs. 7.67 - 7.69): the fretboard-normal motion,
-       which the pickup senses, hands its energy to the fretboard-parallel motion and takes it back - a partial's
-       normal level 22 dB down after 2.5 s while its energy fell 13 - and the coupling is the nut groove's or the
-       saddle's, changed by reseating the string: a build's accident. The model's two directions don't exchange
-       energy: each mode is one direction's, and the ends' values are the same in both (rule 11). Its own test already
-       shows it: `zollner-strat-decays`'s one failing open band is the fretboard-normal analysis of a pluck whose
-       two-dimensional analysis passes.
-     - Checked, and not it: a loss in the normal direction only (a scratch copy of the engine, an end conductance on
-       the normal direction alone - sized as below, and three times that) leaves the pickup's signal decaying at one
-       rate at every release angle (early over late 1.01 - 1.08) - the pickup hears the normal direction, so without
-       an exchange there is no second stage.
-     - The dissipation that is missing, sized from parts' measurements in hand (not built): the vibrato bridge - this
-       guitar has one, the model's bridge below 1 kHz is a hardtail's - whose measured saddle's conductance (Zollner
-       Fig. 7.124: its springs' peaks at 500 - 800 Hz, "not very pronounced") adds 1 - 2 dB/s at 0.5 - 1 kHz; and the
-       neck above its fourth mode (458 Hz), where a fretted note's end has no neck at all - a beam's mean conductance
-       there adds 0.7 - 1.6 dB/s. Together they take the fretted plain strings' 0.5 - 1 kHz from 2.1 to 1.5, and
-       little else: each is about half a threshold of decay. An earlier reading here - that what's left is the
-       bridge's - was wrong: the bridge is a quarter of it.
+   - What's left isn't a stopped end's (which grows with the frequency squared and up the neck). Diagnosed twice from
+     the notes in hand (2026-12-08; nothing fitted), and the second look took back the first's conclusion - that
+     most of it isn't a loss, but the string's two directions exchanging energy at its ends. What stands:
+     - **On the plain strings it's a loss.** Only the strong partials (within 12 dB of the note's strongest, and
+       still 35 dB clear of it at 2 s - the first look's two stages were partly the recording's floor under the weak
+       ones): at 0.5 - 2 kHz they fall 14 - 15 dB/s over 0.1 - 1 s and 11 - 13 dB/s over 1 - 2.5 s; the preset's
+       7 - 9 and 6 - 8. So the recording is 1.7 - 2.0 times the preset's rate early and 1.5 - 1.8 late: both stages,
+       on the open notes and at every fret, on each of the three plain strings (4 - 9 dB/s over). The two stages are
+       the smaller part (early over late 1.14 - 1.27; the preset's 1.02 - 1.06).
+     - **Not the pluck's strength**: a note's excess doesn't go with its fitted force (a correlation of -0.03 over
+       647 notes; 0.16 with the string's velocity) - so not the air's drag at a large swing, or any loss that grows
+       with the motion.
+     - **Not identified by where it is.** An end's loss doubles from the low frets to the 12th (it goes as one over
+       the length); the string's own is the same at every fret. The excess does neither cleanly: early, it grows up
+       the neck by less than an end's would (as an end's conductance: 5.5, 5.6, 4.8, and 3.2 x 10^-3 s/kg at frets
+       1 - 4, 5 - 9, 10 - 14, and 15 - 22); late, it's about the same at every fret (4 - 5 dB/s), but the late span
+       keeps only the partials that last, and at the high frets those are the slow ones.
+     - **Its size, if it's the bridge's**: an end's conductance of 3 - 5 x 10^-3 s/kg from 0.5 to 4 kHz - ten times
+       the preset's bridge (the measured saddle's, at its seating's top: 0.3 - 0.9 x 10^-3), far outside a build's
+       range here. A judge only (rule 3 - not read as a value): Zollner's two specimens of the same sheet-metal
+       saddle, on one guitar and string, differ by as much (Fig. 7.77 - one decays half as long as the solid saddle
+       above 2 kHz, the other as the solid one; "each bridge develops an individual life of its own"). So a real
+       Stratocaster's saddle can lose this much; nothing measured at a part says this one does.
+     - **The two directions' exchange, tried** (a scratch copy of the engine: each partial's two modes turned and
+       split by an end whose axes are tilted - a prototype, not the repository's): it gives the take-to-take spread
+       (the same partial's decay at release angles of 7, 25, and 43 degrees: 1.3 - 2.8 apart for a split of 0.05 mm
+       of length; the recording's takes 1.5 - 1.8, the preset's 1.0 - 1.4) - but not the two stages (early over late
+       1.02 - 1.11, with or without a larger loss in the normal direction; a larger split beats instead), and not
+       the excess. So it would explain the scatter between takes, and no more: it isn't the next part.
+     - **The wound strings say nothing either way**: their late decay is the preset's (within 1 dB/s), but the fit
+       tuned their own loss (the windings' Q and loss angle), which stands in for whatever is missing.
+     - Sized from parts' measurements in hand (not built), and small: the vibrato bridge - this guitar has one, the
+       model's bridge below 1 kHz is a hardtail's - whose measured saddle's conductance (Zollner Fig. 7.124) adds
+       1 - 2 dB/s at 0.5 - 1 kHz; and the neck above its fourth mode (458 Hz), where a fretted note's end has no neck
+       at all - a beam's mean conductance there adds 0.7 - 1.6 dB/s. A quarter of the excess together.
      - The open notes' larger gap is the nut's known residual besides (two of three measured Strats need it at its
        lossy end; the fit can't move it - few fitting notes are open).
+     - **What it comes to**: the model decays as Zollner's laboratory Stratocasters do (`zollner-strat-decays`: 44 of
+       46), and this guitar, played by hand, decays its plain strings' partials at 0.5 - 2 kHz nearly twice as fast.
+       One recording of one build can't say which part that is - the saddles' seats, the strings, the hands - and by
+       rule 3 it may not be made to. It's left as the preset's stated error (1.6 thresholds of decay), not closed by
+       a value outside its range.
    - The wound strings above 2 kHz, where the model is now too fast: the stopped end at twice the capo's absorption,
      or the wound strings' own loss with D3's Q at its lossy end (their stiffness isn't it - the recorded
      inharmonicity is within 0.8 - 1.1 of the model's). Not diagnosed.
@@ -305,11 +317,11 @@ The stopped end was the largest error, and its signature is gone. What's left, i
 
 - **The pick** (the levels' scatter, and the onset): blocked on a measurement - a pick's release with the pick known
   (rig row 1).
-- **The two directions' coupling at the string's ends** (the two-stage decays, the take-to-take spread, the beats):
-  a build's property with a derivable law - each end's admittance a 2 x 2 matrix, whose axes a groove or a saddle
-  turns - and tests in hand (Zollner's normal and two-dimensional analyses of one pluck; his reseated B string). It
-  changes what a mode is in the engine (a partial's two modes are no longer the two directions'), so it's a part to
-  decide on, not a value. A perfectly cut guitar - the default's - has none, and stays as it is.
+- **The plain strings' decay at 0.5 - 2 kHz** (above): a loss that this recording can't place. What would: a
+  part's measurement - a vibrato Strat's saddles' conductance, saddle by saddle, to 8 kHz (rig row 6) - or the
+  owner's word that a fitted preset's saddle may range as far as Zollner's specimens differ.
+- **The two directions' coupling at the string's ends**: prototyped, and it explains only the scatter between takes
+  (above). Recorded, not proposed.
 - **Two small losses** (the vibrato bridge as a construction choice, from its measured conductance; the neck's
   conductance at a fret above its modes, derived): half a threshold each.
 

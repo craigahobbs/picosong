@@ -380,13 +380,16 @@ be read against this list.
   - the fretted notes' intonation - the fretting stretch, the ends' stiffening of the note (the stopped end's and the
     saddle's - 1 / (2 kappa L) each), and the saddles' compensation: the model's fretted note is its open string's,
     equal-tempered (the recorded guitar's are 3 - 6 cents sharp of that), so the string height shows in no pitch;
-  - the coupling of the string's two directions at its ends - what the refit leaves is mostly it: the recorded
-    partials decay in two stages (1.2 - 1.5 times faster over the first second than after), and the same partial
-    1.5 - 1.8 times faster in one take than in another, where a loss gives one rate every time. Zollner measured the
-    exchange on a Stratocaster (7.7.4.1: the nut groove's and the saddle's doing, changed by reseating the string - a
-    build's property); the model's two directions don't exchange energy. Its law is derivable (each end's admittance
-    a 2 x 2 matrix), and its tests are in hand (Zollner's normal and two-dimensional analyses of one pluck - today
-    `zollner-strat-decays`'s failing open band);
+  - the coupling of the string's two directions at its ends (Zollner 7.7.4.1: the nut groove's and the saddle's
+    doing, changed by reseating the string - a build's property; the model's two directions don't exchange energy).
+    Prototyped against the fitted recording (`fit/README.md`): it explains the scatter of a partial's decay from take
+    to take, but not the recording's faster decay - an earlier note here said that it was most of what the refit
+    leaves, and that was wrong. Its law is derivable (each end's admittance a 2 x 2 matrix), and a test is in hand
+    (Zollner's normal and two-dimensional analyses of one pluck - today `zollner-strat-decays`'s failing open band);
+  - the saddles' own loss, saddle by saddle: the fitted recording's plain strings decay nearly twice as fast as the
+    model at 0.5 - 2 kHz, on the open notes and at every fret - as an end's conductance, ten times the measured
+    saddle's, and outside the seating's range, though Zollner's two specimens of one saddle differ by as much
+    (Fig. 7.77 - a judge). One recording can't place it; rig row 6 would;
   - the vibrato bridge as a construction choice (the model's bridge below 1 kHz is a hardtail's; a vibrato Strat's
     saddle's conductance is measured from 100 Hz - `inputs/zollner-saddle.json` - its springs' peaks at 500 - 800 Hz),
     and the neck's conductance at a fret above its fourth mode (a fretted note's end has none above 458 Hz; a beam's
