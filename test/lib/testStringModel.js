@@ -2,8 +2,8 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {
-    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, contactLimitOf, fretObstacles, handRatio,
-    magnetDeflection,
+    bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, contactLimitOf, contactResolution, decimate,
+    fretObstacles, handRatio, magnetDeflection,
     magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
     renderNote, stoppedEndRate, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing,
@@ -661,6 +661,68 @@ test('renderNote, frets', () => {
     });
     assert.equal(resting.samples.every((sample) => Number.isFinite(sample)), true);
     assert.equal(resting.contacts[0] > 0, true);
+});
+
+
+test('renderNote, the contact\'s resolution', () => {
+    // A note with the frets on, rendered finer and filtered down: as long, its diagnostics' windows and its tension's
+    // track at the same times, its modes carried as far above the highest mode's frequency
+    const frets = switched({'frets': true});
+    const options = {'seconds': 0.1, 'contactEvery': 441, 'energyEvery': 441, 'track': true};
+    const coarse = renderNote(frets, 5, 0, 'ff', options);
+    const fine = renderNote(frets, 5, 0, 'ff', {...options, contactResolution});
+    assert.equal(contactResolution, 4);
+    assert.equal(fine.samples.length, coarse.samples.length);
+    assert.equal(fine.contactTimeline.length, coarse.contactTimeline.length);
+    assert.equal(fine.energy.length, coarse.energy.length);
+    assert.equal(fine.tension.length, coarse.tension.length);
+    assert.equal(fine.contacts.reduce((sum, count) => sum + count, 0) > 0, true);
+    const highest = (note) => Math.max(...note.modes.map((mode) => mode.frequency));
+    assert.equal(highest(coarse) <= 18000 && highest(fine) > 18000 && highest(fine) <= 72000, true);
+    assert.notDeepEqual(fine.samples, coarse.samples);
+
+    // A soft note, which strikes no fret, is the same note at either resolution (within 1% of its peak, rms)
+    const soft = renderNote(frets, 5, 0, 'pp', {'seconds': 0.1});
+    const softFine = renderNote(frets, 5, 0, 'pp', {'seconds': 0.1, contactResolution});
+    assert.equal(softFine.contacts.reduce((sum, count) => sum + count, 0), 0);
+    const peak = Math.max(...soft.samples.map(Math.abs));
+    const apart = Math.sqrt(soft.samples.reduce((sum, sample, tx) => sum + (softFine.samples[tx] - sample) ** 2, 0) / soft.samples.length);
+    assert.equal(apart < 0.01 * peak, true);
+
+    // Without its diagnostics, and with a highest mode's frequency of its own
+    const plain = renderNote(frets, 5, 0, 'ff', {'seconds': 0.02, 'contactResolution': 2, 'modeFrequencyMax': 9000});
+    assert.equal(plain.samples.length, Math.round(0.02 * modelSampleRate));
+    assert.equal(plain.tension, null);
+    assert.equal(highest(plain) <= 18000, true);
+
+    // A note without obstacles isn't rendered finer
+    const fretless = switched({'frets': false});
+    assert.deepEqual(
+        renderNote(fretless, 5, 0, 'pp', {'seconds': 0.02, contactResolution}).samples,
+        renderNote(fretless, 5, 0, 'pp', {'seconds': 0.02}).samples
+    );
+});
+
+
+test('decimate', () => {
+    // A tone below the new rate's pass band's edge is kept, with no delay; one that would alias is stopped
+    const factor = 4, rate = modelSampleRate * factor, length = 4096;
+    const tone = (frequency) => Float64Array.from({length}, (unused, tx) => Math.sin(2 * Math.PI * frequency * tx / rate));
+    const kept = decimate(tone(1000), factor);
+    assert.equal(kept.length, length / factor);
+    assert.equal(kept instanceof Float32Array, true);
+    const middle = (samples, check) => Array.from(samples.subarray(100, samples.length - 100)).every(check);
+    assert.equal(middle(kept, (sample, tx) => Math.abs(sample - Math.sin(2 * Math.PI * 1000 * (tx + 100) / modelSampleRate)) < 1e-4), true);
+    assert.equal(middle(decimate(tone(17000), factor), (sample, tx) => (
+        Math.abs(sample - Math.sin(2 * Math.PI * 17000 * (tx + 100) / modelSampleRate)) < 1e-3
+    )), true);
+    assert.equal(middle(decimate(tone(30000), factor), (sample) => Math.abs(sample) < 1e-4), true);
+
+    // A count of its own: the samples beyond the end are 0
+    const longer = decimate(tone(1000), factor, length / factor + 40);
+    assert.equal(longer.length, length / factor + 40);
+    assert.equal(Array.from(longer.subarray(length / factor + 20)).every((sample) => sample === 0), true);
+    assert.deepEqual(longer.subarray(0, length / factor - 20), kept.subarray(0, length / factor - 20));
 });
 
 

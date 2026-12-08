@@ -52,8 +52,49 @@ benchmark, table row, and construction experiment is tagged with the regime it t
 - **(b) medium** - the pitch glides (the tension's modulation is audible), but nothing touches
 - **(c) loud** - the string strikes the frets (the frets part on - experimental)
 
-### Regime (c) - its notes (not being worked on)
+### Regime (c) - its notes (reopened 2026-12-08)
 
+- **The contact's resolution** (2026-12-08). At the playing resolution - 44.1 kHz, the modes to 18 kHz - the frets'
+  contact keeps too much of a strike's energy in the audible band: a strike sends energy up the spectrum, far above
+  hearing, where it's lost in milliseconds, and modes that stop at 18 kHz hold it where it's heard.
+  `issanchou2018-frets`'s bands' rise (re the fundamental's band, the mean of the six bands, ensembles of 24), re
+  Issanchou's own converged simulation of the same experiment, cases B / C: +4.5 / +2.7 dB at the playing
+  resolution; +2.7 / +0.5 at twice it; +1.8 / +0.1 at four times (176.4 kHz, the modes to 72 kHz). A finer step with
+  the modes still to 18 kHz gives a part of it. So the frets' benchmarks and this regime's notes are rendered at four
+  times the playing resolution, filtered down (the engine's `contactResolution` - an option of `renderNote`, off
+  unless it's asked for: the main model, whose notes strike nothing, isn't changed). The benchmark, so:
+  11 pass and 5 undecided of 16, a median 0.69 and a worst 3.42 (case B's 2 kHz band, where her simulation is 7 dB
+  over the measurement too - the model class's) - from 4 pass and 12 undecided, a median 2.48 and a worst 6.78.
+  - Not settled: at eight times the sample rate (the modes to 72 kHz) case B is the same (+2.0), but case C - every
+    fret struck - is +2.6 again (24 realizations). Issanchou's simulations needed 8 - 16 MHz to converge; four times
+    is where the lighter case stops moving, not a limit shown for the heavy one.
+  - An earlier note in the benchmark - that 44.1 kHz and 352.8 kHz agreed within 2 - 3 dB - compared single bands
+    inside the ensembles' spread (+-5 dB), and missed that every band was high.
+  - What it costs: a note with contact renders about five times slower. Before the frets part plays, either this is
+    made fast (rule 8) or the playing resolution's error is accepted and said.
+- **The long buzz, diagnosed** (2026-12-08 - G3 fret 5, mf and ff, the frets on; nothing built). A pluck that strikes
+  nothing as it's released strikes the frets from 0.1 - 0.2 s on, most at 1 - 2 s (twice a period), and its late
+  moments are louder with the frets than without (3 - 9 dB at 0.25 - 2.5 s). It isn't the resolution's (four times
+  finer: the same strikes). It's the sideways motion's energy - 82% of a pluck's at the default 25 degrees - fed to
+  the motion toward the frets by the tension's modulation, once a first strike breaks the plane's symmetry: with the
+  normal motion alone, or without the tension's modulation, an ff pluck's strikes die away (their impulse 3.2 mN s in
+  the first 20 ms, 0.1 by 0.5 - 1 s, none after); as played they grow (1.9 at first, 7.5 at 0.5 - 1 s).
+  - Zollner measured the same mechanism (7.12.2, a Telecaster's frets wired to an analyzer): the fretboard-parallel
+    motion "is a kind of energy-storage that only slowly feeds" the normal motion, which "can therefore repeatedly
+    generate further string/fret contacts" - contact "may be limited to the first 0.1 s, but may also still occur
+    after 1 s", so lightly that it's "merely slight brightening". So late strikes are real; the model's are too
+    strong, not wrong in kind.
+  - **What the model lacks there: the fret's friction on the sideways motion.** A string sliding across a fret it's
+    pressed on loses that motion. Issanchou measured it (JSV 2017, Fig. 18 - her string over a point obstacle,
+    plucked at 45 degrees): the sideways motion is gone in 25 ms, its amplitude falling in steps, linearly - a dry
+    friction's signature - while the normal motion goes on for seconds. A prototype (a scratch copy of the engine:
+    Coulomb's law on the contact's own normal force, sticking where less would stop the string) gives her decay with a
+    coefficient between 0.1 and 0.2 (the sideways motion's energy at 10 / 15 / 22 ms, of its start: measured
+    25 / 12 / 3%; 51 / 35 / 16% at 0.1, 22 / 4 / 1% at 0.2). On the guitar's ff pluck it takes the sideways energy at
+    1 s from 21% of the pluck's to 5% (at 0.3), and all but ends the strikes after 2 s (780 to 13 at 2 - 3 s); on the
+    mf pluck, whose strikes are light, it changes little. The next part to build, with her figure as its benchmark.
+  - `zollner-dynamics` (an assembled guitar's, a judge): 5 of 5 fail still - the model's fundamental rises 10.3 dB
+    from the lightest pluck to the strongest (measured 6.5), and its bands at 4 and 6.3 kHz 8 - 12 dB too far.
 - The magnets' pull, as a diagnostic (2026-12-06 - E2 fret 5 mf, its pluck at the player's angle, the frets on; the
   magnet part on and off): it has two effects, opposed.
   - Its split (the motion toward the poles detuned from the motion along the fretboard) cuts the energy fed from the
@@ -320,6 +361,7 @@ be read against this list.
 | 20 | The magnets' pull's magnitude a measured construction constant (`magnetStrength`: one Alnico-5 single coil's pull on the reference wire at 2 mm, 42 mN - Zollner's Fig. 4.49; its range 14 - 57 mN, real pickups' magnets' fields at 2 mm, as the field's square), not derived from the flux law alone; the rest of Fig. 4.49 an input check (the force) and the shape's benchmark (its stiffness) - the same measurement, labelled both ways | The pull's shape follows from the flux law (Zollner's B^2 / 2 mu0, its field as 1 / (Delta + d)^2), but its magnitude can't without a new constant | Magnets differ by grade, size, and age: a pickup's pull is a build's choice, as its height is | The owner (option 1) |
 | 21 | The magnet's test judged at 2.5 mm only (`zollner-magnet-beat`); Fig. 4.56's 1 mm case recorded as out of range, not judged; Fig. 4.54's beat, whose distance isn't stated, recorded with the distance at which the model gives it; each case as the partial's frequency's error in pitch thresholds | At 1 mm the model's beat is half Zollner's (2.0 Hz against the text's 4 Hz) | The flux law - the pull's shape - is validated only from 2.0 to 3.5 mm (entry 13); no threshold for a beat's rate is in `thresholds.json` | The owner (the range); Claude (the unstated distance, and the units) |
 | 22 | A fretted note's stopped end added to the main model (`stoppedEnd`: the stiff string's wave past its fret, absorbed behind it - derived; the absorption, `stoppedEndAbsorption`, 1, its range 0.5 - 2 an assumption), and Zollner's capo curves (Fig. 7.82) moved from "not compared" into `zollner-strat-decays`, the capo's absorption one more of that guitar's build's unknowns (one value for all its bands, across the range); `pate2014-coupled` and `fleischer2006-squier`, whose notes were stopped by a capo or a finger, given the part too (like for like) | The first fitted preset (`fit/README.md`): with every loss at its range's lossy end, a recorded guitar's fretted notes' partials still decayed 2 - 4 times faster than the model's, more up the neck. A whole instrument's recording can't judge the physics, so the part was derived from the string's own law and tested on the capo curves, which were already in hand: 11 of their 12 bands pass, at an absorption of 1 | A fretted note's end had the neck's modes only - nothing stood where an open string has its nut's conductance, and the decays were tested on open strings alone. The capo's curves were set aside when no part could answer them; a derived one now does. The absorption is treated as the build's factors are (one specimen's unknown), which is where the pass is found - not an independent validation of its value. `fleischer2006-squier` goes from 3 failures to 5: its string's estimated loss already decays faster than its measurements (the known residual), and the stopped end's 4 - 5% tips two borderline cases | Claude proposed (rule 9); the owner said to proceed |
+| 23 | The frets' benchmarks and regime (c)'s notes rendered at four times the playing resolution (`contactResolution`: 176.4 kHz, the modes to 72 kHz, filtered down); the playing resolution unchanged | `issanchou2018-frets` at the playing resolution: every band's rise above the measurement and above Issanchou's own simulation (4.5 / 2.7 dB, cases B / C); at four times, within 1.8 / 0.1 dB of her simulation | A strike's energy that would leave the audible band can't, with the modes stopped at 18 kHz - a resolution's error, not the contact's law's. Not shown converged for the heavy case (8 times: +2.6 dB again) | Claude (the owner: "do what needs to be done") |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
@@ -417,7 +459,8 @@ milestone's run is kept with `--milestone=<name>` (`milestones/<name>/`, committ
 without rendering.
 
 The experimental parts are each opted into by a flag: `--frets` (regime (c) - its notes and their ensembles, its
-benchmarks, the frets' exact cases (10 - 12), and the frets' constants in the uncertainty table) and `--plectrum` (the
+benchmarks - each rendered at the contact's finer resolution, see the regime's notes - the frets' exact cases
+(10 - 12), and the frets' constants in the uncertainty table) and `--plectrum` (the
 plectrum's benchmark, `brauchler2020-plectrum`). Their results are cached by what made them (`cache/results/`, not
 kept), so a run that opts in again with nothing of theirs changed doesn't wait on them.
 

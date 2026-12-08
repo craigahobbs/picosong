@@ -11,7 +11,7 @@ import {parentPort} from 'node:worker_threads';
 import {CACHE_ROOT} from './pool.mjs';
 import {Instrument} from './instrument.mjs';
 import {describe} from './describe.mjs';
-import {renderNote} from '../../lib/instruments/stringModel.js';
+import {contactResolution, renderNote} from '../../lib/instruments/stringModel.js';
 
 const CACHE = `${CACHE_ROOT}notes/`;
 mkdirSync(CACHE, {'recursive': true});
@@ -34,7 +34,8 @@ parentPort?.on('message', (job) => {
     }
     const inst = new Instrument(job.spec, job.overrides, job.off, job.on, job.unvalidated);
     const [dynamic, pluck] = regimePluck(inst, job.ix, job.fret, job.dynamic);
-    const note = renderNote(inst, job.ix, job.fret, dynamic, {...pluck, 'seconds': job.seconds, 'contactEvery': Math.round(WINDOW * 44100)});
+    // With the frets on (regime (c)), the contact is at its converged resolution
+    const note = renderNote(inst, job.ix, job.fret, dynamic, {...pluck, 'seconds': job.seconds, 'contactEvery': Math.round(WINDOW * 44100), contactResolution});
     const description = describe(note.samples, note.modes);
     const timeline = note.contactTimeline;
     description.strikes = timeline ? STRIKE_SPANS.slice(0, -1).map((from, k) =>

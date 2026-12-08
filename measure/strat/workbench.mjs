@@ -31,7 +31,9 @@ import {createHash} from 'node:crypto';
 import {Instrument, instrumentPath, readInstrument} from './instrument.mjs';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.mjs';
 import {guitarBeam} from './neck.mjs';
-import {circuitAnalog, circuitResponse, magnetForce, noteModes, plectrumPluck, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
+import {
+    circuitAnalog, circuitResponse, contactResolution, magnetForce, noteModes, plectrumPluck, renderNote, stringConstants
+} from '../../lib/instruments/stringModel.js';
 import {magnetSplit} from './magnet.mjs';
 import {bands, glide} from './strike.mjs';
 import {describe} from './describe.mjs';
@@ -425,7 +427,7 @@ const EVALUATORS = {
         const centres = [m.fundamental.band, ...m.cases.map((c) => c.band)];
         const plucked = {};
         const bandsOf = (force) => {
-            const {samples, pluck} = renderNote(setup, m.string, m.fret, null, {force, 'seconds': m.seconds});
+            const {samples, pluck} = renderNote(setup, m.string, m.fret, null, {force, 'seconds': m.seconds, contactResolution});
             plucked[force] = pluck ? `${pluck.force.toFixed(2)} N at ${pluck.direction.toFixed(0)} degrees, its fall ${(pluck.fall * 1e6).toFixed(0)} us` : `${force} N`;
             const levels = bands(samples, 44100, 0, m.seconds, centres);
             return (band) => levels[centres.indexOf(band)];
@@ -636,12 +638,13 @@ const EVALUATORS = {
 };
 
 // A strike benchmark's renders - each case's displacement at the sensor (m), its force set so that it holds the case's
-// displacement at the pluck point (the stretched string's, two corrections), and the model's options
+// displacement at the pluck point (the stretched string's, two corrections), and the model's options - at the contact's
+// converged resolution
 export function strikeRenders(bench, setup, options = {}) {
     const m = bench.measured;
     const str = stringConstants(setup, m.string);
     const at = setup.value('pluckPosition'), length = str.length * 2 ** (-m.fret / 12);
-    const base = {'noCircuit': true, 'noNonlinear': true, 'noAperture': true, 'direction': 'z', 'output': 'displacement', ...options};
+    const base = {'noCircuit': true, 'noNonlinear': true, 'noAperture': true, 'direction': 'z', 'output': 'displacement', contactResolution, ...options};
     return m.cases.map((c) => {
         let force = c.amplitude * str.tension * length / (at * (length - at));
         for (let pass = 0; pass < 2; pass++) {
