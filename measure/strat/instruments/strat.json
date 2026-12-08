@@ -1545,6 +1545,25 @@
                 }
             }
         },
+        "fretFriction": {
+            "about": "the frets' friction on the string's in-plane motion (Issanchou et al. 2017, 2.7 and Fig. 18): a string that slides along a fret it's pressed on loses that motion. Coulomb's law, on the contact's own normal force (frictionStep): the fret's force opposes the string's in-plane velocity at it, the coefficient times the normal force, or the force that stops the string there if that's less (it sticks). Nothing of it without contact, and nothing on the motion toward the frets. Why it matters: a pluck's in-plane motion (most of its energy at the default angle) is fed to the normal motion by the tension's modulation, and strikes the frets for seconds (Zollner 7.12.2) - the friction is what that motion loses at each strike. Validated alone first: the energy it removes is its work, exactly (exact case 18), and Issanchou's string over a point obstacle, plucked at 45 degrees, like for like (issanchou2017-friction). Off: experimental, with the frets (regime (c)).",
+            "on": false,
+            "constants": {
+                "fretFrictionCoefficient": {
+                    "value": 0.15,
+                    "unit": "-",
+                    "status": "similar",
+                    "source": "Issanchou et al., JSV 393 (2017), Fig. 18: an electric guitar's plain G string sliding on a metal edge, its in-plane motion gone in 25 ms - Coulomb's law gives its measured decay at 0.15 (within the decay's threshold at 0.15 and 0.2, not at 0.12 or 0.25: issanchou2017-friction, the input's check). A contact's own, as a build's contact losses are: a fret's alloy, its wear, and what's on it",
+                    "uncertainty": {
+                        "range": [
+                            0.075,
+                            0.45
+                        ],
+                        "basis": "half the similar part's, to clean and dry steel on brass (0.44 sliding - a handbook's). A guitar's own strings on its saddle: under 0.17 (plain) and 0.26 (wound), by the capstan equation (Archives of Acoustics 44 (2019) 459 - 465)"
+                    }
+                }
+            }
+        },
         "pickup": {
             "on": true,
             "switchable": false,

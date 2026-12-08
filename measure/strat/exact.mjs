@@ -46,7 +46,7 @@ import {describe} from './describe.mjs';
 import {magnetSplit} from './magnet.mjs';
 import {dB} from '../dsp.mjs';
 
-// options.frets: the frets part's own cases too (10 - 12 - an experimental part's: the workbench's --frets)
+// options.frets: the frets part's own cases too (10 - 12, and 18 - an experimental part's: the workbench's --frets)
 export function exactCases(instrument, log = () => {}, limitsComputed = null, options = {}) {
 // The pickup's sensitivity to the string is a gain of the string's and its height's (its law is the unit tests') - the
 // cases compare the output with the string's motion at the pickup
@@ -454,6 +454,36 @@ if (options.frets) {
         lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ${dyn}: ${gated.contacts.reduce((a, b) => a + b, 0)} contacts, ${identical ? 'identical' : 'different'}`);
     }
     check('12. the contact solved only where the string can reach gives exactly what it gives solved throughout', same, lines.join('; '));
+}
+// 18. The frets' friction's energy
+if (options.frets) {
+    const lines = [];
+    let worst = 0, rise = 0, removed = true;
+    const account = (label, r) => {
+        const start = 10, e0 = r.energy[start];
+        for (let tx = start + 1; tx < r.energy.length; tx++) {
+            worst = Math.max(worst, Math.abs(r.energy[tx] - e0 - (r.frictionWork[tx] - r.frictionWork[start])) / e0);
+            rise = Math.max(rise, (r.frictionWork[tx] - r.frictionWork[tx - 1]) / e0);
+        }
+        const share = -(r.frictionWork.at(-1) - r.frictionWork[start]) / e0;
+        removed = removed && share > 0.01;
+        lines.push(`${label}: ${r.contacts.reduce((a, b) => a + b, 0)} contacts, ${(100 * share).toFixed(0)}% of the energy removed`);
+    };
+    // An ideal string over a point obstacle that touches it at rest, plucked at 45 degrees - and the guitar's frets
+    const str = stringConstants(inst, 2);
+    for (const coefficient of [0.15, 1]) {
+        account(`a point obstacle at the middle, the coefficient ${coefficient}`, render(inst, 2, 0, null, {...bare, 'noStiffness': true, 'angle': -45,
+            'force': 2, 'pluckAt': 0.3 * str.length, 'direction': undefined, 'seconds': 0.2, 'obstacles': [{'x': str.length / 2, 'gap': 0}],
+            'contactStiffness': 1e13, 'contactExponent': 1.5, 'frictionCoefficient': coefficient, 'energyEvery': 1}));
+    }
+    const frictionOn = inst.with({'on': ['frets', 'fretFriction']});
+    for (const [ix, fret, force] of [[5, 0, 6], [3, 5, 6], [0, 0, 3]]) {
+        account(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret}, ${force} N`, render(frictionOn, ix, fret, null, {...bare, 'obstacles': undefined,
+            'noTension': false, force, 'angle': -60, 'direction': undefined, 'energyEvery': 1, 'seconds': 2}));
+    }
+    check('18. the frets\' friction only removes energy, and what the string loses is the friction\'s work (the losses off)',
+        worst < 1e-9 && rise < 1e-12 && removed,
+        `the largest difference ${worst.toExponential(1)} of the energy, the work's largest rise ${rise.toExponential(1)} of it (rounding's); ${lines.join('; ')}`);
 }
 // 13. The tension's modulation's resolution
 {

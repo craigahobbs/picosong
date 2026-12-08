@@ -31,6 +31,12 @@ yet (`fleischer2001-srv-neck`: the neck's modes from its construction, `../neck.
 constant, and its construction's constants with their ranges - the measured guitar's own, as far as the paper states
 them - and the measured neck stays the main model's until it passes.
 
+The frets' friction (the fretFriction part - experimental, with the frets) has one, `issanchou2017-friction`: a
+string over a point obstacle that touches it at rest, plucked toward the open side and along the obstacle, its
+in-plane displacement read from the paper's figure (the curve's own points - the figure isn't here). It's the
+coefficient's input check - the coefficient came from it - and the law's test: Coulomb's law has one number, and the
+measurement is a decay's whole shape.
+
 The magnets' pull (the magnet part - experimental, `../magnet.mjs`) has three, from Zollner 4.11. Its magnitude is
 one measured value - Fig. 4.49's Alnico-5 single coil's pull on the 0.7 mm reference wire at 2 mm (42 mN) - a
 construction choice (`magnetStrength`: magnets differ by grade, size, and age); its shape is the flux law's. The rest of

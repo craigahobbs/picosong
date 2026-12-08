@@ -704,6 +704,40 @@ test('renderNote, the contact\'s resolution', () => {
 });
 
 
+test('renderNote, the frets\' friction', () => {
+    // A string over a point obstacle that touches it at rest, plucked away from it and along it: without friction the
+    // in-plane motion goes on; with it, it's lost - and what the string loses is the friction's work
+    const {length} = stringConstants(inst, 2);
+    const obstacle = {'obstacles': [{'x': length / 2, 'gap': 0}], 'pluckAt': length / 2, 'pickupAt': 0.02, 'angle': -45, 'force': 2,
+        'releaseTime': 0, 'seconds': 0.05, 'energyEvery': 1, 'energyDirections': true, 'noLoss': true};
+    const free = renderNote(inst, 2, 0, null, {...obstacle, 'output': 'sideways'});
+    const slid = renderNote(inst, 2, 0, null, {...obstacle, 'output': 'sideways', 'frictionCoefficient': 0.3});
+    assert.equal('frictionWork' in free, false);
+    assert.equal(slid.frictionWork.length, slid.energy.length);
+    const share = (note) => note.energyDirections.at(-1)[1] / note.energyDirections[0][1];
+    assert.equal(share(free) > 0.9, true);
+    assert.equal(share(slid) < 0.2, true);
+    assert.equal(rms(slid.samples.slice(-441)) < 0.5 * rms(free.samples.slice(-441)), true);
+    const lost = slid.energy.at(-1) - slid.energy[2], work = slid.frictionWork.at(-1) - slid.frictionWork[2];
+    assert.equal(work < 0 && Math.abs(lost - work) < 1e-9 * slid.energy[2], true);
+    assert.equal(slid.frictionWork.every((value, tx) => tx === 0 || value <= slid.frictionWork[tx - 1] + 1e-12 * slid.energy[2]), true);
+
+    // The motion toward the obstacle alone has nothing to lose to it; and without the tension's modulation
+    const normal = renderNote(inst, 2, 0, null, {...obstacle, 'direction': 'z', 'angle': -90, 'frictionCoefficient': 0.3});
+    assert.equal('frictionWork' in normal, false);
+    const linear = renderNote(inst, 2, 0, null, {...obstacle, 'noTension': true, 'frictionCoefficient': 0.3});
+    assert.equal(share(linear) < 0.2, true);
+
+    // The fretFriction part - the frets', at its coefficient: a hard pluck's in-plane motion is less with it, at
+    // several frets at once, and from the pluck's release (the held string doesn't slide)
+    const frets = switched({'frets': true}), friction = switched({'frets': true, 'fretFriction': true});
+    const hard = {'force': 12, 'seconds': 0.3, 'energyEvery': 441, 'energyDirections': true};
+    const without = renderNote(frets, 5, 0, null, hard), withIt = renderNote(friction, 5, 0, null, hard);
+    assert.equal(withIt.frictionWork.at(-1) < 0, true);
+    assert.equal(share(withIt) < share(without), true);
+    assert.equal(withIt.frictionWork[0], 0);
+});
+
 test('decimate', () => {
     // A tone below the new rate's pass band's edge is kept, with no delay; one that would alias is stopped
     const factor = 4, rate = modelSampleRate * factor, length = 4096;

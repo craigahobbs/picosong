@@ -518,6 +518,30 @@ const EVALUATORS = {
                 'error': `${(model - measured).toFixed(2)} cents`, 'units': hz / erb / thresholds.glide.value, 'rangeUnits': null};
         });
     },
+    // The frets' friction on the in-plane motion, like for like: a string over a point obstacle that touches it at rest,
+    // plucked aside and along the obstacle - its in-plane displacement's rms in windows, at the sensor: the time by
+    // which it has fallen to each level of its first window's (between the windows' centres), a decay time's error
+    'friction': (bench, under, setupOverrides = {}) => {
+        const m = bench.measured;
+        const setup = setupOf(bench, under, setupOverrides);
+        const str = stringConstants(setup, m.string), at = setup.value('pluckPosition');
+        const force = Math.SQRT2 * m.amplitude * str.tension * str.length / (at * (str.length - at));
+        const note = renderNote(setup, m.string, 0, null, {'noCircuit': true, 'noNonlinear': true, 'noAperture': true, 'output': 'sideways', contactResolution,
+            force, 'seconds': m.window * m.rms.length, 'obstacles': m.obstacles, 'contactStiffness': m.contactStiffness, 'contactExponent': m.contactExponent});
+        const size = Math.round(m.window * 44100);
+        const model = m.rms.map((unused, wx) => Math.sqrt(note.samples.slice(wx * size, (wx + 1) * size).reduce((sum, y) => sum + y * y, 0) / size));
+        const fall = (series, level) => {
+            const wx = series.findIndex((value) => value <= level * series[0]);
+            return wx === -1 ? null : (wx - 0.5 + (series[wx - 1] - level * series[0]) / (series[wx - 1] - series[wx])) * m.window;
+        };
+        const percent = (series) => series.map((value) => (100 * value / series[0]).toFixed(0)).join(' ');
+        return m.levels.map((level, lx) => {
+            const measured = fall(m.rms, level), time = fall(model, level) ?? m.window * m.rms.length;
+            return {'label': `the in-plane motion's fall to ${(100 * level).toFixed(0)}% (ms)${lx ? '' : ` - its rms by a period (${(m.window * 1e3).toFixed(1)} ms), % of the first: measured ${percent(m.rms)}; the model ${percent(model)}`}`,
+                'measured': measured * 1e3, 'model': time * 1e3, 'error': `decay time x${(time / measured).toFixed(2)}`,
+                'units': benchmarkUnits('decay', measured / time, thresholds), 'rangeUnits': null};
+        });
+    },
     // An isolated plain wire's partials (the plain strings' loss's check - plainloss.mjs): each band's mean T30 - the
     // wire's air friction, its bending loss (derived, at the instrument's friction angle and steel), and its supports'
     // loss (fitted to it - the wire's own), at the tension its inharmonicity gives
@@ -773,7 +797,7 @@ results.exact = (opted.has('frets')
     ? await cachedResult(['exact', inst.resolved()], () => exactCases(inst, () => {}, limits, {'frets': true, played}))
     : exactCases(inst, () => {}, limits, {played})).map(({name, pass, detail}) => ({name, pass, detail}));
 for (const c of results.exact) { say(`- ${c.pass ? 'PASS' : 'FAIL'} ${c.name}\n  - ${c.detail}`); }
-if (!opted.has('frets')) { say('- (10 - 12, the frets\' own cases: --frets)'); }
+if (!opted.has('frets')) { say('- (10 - 12 and 18, the frets\' own cases: --frets)'); }
 
 // What plays is the model: the library's instrument's data is this instrument file's, resolved (module.mjs), and its
 // notes are the exact renders (fidelity.mjs checks every note)

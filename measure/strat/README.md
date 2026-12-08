@@ -84,17 +84,42 @@ benchmark, table row, and construction experiment is tagged with the regime it t
     generate further string/fret contacts" - contact "may be limited to the first 0.1 s, but may also still occur
     after 1 s", so lightly that it's "merely slight brightening". So late strikes are real; the model's are too
     strong, not wrong in kind.
-  - **What the model lacks there: the fret's friction on the sideways motion.** A string sliding across a fret it's
-    pressed on loses that motion. Issanchou measured it (JSV 2017, Fig. 18 - her string over a point obstacle,
-    plucked at 45 degrees): the sideways motion is gone in 25 ms, its amplitude falling in steps, linearly - a dry
-    friction's signature - while the normal motion goes on for seconds. A prototype (a scratch copy of the engine:
-    Coulomb's law on the contact's own normal force, sticking where less would stop the string) gives her decay with a
-    coefficient between 0.1 and 0.2 (the sideways motion's energy at 10 / 15 / 22 ms, of its start: measured
-    25 / 12 / 3%; 51 / 35 / 16% at 0.1, 22 / 4 / 1% at 0.2). On the guitar's ff pluck it takes the sideways energy at
-    1 s from 21% of the pluck's to 5% (at 0.3), and all but ends the strikes after 2 s (780 to 13 at 2 - 3 s); on the
-    mf pluck, whose strikes are light, it changes little. The next part to build, with her figure as its benchmark.
+  - **What the model lacked there: the fret's friction on the sideways motion - built** (2026-12-08; the
+    `fretFriction` part, off). A string sliding across a fret it's pressed on loses that motion. Issanchou measured
+    it (JSV 2017, Fig. 18 - her string over a point obstacle that touches it at rest, plucked at 45 degrees): the
+    sideways motion is gone in 25 ms, falling in steps and nearly linearly - a dry friction's signature - while the
+    normal motion goes on for seconds. The part is Coulomb's law on the contact's own normal force (the force that
+    stops the string at the fret, where that's less: it sticks) - no force of a rig's, only the pair's coefficient.
+    - Exact case 18: the energy the string loses is the friction's work, to 2.5e-12 of it, and the work never rises
+      (a point obstacle at an ideal string's middle, and the guitar's frets at three notes - where, with the losses
+      off, the friction alone takes all of a pluck's sideways energy within 2 s).
+    - `issanchou2017-friction` (like for like; the coefficient's input check, and the law's test - one number, and
+      the decay's whole shape): at 0.15 the sideways motion's rms by a period is 100 75 53 37 11% of its first
+      (measured 100 70 46 35 12), and its fall to 70 / 50 / 25% is 0.36 / 0.38 / 0.02 decay thresholds from the
+      measured. Within the threshold at 0.15 and 0.2; not at 0.12 or 0.25. The same at the playing resolution as at
+      eight times it. So the coefficient is 0.15 (`similar` - her string on a metal edge), its range 0.075 to 0.45
+      (clean, dry steel on brass).
+    - **What it does on the guitar, and doesn't** (frets on, four notes, mf and ff, the contact at four times the
+      playing resolution): at ff it takes about half of the late strikes' impulse (G3 fret 5 at 0.5 - 1 s: 5.1 to
+      2.6 mN s; E2 fret 5 at 1 - 2 s: 5.4 to 3.0; E4 fret 12 at 0.5 - 1 s: 1.5 to 0.4), and the late moments' level
+      over the frets-off note falls 2 - 4 dB on E2 and E4 (8 - 9 to 5 - 6; 9 to 5) but not on G3 (6 - 7 either way).
+      At mf, whose strikes are light, it changes almost nothing (G3 fret 5: 1,367 strikes after 0.2 s to 1,226). At
+      the range's dry end (0.45) the late impulse is a fifth to a tenth, and the strikes still go on for 2 - 3 s.
+      **So the friction is real, and validated, and it is not what ends the long buzz.** It stays off with the
+      frets; when regime (c) plays, it plays with it.
+    - What's left, then, isn't a loss at the fret. The late strikes are the sideways motion's energy turned toward
+      the frets (the tension's modulation, once strikes have taken the pluck out of its plane - with the frets off,
+      the motion toward them only decays). The pickup hears the turned motion: on G3 fret 5 mf the motion toward
+      the frets has 2.7 times its frets-off energy at 1 s and 7.5 times at 2 s (+4 and +9 dB) - the late moments'
+      level's rise (3 - 6 dB) is that, more than the strikes' own sound. How much turns is the existing parts'
+      (rule 9): how far apart the two directions' frequencies are (the magnets' split cuts it by half - the
+      diagnostic below - and the terminations'), and how much of a pluck is sideways (the player's angle). How much
+      should turn needs a magnitude to judge it by: Zollner's 7.12.2 is words, and `zollner-dynamics` is one
+      note's bands.
   - `zollner-dynamics` (an assembled guitar's, a judge): 5 of 5 fail still - the model's fundamental rises 10.3 dB
-    from the lightest pluck to the strongest (measured 6.5), and its bands at 4 and 6.3 kHz 8 - 12 dB too far.
+    from the lightest pluck to the strongest (measured 6.5), and its bands at 4 and 6.3 kHz 8 - 12 dB too far. The
+    friction moves it under 1.5 dB (4 kHz: 40.7 to 40.3 dB; 6.3 kHz: 40.1 to 39.3; 1 kHz: 13.7 to 12.3) - its error
+    isn't the long buzz's.
 - The magnets' pull, as a diagnostic (2026-12-06 - E2 fret 5 mf, its pluck at the player's angle, the frets on; the
   magnet part on and off): it has two effects, opposed.
   - Its split (the motion toward the poles detuned from the motion along the fretboard) cuts the energy fed from the
@@ -362,6 +387,7 @@ be read against this list.
 | 21 | The magnet's test judged at 2.5 mm only (`zollner-magnet-beat`); Fig. 4.56's 1 mm case recorded as out of range, not judged; Fig. 4.54's beat, whose distance isn't stated, recorded with the distance at which the model gives it; each case as the partial's frequency's error in pitch thresholds | At 1 mm the model's beat is half Zollner's (2.0 Hz against the text's 4 Hz) | The flux law - the pull's shape - is validated only from 2.0 to 3.5 mm (entry 13); no threshold for a beat's rate is in `thresholds.json` | The owner (the range); Claude (the unstated distance, and the units) |
 | 22 | A fretted note's stopped end added to the main model (`stoppedEnd`: the stiff string's wave past its fret, absorbed behind it - derived; the absorption, `stoppedEndAbsorption`, 1, its range 0.5 - 2 an assumption), and Zollner's capo curves (Fig. 7.82) moved from "not compared" into `zollner-strat-decays`, the capo's absorption one more of that guitar's build's unknowns (one value for all its bands, across the range); `pate2014-coupled` and `fleischer2006-squier`, whose notes were stopped by a capo or a finger, given the part too (like for like) | The first fitted preset (`fit/README.md`): with every loss at its range's lossy end, a recorded guitar's fretted notes' partials still decayed 2 - 4 times faster than the model's, more up the neck. A whole instrument's recording can't judge the physics, so the part was derived from the string's own law and tested on the capo curves, which were already in hand: 11 of their 12 bands pass, at an absorption of 1 | A fretted note's end had the neck's modes only - nothing stood where an open string has its nut's conductance, and the decays were tested on open strings alone. The capo's curves were set aside when no part could answer them; a derived one now does. The absorption is treated as the build's factors are (one specimen's unknown), which is where the pass is found - not an independent validation of its value. `fleischer2006-squier` goes from 3 failures to 5: its string's estimated loss already decays faster than its measurements (the known residual), and the stopped end's 4 - 5% tips two borderline cases | Claude proposed (rule 9); the owner said to proceed |
 | 23 | The frets' benchmarks and regime (c)'s notes rendered at four times the playing resolution (`contactResolution`: 176.4 kHz, the modes to 72 kHz, filtered down); the playing resolution unchanged | `issanchou2018-frets` at the playing resolution: every band's rise above the measurement and above Issanchou's own simulation (4.5 / 2.7 dB, cases B / C); at four times, within 1.8 / 0.1 dB of her simulation | A strike's energy that would leave the audible band can't, with the modes stopped at 18 kHz - a resolution's error, not the contact's law's. Not shown converged for the heavy case (8 times: +2.6 dB again) | Claude (the owner: "do what needs to be done") |
+| 24 | The frets' friction on the in-plane motion added as a part (`fretFriction`: Coulomb's law on the contact's own normal force, the coefficient 0.15, 0.075 - 0.45) - off, experimental with the frets | Issanchou 2017, Fig. 18 (a string over a point obstacle, like for like): the in-plane motion gone in 25 ms, in steps, nearly linearly; the model's with the law within 0.4 decay thresholds at 0.15. Exact case 18 | A missing part with a published test of its own (rule 9); it takes half of a hard pluck's late strikes' impulse, and doesn't end them - said in regime (c)'s notes | Claude (the owner: "do what needs to be done") |
 | 14 | Rule 10 across the regimes the main model plays (a part stays on if it's audible in any of them) | Three parts were under hearing on the plain strings in (a) | A part is the model's in every regime it plays | The owner |
 
 ## The known residuals
@@ -460,7 +486,7 @@ without rendering.
 
 The experimental parts are each opted into by a flag: `--frets` (regime (c) - its notes and their ensembles, its
 benchmarks - each rendered at the contact's finer resolution, see the regime's notes - the frets' exact cases
-(10 - 12), and the frets' constants in the uncertainty table) and `--plectrum` (the
+(10 - 12, and the friction's, 18), and the frets' constants in the uncertainty table) and `--plectrum` (the
 plectrum's benchmark, `brauchler2020-plectrum`). Their results are cached by what made them (`cache/results/`, not
 kept), so a run that opts in again with nothing of theirs changed doesn't wait on them.
 

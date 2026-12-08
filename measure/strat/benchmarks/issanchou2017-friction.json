@@ -1,0 +1,214 @@
+{
+    "name": "issanchou2017-friction",
+    "regime": "c",
+    "role": "input",
+    "paper": "Issanchou, Bilbao, Le Carrou, Touze & Doare, \"A modal-based approach to the nonlinear vibration of strings against a unilateral obstacle\", JSV 393 (2017) 229-251 - Section 5.2.3 and Fig. 18 (the measured in-plane displacement)",
+    "kind": "friction",
+    "about": "The frets' friction on the in-plane motion, like for like: a D'Addario electric guitar's plain G3 on a rigid bench over a point obstacle at its middle that touches it at rest, plucked at its middle about 1 mm toward the open side and 1 mm along the obstacle. The motion toward the obstacle goes on for seconds; the in-plane motion 'cancels out after 0.025 s', falling in steps - at each half period that the string rests on the obstacle - and nearly linearly, as a dry friction's does (a viscous loss's would fall by a constant ratio). What's compared: the in-plane displacement's rms, in windows of one period, 2 cm from the string's end - the time by which it has fallen to 70%, 50%, and 25% of its first window's, as a decay time's error (the decay's threshold). The model: Coulomb's law on the contact's own normal force (the fretFriction part - Issanchou's own model has a constant force whenever the string touches, 0.12 N, fitted to this figure; Coulomb's needs no force of the rig's, only the pair's coefficient), the contact as hers (K 1e13, alpha 1.5), the string's losses hers. It's the input's check - the coefficient came from this figure (0.15 gives the measured decay; the three times are within the threshold at 0.15 and 0.2, and not at 0.12 or 0.25) - and the law's test: one number, and the whole decay's shape - its steps, its near-linear fall, and its end (the measured motion is in its noise from 22 ms; the model's leaves a tenth - what's left as the string sticks: between a hundredth and a fifth, by the coefficient). The same at the playing resolution and at eight times it (by 2.5 ms: each window within 2 points of the first's). The model's first window is 39.4 um for a 1 mm pluck - the measured 40.1.",
+    "tests": {
+        "fretFrictionCoefficient": null
+    },
+    "setup": {
+        "name": "issanchou2017-g3-obstacle",
+        "about": "Issanchou's G3 (Table 1): L 1.002 m, d 0.43 mm, T 180.5 N, mu 1.17e-3 kg/m, B 1.78e-5 (fitted to the measured frequencies) - E = B T L^2 / (pi^2 I) = 1.95e11 Pa; over a point obstacle at its middle that touches it at rest (a metal cuboid's edge), plucked at its middle about 1 mm away from the obstacle and 1 mm along it, its in-plane displacement measured 2 cm from its end",
+        "parts": {
+            "strings": {
+                "switchable": false,
+                "constants": {
+                    "unitWeight": {
+                        "value": [
+                            0.00117
+                        ],
+                        "unit": "kg/m",
+                        "status": "measured",
+                        "source": "Issanchou 2017 Table 1"
+                    },
+                    "gauge": {
+                        "value": [
+                            0.00043
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Issanchou 2017 Table 1"
+                    },
+                    "wound": {
+                        "value": [
+                            false
+                        ],
+                        "unit": "-",
+                        "status": "chosen",
+                        "source": "plain"
+                    },
+                    "openFrequency": {
+                        "value": [
+                            196
+                        ],
+                        "unit": "Hz",
+                        "status": "measured",
+                        "source": "sqrt(T / mu) / 2L"
+                    },
+                    "length": {
+                        "value": [
+                            1.002
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Issanchou 2017 Table 1"
+                    },
+                    "plainModulus": {
+                        "value": [
+                            [
+                                0.00043,
+                                null
+                            ]
+                        ],
+                        "unit": "Pa, by gauge (m)",
+                        "status": "tested",
+                        "source": "the tested instrument's - steel's modulus by gauge, at this string's gauge: its stretch (E A) and its bending"
+                    },
+                    "steelModulus": {
+                        "value": 195000000000,
+                        "unit": "Pa",
+                        "status": "derived",
+                        "source": "from Issanchou's fitted B"
+                    }
+                }
+            },
+            "air": {
+                "constants": {
+                    "airViscosity": {
+                        "value": 1.8e-05,
+                        "unit": "kg/(m s)",
+                        "status": "measured",
+                        "source": "Issanchou 2017"
+                    },
+                    "airDensity": {
+                        "value": 1.2,
+                        "unit": "kg/m^3",
+                        "status": "measured",
+                        "source": "Issanchou 2017"
+                    }
+                }
+            },
+            "plainLoss": {
+                "constants": {
+                    "plainLossAngle": {
+                        "value": 0.0045,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Issanchou 2017 (fitted to Fig. 11)"
+                    },
+                    "plainDislocationQ": {
+                        "value": 4926,
+                        "unit": "-",
+                        "status": "measured",
+                        "source": "Issanchou 2017: Q_te^-1 = 2.03e-4 (fitted to Fig. 11)"
+                    }
+                }
+            },
+            "tensionModulation": {
+                "constants": {}
+            },
+            "player": {
+                "constants": {
+                    "pluckPosition": {
+                        "value": 0.501,
+                        "unit": "m from the bridge",
+                        "status": "measured",
+                        "source": "the string's middle (JSV17 p. 17)"
+                    },
+                    "pluckForce": {
+                        "value": {
+                            "pp": 1,
+                            "mf": 1,
+                            "ff": 1
+                        },
+                        "unit": "N",
+                        "status": "chosen",
+                        "source": "set by the measured displacement"
+                    },
+                    "releaseAngle": {
+                        "value": -45,
+                        "unit": "degrees",
+                        "status": "measured",
+                        "source": "'approximately the same amplitude (about 1 mm) is imposed along (Oz) and (Oy)' (p. 26) - away from the obstacle, which the string rests on"
+                    },
+                    "releaseTime": {
+                        "value": 0,
+                        "unit": "s",
+                        "status": "chosen",
+                        "source": "a wire's break - instant"
+                    }
+                }
+            },
+            "pickup": {
+                "about": "the optical fork for the in-plane motion, 2 cm from the string's end (y): the string's displacement",
+                "constants": {
+                    "pickupPosition": {
+                        "value": [
+                            0.02
+                        ],
+                        "unit": "m",
+                        "status": "measured",
+                        "source": "Fig. 18's caption"
+                    },
+                    "pickupHeight": {
+                        "value": [
+                            0.002
+                        ],
+                        "unit": "m",
+                        "status": "chosen",
+                        "source": "unused"
+                    },
+                    "pickupTransfer": {
+                        "value": 1,
+                        "unit": "-",
+                        "status": "chosen",
+                        "source": "unused (the displacement)"
+                    }
+                }
+            },
+            "fretFriction": {
+                "about": "the obstacle's friction on the in-plane motion - the tested instrument's coefficient",
+                "constants": {
+                    "fretFrictionCoefficient": {
+                        "value": 0.15,
+                        "unit": "-",
+                        "status": "tested",
+                        "source": "the tested instrument's"
+                    }
+                }
+            }
+        }
+    },
+    "measured": {
+        "how": "read from Fig. 18 (centre, the measured displacement along (Oy) - blue): the curve's own points in the paper's PDF (2560, a vector path), scaled by the axes' box (0 to 0.05 s, -5e-5 to 5e-5 m); its offset (the mean from 30 ms, -1.9 um) removed; the rms in windows of one period of the string (225 samples at 44.1 kHz, 5.1 ms - a window of less would show the fall's steps, and a level's time would jump from one step to the next). The noise's rms from 30 ms: 2.3 um",
+        "string": 0,
+        "amplitude": 0.001,
+        "obstacles": [
+            {
+                "x": 0.501,
+                "gap": 0
+            }
+        ],
+        "contactStiffness": 10000000000000.0,
+        "contactExponent": 1.5,
+        "window": 0.0051020408,
+        "rms": [
+            3.723e-05,
+            2.615e-05,
+            1.703e-05,
+            1.302e-05,
+            4.638e-06,
+            3.204e-06,
+            2.554e-06,
+            2.261e-06,
+            2.182e-06
+        ],
+        "levels": [
+            0.7,
+            0.5,
+            0.25
+        ]
+    }
+}
