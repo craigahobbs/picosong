@@ -5,11 +5,11 @@ import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
 import {readFileSync} from 'node:fs';
 
 
-/** The Song Markdown text of the first Plunk Original, "Jukebox Originals" - MusicJukebox's songs */
-export const originalsText = readFileSync(new URL('../../static/data/originals/jukebox-originals.md', import.meta.url), 'utf-8');
+/** The Song Markdown text of the album "Jukebox Originals" - MusicJukebox's songs (the first of the Plunk Originals) */
+export const originalsText = readFileSync(new URL('data/jukebox-originals.md', import.meta.url), 'utf-8');
 
 
-/** The album of the first Plunk Original, "Jukebox Originals" */
+/** The album "Jukebox Originals" */
 export const originals = parseSongMarkdown(originalsText).album;
 
 

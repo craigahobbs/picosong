@@ -11,20 +11,16 @@ skill before running tests, lint, coverage, or changing the Makefile:
 
 Local Makefile overrides:
 
-- `GHPAGES_SRC` - `build/app/`
-- `USE_JSDOM` - jsdom is a development dependency
-- `commit` also depends on `app`
-- `ESLINT_ARGS` - `static/` and `tools/` are linted, too
-- `C8_ARGS` - `static/` is covered, too
+- `GHPAGES_SRC` - `build/site/`
+- `ESLINT_ARGS` - `tools/` is linted, too
+- `gh-pages` also depends on `site`
 
 Package-specific targets:
 
-- `make app` - assemble the deployable static application into `build/app/` (used by gh-pages) - with the
+- `make site` - assemble the published site into `build/site/` (used by gh-pages): the API documentation, with the
   song-writing skill's file, `SKILL.md`, and the styles' data, `styles.json`, at its root
-- `make run` - `make app`, then `python3 -m http.server --directory build/app` (for the user, not for a coding agent -
-  it starts a server that never returns)
 
-## What picosong and Plunk are
+## What picosong is
 
 picosong is a song playback library, as PicoVox is a speech library: a song model - written as a songwriter thinks
 of it - its validation, and its synthesizer, which renders a song to audio with Web Audio and streams it as it renders
@@ -32,32 +28,18 @@ of it - its validation, and its synthesizer, which renders a song to audio with 
 It has the song-writing skill, too - what an AI model needs to know to write its songs (`SKILL.md`, and `skill()` - see
 "The song-writing skill").
 
-The Plunk application (`static/app/`) is built on it: a jukebox that writes its own songs - a player of albums and songs, a
-way to have an AI model write songs and albums (a prompt to copy into a chat with a model, and the model's reply to
-paste back - see "Writing songs"), and a way to try out music genres. It was first built as a BareScript application,
-MusicJukebox, and rebuilt in JavaScript so that a song plays as the browser's audio (see "Playback").
+The Plunk application (https://craigahobbs.github.io/plunk/ - the `plunk` repository) is built on it: a jukebox that
+writes its own songs. Plunk and picosong were one repository - the library was Plunk's - and the application moved out
+(commit f66819c is the last that has it, with its notes here). It was first built as a BareScript application, MusicJukebox.
+What Plunk needs of the library is a reason for much of it: a song that starts at once, the next song with no gap
+(`SongPlayback`), and album files that stay loadable.
 
-There is no bundler and no framework - the browser loads the ES modules as they are. The application imports the
-library by its package name (`picosong/lib/<module>.js` - `package.json`'s `exports` makes the package import itself),
-and the library and the application import their dependencies by package name: `bare-script` (its `lib/include.js` has
-the Schema Markdown, Markdown, and URL functions - the models, their validation, their documentation, and the URL
-parameters) and, for the application only, `picovox` (speech synthesis - reading aloud). The library has no runtime
-dependency but `bare-script`.
-
-`make app` lays out `build/app/` as it's published: `static/`'s files (so the application is `app/`), the dependencies
-(`bare-script/`, `picovox/`), the library as a package (`picosong/` - `lib/`, `package.json`, `README.md`, `LICENSE`, `SKILL.md`, and `styles.json`,
-which the application fetches), the skill's file and the styles' data at the root (`SKILL.md`, `styles.json` - where
-they're published), and the API documentation (`doc/`). It rewrites the package imports as relative imports (any `from '<package>` in a file of
-`app/`, `lib/`, or `*/lib/` - so text that isn't an import mustn't look like one: see `siteFiles`, and the test that
-checks the application's and the library's files).
-The library is moving to a repository of its own, `picosong` (this one, renamed), and the application to a new
-`plunk` repository that depends on it and is published where the application is now
-(https://craigahobbs.github.io/plunk/). Until the split, they're both here: the library's files (`lib/`, `test/lib/`,
-`measure/`, `SKILL.md`, `styles.json`, `tools/songmd.js`, `tools/skill.js`, the Makefile) are licensed as picosong's,
-and the application's (`static/`, `test/app/`) as Plunk's.
-`static/lib/app.js` is a shim - the application was published at `lib/app.js`, and an album's website that was
-downloaded then imports it from there. The package (version 1.0.0) isn't published to npm yet - it's private
-until the application has moved out (its `picovox` dependency is the application's).
+There is no bundler and no framework - a browser loads the ES modules as they are, and the library imports its only
+runtime dependency by its package name: `bare-script` (its `lib/include.js` has the Schema Markdown and Markdown
+functions - the models and their validation). An application that's published without a bundler copies the package and
+rewrites the package imports as relative imports (Plunk's `make app` does - any `from '<package>` in a file of `lib/`,
+so text that isn't an import mustn't look like one: the skill's text, in `lib/skill.js`, has none). The package's
+files are `lib/`, `SKILL.md`, and `styles.json`.
 
 ## Code architecture
 
@@ -85,7 +67,7 @@ The library, `lib/`:
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
   and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's Plunk's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
+  what's picosong's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
   see `lib/instruments/`: all but the synthesizers, the clavinet, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
@@ -129,9 +111,9 @@ The library, `lib/`:
   measurements), a song plays a few instruments, and all of them are two megabytes. A module is imported (a dynamic
   `import`) when its instrument is first loaded - nothing but another instrument imports one statically, or the page
   would wait for it. A note of an instrument that isn't loaded can't be synthesized (it throws): a rendering loads its
-  song's instruments before it schedules them (`renderLoad`, `synthLoad`), the sound check loads its instrument at the
-  click, and the application loads all of them in the background once its page is shown (`Plunk.loading`), so that a
-  song starts at once. The tests' mock audio loads them all (`test/lib/audioMock.js`); the loading's own tests are in
+  song's instruments before it schedules them (`renderLoad`, `synthLoad`), and an application loads what it plays
+  live (Plunk's sound check loads its instrument at the click), and may load all of them in the background once its
+  page is shown (`load` - Plunk does), so that a song starts at once. The tests' mock audio loads them all (`test/lib/audioMock.js`); the loading's own tests are in
   files of their own (`testInstrumentsLoad.js`, `testLoad.js` - a test file is its own process).
 - An instrument's notes are seeded - the same samples each time - so a change that isn't meant to change the sound is
   checked exactly: hash every instrument's notes before and after, and none may differ. The synthesis loops compute
@@ -342,95 +324,31 @@ The library, `lib/`:
   (`styleGuide`). The styles' data is `styles.json`, at the repository's root - its test validates it
   (`test/lib/testStyles.js`).
 
-The application, `static/app/`:
-
-- `static/app/app.js` - the application (`Plunk`): its state, its views, and its event handlers
-- `static/app/output.js` - the audio output (`Output`): the audio context that all of the application's sound plays in
-- `static/app/player.js` - the player (`Player`): the queue, the songs' audio, and the Media Session
-- `static/app/library.js` - the albums (`Library`): the user's, in local storage (and an album's website's album,
-  built in)
-- `static/app/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls
-- `static/app/voice.js`, `static/app/voiceWorker.js` - reading aloud: PicoVox's speech, streamed from a web worker
-- `static/app/site.js` - an album's website: its files, and the tarball of them
-- `static/app/genres.js` - the style guides' functions (the guides are picosong's `styles.json`), and a song's genre's
-  family (`Genres.family` - a genre is the song's own text, but it has its style's name, as the skill asks, or its
-  family's: "Swing Jazz" is Swing's, a Jazz style), and an album's genres by family (`albumGenres` - its primary first).
-  There's no genre field but the song's - an album's genres are its songs'.
-- `static/app/reply.js` - a model's reply of JSON: its JSON object (`replyParse`), and the error of one that isn't JSON
-- `static/app/sounds.js` - the sound check: hear one instrument at a time
-- `static/app/docs.js` - the documentation - the "Song format" tab: Song Markdown (`docsMarkdown` - its guide,
-  `songMarkdownFormat` and `artworkMarkdownFormat`, which are the text of the song-writing skill's song file, too - the
-  skill's file is written by hand, and the documentation's test checks that it has them, so a change to either is made
-  to both), the instruments,
-  and the models' generated reference, which the guide's words that are the models' types link to (the skill's guide is
-  the same text, without the links). Its code blocks are Song Markdown, highlighted as Markdown (bare-script's
-  highlighter, whose colors are the stylesheet's `--barescript-color-highlight-*`) - their fences have no language,
-  as the skill's don't, and the view gives them one (`markdownCodeBlocks`). An original's Song Markdown is shown so,
-  too.
-- `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
-  models
-- `static/app/params.js` - the URL parameters
-- `static/app/views.js` - the library view (its tabs - "My Library", the user's albums, and "Plunk Originals"), the
-  Plunk Originals' views, the album view (its "Close" is back to the library, as it was shown), the Now Playing view
-  ("Playing" - the playing song, its controls, and its description, "Up next" - the queue, whose songs play now, move,
-  and are removed - and "Recently played"; the player's bar isn't shown with it, and the bar's artwork and title link
-  to it), and the player's elements. The library and the originals are lists of albums
-  (`albumListElements`) under a toolbar of one line (on a phone, two): the library's "Play All", "Shuffle", and
-  "Load", the layout - cards (the default), or details (each album's genres, its notes' first paragraph, and its songs,
-  shown when they're opened, with their descriptions; the notes and the descriptions are read aloud) - the genre family
-  (a select - the library's "Play All" plays the family's songs), and the order of the titles (A-Z or Z-A). They're the
-  URL's (`layout`, `genre`, and `sort`), and a link from a list, and back to it, keeps them (`listParams`).
-- `static/app/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's
-  reply is pasted and loaded
-
-`static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the Plunk Originals,
-`data/originals/*.md` - the style guides are fetched from picosong's package, `picosong/styles.json`), and the shim
-(`lib/app.js`).
-
-Tests use `node --test`, and are the library's and the application's, as the code is:
-
-- `test/lib/` - the library's tests, with `audioMock.js` (Web Audio contexts that record what's scheduled - an offline
-  context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks) and
-  `util.js` (the song, album, and artwork fixtures). They test the library alone - nothing of `test/lib/` imports the
-  application, or the application's tests.
-- `test/app/` - the application's tests, with `windowMock.js` (the media element, workers, object URLs, intervals,
-  and the Media Session), `appMock.js` (a jsdom window with them all, a clipboard, and a running application), and
-  `util.js` (the styles' data, a storage, the element model finders, and the library's fixtures). They use the
-  library's mocks and fixtures, too.
-
-The test files are covered too - a test helper that's never called fails the gate. The mock offline context has no
-audio worklet, so a rendering in the application's tests is one block (the fallback).
+Tests use `node --test`, and are in `test/lib/`, with `audioMock.js` (Web Audio contexts that record what's scheduled -
+an offline context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks)
+and `util.js` (the song, album, and artwork fixtures). The test
+files are covered too - a test helper that's never called fails the gate.
 
 ## Conventions
 
 - The unit tests must pass with 100% coverage - `make commit` fails otherwise.
-- Every song is a song model, and every album an album model (`songTypes`). A song or an album from outside the
-  application - a loaded file, a model's reply, an album's website's album - is validated before it's played. The
-  user's stored albums aren't validated again when they're loaded, if the library stored them (`storageCheck`, in
-  `static/app/library.js`) - validating a song takes tens of milliseconds, and a library has many. Add one to `checkVersion`
-  when the models change what's valid. Albums that can't be stored (the browser's storage is full) are the library's
-  until the page is closed, and a notice says so for as long as they can't be (`Library.storeError`).
-- The Plunk Originals (`static/data/originals/`, listed in order by `originalsFiles` in `static/app/app.js`) are albums
-  written by models with the skill - each a Song Markdown file, exactly as `albumMarkdownString` writes it (its test
-  checks that each is listed, valid, and written so - regenerate a changed one with the writer, never by hand). They're
-  fetched in parallel when the application starts, and parsed without being validated. A player could play each of their
-  parts (`songPlayability` - tested), but for Jukebox Originals', which play as MusicJukebox played them. The library is the originals
-  until the user has an album, and an original's artwork or title adds a copy of it to the user's albums (one of its
-  title isn't added again) and opens it. "Jukebox Originals" is MusicJukebox's songs - its artwork is the Plunk logo
-  (a note landing in a pool, its ripples spreading).
+- Every song is a song model, and every album an album model (`songTypes`). `play`, `stream`, and `render` validate
+  their song; an application validates a song or an album from outside it (a loaded file, a model's reply) before it's
+  played - validating a song takes tens of milliseconds. A valid album file must stay valid: don't change the models in
+  ways that make a valid song or album invalid (Plunk's users' albums, and the albums' websites, are files).
+- "Jukebox Originals" (`test/lib/data/jukebox-originals.md`) is MusicJukebox's songs, as Song Markdown - the first of
+  the Plunk Originals, and the tests' album.
 - `test/lib/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
   (`test/lib/data/originalsSteps.json`) - but for Midnight Porch Blues' organ, which is an octave higher (its 16'
   drawbar doubled each held note in the bass's register, and hummed and beat against the bass). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
-  piano roll. The models are fully structured: no string has a format of its own that the application parses.
+  piano roll. The models are fully structured: no string has a format of its own that an application parses.
 - Song Markdown is another text of the same models - not another model. It's what a model writes (the published skill,
   and a request's prompt): about half of the JSON's characters, and none of its brackets, so a model writes it more
-  reliably. The application loads it (a file, or a reply that's pasted) as it loads JSON, and a song is still stored,
+  reliably. An application loads it (a file, or a reply that's pasted) as it loads JSON, and a song is still stored,
   saved, and played as its model. A song's Song Markdown text reads back as the same song, exactly - "Jukebox
   Originals" is tested so - and there is one way to write each thing: the parser is strict, and its errors say the line
   and what to write instead. `node tools/songmd.js <file>` converts a file either way.
-- Songs and albums are known by their model objects, not by indexes - the player's queue, what the create view
-  loaded, and the library's methods all take the objects. Only a URL has indexes.
 
 ### Playback
 
@@ -438,8 +356,8 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   stereo field as a band is mixed (`songPans`), and it's played in a room (the synthesizer's reverb, whose tail is
   `synthTail`'s - so a song's audio rings out about two and a half seconds past its last step).
 - A song's instruments are loaded before it's rendered (see `lib/instruments/`'s loading) - each is fetched once, and
-  the application fetches all of them in the background when it starts, so only a song that's played in the page's
-  first moments waits for its own. A change to what's loaded, or when, is checked in a browser: the page's first
+  an application may fetch all of them in the background when it starts (`load` - Plunk does), so only a song that's
+  played in the page's first moments waits for its own. A change to what's loaded, or when, is checked in a browser: the page's first
   requests have no instrument's module (only `lib/instruments/index.js` and `util.js`), and a song's first block comes
   as soon as it did.
 - A song is rendered to audio and streamed as it's rendered - never synthesized live, a note at a time. Its rendering
@@ -452,55 +370,16 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
 - Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`, and so is a player's
   variation (`player`). Compare renders with a seeded
   random, or by their lengths and levels.
-- All of the application's sound plays in one audio context (`Output`, at the songs' sample rate, created at the first
-  click - a browser lets audio start only at one): the music into its `music` node, which is quieter while a voice
-  reads (`duck`), the voice into its `voice` node (louder than the speech, and limited - speech is quieter than a
-  song), and the sound check into its `main` node. A silent looping media element plays with
-  it, so that the browser treats the page as playing media (its Media Session, the media keys, playing on in the
-  background). On iOS the context's output plays through the media element (a `MediaStreamDestination`), and the audio
-  session is `playback` - so it plays with the ringer switch silent, and with the screen locked. The output is held
-  while something plays (`hold` and `release` - the music, the voice, the sound check) - holding it starts it, at a
-  click, and when nothing holds it, the element is paused and the context suspended. A context that the browser closed
-  or interrupted is created again at the next click.
-- A song's audio (`SongAudio`) is kept for the playing song, the next, and the songs played last (`Player.audios`) - a
-  song that's played again, or sought, starts at once. Seeking plays a new `SongPlayback` from the time; pausing stops
-  it. The playback schedules its blocks ten seconds ahead, on the audio clock.
-- The next queued song starts at the playing song's end on the audio clock, with no gap: when the playing song's last
-  block is scheduled, its end is known, and the next song's playback (`Player.following`) is created to start then -
-  its rendering starts about ten seconds before the end, so a page in the background still has it. The player adopts
-  it when the playing song ends.
-- The player's state is stored (`Player.store` - local storage's `plunk.player`: its song, its time, its queue, and
-  the songs played, each a song's index in the library's songs and its title), as it changes, every few seconds as it
-  plays, and as the page is hidden. A page that's loaded again has its song paused at its time - a click plays it (a
-  browser starts audio only at one) - and a song that isn't the library's song of its index and its title isn't
-  restored.
-- The Media Session's position is set by the player (`updatePosition`) - there's no media element of the song's to
-  set it.
-- The sound check's notes are played live, in the output's context. The voice's speech is PicoVox's `stream`, taken in
-  a web worker and played a block at a time.
-- Not verifiable here: the lock screen and background play on a phone, and the media keys on a desktop - try them on a
-  device, from the published site (https), after changing the output.
-
-### The page
-
-- A view is a function of the application's state that returns element models (`static/app/elements.js`) - it's rendered
-  whole when the state changes (`Plunk.render`). What's typed is the application's (`Plunk.inputs`, by the input's ID),
-  and the input that has the focus has it again. The playing song's time is updated in place (`Plunk.renderTime`).
-- The view is the URL's (`static/app/params.js`) - links are plain links, and the browser's back button works. A view's
-  state that isn't the URL's (a delete to confirm, a title being edited, a notice) is `Plunk.state`, and a navigation
-  clears it.
-- The create view's prompts are written from the styles' guides, which are fetched when the application starts - the
-  application has the view (and its tab) only if they're fetched. An album's website doesn't have it.
-- The layout is the stylesheet's (`static/app.css`) - the page fits a narrow window (a phone) with media queries and
-  wrapping. Look at a changed view at 390 pixels wide, as well as at desktop width.
-- An album's website (`static/app/site.js`) is the application with one album (`new Plunk(window, {'albumURL': ...})`),
-  read-only - its album (`siteElements`: its notes, "Play" and "Shuffle", and its songs, each with its description) and
-  the Now Playing view, which closes to it. It's a small HTML file that loads the application's files from where Plunk
-  is published (`siteURL`). Its files are another origin's, so the voice's worker is a module that a small module
-  imports (`static/app/voice.js`), and the application's files are served with CORS (GitHub Pages does). An album file
-  must stay loadable by later versions of the application - don't change the models in ways that make a valid album
-  invalid. The website links back to Plunk (`Plunk.appURL` - where its application's files are), and its "download it"
-  saves the album's file, to load in Plunk's library.
+- A song's audio (`SongAudio`) is its blocks as they're rendered, to keep and to play again - a song that's played
+  again, or sought, starts at once. Seeking plays a new `SongPlayback` from the time; pausing stops it. The playback
+  schedules its blocks ten seconds ahead, on the audio clock.
+- The next song can start at the playing song's end on the audio clock, with no gap: when the playing song's last
+  block is scheduled, its end is known (`SongPlayback.endTime`, `onScheduled`), and the next song's playback is
+  created to start then (`when`).
+- `play` plays in a context of its own, or the caller's. A page's audio starts only at a click - an application's
+  output (its context, its media element, its Media Session) is the application's.
+- Not verifiable here: audio in a real browser. A change to the rendering, the tap, or the playback is tried in one -
+  Plunk, built with the changed library, is the test.
 
 ### The song-writing skill
 
@@ -530,48 +409,3 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   model reviews and revises its song before it replies. A song has a length that's decided: a style has its typical
   lengths (the guide's "seconds"), the concept chooses the song's length, and the form is written to be that long - a
   form gets longer by playing its sections again, so a longer song has no more notes to write.
-
-### Writing songs
-
-Plunk doesn't write songs itself - a model that the user chats with does (Claude, say), and the songs go between the two
-by copy and paste. Plunk once wrote them with a local Ollama, a step at a time (MusicJukebox's skill and create
-modules, ported) - that's gone, and what's left of it is the skill's steps, which are now the text of picosong's
-song-writing skill (see "The song-writing skill").
-
-- The create view is the flow: describe a song or an album, "Copy Prompt", paste the prompt into a chat with a model,
-  copy the model's reply, and "Paste and Load". The prompts are picosong's (`skill({request, kind, styles})` - see "The
-  song-writing skill"): "Copy Prompt" copies the short prompt - where the skill is published, and the request - for a
-  model that can read the web, which reads its style's guide from the published `styles.json`. "Copy Full Prompt"
-  copies the full prompt, which has all that a model needs: the request, the guides of the styles that the request
-  names, and all of the song-writing skill.
-- A model is asked for a Song Markdown file, if it can create one (a file or an artifact to download or copy), and
-  otherwise for the Song Markdown in a code block - an album is a long reply to copy out of a chat. The skill also
-  tells a model that can run code to write the notes itself - not with a program that generates them.
-- A model's reply is a song file or an album file, and it's loaded as any file is (`Plunk.loadText`): "Paste and Load"
-  reads the clipboard (where it can't be read, the reply is pasted into a text box), and "Load" - in the library, and
-  in the create view - loads a file, for a model that wrote one. A reply may have text around it (a code fence). Song
-  Markdown (it starts at its "# Song:" or "# Album:" heading - `findSongMarkdown`) is parsed strictly, and each error
-  has its line. A reply of JSON (a model may still write one - after a Song Markdown heading, even) is parsed leniently
-  and validated strictly: brackets
-  that don't match are balanced (`replyBalance` - a model writes a song's thousands of brackets by hand, and miscounts
-  them), and the last closing braces that are missing are added - the notice says what was repaired. A reply that
-  still isn't JSON has an error that says what's wrong, and where (`replyError`) - a model that's told only that its
-  reply isn't JSON writes the same reply again.
-- A loaded album is one of the user's albums, and a loaded song is added to the album of the user's songs ("My
-  Songs" - `Library.addSong` - which is created when there is none that has room), never to another of the user's
-  albums. A song that's added to an album adds no card to the library, so the notice of what was loaded says where it
-  is, and has its "Play" and "Open album" (`noticeElements`).
-- A reply that's valid, but that a player couldn't play (`songPlayability` - a note out of its instrument's range, a
-  step of more notes than its player plays, a phrase that never breathes), is loaded, and the notice says how many of
-  its parts a player couldn't play - its "Copy Errors" copies them as a request to revise them. It's never an error:
-  an album file stays loadable.
-- A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
-  correct them, to paste back into the chat. The correction is a copy and a paste, too.
-- An album whose file is published - its `url`, a Song Markdown or JSON file's, set in the album's edit (an original's
-  copy has its original's file's) - has a "Share" button, which copies its share link: Plunk's URL with the file's
-  (`#url=...`). Opening one loads the file into the library (`Plunk.loadShared` - not again, if the library has an
-  album of its URL) and shows its album; the file's host must serve it with CORS (GitHub's raw files and Pages do). An
-  album without a URL has no share link - its album would have to be in the link.
-- The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old
-  writing engine's. Nothing reads it or writes it now - it's in the model so that an album file that has it stays
-  valid, and an album's website, the documentation's reference, and Song Markdown's guide leave it out.

@@ -10,15 +10,13 @@ as it renders, so a song starts playing in a few tens of milliseconds. picosong 
 picosong has a song-writing skill, too - what an AI model needs to know to write its songs: give the skill and a request
 ("a surf rock song for a summer drive") to a model, and play what it writes.
 
-[The Plunk application](https://craigahobbs.github.io/plunk/), a jukebox that writes its own songs, is built on it.
+[Plunk](https://craigahobbs.github.io/plunk/), a jukebox that writes its own songs, is built on it.
 
 
 ## Installation
 
-picosong isn't published to npm yet - install it from GitHub:
-
 ```sh
-npm install github:craigahobbs/picosong
+npm install picosong
 ```
 
 picosong is ESM-only, and it plays songs in current browsers (Chrome, Edge, Firefox, and Safari). Under Node, it validates
@@ -67,8 +65,8 @@ for await (const block of stream(song)) {
 ## The song format
 
 A song is a song model, defined with [Schema Markdown](https://craigahobbs.github.io/schema-markdown-js/language/) -
-see [the song format](https://craigahobbs.github.io/plunk/#view=docs), its guide and its reference. An album is a title,
-notes, and songs. A song is written as a songwriter thinks of it, not as a piano roll: its sections have chords and
+see [the song format](https://craigahobbs.github.io/plunk/#view=docs), its guide and its reference, in Plunk. An album
+is a title, notes, and songs. A song is written as a songwriter thinks of it, not as a piano roll: its sections have chords and
 parts, a part's bars repeat to fill its section, a note is a pitch or a note of the chord that's playing (so a bass line
 or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.
 
@@ -223,28 +221,6 @@ tails), `renderLength(song)`, and `songTypes` (the models' Schema Markdown types
 Renders aren't identical sample for sample - the synthesizer's noise is random.
 
 
-## The application
-
-[The Plunk application](https://craigahobbs.github.io/plunk/) - in `static/app/` - is a jukebox that writes its own
-songs:
-
-- **A player.** Albums of songs - a built-in album, and your own, kept in the browser's local storage and saved to and
-  loaded from files - played with the operating system's media controls (the lock screen, the keyboard's media keys, a
-  headset's buttons).
-- **A songwriter.** A model that you chat with - Claude, say - writes the songs and the albums. Describe a song, "Copy
-  Prompt", and paste the prompt into a chat with the model - then copy the model's reply (it's Song Markdown), and
-  "Paste and Load" it. The prompt points the model to picosong's song-writing skill, and "Copy Full Prompt" has all of
-  it, for a model that can't read the web.
-- **A way to try out genres.** Plunk has a guide for each of over a hundred styles - its harmony, its form, its
-  instruments, and its groove.
-- **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere. It
-  links back to Plunk, and its "Download album" saves the album's file, to load in Plunk.
-
-The application has no build step and two runtime dependencies besides the library,
-[BareScript](https://github.com/craigahobbs/bare-script#readme) (its Schema Markdown, Markdown, and URL functions) and
-[PicoVox](https://github.com/craigahobbs/picovox#readme) (which reads an album's notes and a song's description aloud).
-
-
 ## Development
 
 picosong is developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme).
@@ -253,9 +229,4 @@ picosong is developed using [javascript-build](https://github.com/craigahobbs/ja
 make commit
 ~~~
 
-runs the unit tests, lint, the documentation build, and the 100% code coverage check, and assembles the application in
-`build/app/`. To run the application:
-
-~~~
-make run
-~~~
+runs the unit tests, lint, the documentation build, and the 100% code coverage check.

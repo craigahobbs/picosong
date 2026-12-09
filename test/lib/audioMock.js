@@ -79,7 +79,6 @@ export class MockAudioContext {
         this.sampleRate = typeof options === 'number' ? options : options.sampleRate;
         this.currentTime = 0;
         this.state = 'running';
-        this.onstatechange = null;
         this.calls = [];
         this.destination = mockNode('destination', {});
         this.nodes = [];
@@ -183,34 +182,15 @@ export class MockAudioContext {
         return buffer;
     }
 
-    createMediaStreamDestination() {
-        const track = {'readyState': 'live'};
-        return this.created([], mockNode('mediaStreamDestination', {'stream': {'track': track, 'getAudioTracks': () => [track]}}));
-    }
-
-    // Change the context's state - its "statechange" handler is called
-    changeState(state) {
-        this.state = state;
-        if (this.onstatechange !== null) {
-            this.onstatechange();
-        }
-    }
-
     resume() {
         this.calls.push('resume');
-        this.changeState('running');
-        return Promise.resolve();
-    }
-
-    suspend() {
-        this.calls.push('suspend');
-        this.changeState('suspended');
+        this.state = 'running';
         return Promise.resolve();
     }
 
     close() {
         this.calls.push('close');
-        this.changeState('closed');
+        this.state = 'closed';
         return Promise.resolve();
     }
 }
