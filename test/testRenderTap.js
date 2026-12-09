@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {renderTapName, renderTapProcessor} from '../../lib/renderTap.js';
+import {renderTapName, renderTapProcessor} from '../lib/renderTap.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

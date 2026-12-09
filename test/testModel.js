@@ -2,7 +2,7 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {barsChordNote, chordCounts, chordsErrors, formatTime, songTypes, typeError, typeJSON, validateAlbum,
-    validateArtwork, validateSong} from '../../lib/model.js';
+    validateArtwork, validateSong} from '../lib/model.js';
 import {originals, testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';

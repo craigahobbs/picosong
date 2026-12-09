@@ -2,8 +2,8 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {strict as assert} from 'node:assert';
-import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
-import {songPlayability} from '../../lib/playability.js';
+import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
+import {songPlayability} from '../lib/playability.js';
 import test from 'node:test';
 
 

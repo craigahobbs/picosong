@@ -1,19 +1,19 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {drums, instruments} from '../../lib/music.js';
-import {skill, skillURL, unwrapMarkdown} from '../../lib/skill.js';
+import {drums, instruments} from '../lib/music.js';
+import {skill, skillURL, unwrapMarkdown} from '../lib/skill.js';
 import {strict as assert} from 'node:assert';
-import {formatTime} from '../../lib/model.js';
+import {formatTime} from '../lib/model.js';
 import {markdownEscape} from 'bare-script/lib/include.js';
-import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 
 
 // The skill's file, and the styles' data - they're published together
-const skillFile = readFileSync(new URL('../../SKILL.md', import.meta.url), 'utf-8');
-const styles = JSON.parse(readFileSync(new URL('../../styles.json', import.meta.url), 'utf-8'));
+const skillFile = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf-8');
+const styles = JSON.parse(readFileSync(new URL('../styles.json', import.meta.url), 'utf-8'));
 
 
 // Get a Markdown text's lines that aren't in a code block

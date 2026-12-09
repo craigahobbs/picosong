@@ -2,10 +2,10 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {MockOfflineAudioContext, mockStreamWindow} from './audioMock.js';
-import {renderLength, renderSampleRate, renderSeconds, renderSong, renderStream} from '../../lib/render.js';
+import {renderLength, renderSampleRate, renderSeconds, renderSong, renderStream} from '../lib/render.js';
 import {strict as assert} from 'node:assert';
-import {renderTapName} from '../../lib/renderTap.js';
-import {synthTail} from '../../lib/synth.js';
+import {renderTapName} from '../lib/renderTap.js';
+import {synthTail} from '../lib/synth.js';
 import test from 'node:test';
 import {testSong} from './util.js';
 
@@ -136,7 +136,7 @@ test('renderStream', async () => {
     const render = renderStream(song, window, (samples) => blocks.push(samples), (fraction) => progress.push(fraction));
     assert.equal(typeof render.stop, 'function');
     await render.promise;
-    assert.deepEqual(window.modules, [new URL('../../lib/renderTap.js', import.meta.url).href]);
+    assert.deepEqual(window.modules, [new URL('../lib/renderTap.js', import.meta.url).href]);
     const [tap] = window.taps;
     assert.equal(tap.name, renderTapName);
     assert.deepEqual(tap.options, {

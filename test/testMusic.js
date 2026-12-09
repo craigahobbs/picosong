@@ -4,9 +4,9 @@
 import {
     chordQualities, drums, drumsTime, instruments, instrumentsByName, instrumentsStrummed, levels,
     pitchClassSemitones, pitchClasses, pitchNames, pitchNumbers, pitches
-} from '../../lib/music.js';
+} from '../lib/music.js';
 import {strict as assert} from 'node:assert';
-import {songTypes} from '../../lib/model.js';
+import {songTypes} from '../lib/model.js';
 import test from 'node:test';
 
 

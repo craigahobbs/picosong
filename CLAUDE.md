@@ -97,7 +97,7 @@ The library, `lib/`:
   electric guitar's, through their amplifiers. The synthesizer knows only the interface, and a note has no options but
   its seconds.
 - The modules' names are the song's instruments' - `bass` is the electric bass and `uprightBass` the double bass, as a
-  song names them (`test/lib/testSynth.js` checks that the three parts' names agree). A data's own facts are its data's
+  song names them (`test/testSynth.js` checks that the three parts' names agree). A data's own facts are its data's
   (its lowest note - `low`), an instrument's are its settings (a plucked instrument's `tilt`, `decay`, and `detune`),
   and the library's are its code (the knock's band offsets, `knockOffsets` - they're the synthesizer's noise's, measured
   once).
@@ -113,7 +113,7 @@ The library, `lib/`:
   would wait for it. A note of an instrument that isn't loaded can't be synthesized (it throws): a rendering loads its
   song's instruments before it schedules them (`renderLoad`, `synthLoad`), and an application loads what it plays
   live (Plunk's sound check loads its instrument at the click), and may load all of them in the background once its
-  page is shown (`load` - Plunk does), so that a song starts at once. The tests' mock audio loads them all (`test/lib/audioMock.js`); the loading's own tests are in
+  page is shown (`load` - Plunk does), so that a song starts at once. The tests' mock audio loads them all (`test/audioMock.js`); the loading's own tests are in
   files of their own (`testInstrumentsLoad.js`, `testLoad.js` - a test file is its own process).
 - An instrument's notes are seeded - the same samples each time - so a change that isn't meant to change the sound is
   checked exactly: hash every instrument's notes before and after, and none may differ. The synthesis loops compute
@@ -322,9 +322,9 @@ The library, `lib/`:
   prompts), generated from the skill's file, `SKILL.md` (see "The song-writing skill")
 - `lib/styles.js` - the styles' functions: the styles that a request names (`stylesNamed`), and a style's guide
   (`styleGuide`). The styles' data is `styles.json`, at the repository's root - its test validates it
-  (`test/lib/testStyles.js`).
+  (`test/testStyles.js`).
 
-Tests use `node --test`, and are in `test/lib/`, with `audioMock.js` (Web Audio contexts that record what's scheduled -
+Tests use `node --test`, and are in `test/`, with `audioMock.js` (Web Audio contexts that record what's scheduled -
 an offline context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks)
 and `util.js` (the song, album, and artwork fixtures). The test
 files are covered too - a test helper that's never called fails the gate.
@@ -336,10 +336,10 @@ files are covered too - a test helper that's never called fails the gate.
   their song; an application validates a song or an album from outside it (a loaded file, a model's reply) before it's
   played - validating a song takes tens of milliseconds. A valid album file must stay valid: don't change the models in
   ways that make a valid song or album invalid (Plunk's users' albums, and the albums' websites, are files).
-- "Jukebox Originals" (`test/lib/data/jukebox-originals.md`) is MusicJukebox's songs, as Song Markdown - the first of
+- "Jukebox Originals" (`test/data/jukebox-originals.md`) is MusicJukebox's songs, as Song Markdown - the first of
   the Plunk Originals, and the tests' album.
-- `test/lib/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
-  (`test/lib/data/originalsSteps.json`) - but for Midnight Porch Blues' organ, which is an octave higher (its 16'
+- `test/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
+  (`test/data/originalsSteps.json`) - but for Midnight Porch Blues' organ, which is an octave higher (its 16'
   drawbar doubled each held note in the bass's register, and hummed and beat against the bass). Change how a song plays (`lib/steps.js`) only on purpose - and say so.
 - A song is written as a songwriter thinks of it - chords, parts that repeat, a melody, and an arrangement - not as a
   piano roll. The models are fully structured: no string has a format of its own that an application parses.
@@ -397,7 +397,7 @@ files are covered too - a test helper that's never called fails the gate.
   line: a model does what it's told last, so the two say the same thing. The module's text is generated from the file - the function between
   the markers `// <generated skillLines>` and `// </generated skillLines>`. Don't edit between the markers: change
   `SKILL.md`, and run `node tools/skill.js`. Its test checks that the module is the file's text.
-- The file's facts are the library's and the styles', and its test checks them (`test/lib/testSkill.js`): the
+- The file's facts are the library's and the styles', and its test checks them (`test/testSkill.js`): the
   instruments' table, how the instruments are played, and the drums' table are `lib/music.js`'s; the styles' index and
   the families' guides are `styles.json`'s; and its example song and artwork are valid Song Markdown. A change to an
   instrument, a drum, or a style is made to the file, too - the test says which lines.

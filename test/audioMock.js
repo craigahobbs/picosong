@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {instrumentsLoad} from '../../lib/instruments/index.js';
+import {instrumentsLoad} from '../lib/instruments/index.js';
 
 
 // The instruments are loaded with the mocks - a test's notes are synthesized without waiting for them

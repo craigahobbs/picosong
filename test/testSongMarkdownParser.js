@@ -1,9 +1,9 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {findSongMarkdown, parseChord, parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {findSongMarkdown, parseChord, parseSongMarkdown} from '../lib/songMarkdownParser.js';
 import {strict as assert} from 'node:assert';
-import {songMarkdownString} from '../../lib/songMarkdownString.js';
+import {songMarkdownString} from '../lib/songMarkdownString.js';
 import test from 'node:test';
 
 

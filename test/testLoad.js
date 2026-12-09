@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {instrumentGet, instrumentNames} from '../../lib/instruments/index.js';
+import {instrumentGet, instrumentNames} from '../lib/instruments/index.js';
 import {strict as assert} from 'node:assert';
-import {load} from '../../lib/index.js';
-import {renderLoad} from '../../lib/render.js';
-import {synthLoad} from '../../lib/synth.js';
+import {load} from '../lib/index.js';
+import {renderLoad} from '../lib/render.js';
+import {synthLoad} from '../lib/synth.js';
 import test from 'node:test';
 import {testSong} from './util.js';
 

@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {electricPiano, electricPianoSamples} from '../../lib/instruments/electricPiano.js';
+import {electricPiano, electricPianoSamples} from '../lib/instruments/electricPiano.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

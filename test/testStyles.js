@@ -1,17 +1,17 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {drums, instrumentsByName} from '../../lib/music.js';
-import {styleGuide, stylesNamed} from '../../lib/styles.js';
+import {drums, instrumentsByName} from '../lib/music.js';
+import {styleGuide, stylesNamed} from '../lib/styles.js';
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {schemaParse} from 'bare-script/lib/include.js';
 import test from 'node:test';
-import {typeError} from '../../lib/model.js';
+import {typeError} from '../lib/model.js';
 
 
 // The styles' data
-const stylesData = JSON.parse(readFileSync(new URL('../../styles.json', import.meta.url), 'utf-8'));
+const stylesData = JSON.parse(readFileSync(new URL('../styles.json', import.meta.url), 'utf-8'));
 
 
 // The genre models, defined with Schema Markdown - a genre family ("Family"), and a style ("Style") - a genre or a

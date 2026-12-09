@@ -2,8 +2,8 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {MockAudioContext, MockOfflineAudioContext} from './audioMock.js';
-import {SongAudio, SongPlayback, renderAudio} from '../../lib/play.js';
-import {renderLength, renderSampleRate} from '../../lib/render.js';
+import {SongAudio, SongPlayback, renderAudio} from '../lib/play.js';
+import {renderLength, renderSampleRate} from '../lib/render.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 import {testSong} from './util.js';

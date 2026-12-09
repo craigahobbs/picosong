@@ -1,9 +1,9 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
-import {drums, instruments, instrumentsByName} from '../../lib/music.js';
-import {instrumentGet, instrumentNames} from '../../lib/instruments/index.js';
+import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail} from '../lib/synth.js';
+import {drums, instruments, instrumentsByName} from '../lib/music.js';
+import {instrumentGet, instrumentNames} from '../lib/instruments/index.js';
 import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';

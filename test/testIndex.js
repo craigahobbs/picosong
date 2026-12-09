@@ -6,7 +6,7 @@ import {
     SongAudio, SongPlayback, albumMarkdownString, drums, findSongMarkdown, instruments, load, parseSongMarkdown, play, render,
     renderAudio, renderLength, renderSeconds, sampleRate, skill, skillURL, songMarkdownString, songPlayability, songSeconds,
     songTypes, stream, toWav, validateAlbum, validateSong
-} from '../../lib/index.js';
+} from '../lib/index.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 import {testSong} from './util.js';

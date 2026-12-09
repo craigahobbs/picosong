@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {organ, organSamples, organWheelFrequency} from '../../lib/instruments/organ.js';
+import {organ, organSamples, organWheelFrequency} from '../lib/instruments/organ.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

@@ -1,9 +1,9 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax} from '../../lib/instruments/util.js';
-import {instrumentGet, instrumentHitSeconds, instrumentNames, instrumentsLoad} from '../../lib/instruments/index.js';
-import {pluckedData, pluckedInstrument} from '../../lib/instruments/plucked.js';
+import {hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax} from '../lib/instruments/util.js';
+import {instrumentGet, instrumentHitSeconds, instrumentNames, instrumentsLoad} from '../lib/instruments/index.js';
+import {pluckedData, pluckedInstrument} from '../lib/instruments/plucked.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

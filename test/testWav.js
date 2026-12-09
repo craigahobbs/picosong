@@ -2,7 +2,7 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {strict as assert} from 'node:assert';
-import {encodeWav} from '../../lib/wav.js';
+import {encodeWav} from '../lib/wav.js';
 import test from 'node:test';
 
 

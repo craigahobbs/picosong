@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {beatChord, partBars, patternNotes, songPans, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
+import {beatChord, partBars, patternNotes, songPans, songSeconds, songSteps, stepMs} from '../lib/steps.js';
 import {originals, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';

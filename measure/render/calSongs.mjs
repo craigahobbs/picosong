@@ -14,7 +14,7 @@ const number = (name) => {
 };
 const pitch = (n) => `${NAMES[n % 12]}${Math.floor(n / 12) - 1}`;
 const major = [0, 2, 4, 5, 7, 9, 11];
-const originals = parseSongMarkdown(readFileSync(new URL('../../test/lib/data/jukebox-originals.md', import.meta.url).pathname, 'utf-8'), {'validate': false}).album;
+const originals = parseSongMarkdown(readFileSync(new URL('../../test/data/jukebox-originals.md', import.meta.url).pathname, 'utf-8'), {'validate': false}).album;
 const base = originals.songs[0];
 
 const songs = {};

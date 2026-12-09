@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
 import {readFileSync} from 'node:fs';
 
 
