@@ -1,19 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <title>Plunk</title>
-        <meta charset="utf-8">
-        <meta name="description" content="Plunk is a jukebox that writes its own songs">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="stylesheet" href="app.css">
-        <link rel="modulepreload" href="app/app.js" as="script">
-    </head>
-    <body>
-        <script type="module">
-            import {Plunk} from './app/app.js';
-            const app = new Plunk(window);
-            window.plunk = app;
-            app.run();
-        </script>
-    </body>
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Home</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Home</h1>
+
+    
+
+
+
+    
+
+
+    <h3> </h3>
+
+
+
+
+
+
+
+
+
+
+    
+
+
+
+
+    <section>
+        <article><h1>picosong</h1>
+<p><strong>picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer.</strong></p>
+<p>A picosong song is a JSON object - chords bar by bar, parts that repeat, a melody, drums, and an arrangement - and picosong
+plays it: it renders the song to audio with Web Audio, sixty-some instruments and two dozen drum sounds, and streams it
+as it renders, so a song starts playing in a few tens of milliseconds. picosong is to songs what
+<a href="https://github.com/craigahobbs/picovox#readme">PicoVox</a> is to speech.</p>
+<p>picosong has a song-writing skill, too - what an AI model needs to know to write its songs: give the skill and a request
+(&quot;a surf rock song for a summer drive&quot;) to a model, and play what it writes.</p>
+<p><a href="https://craigahobbs.github.io/plunk/">Plunk</a>, a jukebox that writes its own songs, is built on it.</p>
+<h2>Installation</h2>
+<pre class="prettyprint source lang-sh"><code>npm install picosong
+</code></pre>
+<p>picosong is ESM-only, and it plays songs in current browsers (Chrome, Edge, Firefox, and Safari). Under Node, it validates
+songs - there's no Web Audio to render them.</p>
+<h2>Quick start</h2>
+<p>Play a song (call it from a click, so the browser lets the audio start):</p>
+<pre class="prettyprint source lang-html"><code>&lt;button id=&quot;play&quot;>Play&lt;/button>
+&lt;script type=&quot;module&quot;>
+    import {play} from './node_modules/picosong/lib/index.js';
+
+    const song = await (await fetch('song.json')).json();
+    document.getElementById('play').onclick = () => {
+        const playback = play(song);
+        playback.finished.then(() => console.log('The song is over'));
+    };
+&lt;/script>
+</code></pre>
+<p>(With a bundler or an import map, import from <code>'picosong'</code>.)</p>
+<p>Render a song and save it as a WAV file:</p>
+<pre class="prettyprint source lang-js"><code>import {render, toWav} from 'picosong';
+
+const {channels, sampleRate} = await render(song, {'onProgress': (fraction) => console.log(fraction)});
+const url = URL.createObjectURL(new Blob([toWav(channels, sampleRate)], {'type': 'audio/wav'}));
+</code></pre>
+<p>Stream a song - a quarter of a second at a time, as it's rendered:</p>
+<pre class="prettyprint source lang-js"><code>import {stream} from 'picosong';
+
+for await (const block of stream(song)) {
+    // block is [left, right] - Float32Arrays of 44.1 kHz samples
+}
+</code></pre>
+<h2>The song format</h2>
+<p>A song is a song model, defined with <a href="https://craigahobbs.github.io/schema-markdown-js/language/">Schema Markdown</a> -
+see <a href="https://craigahobbs.github.io/plunk/#view=docs">the song format</a>, its guide and its reference, in Plunk. An album
+is a title, notes, and songs. A song is written as a songwriter thinks of it, not as a piano roll: its sections have chords and
+parts, a part's bars repeat to fill its section, a note is a pitch or a note of the chord that's playing (so a bass line
+or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.</p>
+<p>A song or an album can be written in Song Markdown, too - a shorter text of the same model, a bar of a part on a line,
+that's easy to read and to write (AI models write it more reliably than JSON). <code>parseSongMarkdown</code> reads it (a song or
+an album, validated, each error with its line), <code>songMarkdownString</code> and <code>albumMarkdownString</code> write it, and
+<code>node tools/songmd.js &lt;file&gt;</code> converts a file either way.</p>
+<h2>The song-writing skill</h2>
+<p>A model that's given picosong's song-writing skill writes a song or an album in Song Markdown - the skill is how a song
+is written, a step at a time (its concept, its instruments, its construction, its writing, and its review), over a
+hundred styles, Song Markdown, and the instruments. It's published as
+<a href="https://craigahobbs.github.io/picosong/SKILL.md">SKILL.md</a>, with the styles' guides
+(<a href="https://craigahobbs.github.io/picosong/styles.json">styles.json</a>) - both are the package's files, too - and <code>skill</code>
+writes a request's prompt, to paste into a chat with a model or to send to one:</p>
+<pre class="prettyprint source lang-js"><code>import {findSongMarkdown, parseSongMarkdown, play, skill} from 'picosong';
+
+// The prompt - the short prompt is for a model that can read the web, and the full prompt for one that can't
+const {full, short} = skill({'request': 'A surf rock song for a summer drive'});
+
+// The model's reply (a file's text, or a reply with the song in a code block) is Song Markdown
+const {song, errors} = parseSongMarkdown(findSongMarkdown(reply) ?? reply);
+if (song !== null) {
+    play(song);
+}
+</code></pre>
+<h2>API</h2>
+<h3><code>play(song, options)</code></h3>
+<p>Play a song with Web Audio. Returns a playback, <code>{stop(), finished}</code> - <code>stop()</code> stops it, and <code>finished</code> is a Promise
+that resolves when the song ends or is stopped (and rejects if it can't be rendered). The song starts with its first
+rendered block, while the rest is rendered ahead of it. <code>options.context</code> is an <code>AudioContext</code> to play in (by default,
+a new one at the songs' sample rate, closed when the song ends) - play in a context at 44,100 Hz, or the blocks are
+resampled each apart.</p>
+<h3><code>stream(song, options)</code></h3>
+<p>Render a song as a stream - an async iterable of blocks of 44.1 kHz stereo samples, as they're rendered. A block is
+<code>[left, right]</code>, the <code>Float32Array</code> samples of its channels.
+The rendering stops if the blocks stop being taken. A browser that can't run an audio worklet in an
+<code>OfflineAudioContext</code> renders the song first, and yields it as one block.</p>
+<h3><code>render(song, options)</code></h3>
+<p>Render a song. Returns a Promise of <code>{channels, sampleRate}</code> - <code>channels</code> is <code>[left, right]</code>, the <code>Float32Array</code> samples
+of its stereo channels. <code>options.onProgress</code> is called with the rendering's progress, from 0 to 1.</p>
+<p>A song is mixed as a band is: its voices are placed across the stereo field (the basses and the drums in the middle, the
+drum kit spread as the drummer sits, a piano's low notes on the left and its high notes on the right), and it's played
+in a room - a reverb. The pianos, the harpsichord, the harp, the guitars, the mandolin, the ukulele, the banjo, the
+upright bass, the electric bass, the slap bass, the electric guitars, the steel guitar, the sitar, and the pizzicato
+strings are synthesized from measurements of real instruments' notes (the University of Iowa's recordings of a Steinway,
+a guitar, a plucked double bass, and a plucked cello, viola, and violin, Karoryfer Samples' Growlybass, a Jazz bass, and
+Black And Green Guitars, a Gretsch, itsclipping's guitar banjo, and the Versilian Community Sample Library's harpsichord
+and concert harp, and a sitar's main string - a mandolin is a guitar's shorter, brighter strings, in pairs, a ukulele a
+guitar's shorter strings, a muted guitar is an electric guitar's strings, palm-muted, a steel guitar an electric
+guitar's strings under a bar, sliding into its notes, a slap bass an electric bass's strings, its tone open and
+brighter, and an overdriven guitar is an electric guitar through a distorting amplifier) - each partial's level, its
+fades, and its inharmonicity, and the hammer's or the pluck's noise, at three dynamics. So are the cello and the violin,
+and the string section's cellos, violas, and violins, four players to a note (their bowed notes: each harmonic's level,
+attack, and waver, and the bow's noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the
+trombone, the French horn, and the tuba (the University of Iowa's, blown), the muted trumpet (VSCO 2's, with a Harmon
+mute), the brass section's trombones and trumpets, three players to a note, the harmonica (the Versilian Community
+Sample Library's Hohner Special 20s), the whistle (its baroque soprano recorder), the pan flute (a pan pipe's, on
+Freesound), the accordion (the harmonica's reeds, three to a note, musette-tuned), the pipe organ (the Versilian
+Community Sample Library's, a stopped flute softly and a principal chorus loudly), and the drum kit (Karoryfer Samples' Big Rusty Drums - and the shaker, the tambourine, the
+triangle, the clap, the cowbell, the claves, the woodblock, the congas, the bongos, and the guiro, the Versilian
+Community Sample Library's, and the timbales, Sassaby's): each hit's resonances, and its noise in third-octave bands. So
+are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, and the
+timpani (the Versilian Community Sample Library's), the music box, and the celesta, recorded every few notes, each note
+the nearest recording's, transposed. The choir is synthesized from a voice's acoustics - its harmonics through the formants of
+voices singing &quot;ah&quot; - four singers to a note. The organ is a tonewheel organ's drawbars, tuned as its gears tune them,
+with its key click, played through a rotating speaker. The electric piano is a Rhodes's tine, swinging past its pickup -
+a harder strike is brighter, and barks. The steel drum is a lead pan's note, its modes tuned to the note, its octave,
+and its twelfth or double octave.</p>
+<h3><code>load(song)</code></h3>
+<p>Load a song's instruments' data - or, with no song, all of the instruments'. A measured instrument's notes are
+synthesized from measurements of a real instrument's, which are fetched when a song that plays it is first played or
+rendered - tens of kilobytes an instrument, and a song plays a few. <code>play</code>, <code>stream</code>, and <code>render</code> load what their song
+needs, so <code>load</code> is only to have it ahead: load a song when it's shown, and it starts at once when it's played. Returns
+a Promise.</p>
+<h3><code>toWav(channels, sampleRate)</code></h3>
+<p>Encode audio as a 16-bit PCM WAV file - a <code>Uint8Array</code> of the file's bytes. <code>channels</code> is <code>[left, right]</code> (stereo, as
+<code>render</code>'s are) or <code>[samples]</code> (mono) - each a <code>Float32Array</code>, or an array of numbers, -1 to 1 (values beyond are
+clipped) - or a mono audio's samples. The sample rate defaults to 44,100.</p>
+<h3><code>skill(options)</code></h3>
+<p>The song-writing skill, <code>{full, short}</code> - its full version, for a model that can't read the web, and its short version,
+which says where the skill is published (<code>skillURL</code>), for a model that can.</p>
+<p>With <code>options.request</code> (e.g. <code>'A surf rock song for a summer drive'</code>), they're the request's prompts - the request, the
+skill, and how to reply - and <code>options.kind</code> is what's to be written, <code>'song'</code> (the default) or <code>'album'</code>. The full
+prompt is about 50,000 characters, unwrapped (each paragraph a line) to be pasted. With <code>options.styles</code> - the styles'
+data, the package's <code>styles.json</code>, fetched and parsed - it has the guides of the styles that the request names.</p>
+<p>With no request, they're the skill alone: all of its Markdown text, and one line.</p>
+<h3><code>parseSongMarkdown(text, options)</code>, <code>findSongMarkdown(text)</code></h3>
+<p>Parse Song Markdown text - <code>{song, album, errors}</code>: the song or the album (the other is null), or its errors, each with
+its line (to tell the model that wrote it). <code>findSongMarkdown</code> gets the Song Markdown of a text that has other text
+around it, as a model's reply may - null if it has none.</p>
+<h3><code>songMarkdownString(song)</code>, <code>albumMarkdownString(album)</code></h3>
+<p>A song's or an album's Song Markdown text - it reads back as the same model.</p>
+<h3><code>songPlayability(song)</code></h3>
+<p>Check whether a player could play a song's parts as they're written - what a player couldn't play, a sentence each (a
+note out of its instrument's range, more notes at a step than its player plays, a phrase that never breathes). A song
+that a player couldn't play is still valid - it's what to ask the model to revise.</p>
+<h3><code>validateSong(song)</code>, <code>validateAlbum(album)</code></h3>
+<p>Validate a song or an album model - an array of error messages, empty if it's valid. <code>play</code>, <code>stream</code>, and <code>render</code>
+throw a <code>TypeError</code> for a song that isn't valid (<code>render</code> rejects).</p>
+<h3><code>instruments()</code>, <code>drums()</code></h3>
+<p>The instruments - <code>[{name, group, low, high, held, about}]</code> (<code>low</code> and <code>high</code> are the instrument's range, and <code>held</code>
+says whether its notes sound for as long as they're held) - and the drum sounds, <code>[{name, about}]</code>.</p>
+<h3>Building a player</h3>
+<p><code>play</code> is built from two classes, for a player that needs more - a queue, seeking, the next song started at the
+playing song's end, and its audio kept to play again:</p>
+<ul>
+<li><code>renderAudio(song, {onProgress})</code> starts rendering a song, and returns its <code>SongAudio</code> - the blocks that are rendered
+so far (<code>blocks</code>, <code>frames</code>), the audio's <code>length</code> (known before it's rendered), <code>done</code> and <code>error</code>, <code>listen(fn)</code> for
+each change, and <code>stop()</code>.</li>
+<li><code>new SongPlayback(audio, {context, destination, offset, when, onStart, onScheduled, onEnded})</code> plays a song's audio,
+from <code>offset</code> seconds, into a node, at an audio context time - scheduling blocks ten seconds ahead as they're
+rendered. Its <code>time</code> is the song's time, its <code>endTime</code> (known when its last block is scheduled) is when the next song
+starts, and <code>stop()</code> stops it.</li>
+</ul>
+<p><code>sampleRate</code> (44,100), <code>songSeconds(song)</code>, <code>renderSeconds(song)</code> (a song's audio's length, with its last notes'
+tails), <code>renderLength(song)</code>, and <code>songTypes</code> (the models' Schema Markdown types) are exported too.</p>
+<p>Renders aren't identical sample for sample - the synthesizer's noise is random.</p>
+<h2>Development</h2>
+<p>picosong is developed using <a href="https://github.com/craigahobbs/javascript-build#readme">javascript-build</a>.</p>
+<pre class="prettyprint source"><code>make commit
+</code></pre>
+<p>runs the unit tests, lint, the documentation build, and the 100% code coverage check.</p></article>
+    </section>
+
+
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_celesta.html">lib/instruments/celesta</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_panFlute.html">lib/instruments/panFlute</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_styles.html">lib/styles</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
 </html>

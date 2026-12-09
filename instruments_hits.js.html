@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instruments/hits.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instruments/hits.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
+
+/** @module lib/instruments/hits */
+
+import {
+    bandResonator, frequencyMax, hitDynamic, hitSecondsMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
+} from './util.js';
+
+
+// A hit - the longest time that a drum hit's end fades over (seconds), and its noise bands' lowest center (Hz)
+const hitEndFade = 1;
+const hitBandLow = 25;
+
+
+// A hit's components - [kind, frequency, level, rise (seconds), first fade, knee, second fade] - from its tones (each its
+// frequency, times "toneScale" - a struck note's tones are ratios to its frequency) and its noise bands (each moved by
+// "bandShift" bands)
+function hitComponents(tones, bands, toneScale, bandShift) {
+    const components = [];
+    for (let ix = 0; ix &lt; tones.length; ix += 5) {
+        const [frequency, level, fadeFirst, knee, fadeSecond] = tones.slice(ix, ix + 5);
+        components.push(['tone', frequency * toneScale, level, 0, fadeFirst, knee, fadeSecond]);
+    }
+    for (let ix = 0; ix &lt; bands.length; ix += 6) {
+        const [band, level, rise, fadeFirst, knee, fadeSecond] = bands.slice(ix, ix + 6);
+        components.push(['noise', hitBandLow * 2 ** ((band + bandShift) / 3), level, rise, fadeFirst, knee, fadeSecond]);
+    }
+    return components;
+}
+
+
+// Synthesize a hit's components - each [kind ("tone" or "noise"), frequency (Hz), level (dB), rise (seconds), first fade
+// (dB per second), knee (seconds), second fade] - until they fade away, or for at most "secondsMax" seconds, the last
+// "endFade" seconds fading. The noise is the hit's own, the same each time (a xorshift generator, seeded).
+function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade) {
+    // The hit's length - until its slowest component fades to its end level, or its longest
+    const nyquist = frequencyMax * sampleRate;
+    const audible = components.filter(([, frequency]) => frequency &lt; nyquist);
+    const endLevel = Math.max(...audible.map(([, , level]) => level)) + noteEndLevel;
+    let hitSeconds = 0;
+    for (const [, , level, rise, fadeFirst, knee, fadeSecond] of audible) {
+        const toEnd = level - endLevel;
+        const firstSeconds = toEnd / -fadeFirst;
+        const seconds = firstSeconds &lt;= knee ? firstSeconds : knee + (toEnd + fadeFirst * knee) / -fadeSecond;
+        hitSeconds = Math.max(hitSeconds, rise + seconds);
+    }
+    const length = Math.ceil(Math.min(hitSeconds, secondsMax) * sampleRate);
+    const samples = new Float32Array(length);
+
+    // Each component - its sinusoid or its band's noise, through its envelope
+    let state = 0x9e3779b9 ^ seed;
+    for (const [kind, frequency, level, rise, fadeFirst, knee, fadeSecond] of audible) {
+        const riseLength = Math.max(1, Math.round(rise * sampleRate));
+        const kneeLength = riseLength + Math.round(knee * sampleRate);
+        const shrinkFirst = 10 ** (fadeFirst / 20 / sampleRate);
+        const shrinkSecond = 10 ** (fadeSecond / 20 / sampleRate);
+        const amplitude = 10 ** (level / 20);
+        if (kind === 'tone') {
+            // A decaying sinusoid - a complex number turned each sample
+            const turn = 2 * Math.PI * frequency / sampleRate;
+            const turnRe = Math.cos(turn);
+            const turnIm = Math.sin(turn);
+            let re = 1;
+            let im = 0;
+            let gain = amplitude;
+            let ixSample = 0;
+            for (const [end, shrink] of [[Math.min(kneeLength, length), shrinkFirst], [length, shrinkSecond]]) {
+                for (; ixSample &lt; end; ixSample++) {
+                    samples[ixSample] += gain * im;
+                    const nextRe = re * turnRe - im * turnIm;
+                    im = re * turnIm + im * turnRe;
+                    re = nextRe;
+                    gain *= shrink;
+                }
+            }
+        } else {
+            // The band's noise - a two-pole resonator's, normalized to an RMS of 1 (its variance, for uniform noise of
+            // variance 1/3)
+            const {a1, a2, variance} = bandResonator(frequency, sampleRate);
+            let gain = amplitude / Math.sqrt(variance);
+            let y1 = 0;
+            let y2 = 0;
+
+            // Its rise, and then its two fades - each a loop of its own, so a sample has no choices to make
+            let ixSample = 0;
+            for (const [end, shrink] of [[riseLength, 1], [kneeLength, shrinkFirst], [length, shrinkSecond]]) {
+                const isRise = shrink === 1;
+                for (const stop = Math.min(end, length); ixSample &lt; stop; ixSample++) {
+                    state ^= state &lt;&lt; 13;
+                    state ^= state >>> 17;
+                    state ^= state &lt;&lt; 5;
+                    const value = state / 0x80000000 + a1 * y1 + a2 * y2;
+                    y2 = y1;
+                    y1 = value;
+                    if (isRise) {
+                        samples[ixSample] += gain * value * ((ixSample + 1) / riseLength);
+                    } else {
+                        samples[ixSample] += gain * value;
+                        gain *= shrink;
+                    }
+                }
+            }
+        }
+    }
+
+    // The hit's end fades
+    const fadeLength = Math.min(Math.ceil(endFade * sampleRate), Math.ceil(length / 2));
+    for (let ix = 0; ix &lt; fadeLength; ix++) {
+        samples[length - 1 - ix] *= ix / fadeLength;
+    }
+    return samples;
+}
+
+
+/**
+ * Create a drum kit - an instrument whose notes are its drums' hits: a note is a drum's name (e.g. "kick"), and its
+ * dynamic is 0 (soft), 1 (medium), or 2 (hard). A hit is synthesized from measurements of a real drum's hit (its data),
+ * until it fades away (two seconds at most):
+ *
+ * - its tones - the drum's or the cymbal's resonances, each a sinusoid (starting at zero) that fades fast, and then
+ *   slowly
+ * - its noise - the stick's crack, the snare's wires, the cymbal's wash: noise in third-octave bands (each a two-pole
+ *   resonator's, normalized), each rising to its peak and fading fast, and then slowly
+ *
+ * A drum's hits are as loud as each other (a hit's volume is its gain's), but a hard hit is brighter than a soft one.
+ *
+ * @param {Object} data - The kit's data - each drum's hits, by its name: its soft, its medium, and its hard hit, each its
+ *     tones and its noise bands
+ * @returns {module:lib/instruments/index~Instrument}
+ */
+export function drumKit(data) {
+    const drumNames = Object.keys(data);
+    return {
+        'settings': null,
+        data,
+        'held': false,
+        'dynamic': hitDynamic,
+        'samples': (drumName, dynamic, sampleRate) => {
+            const [tones, bands] = data[drumName][dynamic];
+            const components = hitComponents(tones, bands, 1, 0);
+            const seed = (drumNames.indexOf(drumName) * 3 + dynamic + 1) * 0x85ebca6b;
+            return hitComponentsSamples(components, seed, sampleRate, hitSecondsMax, hitEndFade);
+        }
+    };
+}
+
+
+/**
+ * Create a struck instrument - an instrument whose notes are struck bars', tubes', tines', or drumheads' (a mallet's),
+ * which ring until they fade away (eight seconds at most). A note is the hit of its nearest recorded note (its data),
+ * at the nearest of the dynamics that it was recorded at, transposed: its tones, and its noise.
+ *
+ * @param {Object} settings - The instrument's settings: its notes' noise's "seed" (each instrument's is its own)
+ * @param {Array[]} data - The instrument's data - its recorded notes: for each, its note's number, its dynamic (0, soft -
+ *     1, medium - 2, hard), its tones (each's ratio to the note's frequency), and its noise bands
+ * @returns {module:lib/instruments/index~Instrument}
+ */
+export function struckInstrument(settings, data) {
+    return {
+        settings,
+        data,
+        'held': false,
+        'dynamic': (volume) => struckDynamic(data, noteDynamic(volume)),
+        'samples': (noteNumber, dynamic, sampleRate, {seconds = null} = {}) => (
+            struckSamples(settings, data, noteNumber, dynamic, sampleRate, seconds ?? noteSecondsMax)
+        )
+    };
+}
+
+
+// The nearest of the dynamics that a struck instrument's notes were recorded at
+function struckDynamic(data, dynamic) {
+    return data.reduce(
+        (nearest, [, recordedDynamic]) => (Math.abs(recordedDynamic - dynamic) &lt; Math.abs(nearest - dynamic) ? recordedDynamic : nearest),
+        data[0][1]
+    );
+}
+
+
+// Synthesize a struck instrument's note - the hit of its nearest recorded note at its dynamic (the nearest of those that
+// it was recorded at), its tones transposed (each is its ratio to the note's frequency) and its noise bands moved with
+// it, a band (a third of an octave) for each four semitones. A note's hits are as loud as each other (a note's volume is
+// its envelope's).
+function struckSamples(settings, data, noteNumber, dynamic, sampleRate, seconds) {
+    const nearestDynamic = struckDynamic(data, dynamic);
+    const hits = data.filter(([, recordedDynamic]) => recordedDynamic === nearestDynamic);
+    const [recorded, , tones, bands] = hits.reduce(
+        (nearest, hit) => (Math.abs(hit[0] - noteNumber) &lt; Math.abs(nearest[0] - noteNumber) ? hit : nearest)
+    );
+    const components = hitComponents(tones, bands, noteFrequency(noteNumber), Math.round((noteNumber - recorded) / 4));
+    const seed = ((settings.seed * 128 + noteNumber) * 3 + nearestDynamic + 1) * 0x9e3779b1;
+    return hitComponentsSamples(components, seed, sampleRate, Math.min(seconds, noteSecondsMax), noteEndFade);
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_celesta.html">lib/instruments/celesta</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_panFlute.html">lib/instruments/panFlute</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_styles.html">lib/styles</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

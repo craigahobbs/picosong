@@ -1,15 +1,17 @@
 ---
-name: plunk-songwriting
-description: Write an instrumental song or an album for Plunk, the jukebox that writes its own songs, as a Song
-  Markdown file that Plunk loads. Use it when asked to write, compose, arrange, or change a Plunk song or album.
+name: picosong-songwriting
+description: Write an instrumental song or an album for picosong, the library that plays songs in the browser, as a
+  Song Markdown file. Use it when asked to write, compose, arrange, or change a song or an album for picosong, or for
+  an application that plays its songs (Plunk, the jukebox).
 ---
 
-# Writing songs and albums for Plunk
+# Writing songs and albums for picosong
 
-Plunk (https://craigahobbs.github.io/plunk/) is a jukebox that plays instrumental songs that are written in Song Markdown - a song is its
-chords, the parts that its instruments and its drums play, and its arrangement, and Plunk plays it with its own
-synthesizer. You are the composer. You write a song in Song Markdown - a song file - or an album in Song Markdown
-that has its songs - an album file. Plunk's library loads the file.
+picosong (https://github.com/craigahobbs/picosong) is a library that plays instrumental songs that are written in Song
+Markdown - a song is its chords, the parts that its instruments and its drums play, and its arrangement, and picosong
+plays it with its own synthesizer. You are the composer. You write a song in Song Markdown - a song file - or an album
+in Song Markdown that has its songs - an album file. An application that plays songs with picosong - Plunk
+(https://craigahobbs.github.io/plunk/), a jukebox, is one - loads the file.
 
 ## Your reply
 
@@ -27,7 +29,7 @@ that has its songs - an album file. Plunk's library loads the file.
   your name, as a model (e.g. "claude-opus"). The songs of an album have neither.
 - The file has what Song Markdown has, and nothing else - what a step decides that the file has no place for
   ("seconds", "style", "key", "use", "purpose") is not in the file
-- Plunk checks a file as it loads it - each error names its line - and checks that a player could play each part
+- picosong checks a file as it is loaded - each error names its line - and checks that a player could play each part
   (see "Check the song file"). If you are told its errors, correct them, and write the complete, corrected song
   (or album) again - to a file, or as your reply, as before.
 
@@ -208,9 +210,9 @@ and its typical lengths, in minutes and seconds:
 - Other Styles: newAge (56-92, 4x2, 3:30-4:30), holiday (88-150, 4x2, 2:15-3:00), childrens (96-140, 4x2, 1:15-2:00)
 
 A style has a guide - its harmony, its form, its instruments' parts, its groove (with a bar of its drums), and its
-ways to stand out. The guides are published at https://craigahobbs.github.io/plunk/data/styles.json - its "styles", by "id" - so read the
-song's style's guide there, if you can. Otherwise, write from its family's guide, and from what you know of the
-style:
+ways to stand out. The guides are published at https://craigahobbs.github.io/picosong/styles.json - its "styles", by
+"id" - so read the song's style's guide there, if you can. Otherwise, write from its family's guide, and from what you
+know of the style:
 
 ### Rock
 
@@ -411,7 +413,7 @@ per minute. Its instrument voices ("## Voices") each have an instrument and a vo
   voices, and then loudly by them all. A song is as long as its form.
 - A voice plays its instrument's notes - see the instruments below. A note that's far outside of an
   instrument's range sounds poor.
-- Plunk plays with a little expression - a guitar's chord is strummed (down on the beat, and up off it),
+- A song is played with a little expression - a guitar's chord is strummed (down on the beat, and up off it),
   and a hi-hat, a ride, a shaker, and a tambourine are louder on the beat than between the beats.
 - The **limits**: a song has at most 8 voices, 8 drum voices, 20 sections, and 80 form lines. A section has at
   most 32 bars, a step at most 8 notes (4 drum sounds), and an artwork at most 40 shapes. A title is at most 100

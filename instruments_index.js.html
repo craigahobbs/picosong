@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: instruments/index.js</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: instruments/index.js</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
+
+/** @module lib/instruments/index */
+
+import {hitSecondsMax} from './util.js';
+
+
+/**
+ * An instrument - what synthesizes a note's samples. A song's instrument that isn't oscillators has a module of its name
+ * (lib/instruments/&lt;name>.js) that exports its instrument, however its notes are made:
+ *
+ * - from measurements of a real instrument's notes - a plucked or a struck string's (see
+ *   [pluckedInstrument]{@link module:lib/instruments/plucked.pluckedInstrument}), a held note's (see
+ *   [heldInstrument]{@link module:lib/instruments/held.heldInstrument}), or a mallet's or a drum's hit (see
+ *   [struckInstrument]{@link module:lib/instruments/hits.struckInstrument} and
+ *   [drumKit]{@link module:lib/instruments/hits.drumKit})
+ * - from another instrument's - its data with its own settings (a mandolin is a guitar's shorter, brighter strings, in
+ *   pairs), or its notes (a string section is its cellos', its violas', and its violins')
+ * - computed, in code (the organ, the electric piano)
+ *
+ * What an instrument sounds like is its module's, all of it - a note has no options but how much of it is synthesized.
+ * How it's played (its envelope, its gain, its vibrato, its place) is the synthesizer's, and what a songwriter knows of
+ * it (its range, its group) is the song model's (lib/music.js) - each by the instrument's name.
+ *
+ * @typedef {Object} Instrument
+ * @property {?Object} settings - The instrument's settings - what's its own of its kind (null if it has none)
+ * @property {?(Object|Array)} data - The data that the instrument's notes are synthesized from - a real instrument's
+ *     measurements, mostly (null if it has none)
+ * @property {boolean} held - If true, the instrument's notes are held for as long as they're played - otherwise, they
+ *     ring until they fade away
+ * @property {function} dynamic - Get a note's dynamic for its volume (from 0 to 1) - from 0 (pp) through 1 (mf) to 2
+ *     (ff). A note's dynamic is its tone (a louder note is brighter), not its loudness: its samples are as loud at any
+ *     dynamic, and its volume is its envelope's.
+ * @property {function} samples - Synthesize a note: "samples(note, dynamic, sampleRate, {seconds})" returns its samples
+ *     (a Float32Array). The note is a MIDI note number (a drum kit's is a drum's name), and "seconds" are the most of it
+ *     that are synthesized - by default, all of it (eight seconds of a held note). A note that's released sooner needs
+ *     only its start - its start is the longer note's but for its noise, which is the note's own for its length. A
+ *     note's samples are the same each time.
+ */
+
+
+// The instruments' modules - an instrument's module is tens of kilobytes (its measurements), and a song plays a few
+// instruments, so a module is imported when its instrument is first loaded (see instrumentsLoad), and never before
+const instrumentModules = {
+    'accordion': () => import('./accordion.js'),
+    'acousticGuitar': () => import('./acousticGuitar.js'),
+    'banjo': () => import('./banjo.js'),
+    'bass': () => import('./bass.js'),
+    'bassoon': () => import('./bassoon.js'),
+    'bell': () => import('./bell.js'),
+    'brass': () => import('./brass.js'),
+    'celesta': () => import('./celesta.js'),
+    'cello': () => import('./cello.js'),
+    'choir': () => import('./choir.js'),
+    'clarinet': () => import('./clarinet.js'),
+    'drums': () => import('./drums.js'),
+    'electricGuitar': () => import('./electricGuitar.js'),
+    'electricPiano': () => import('./electricPiano.js'),
+    'flute': () => import('./flute.js'),
+    'frenchHorn': () => import('./frenchHorn.js'),
+    'glockenspiel': () => import('./glockenspiel.js'),
+    'guitar': () => import('./guitar.js'),
+    'harmonica': () => import('./harmonica.js'),
+    'harp': () => import('./harp.js'),
+    'harpsichord': () => import('./harpsichord.js'),
+    'honkyTonkPiano': () => import('./honkyTonkPiano.js'),
+    'kalimba': () => import('./kalimba.js'),
+    'mandolin': () => import('./mandolin.js'),
+    'marimba': () => import('./marimba.js'),
+    'musicBox': () => import('./musicBox.js'),
+    'mutedGuitar': () => import('./mutedGuitar.js'),
+    'mutedTrumpet': () => import('./mutedTrumpet.js'),
+    'oboe': () => import('./oboe.js'),
+    'organ': () => import('./organ.js'),
+    'panFlute': () => import('./panFlute.js'),
+    'piano': () => import('./piano.js'),
+    'pipeOrgan': () => import('./pipeOrgan.js'),
+    'pizzicato': () => import('./pizzicato.js'),
+    'saxophone': () => import('./saxophone.js'),
+    'sitar': () => import('./sitar.js'),
+    'slapBass': () => import('./slapBass.js'),
+    'steelDrum': () => import('./steelDrum.js'),
+    'steelGuitar': () => import('./steelGuitar.js'),
+    'strings': () => import('./strings.js'),
+    'timpani': () => import('./timpani.js'),
+    'trombone': () => import('./trombone.js'),
+    'trumpet': () => import('./trumpet.js'),
+    'tuba': () => import('./tuba.js'),
+    'ukulele': () => import('./ukulele.js'),
+    'uprightBass': () => import('./uprightBass.js'),
+    'vibraphone': () => import('./vibraphone.js'),
+    'violin': () => import('./violin.js'),
+    'whistle': () => import('./whistle.js'),
+    'xylophone': () => import('./xylophone.js')
+};
+
+
+/**
+ * The instruments' names - each is its module's (lib/instruments/&lt;name>.js), and the drum kit's is "drums"
+ *
+ * @type {string[]}
+ */
+export const instrumentNames = Object.keys(instrumentModules);
+
+
+/**
+ * The longest time of a drum's hit, in seconds
+ *
+ * @type {number}
+ */
+export const instrumentHitSeconds = hitSecondsMax;
+
+
+// The instruments that are loaded, by name, and the promises of those that were asked for
+const instrumentsLoaded = {};
+const instrumentPromises = {};
+
+
+/**
+ * Load instruments - an instrument's module is imported when it's first loaded. A note of an instrument that isn't
+ * loaded can't be synthesized.
+ *
+ * @async
+ * @param {?string[]} [names = null] - The instruments' names - null for all of them (see
+ *     [instrumentNames]{@link module:lib/instruments/index.instrumentNames})
+ */
+export async function instrumentsLoad(names = null) {
+    await Promise.all((names ?? instrumentNames).map((name) => {
+        // A module that couldn't be imported (a network's error) is imported again when its instrument is next loaded
+        instrumentPromises[name] ??= (async () => {
+            instrumentsLoaded[name] = (await instrumentModules[name]())[name];
+        })().catch((error) => {
+            delete instrumentPromises[name];
+            throw error;
+        });
+        return instrumentPromises[name];
+    }));
+}
+
+
+/**
+ * Get an instrument that's loaded
+ *
+ * @param {string} name - The instrument's name
+ * @returns {module:lib/instruments/index~Instrument}
+ * @throws {Error} The instrument isn't loaded
+ */
+export function instrumentGet(name) {
+    const instrument = instrumentsLoaded[name] ?? null;
+    if (instrument === null) {
+        throw new Error(`The "${name}" instrument isn't loaded - see instrumentsLoad`);
+    }
+    return instrument;
+}
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-lib_index.html">lib/index</a></li><li><a href="module-lib_instruments_accordion.html">lib/instruments/accordion</a></li><li><a href="module-lib_instruments_acousticGuitar.html">lib/instruments/acousticGuitar</a></li><li><a href="module-lib_instruments_banjo.html">lib/instruments/banjo</a></li><li><a href="module-lib_instruments_bass.html">lib/instruments/bass</a></li><li><a href="module-lib_instruments_bassoon.html">lib/instruments/bassoon</a></li><li><a href="module-lib_instruments_bell.html">lib/instruments/bell</a></li><li><a href="module-lib_instruments_brass.html">lib/instruments/brass</a></li><li><a href="module-lib_instruments_celesta.html">lib/instruments/celesta</a></li><li><a href="module-lib_instruments_cello.html">lib/instruments/cello</a></li><li><a href="module-lib_instruments_choir.html">lib/instruments/choir</a></li><li><a href="module-lib_instruments_clarinet.html">lib/instruments/clarinet</a></li><li><a href="module-lib_instruments_drums.html">lib/instruments/drums</a></li><li><a href="module-lib_instruments_electricGuitar.html">lib/instruments/electricGuitar</a></li><li><a href="module-lib_instruments_electricPiano.html">lib/instruments/electricPiano</a></li><li><a href="module-lib_instruments_flute.html">lib/instruments/flute</a></li><li><a href="module-lib_instruments_frenchHorn.html">lib/instruments/frenchHorn</a></li><li><a href="module-lib_instruments_glockenspiel.html">lib/instruments/glockenspiel</a></li><li><a href="module-lib_instruments_guitar.html">lib/instruments/guitar</a></li><li><a href="module-lib_instruments_harmonica.html">lib/instruments/harmonica</a></li><li><a href="module-lib_instruments_harp.html">lib/instruments/harp</a></li><li><a href="module-lib_instruments_harpsichord.html">lib/instruments/harpsichord</a></li><li><a href="module-lib_instruments_held.html">lib/instruments/held</a></li><li><a href="module-lib_instruments_hits.html">lib/instruments/hits</a></li><li><a href="module-lib_instruments_honkyTonkPiano.html">lib/instruments/honkyTonkPiano</a></li><li><a href="module-lib_instruments_index.html">lib/instruments/index</a></li><li><a href="module-lib_instruments_kalimba.html">lib/instruments/kalimba</a></li><li><a href="module-lib_instruments_mandolin.html">lib/instruments/mandolin</a></li><li><a href="module-lib_instruments_marimba.html">lib/instruments/marimba</a></li><li><a href="module-lib_instruments_musicBox.html">lib/instruments/musicBox</a></li><li><a href="module-lib_instruments_mutedGuitar.html">lib/instruments/mutedGuitar</a></li><li><a href="module-lib_instruments_mutedTrumpet.html">lib/instruments/mutedTrumpet</a></li><li><a href="module-lib_instruments_oboe.html">lib/instruments/oboe</a></li><li><a href="module-lib_instruments_organ.html">lib/instruments/organ</a></li><li><a href="module-lib_instruments_panFlute.html">lib/instruments/panFlute</a></li><li><a href="module-lib_instruments_piano.html">lib/instruments/piano</a></li><li><a href="module-lib_instruments_pipeOrgan.html">lib/instruments/pipeOrgan</a></li><li><a href="module-lib_instruments_pizzicato.html">lib/instruments/pizzicato</a></li><li><a href="module-lib_instruments_plucked.html">lib/instruments/plucked</a></li><li><a href="module-lib_instruments_saxophone.html">lib/instruments/saxophone</a></li><li><a href="module-lib_instruments_sitar.html">lib/instruments/sitar</a></li><li><a href="module-lib_instruments_slapBass.html">lib/instruments/slapBass</a></li><li><a href="module-lib_instruments_steelDrum.html">lib/instruments/steelDrum</a></li><li><a href="module-lib_instruments_steelGuitar.html">lib/instruments/steelGuitar</a></li><li><a href="module-lib_instruments_strings.html">lib/instruments/strings</a></li><li><a href="module-lib_instruments_timpani.html">lib/instruments/timpani</a></li><li><a href="module-lib_instruments_trombone.html">lib/instruments/trombone</a></li><li><a href="module-lib_instruments_trumpet.html">lib/instruments/trumpet</a></li><li><a href="module-lib_instruments_tuba.html">lib/instruments/tuba</a></li><li><a href="module-lib_instruments_ukulele.html">lib/instruments/ukulele</a></li><li><a href="module-lib_instruments_uprightBass.html">lib/instruments/uprightBass</a></li><li><a href="module-lib_instruments_util.html">lib/instruments/util</a></li><li><a href="module-lib_instruments_vibraphone.html">lib/instruments/vibraphone</a></li><li><a href="module-lib_instruments_violin.html">lib/instruments/violin</a></li><li><a href="module-lib_instruments_whistle.html">lib/instruments/whistle</a></li><li><a href="module-lib_instruments_xylophone.html">lib/instruments/xylophone</a></li><li><a href="module-lib_model.html">lib/model</a></li><li><a href="module-lib_music.html">lib/music</a></li><li><a href="module-lib_play.html">lib/play</a></li><li><a href="module-lib_playability.html">lib/playability</a></li><li><a href="module-lib_render.html">lib/render</a></li><li><a href="module-lib_renderTap.html">lib/renderTap</a></li><li><a href="module-lib_skill.html">lib/skill</a></li><li><a href="module-lib_songMarkdownParser.html">lib/songMarkdownParser</a></li><li><a href="module-lib_songMarkdownString.html">lib/songMarkdownString</a></li><li><a href="module-lib_steps.html">lib/steps</a></li><li><a href="module-lib_styles.html">lib/styles</a></li><li><a href="module-lib_synth.html">lib/synth</a></li><li><a href="module-lib_wav.html">lib/wav</a></li></ul><h3>Classes</h3><ul><li><a href="module-lib_play.SongAudio.html">SongAudio</a></li><li><a href="module-lib_play.SongPlayback.html">SongPlayback</a></li><li><a href="module-lib_synth.Synth.html">Synth</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.5</a>
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
