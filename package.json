@@ -1,7 +1,7 @@
 {
     "type": "module",
     "name": "picosong",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
     "keywords": [
         "music",
