@@ -36,13 +36,17 @@ help:
 	@echo '            [site]'
 
 
-# The site: the documentation, with the song-writing skill's file and the styles' data at its root - where they're
-# published (see lib/skill.js)
+# The site: the API documentation, with the song-writing skill's file and the styles' data at its root - where they're
+# published (see lib/skill.js) - and the pages of Song Markdown's guide (song-markdown/) and of the song and album
+# models (model/), whose documents are generated (see tools/site.js)
 .PHONY: site
+commit: site
 site: doc
 	rm -rf build/site
 	mkdir -p build/site
 	rsync -a build/doc/ build/site/
 	cp SKILL.md styles.json build/site/
+	cp -R static/* build/site/
+	$(NODE_SHELL) node tools/site.js build/site
 
 _gh-pages: site
