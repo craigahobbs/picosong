@@ -13,6 +13,10 @@
     ],
     "homepage": "https://github.com/craigahobbs/picosong#readme",
     "bugs": "https://github.com/craigahobbs/picosong/issues",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/craigahobbs/picosong.git"
+    },
     "license": "MIT",
     "author": {
         "name": "Craig A. Hobbs",
