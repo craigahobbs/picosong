@@ -72,8 +72,9 @@ The library, `lib/`:
 - `lib/steps.js` - a song's steps: how its parts, its chords, its form, and its expression are played (`songSteps`),
   and its stereo mix - each voice's place (`songPans`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
-  and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's picosong's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
+  and into any node. It began as a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - MarkdownUp no longer
+  has that synthesizer (it plays its songs with picosong - its `song*` functions), so there's no other copy to keep the
+  same. What's picosong's own since the port: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
   see `lib/instruments/`: all but the synthesizers, the clavinet, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
