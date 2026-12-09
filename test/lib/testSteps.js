@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {beatChord, partBars, patternNotes, songPans, songSeconds, songSteps, stepMs} from '../../lib/steps.js';
 import {originals, testSong} from './util.js';

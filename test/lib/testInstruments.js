@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax} from '../../lib/instruments/util.js';
 import {instrumentGet, instrumentHitSeconds, instrumentNames, instrumentsLoad} from '../../lib/instruments/index.js';

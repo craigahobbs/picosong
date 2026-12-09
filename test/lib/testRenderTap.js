@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {renderTapName, renderTapProcessor} from '../../lib/renderTap.js';
 import {strict as assert} from 'node:assert';
@@ -16,7 +16,7 @@ class MockProcessor {
 
 
 test('renderTapProcessor', () => {
-    assert.equal(renderTapName, 'plunk-render-tap');
+    assert.equal(renderTapName, 'picosong-render-tap');
     const Processor = renderTapProcessor(MockProcessor);
     const processor = new Processor();
 

@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {instrumentGet, instrumentNames, instrumentsLoad} from '../../lib/instruments/index.js';
 import {strict as assert} from 'node:assert';

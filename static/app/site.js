@@ -3,7 +3,7 @@
 
 /** @module app/site */
 
-import {songTypes, typeJSON} from 'plunk/lib/model.js';
+import {songTypes, typeJSON} from 'picosong/lib/model.js';
 
 
 /** The URL of the Plunk application - an album's website plays the album with the application's files */

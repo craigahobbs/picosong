@@ -3,8 +3,8 @@
 
 /** @module app/sounds */
 
-import {Synth, synthLoad, synthTail} from 'plunk/lib/synth.js';
-import {drums, instruments, instrumentsByName, pitchNumbers} from 'plunk/lib/music.js';
+import {Synth, synthLoad, synthTail} from 'picosong/lib/synth.js';
+import {drums, instruments, instrumentsByName, pitchNumbers} from 'picosong/lib/music.js';
 import {buttonElements} from './elements.js';
 
 

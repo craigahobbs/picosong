@@ -5,10 +5,10 @@
 
 import {albumArtwork, artworkElements, songArtwork} from './artwork.js';
 import {buttonElements, linkElements} from './elements.js';
-import {formatTime} from 'plunk/lib/model.js';
+import {formatTime} from 'picosong/lib/model.js';
 import {markdownElements} from 'bare-script/lib/include.js';
 import {paramsHref} from './params.js';
-import {songSeconds} from 'plunk/lib/steps.js';
+import {songSeconds} from 'picosong/lib/steps.js';
 
 
 // The notice of the user's albums that can't be stored (the browser's storage is full)

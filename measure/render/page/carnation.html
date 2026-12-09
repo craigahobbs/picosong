@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><body><script type="module">
 const which = new URL(location.href).searchParams.get('build');
-const index = await import(`/${which}/plunk/lib/index.js`);
+const index = await import(`/${which}/picosong/lib/index.js`);
 try {
     const songs = await (await fetch('/page/carnation.json')).json();
     const log = [];

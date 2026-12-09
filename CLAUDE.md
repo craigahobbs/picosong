@@ -24,29 +24,34 @@ Package-specific targets:
 - `make run` - `make app`, then `python3 -m http.server --directory build/app` (for the user, not for a coding agent -
   it starts a server that never returns)
 
-## What Plunk is
+## What picosong and Plunk are
 
-Plunk is first a song playback library, as PicoVox is a speech library: a song model - written as a songwriter thinks
+picosong is a song playback library, as PicoVox is a speech library: a song model - written as a songwriter thinks
 of it - its validation, and its synthesizer, which renders a song to audio with Web Audio and streams it as it renders
 (`lib/` - its API is `lib/index.js`: `play`, `stream`, `render`, `toWav`, and the classes that a player is built of).
 
-The Plunk application (`static/app/`) exposes it: a jukebox that writes its own songs - a player of albums and songs, a
+The Plunk application (`static/app/`) is built on it: a jukebox that writes its own songs - a player of albums and songs, a
 way to have an AI model write songs and albums (a prompt to copy into a chat with a model, and the model's reply to
 paste back - see "Writing songs"), and a way to try out music genres. It was first built as a BareScript application,
 MusicJukebox, and rebuilt in JavaScript so that a song plays as the browser's audio (see "Playback").
 
 There is no bundler and no framework - the browser loads the ES modules as they are. The application imports the
-library by its package name (`plunk/lib/<module>.js` - `package.json`'s `exports` makes the package import itself),
+library by its package name (`picosong/lib/<module>.js` - `package.json`'s `exports` makes the package import itself),
 and the library and the application import their dependencies by package name: `bare-script` (its `lib/include.js` has
 the Schema Markdown, Markdown, and URL functions - the models, their validation, their documentation, and the URL
 parameters) and, for the application only, `picovox` (speech synthesis - reading aloud). The library has no runtime
 dependency but `bare-script`.
 
 `make app` lays out `build/app/` as it's published: `static/`'s files (so the application is `app/`), the dependencies
-(`bare-script/`, `picovox/`), the library as a package (`plunk/` - `lib/`, `package.json`, `README.md`, `LICENSE`), and
+(`bare-script/`, `picovox/`), the library as a package (`picosong/` - `lib/`, `package.json`, `README.md`, `LICENSE`), and
 the API documentation (`doc/`). It rewrites the package imports as relative imports (any `from '<package>` in a file of
 `app/`, `lib/`, or `*/lib/` - so text that isn't an import mustn't look like one: see `siteFiles`, and the test that
 checks the application's and the library's files).
+The library is moving to a repository of its own, `picosong` (this one, renamed), and the application to a new
+`plunk` repository that depends on it and is published where the application is now
+(https://craigahobbs.github.io/plunk/). Until the split, they're both here: the library's files (`lib/`, `test/lib/`,
+`measure/`, `tools/songmd.js`, the Makefile) are licensed as picosong's, and the application's (`static/`, `test/app/`,
+`tools/skill.js`, `tools/skillTexts.js`) as Plunk's.
 `static/lib/app.js` is a shim - the application was published at `lib/app.js`, and an album's website that was
 downloaded then imports it from there. The package isn't published to npm (`plunk` is taken) - it's private, with its
 `exports` ready for a name.

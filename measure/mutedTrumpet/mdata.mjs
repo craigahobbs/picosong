@@ -61,7 +61,7 @@ console.log(`${noteName(LOW)}-${noteName(HIGH)} from`, takes.pp.map((n) => noteN
 
 const body = table.map((row) => `        ${JSON.stringify(row)}`).join(',\n');
 const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/mutedTrumpetData */
 

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><body><script type="module">
 const which = new URL(location.href).searchParams.get('build');
-const index = await import(`/${which}/plunk/lib/index.js`);
+const index = await import(`/${which}/picosong/lib/index.js`);
 let tasks = [];
 new PerformanceObserver((list) => { for (const e of list.getEntries()) tasks.push(e.duration); }).observe({'type': 'longtask', 'buffered': true});
 try {

@@ -9,8 +9,8 @@ import {
 } from './views.js';
 import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
-import {findSongMarkdown, parseSongMarkdown} from 'plunk/lib/songMarkdownParser.js';
-import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from 'plunk/lib/model.js';
+import {findSongMarkdown, parseSongMarkdown} from 'picosong/lib/songMarkdownParser.js';
+import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from 'picosong/lib/model.js';
 import {linkElements, renderElements} from './elements.js';
 import {paramsHref, paramsParse} from './params.js';
 import {promptLinkText, promptText} from './prompt.js';
@@ -22,9 +22,9 @@ import {Player} from './player.js';
 import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
-import {instrumentsByName} from 'plunk/lib/music.js';
-import {songPlayability} from 'plunk/lib/playability.js';
-import {synthLoad} from 'plunk/lib/synth.js';
+import {instrumentsByName} from 'picosong/lib/music.js';
+import {songPlayability} from 'picosong/lib/playability.js';
+import {synthLoad} from 'picosong/lib/synth.js';
 
 
 // The views of the "Library" tab

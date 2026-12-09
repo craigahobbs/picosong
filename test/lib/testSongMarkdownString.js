@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {albumMarkdownString, artworkMarkdownString, barMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
 import {findSongMarkdown, parseSongMarkdown} from '../../lib/songMarkdownParser.js';

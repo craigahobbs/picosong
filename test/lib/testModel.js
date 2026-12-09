@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {barsChordNote, chordCounts, chordsErrors, formatTime, songTypes, typeError, typeJSON, validateAlbum,
     validateArtwork, validateSong} from '../../lib/model.js';

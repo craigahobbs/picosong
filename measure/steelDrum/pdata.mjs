@@ -59,7 +59,7 @@ for (const dynamic of [0, 1, 2]) {
 }
 
 const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/steelDrumData */
 

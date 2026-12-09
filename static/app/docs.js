@@ -3,10 +3,10 @@
 
 /** @module app/docs */
 
-import {artworkMarkdownString, songMarkdownString} from 'plunk/lib/songMarkdownString.js';
-import {drums, instruments} from 'plunk/lib/music.js';
+import {artworkMarkdownString, songMarkdownString} from 'picosong/lib/songMarkdownString.js';
+import {drums, instruments} from 'picosong/lib/music.js';
 import {markdownElements, markdownEscape, markdownParse, schemaDocMarkdown} from 'bare-script/lib/include.js';
-import {songTypes} from 'plunk/lib/model.js';
+import {songTypes} from 'picosong/lib/model.js';
 
 
 /** An example song - a valid song model, in the song model's order */

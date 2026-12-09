@@ -3,8 +3,8 @@
 
 /** @module app/output */
 
-import {encodeWav} from 'plunk/lib/wav.js';
-import {renderSampleRate} from 'plunk/lib/render.js';
+import {encodeWav} from 'picosong/lib/wav.js';
+import {renderSampleRate} from 'picosong/lib/render.js';
 
 
 // The silence that the media element loops, in seconds - and its sample rate

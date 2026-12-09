@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {Synth, reverbImpulse, synthInstruments, synthSounds, synthSources, synthTail} from '../../lib/synth.js';
 import {drums, instruments, instrumentsByName} from '../../lib/music.js';

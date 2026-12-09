@@ -3,8 +3,8 @@
 
 /** @module app/genres */
 
-import {barMarkdownString} from 'plunk/lib/songMarkdownString.js';
-import {formatTime} from 'plunk/lib/model.js';
+import {barMarkdownString} from 'picosong/lib/songMarkdownString.js';
+import {formatTime} from 'picosong/lib/model.js';
 
 
 /**

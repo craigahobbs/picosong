@@ -3,7 +3,7 @@
 
 /** @module app/library */
 
-import {songTypes, typeJSON, validateAlbum} from 'plunk/lib/model.js';
+import {songTypes, typeJSON, validateAlbum} from 'picosong/lib/model.js';
 
 
 /** The local storage key of the user's albums - the JSON of an array of album models */

@@ -1,9 +1,9 @@
 {
     "type": "module",
-    "name": "plunk",
+    "name": "picosong",
     "version": "0.1.0",
     "private": true,
-    "description": "Plunk - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
+    "description": "picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
     "keywords": [
         "music",
         "song",
@@ -12,8 +12,8 @@
         "jukebox",
         "songwriting"
     ],
-    "homepage": "https://github.com/craigahobbs/plunk#readme",
-    "bugs": "https://github.com/craigahobbs/plunk/issues",
+    "homepage": "https://github.com/craigahobbs/picosong#readme",
+    "bugs": "https://github.com/craigahobbs/picosong/issues",
     "license": "MIT",
     "author": {
         "name": "Craig A. Hobbs",

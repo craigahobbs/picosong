@@ -44,7 +44,7 @@ const knocks = banjoData.knocks.map(({level: [level, slope], shape, decay}) => (
 }));
 const quote = (value) => JSON.stringify(value).replaceAll('"', "'");
 const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/sitarData */
 

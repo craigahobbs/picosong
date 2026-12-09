@@ -119,7 +119,7 @@ console.log('fundamentals raised', fundamentals);
 
 const body = table.map((row) => `        ${JSON.stringify(row)}`).join(',\n');
 const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/celloData */
 

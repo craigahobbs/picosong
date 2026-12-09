@@ -1,10 +1,10 @@
-# Plunk
+# picosong
 
-**Plunk - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer.**
+**picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer.**
 
-A Plunk song is a JSON object - chords bar by bar, parts that repeat, a melody, drums, and an arrangement - and Plunk
+A picosong song is a JSON object - chords bar by bar, parts that repeat, a melody, drums, and an arrangement - and picosong
 plays it: it renders the song to audio with Web Audio, sixty-some instruments and two dozen drum sounds, and streams it
-as it renders, so a song starts playing in a few tens of milliseconds. Plunk is to songs what
+as it renders, so a song starts playing in a few tens of milliseconds. picosong is to songs what
 [PicoVox](https://github.com/craigahobbs/picovox#readme) is to speech.
 
 [The Plunk application](https://craigahobbs.github.io/plunk/), a jukebox that writes its own songs, is built on it.
@@ -12,13 +12,13 @@ as it renders, so a song starts playing in a few tens of milliseconds. Plunk is 
 
 ## Installation
 
-Plunk isn't published to npm yet - install it from GitHub:
+picosong isn't published to npm yet - install it from GitHub:
 
 ```sh
-npm install github:craigahobbs/plunk
+npm install github:craigahobbs/picosong
 ```
 
-Plunk is ESM-only, and it plays songs in current browsers (Chrome, Edge, Firefox, and Safari). Under Node, it validates
+picosong is ESM-only, and it plays songs in current browsers (Chrome, Edge, Firefox, and Safari). Under Node, it validates
 songs - there's no Web Audio to render them.
 
 
@@ -29,7 +29,7 @@ Play a song (call it from a click, so the browser lets the audio start):
 ```html
 <button id="play">Play</button>
 <script type="module">
-    import {play} from './node_modules/plunk/lib/index.js';
+    import {play} from './node_modules/picosong/lib/index.js';
 
     const song = await (await fetch('song.json')).json();
     document.getElementById('play').onclick = () => {
@@ -39,12 +39,12 @@ Play a song (call it from a click, so the browser lets the audio start):
 </script>
 ```
 
-(With a bundler or an import map, import from `'plunk'`.)
+(With a bundler or an import map, import from `'picosong'`.)
 
 Render a song and save it as a WAV file:
 
 ```js
-import {render, toWav} from 'plunk';
+import {render, toWav} from 'picosong';
 
 const {channels, sampleRate} = await render(song, {'onProgress': (fraction) => console.log(fraction)});
 const url = URL.createObjectURL(new Blob([toWav(channels, sampleRate)], {'type': 'audio/wav'}));
@@ -53,7 +53,7 @@ const url = URL.createObjectURL(new Blob([toWav(channels, sampleRate)], {'type':
 Stream a song - a quarter of a second at a time, as it's rendered:
 
 ```js
-import {stream} from 'plunk';
+import {stream} from 'picosong';
 
 for await (const block of stream(song)) {
     // block is [left, right] - Float32Arrays of 44.1 kHz samples
@@ -193,7 +193,7 @@ The application has no build step and two runtime dependencies besides the libra
 
 ## Development
 
-Plunk is developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme).
+picosong is developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme).
 
 ~~~
 make commit

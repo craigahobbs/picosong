@@ -3,8 +3,8 @@
 
 /** @module app/player */
 
-import {SongPlayback, renderAudio} from 'plunk/lib/play.js';
-import {renderSeconds} from 'plunk/lib/render.js';
+import {SongPlayback, renderAudio} from 'picosong/lib/play.js';
+import {renderSeconds} from 'picosong/lib/render.js';
 
 
 // The most songs whose audio is kept - the playing song's, the next song's, and the song's that was just played
