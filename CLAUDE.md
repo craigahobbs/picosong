@@ -74,8 +74,9 @@ The library, `lib/`:
   as other instruments (`songPlayedAs` - an experimental instrument, `instrumentsExperimental` in `lib/music.js`, isn't
   one of a song's, so it's heard in a song this way: the listening page, `measure/listen.html`)
 - `lib/synth.js` - the synthesizer: the instruments' and the drums' Web Audio graphs (`Synth`), for any audio context
-  and into any node. It's a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - keep the two the same, but for
-  what's picosong's own: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
+  and into any node. It began as a port of MarkdownUp's `windowPlayNote` and `windowPlaySound` - MarkdownUp no longer
+  has that synthesizer (it plays its songs with picosong - its `song*` functions), so there's no other copy to keep the
+  same. What's picosong's own since the port: the instruments whose notes are an instrument module's samples (an instrument's `source` setting -
   see `lib/instruments/`: all but the synthesizers, the clavinet, and the like, whose notes
   are oscillators'), the organ's rotary speaker (`Synth.rotary`, `synthRotaries`), the drum kit's sounds
   (`synthKitSounds` - the drum kit is an instrument module, too), the stereo mix (a note's or a drum sound's pan - its
