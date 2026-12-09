@@ -1,11 +1,14 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {docsElements, docsExample, docsMarkdown, docsURL, songMarkdownFormat} from '../../static/app/docs.js';
+import {
+    artworkMarkdownFormat, docsElements, docsExample, docsInstruments, docsMarkdown, docsURL, songMarkdownFormat
+} from '../../static/app/docs.js';
 import {elementsText, findElements} from './util.js';
 import {songTypes, typeJSON, validateSong} from '../../lib/model.js';
 import {strict as assert} from 'node:assert';
 import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {skill} from '../../lib/skill.js';
 import test from 'node:test';
 
 
@@ -113,6 +116,12 @@ test('songMarkdownFormat', () => {
     const text = lines.join('\n');
     assert.equal(text.includes(']('), false);
     assert.equal(songMarkdownFormat(true).join('\n').replace(/\[([^\]]+)\]\(#[^)]+\)/g, '$1'), text);
+
+    // The guide is the text of picosong's song-writing skill's - its song file, its artwork, and its instruments and
+    // its drums. The skill's file is written by hand, so a change to either is made to both.
+    const {full} = skill();
+    assert.equal(full.includes(`\n# The song file\n\n${text}\n\n${docsInstruments().join('\n')}\n`), true);
+    assert.equal(full.includes(`\n${artworkMarkdownFormat().join('\n')}\n\n# The song file\n`), true);
 
     // The example song is valid Song Markdown - it's the example song
     const ixExample = lines.indexOf('# Song: First Light');

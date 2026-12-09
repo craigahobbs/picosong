@@ -20,7 +20,7 @@ Local Makefile overrides:
 Package-specific targets:
 
 - `make app` - assemble the deployable static application into `build/app/` (used by gh-pages) - with the
-  song-writing skill's file, `build/app/SKILL.md`, which `tools/skill.js` generates
+  song-writing skill's file, `SKILL.md`, and the styles' data, `styles.json`, at its root
 - `make run` - `make app`, then `python3 -m http.server --directory build/app` (for the user, not for a coding agent -
   it starts a server that never returns)
 
@@ -29,6 +29,8 @@ Package-specific targets:
 picosong is a song playback library, as PicoVox is a speech library: a song model - written as a songwriter thinks
 of it - its validation, and its synthesizer, which renders a song to audio with Web Audio and streams it as it renders
 (`lib/` - its API is `lib/index.js`: `play`, `stream`, `render`, `toWav`, and the classes that a player is built of).
+It has the song-writing skill, too - what an AI model needs to know to write its songs (`SKILL.md`, and `skill()` - see
+"The song-writing skill").
 
 The Plunk application (`static/app/`) is built on it: a jukebox that writes its own songs - a player of albums and songs, a
 way to have an AI model write songs and albums (a prompt to copy into a chat with a model, and the model's reply to
@@ -43,18 +45,19 @@ parameters) and, for the application only, `picovox` (speech synthesis - reading
 dependency but `bare-script`.
 
 `make app` lays out `build/app/` as it's published: `static/`'s files (so the application is `app/`), the dependencies
-(`bare-script/`, `picovox/`), the library as a package (`picosong/` - `lib/`, `package.json`, `README.md`, `LICENSE`), and
-the API documentation (`doc/`). It rewrites the package imports as relative imports (any `from '<package>` in a file of
+(`bare-script/`, `picovox/`), the library as a package (`picosong/` - `lib/`, `package.json`, `README.md`, `LICENSE`, `SKILL.md`, and `styles.json`,
+which the application fetches), the skill's file and the styles' data at the root (`SKILL.md`, `styles.json` - where
+they're published), and the API documentation (`doc/`). It rewrites the package imports as relative imports (any `from '<package>` in a file of
 `app/`, `lib/`, or `*/lib/` - so text that isn't an import mustn't look like one: see `siteFiles`, and the test that
 checks the application's and the library's files).
 The library is moving to a repository of its own, `picosong` (this one, renamed), and the application to a new
 `plunk` repository that depends on it and is published where the application is now
 (https://craigahobbs.github.io/plunk/). Until the split, they're both here: the library's files (`lib/`, `test/lib/`,
-`measure/`, `tools/songmd.js`, the Makefile) are licensed as picosong's, and the application's (`static/`, `test/app/`,
-`tools/skill.js`, `tools/skillTexts.js`) as Plunk's.
+`measure/`, `SKILL.md`, `styles.json`, `tools/songmd.js`, `tools/skill.js`, the Makefile) are licensed as picosong's,
+and the application's (`static/`, `test/app/`) as Plunk's.
 `static/lib/app.js` is a shim - the application was published at `lib/app.js`, and an album's website that was
-downloaded then imports it from there. The package isn't published to npm (`plunk` is taken) - it's private, with its
-`exports` ready for a name.
+downloaded then imports it from there. The package (version 1.0.0) isn't published to npm yet - it's private
+until the application has moved out (its `picovox` dependency is the application's).
 
 ## Code architecture
 
@@ -333,6 +336,11 @@ The library, `lib/`:
 - `lib/play.js` - a song's audio as it's rendered (`SongAudio`, `renderAudio`), and its playback in an audio context
   (`SongPlayback`)
 - `lib/wav.js` - samples encoded as a WAV file
+- `lib/skill.js` - the song-writing skill as text (`skill` - its full and its short versions, and a request's
+  prompts), generated from the skill's file, `SKILL.md` (see "The song-writing skill")
+- `lib/styles.js` - the styles' functions: the styles that a request names (`stylesNamed`), and a style's guide
+  (`styleGuide`). The styles' data is `styles.json`, at the repository's root - its test validates it
+  (`test/lib/testStyles.js`).
 
 The application, `static/app/`:
 
@@ -344,18 +352,16 @@ The application, `static/app/`:
 - `static/app/artwork.js` - a song's or an album's artwork as SVG elements, and as an image for the media controls
 - `static/app/voice.js`, `static/app/voiceWorker.js` - reading aloud: PicoVox's speech, streamed from a web worker
 - `static/app/site.js` - an album's website: its files, and the tarball of them
-- `static/app/genres.js` - the style guides' functions (the guides are `static/data/styles.json`), and a song's genre's
+- `static/app/genres.js` - the style guides' functions (the guides are picosong's `styles.json`), and a song's genre's
   family (`Genres.family` - a genre is the song's own text, but it has its style's name, as the skill asks, or its
   family's: "Swing Jazz" is Swing's, a Jazz style), and an album's genres by family (`albumGenres` - its primary first).
   There's no genre field but the song's - an album's genres are its songs'.
-- `static/app/skill.js` - the song-writing and album-writing skills - the steps by which an AI model writes, and each
-  step's instructions - and the artwork's instructions
 - `static/app/reply.js` - a model's reply of JSON: its JSON object (`replyParse`), and the error of one that isn't JSON
-- `static/app/prompt.js` - the song-writing skill as one text: the published skill (`SKILL.md`), and a request's
-  prompts to paste into a chat with a model. The model writes Song Markdown.
 - `static/app/sounds.js` - the sound check: hear one instrument at a time
 - `static/app/docs.js` - the documentation - the "Song format" tab: Song Markdown (`docsMarkdown` - its guide,
-  `songMarkdownFormat` and `artworkMarkdownFormat`, which are the song-writing skill's song file, too), the instruments,
+  `songMarkdownFormat` and `artworkMarkdownFormat`, which are the text of the song-writing skill's song file, too - the
+  skill's file is written by hand, and the documentation's test checks that it has them, so a change to either is made
+  to both), the instruments,
   and the models' generated reference, which the guide's words that are the models' types link to (the skill's guide is
   the same text, without the links). Its code blocks are Song Markdown, highlighted as Markdown (bare-script's
   highlighter, whose colors are the stylesheet's `--barescript-color-highlight-*`) - their fences have no language,
@@ -378,7 +384,8 @@ The application, `static/app/`:
   reply is pasted and loaded
 
 `static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the Plunk Originals,
-`data/originals/*.md`, and the style guides, `data/styles.json`), and the shim (`lib/app.js`).
+`data/originals/*.md` - the style guides are fetched from picosong's package, `picosong/styles.json`), and the shim
+(`lib/app.js`).
 
 Tests use `node --test`, and are the library's and the application's, as the code is:
 
@@ -388,9 +395,8 @@ Tests use `node --test`, and are the library's and the application's, as the cod
   application, or the application's tests.
 - `test/app/` - the application's tests, with `windowMock.js` (the media element, workers, object URLs, intervals,
   and the Media Session), `appMock.js` (a jsdom window with them all, a clipboard, and a running application), and
-  `util.js` (the styles' data, the skill's recorded texts, a storage, the element model finders, and the library's
-  fixtures). They use the library's mocks and fixtures, too. The styles' data is validated by its test
-  (`testGenres.js`).
+  `util.js` (the styles' data, a storage, the element model finders, and the library's fixtures). They use the
+  library's mocks and fixtures, too.
 
 The test files are covered too - a test helper that's never called fails the gate. The mock offline context has no
 audio worklet, so a rendering in the application's tests is one block (the fallback).
@@ -496,39 +502,51 @@ audio worklet, so a rendering in the application's tests is one block (the fallb
   invalid. The website links back to Plunk (`Plunk.appURL` - where its application's files are), and its "download it"
   saves the album's file, to load in Plunk's library.
 
-### Writing songs
+### The song-writing skill
 
-Plunk doesn't write songs itself - a model that the user chats with does (Claude, say), and the songs go between the two
-by copy and paste. Plunk once wrote them with a local Ollama, a step at a time (MusicJukebox's skill and create
-modules, ported) - that's gone, and what's left of it is the skill's steps, which are now the text of the published
-skill.
-
-- The create view is the flow: describe a song or an album, "Copy Prompt", paste the prompt into a chat with a model,
-  copy the model's reply, and "Paste and Load". "Copy Prompt" copies the short prompt (`promptLinkText`) - the request,
-  and where the skill is published (`SKILL.md`, generated by `make app`) - for a model that can read the web, which
-  reads its style's guide from the published `data/styles.json`. "Copy Full Prompt" copies a prompt that has all that
-  a model needs (`promptText`): the request, the guides of the styles that the request names, and the song-writing
-  skill as one text (`skillMarkdown` - what to reply, the song-writing skill's steps, the styles' index and their
-  families' guides, the album steps and the artwork, the song file's guide - the Song Markdown guide, from the
-  documentation - and the instruments and the drums). A copied prompt is unwrapped (`unwrapMarkdown` - each paragraph and
-  list item is one line, as the request's description was typed): it's wrapped where it's pasted, and lines that were
-  wrapped before look ragged there. The published skill is wrapped, as its source is.
-- The prompts and the published skill are generated from the skill's steps (`static/app/skill.js`), the styles, the
-  documentation, and the models - never write the skill's text by hand, or it drifts. The skill's knowledge is data: the
-  style guides (`static/data/styles.json`) and the instruments (`lib/music.js`).
+- The song-writing skill is picosong's: its file, `SKILL.md`, at the repository's root. The file is the skill - it's
+  written by hand, it's published at the gh-pages root (with the styles' data, `styles.json`, which it points a model
+  to), and it's a file of the package. Its front matter names it (`picosong-songwriting`).
+- `lib/skill.js` has the skill as text: `skill()` returns its `full` version (the file's text, without its front
+  matter - for a model that can't read the web) and its `short` version (one line that says where the skill is
+  published, `skillURL` - for a model that can). With a request (`skill({request, kind, styles})`), they're the
+  request's prompts - what's pasted into a chat with a model: the request, the skill (the short version's line, or all
+  of it - for a song, without how an album is written and the album file), and how to reply. The full prompt has the
+  guides of the styles that the request names, if it's given the styles' data, and it's unwrapped (`unwrapMarkdown` -
+  each paragraph and list item is one line, as the request was typed: it's wrapped where it's pasted, and lines that
+  were wrapped before look ragged there). How to reply is said in the skill ("Your reply") and again as a prompt's last
+  line: a model does what it's told last, so the two say the same thing. The module's text is generated from the file - the function between
+  the markers `// <generated skillLines>` and `// </generated skillLines>`. Don't edit between the markers: change
+  `SKILL.md`, and run `node tools/skill.js`. Its test checks that the module is the file's text.
+- The file's facts are the library's and the styles', and its test checks them (`test/lib/testSkill.js`): the
+  instruments' table, how the instruments are played, and the drums' table are `lib/music.js`'s; the styles' index and
+  the families' guides are `styles.json`'s; and its example song and artwork are valid Song Markdown. A change to an
+  instrument, a drum, or a style is made to the file, too - the test says which lines.
+- The skill's knowledge is data: the style guides (`styles.json` - its families' guides and its styles' index are in
+  the skill, and a style's guide is read from where the data is published, or given with the request) and the
+  instruments (`lib/music.js`).
 - The song-writing skill is a process guide - each step decides one thing, and can't undo what's settled: the concept
   (with the song's style and its length), the instruments, the rough construction, and the writing, and then the
   model reviews and revises its song before it replies. A song has a length that's decided: a style has its typical
   lengths (the guide's "seconds"), the concept chooses the song's length, and the form is written to be that long - a
   form gets longer by playing its sections again, so a longer song has no more notes to write.
-- The skill's texts are recorded - the lengths and the hashes of the published skill, and of a song's and an album's
-  prompts (`test/app/data/skill.json`, `skillTexts` in `test/app/util.js`) - so that a text doesn't change by accident. After
-  changing a text on purpose (or the styles, the documentation, or the models, which the texts have), record them
-  again (`node tools/skillTexts.js`).
+
+### Writing songs
+
+Plunk doesn't write songs itself - a model that the user chats with does (Claude, say), and the songs go between the two
+by copy and paste. Plunk once wrote them with a local Ollama, a step at a time (MusicJukebox's skill and create
+modules, ported) - that's gone, and what's left of it is the skill's steps, which are now the text of picosong's
+song-writing skill (see "The song-writing skill").
+
+- The create view is the flow: describe a song or an album, "Copy Prompt", paste the prompt into a chat with a model,
+  copy the model's reply, and "Paste and Load". The prompts are picosong's (`skill({request, kind, styles})` - see "The
+  song-writing skill"): "Copy Prompt" copies the short prompt - where the skill is published, and the request - for a
+  model that can read the web, which reads its style's guide from the published `styles.json`. "Copy Full Prompt"
+  copies the full prompt, which has all that a model needs: the request, the guides of the styles that the request
+  names, and all of the song-writing skill.
 - A model is asked for a Song Markdown file, if it can create one (a file or an artifact to download or copy), and
-  otherwise for the Song Markdown in a code block - an album is a long reply to copy out of a chat. It's said in the skill ("Your reply") and again as a request's last line (`replyLine`): a model
-  does what it's told last, so the two say the same thing. The skill also tells a model that can run code to write
-  the notes itself - not with a program that generates them.
+  otherwise for the Song Markdown in a code block - an album is a long reply to copy out of a chat. The skill also
+  tells a model that can run code to write the notes itself - not with a program that generates them.
 - A model's reply is a song file or an album file, and it's loaded as any file is (`Plunk.loadText`): "Paste and Load"
   reads the clipboard (where it can't be read, the reply is pasted into a text box), and "Load" - in the library, and
   in the create view - loads a file, for a model that wrote one. A reply may have text around it (a code fence). Song

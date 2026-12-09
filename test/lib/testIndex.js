@@ -3,8 +3,9 @@
 
 import {MockAudioContext, MockOfflineAudioContext, mockStreamWindow} from './audioMock.js';
 import {
-    SongAudio, SongPlayback, drums, instruments, load, play, render, renderAudio, renderLength, renderSeconds, sampleRate,
-    songSeconds, songTypes, stream, toWav, validateAlbum, validateSong
+    SongAudio, SongPlayback, albumMarkdownString, drums, findSongMarkdown, instruments, load, parseSongMarkdown, play, render,
+    renderAudio, renderLength, renderSeconds, sampleRate, skill, skillURL, songMarkdownString, songPlayability, songSeconds,
+    songTypes, stream, toWav, validateAlbum, validateSong
 } from '../../lib/index.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
@@ -61,6 +62,13 @@ test('library exports', () => {
     assert.equal(songSeconds(song), 4);
     assert.equal(renderLength(song), Math.ceil(renderSeconds(song) * sampleRate));
     assert.equal('Song' in songTypes, true);
+
+    // Song Markdown, a song's playability, and the song-writing skill
+    const text = songMarkdownString(song);
+    assert.deepEqual(parseSongMarkdown(findSongMarkdown(`A song:\n\n${text}`)), {song, 'album': null, 'errors': []});
+    assert.equal(albumMarkdownString({'title': 'Album', 'notes': '', 'songs': [song]}).startsWith('# Album: Album\n'), true);
+    assert.deepEqual(songPlayability(song), []);
+    assert.equal(skill().short.includes(skillURL), true);
 
     // The instruments and the drums
     const instrumentList = instruments();

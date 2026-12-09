@@ -7,6 +7,9 @@ plays it: it renders the song to audio with Web Audio, sixty-some instruments an
 as it renders, so a song starts playing in a few tens of milliseconds. picosong is to songs what
 [PicoVox](https://github.com/craigahobbs/picovox#readme) is to speech.
 
+picosong has a song-writing skill, too - what an AI model needs to know to write its songs: give the skill and a request
+("a surf rock song for a summer drive") to a model, and play what it writes.
+
 [The Plunk application](https://craigahobbs.github.io/plunk/), a jukebox that writes its own songs, is built on it.
 
 
@@ -70,9 +73,32 @@ parts, a part's bars repeat to fill its section, a note is a pitch or a note of 
 or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.
 
 A song or an album can be written in Song Markdown, too - a shorter text of the same model, a bar of a part on a line,
-that's easy to read and to write (AI models write it more reliably than JSON). `lib/songMarkdownParser.js` reads it
-(`parseSongMarkdown` - a song or an album, validated, each error with its line), `lib/songMarkdownString.js` writes it
-(`songMarkdownString`, `albumMarkdownString`), and `node tools/songmd.js <file>` converts a file either way.
+that's easy to read and to write (AI models write it more reliably than JSON). `parseSongMarkdown` reads it (a song or
+an album, validated, each error with its line), `songMarkdownString` and `albumMarkdownString` write it, and
+`node tools/songmd.js <file>` converts a file either way.
+
+
+## The song-writing skill
+
+A model that's given picosong's song-writing skill writes a song or an album in Song Markdown - the skill is how a song
+is written, a step at a time (its concept, its instruments, its construction, its writing, and its review), over a
+hundred styles, Song Markdown, and the instruments. It's published as
+[SKILL.md](https://craigahobbs.github.io/picosong/SKILL.md), with the styles' guides
+([styles.json](https://craigahobbs.github.io/picosong/styles.json)) - both are the package's files, too - and `skill`
+writes a request's prompt, to paste into a chat with a model or to send to one:
+
+```js
+import {findSongMarkdown, parseSongMarkdown, play, skill} from 'picosong';
+
+// The prompt - the short prompt is for a model that can read the web, and the full prompt for one that can't
+const {full, short} = skill({'request': 'A surf rock song for a summer drive'});
+
+// The model's reply (a file's text, or a reply with the song in a code block) is Song Markdown
+const {song, errors} = parseSongMarkdown(findSongMarkdown(reply) ?? reply);
+if (song !== null) {
+    play(song);
+}
+```
 
 
 ## API
@@ -140,6 +166,34 @@ Encode audio as a 16-bit PCM WAV file - a `Uint8Array` of the file's bytes. `cha
 `render`'s are) or `[samples]` (mono) - each a `Float32Array`, or an array of numbers, -1 to 1 (values beyond are
 clipped) - or a mono audio's samples. The sample rate defaults to 44,100.
 
+### `skill(options)`
+
+The song-writing skill, `{full, short}` - its full version, for a model that can't read the web, and its short version,
+which says where the skill is published (`skillURL`), for a model that can.
+
+With `options.request` (e.g. `'A surf rock song for a summer drive'`), they're the request's prompts - the request, the
+skill, and how to reply - and `options.kind` is what's to be written, `'song'` (the default) or `'album'`. The full
+prompt is about 50,000 characters, unwrapped (each paragraph a line) to be pasted. With `options.styles` - the styles'
+data, the package's `styles.json`, fetched and parsed - it has the guides of the styles that the request names.
+
+With no request, they're the skill alone: all of its Markdown text, and one line.
+
+### `parseSongMarkdown(text, options)`, `findSongMarkdown(text)`
+
+Parse Song Markdown text - `{song, album, errors}`: the song or the album (the other is null), or its errors, each with
+its line (to tell the model that wrote it). `findSongMarkdown` gets the Song Markdown of a text that has other text
+around it, as a model's reply may - null if it has none.
+
+### `songMarkdownString(song)`, `albumMarkdownString(album)`
+
+A song's or an album's Song Markdown text - it reads back as the same model.
+
+### `songPlayability(song)`
+
+Check whether a player could play a song's parts as they're written - what a player couldn't play, a sentence each (a
+note out of its instrument's range, more notes at a step than its player plays, a phrase that never breathes). A song
+that a player couldn't play is still valid - it's what to ask the model to revise.
+
 ### `validateSong(song)`, `validateAlbum(album)`
 
 Validate a song or an album model - an array of error messages, empty if it's valid. `play`, `stream`, and `render`
@@ -179,8 +233,8 @@ songs:
   headset's buttons).
 - **A songwriter.** A model that you chat with - Claude, say - writes the songs and the albums. Describe a song, "Copy
   Prompt", and paste the prompt into a chat with the model - then copy the model's reply (it's Song Markdown), and
-  "Paste and Load" it. The song-writing skill that the prompt points the model to is published as `SKILL.md`, and
-  "Copy Full Prompt" has all of it, for a model that can't read the web.
+  "Paste and Load" it. The prompt points the model to picosong's song-writing skill, and "Copy Full Prompt" has all of
+  it, for a model that can't read the web.
 - **A way to try out genres.** Plunk has a guide for each of over a hundred styles - its harmony, its form, its
   instruments, and its groove.
 - **An album's website.** "Download website" makes a small website that plays just one album, to host anywhere. It

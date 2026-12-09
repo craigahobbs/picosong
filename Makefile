@@ -49,16 +49,17 @@ app: doc
 	mkdir -p build/app/picosong/
 
     # Copy the application, its static files, and its dependencies - the picosong library (lib/) is one, as a package
+    # (with its song-writing skill's file, and the styles' data, which the application fetches)
 	cp -R \
 		static/* \
 		node_modules/bare-script \
 		node_modules/picovox \
 		build/doc \
 		build/app/
-	cp -R lib package.json README.md LICENSE build/app/picosong/
+	cp -R lib package.json README.md LICENSE SKILL.md styles.json build/app/picosong/
 
-    # The song-writing skill - it's generated, and it's published with the application
-	$(NODE_SHELL) node tools/skill.js build/app/SKILL.md
+    # The song-writing skill's file, and the styles' data, are published at the root
+	cp SKILL.md styles.json build/app/
 
     # Fix imports - there is no bundler, so a package import is a relative import
 	for FILE in `find build/app/*/lib -name '*.js'`; do \

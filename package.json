@@ -1,16 +1,16 @@
 {
     "type": "module",
     "name": "picosong",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "private": true,
     "description": "picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
     "keywords": [
         "music",
         "song",
+        "songwriting",
         "synthesizer",
         "web-audio",
-        "jukebox",
-        "songwriting"
+        "llm"
     ],
     "homepage": "https://github.com/craigahobbs/picosong#readme",
     "bugs": "https://github.com/craigahobbs/picosong/issues",
@@ -26,7 +26,9 @@
         "./lib/*": "./lib/*"
     },
     "files": [
-        "lib/**/*"
+        "lib/**/*",
+        "SKILL.md",
+        "styles.json"
     ],
     "scripts": {
         "test": "node --test \"test/**/*.js\""

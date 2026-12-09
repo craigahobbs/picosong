@@ -76,7 +76,7 @@ function mockAppWindow({
             ...Object.fromEntries(originalsFiles.map((file, ix) => [
                 `data/originals/${file}`, ix < originals.length ? albumMarkdownString(originals[ix]) : null
             ])),
-            'data/styles.json': stylesData,
+            'picosong/styles.json': stylesData,
             ...resources
         };
         const [resourceKey = null] = Object.keys(allResources).filter((key) => url.endsWith(key));

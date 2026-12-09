@@ -5,8 +5,7 @@
 
 import {inputElements, loadElements, noticeElements} from './views.js';
 import {buttonElements} from './elements.js';
-import {siteURL} from './site.js';
-import {skillFile} from './prompt.js';
+import {skillURL} from 'picosong/lib/skill.js';
 
 
 /**
@@ -48,7 +47,7 @@ export function createElements(app) {
         ]},
         {'html': 'p', 'attr': {'class': 'written'}, 'elem': {
             'text': '"Copy Prompt" is for a model that can read the web - its prompt says where the song-writing skill is ' +
-                `published (${siteURL}${skillFile}). "Copy Full Prompt" has all of the skill, for a model that can't.`
+                `published (${skillURL}). "Copy Full Prompt" has all of the skill, for a model that can't.`
         }},
 
         // The model's reply

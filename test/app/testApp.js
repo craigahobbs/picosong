@@ -4,13 +4,13 @@
 import {Plunk, originalsFiles} from '../../static/app/app.js';
 import {albumMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
 import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
-import {promptLinkText, promptText} from '../../static/app/prompt.js';
 import {readFileSync, readdirSync} from 'node:fs';
-import {testAlbum, testArtwork, testSong} from './util.js';
+import {stylesData, testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import {fileName} from '../../static/app/site.js';
 import {gunzipSync} from 'node:zlib';
 import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {skill} from '../../lib/skill.js';
 import {songPlayability} from '../../lib/playability.js';
 import test from 'node:test';
 
@@ -27,8 +27,8 @@ test('Plunk, the library', async () => {
     assert.equal(app.isSite, false);
 
     // The styles' guides and the Plunk Originals are fetched together - an original that isn't found isn't shown
-    assert.deepEqual(window.fetched.map((url) => url.slice(url.indexOf('/data/'))), [
-        '/data/styles.json', ...originalsFiles.map((file) => `/data/originals/${file}`)
+    assert.deepEqual(window.fetched.map((url) => url.slice(url.search(/\/(data|picosong)\//))), [
+        '/picosong/styles.json', ...originalsFiles.map((file) => `/data/originals/${file}`)
     ]);
     assert.deepEqual(app.originals.map((original) => [original.url.slice(original.url.indexOf('/data/')), original.album.title]), [
         ['/data/originals/jukebox-originals.md', 'Originals']
@@ -63,10 +63,10 @@ test('Plunk, the library', async () => {
     assert.deepEqual(notMarkdown.app.originals, []);
 
     // The create view's prompts are written from the styles' guides - there's no create view if they can't be fetched
-    const noStyles = await mockApp({'resources': {'data/styles.json': null}, 'hash': '#view=create'});
+    const noStyles = await mockApp({'resources': {'picosong/styles.json': null}, 'hash': '#view=create'});
     assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab'), ['Library', 'Playing', 'Sound check', 'Song format']);
     assert.deepEqual(selectTexts(noStyles.document, '#plunk-header .tab-selected'), ['Library']);
-    const failedStyles = await mockApp({'resources': {'data/styles.json': () => Promise.reject(new Error('No network'))}});
+    const failedStyles = await mockApp({'resources': {'picosong/styles.json': () => Promise.reject(new Error('No network'))}});
     assert.equal(failedStyles.app.genres, null);
 });
 
@@ -858,7 +858,7 @@ function typeText(window, id, text) {
 test('Plunk, create', async () => {
     // A song or an album is described, and its prompt is copied, for a model that the user chats with to write it
     const clipboard = [];
-    const {app, window, document} = await mockApp({'hash': '#view=create', clipboard});
+    const {window, document} = await mockApp({'hash': '#view=create', clipboard});
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Create']);
     assert.deepEqual(selectTexts(document, '.heading'), ['Create a song']);
     assert.deepEqual(selectTexts(document, '.button-primary'), ['Copy Prompt', 'Paste and Load']);
@@ -873,8 +873,8 @@ test('Plunk, create', async () => {
     typeText(window, 'plunk-prompt', ' A surf rock song ');
     clickText(document, '.button', 'Copy Prompt');
     await settled();
-    assert.deepEqual(clipboard, [promptLinkText('song', 'A surf rock song')]);
-    assert.equal(clipboard[0].startsWith("Read Plunk's song-writing skill at https://craigahobbs.github.io/plunk/SKILL.md"), true);
+    assert.deepEqual(clipboard, [skill({'request': 'A surf rock song'}).short]);
+    assert.equal(clipboard[0].startsWith("Read picosong's song-writing skill at https://craigahobbs.github.io/picosong/SKILL.md"), true);
     const then = 'paste it into a chat with a model. Then copy what the model writes and "Paste and Load" it - or, if it wrote a ' +
         'file, download the file and "Load File".';
     assert.equal(selectText(document, '.notice'), `The prompt is copied (${clipboard[0].length} characters) - ${then}`);
@@ -883,8 +883,9 @@ test('Plunk, create', async () => {
     // The full prompt has all that a model needs - the request, the guides of its styles, and the song-writing skill
     clickText(document, '.button', 'Copy Full Prompt');
     await settled();
-    assert.equal(clipboard[1], promptText(app.genres, 'song', 'A surf rock song'));
-    assert.equal(clipboard[1].startsWith('Write a song for Plunk, from this request:\n\nA surf rock song\n'), true);
+    assert.equal(clipboard[1], skill({'request': 'A surf rock song', 'styles': stylesData}).full);
+    assert.equal(clipboard[1].startsWith('Write a song for picosong, from this request:\n\nA surf rock song\n'), true);
+    assert.equal(clipboard[1].includes('\n## Surf Rock\n'), true);
     assert.equal(selectText(document, '.notice').startsWith(`The prompt is copied (${clipboard[1].length} characters)`), true);
 
     // An album - what's typed is kept
@@ -893,7 +894,7 @@ test('Plunk, create', async () => {
     assert.equal(selectText(document, '.notice'), null);
     clickText(document, '.button', 'Copy Prompt');
     await settled();
-    assert.equal(clipboard[2], promptLinkText('album', 'A surf rock song'));
+    assert.equal(clipboard[2], skill({'request': 'A surf rock song', 'kind': 'album'}).short);
     clickText(document, '.button', 'New song');
     assert.deepEqual(selectTexts(document, '.heading'), ['Create a song']);
 

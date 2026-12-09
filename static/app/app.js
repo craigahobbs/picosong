@@ -13,7 +13,6 @@ import {findSongMarkdown, parseSongMarkdown} from 'picosong/lib/songMarkdownPars
 import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from 'picosong/lib/model.js';
 import {linkElements, renderElements} from './elements.js';
 import {paramsHref, paramsParse} from './params.js';
-import {promptLinkText, promptText} from './prompt.js';
 import {repairs, replyError, replyParse} from './reply.js';
 import {Genres} from './genres.js';
 import {Library} from './library.js';
@@ -23,6 +22,7 @@ import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
 import {docsElements} from './docs.js';
 import {instrumentsByName} from 'picosong/lib/music.js';
+import {skill} from 'picosong/lib/skill.js';
 import {songPlayability} from 'picosong/lib/playability.js';
 import {synthLoad} from 'picosong/lib/synth.js';
 
@@ -36,7 +36,7 @@ const rAlbumMarkdown = /^#\s+Album:/;
 
 
 /**
- * The Plunk Originals' files - albums written by models with Plunk's song-writing skill, in Song Markdown, in the order
+ * The Plunk Originals' files - albums written by models with the song-writing skill, in Song Markdown, in the order
  * that they're shown (the application's "data/originals/")
  */
 export const originalsFiles = [
@@ -187,11 +187,12 @@ export class Plunk {
         } else {
             this.library = new Library(window.localStorage);
 
-            // The styles' guides (what a song is written from), and the Plunk Originals, fetched together. An original
-            // is built in, so it isn't validated (its test validates it) - validating an album takes a second.
+            // The styles' guides (what a song is written from - picosong's, its package's "styles.json"), and the Plunk
+            // Originals, fetched together. An original is built in, so it isn't validated (its test validates it) -
+            // validating an album takes a second.
             const originalURLs = originalsFiles.map((file) => new URL(`../data/originals/${file}`, import.meta.url).href);
             const [styles, ...originalTexts] = await Promise.all([
-                this.fetchJSON(new URL('../data/styles.json', import.meta.url).href),
+                this.fetchJSON(new URL('../picosong/styles.json', import.meta.url).href),
                 ...originalURLs.map((url) => this.fetchText(url))
             ]);
             this.genres = styles !== null ? new Genres(styles) : null;
@@ -604,7 +605,9 @@ export class Plunk {
             this.notify(`Describe the ${kind} first.`);
             return;
         }
-        const text = isFull ? promptText(this.genres, kind, description) : promptLinkText(kind, description);
+        // The prompt is picosong's song-writing skill's, for the request - with the guides of the styles that it names
+        const {full, short} = skill({'request': description, kind, 'styles': this.genres});
+        const text = isFull ? full : short;
         const then = 'paste it into a chat with a model. Then copy what the model writes and "Paste and Load" it - or, if it ' +
             'wrote a file, download the file and "Load File".';
         let notice = `The prompt is copied (${text.length} characters) - ${then}`;

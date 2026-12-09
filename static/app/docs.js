@@ -189,7 +189,8 @@ function typeLink(isDocs, text, typeId) {
 
 /**
  * Get the Markdown text lines of the Song Markdown guide - its syntax, how a song plays, an example song, and an
- * album. It's the documentation's, and the song-writing skill's song file (see app/prompt.js).
+ * album. It's the documentation's - and it's the text of the song-writing skill's song file (picosong's "SKILL.md",
+ * which is written by hand - the documentation's test checks that the skill has it).
  *
  * @param {boolean} [isDocs = false] - If true, the guide is the documentation's - its words that are the models' types
  *     link to the types' reference
@@ -255,7 +256,7 @@ export function songMarkdownFormat(isDocs = false) {
         '  voices, and then loudly by them all. A song is as long as its form.',
         '- A voice plays its instrument\'s notes - see the instruments below. A note that\'s far outside of an',
         '  instrument\'s range sounds poor.',
-        '- Plunk plays with a little expression - a guitar\'s chord is strummed (down on the beat, and up off it),',
+        '- A song is played with a little expression - a guitar\'s chord is strummed (down on the beat, and up off it),',
         '  and a hi-hat, a ride, a shaker, and a tambourine are louder on the beat than between the beats.',
         '- The **limits**: a song has at most 8 voices, 8 drum voices, 20 sections, and 80 form lines. A section has at',
         '  most 32 bars, a step at most 8 notes (4 drum sounds), and an artwork at most 40 shapes. A title is at most 100',
@@ -297,7 +298,7 @@ export function songMarkdownFormat(isDocs = false) {
 
 /**
  * Get the Markdown text lines of the artwork's Song Markdown - its picture's shapes and colors, and an example. It's
- * the documentation's, and the song-writing skill's (see app/prompt.js).
+ * the documentation's, and the text of the song-writing skill's (see "songMarkdownFormat").
  *
  * @param {boolean} [isDocs = false] - If true, the lines are the documentation's - its words that are the models'
  *     types link to the types' reference

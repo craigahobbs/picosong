@@ -1,9 +1,6 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {promptLinkText, promptText, skillText} from '../../static/app/prompt.js';
-import {Genres} from '../../static/app/genres.js';
-import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 
@@ -11,30 +8,8 @@ import {readFileSync} from 'node:fs';
 export {testAlbum, testArtwork, testSong} from '../lib/util.js';
 
 
-/** The styles' data */
-export const stylesData = JSON.parse(readFileSync(new URL('../../static/data/styles.json', import.meta.url), 'utf-8'));
-
-
-/**
- * Get the lengths and the hashes of the song-writing skill's texts - the published skill, and the prompts of a song's
- * and an album's request. They're recorded in "test/app/data/skill.json" (by "tools/skillTexts.js"), so that a text doesn't
- * change by accident.
- *
- * @returns {Object} Each text's "length" and "sha256", by the text's name
- */
-export function skillTexts() {
-    const genres = new Genres(stylesData);
-    const texts = {
-        'skill': skillText(genres),
-        'prompt, a song': promptText(genres, 'song', 'A surf rock song for a summer drive'),
-        'prompt, an album': promptText(genres, 'album', 'An album of sea songs - a waltz, a polka, and a slow blues'),
-        'short prompt, a song': promptLinkText('song', 'A surf rock song for a summer drive'),
-        'short prompt, an album': promptLinkText('album', 'An album of sea songs - a waltz, a polka, and a slow blues')
-    };
-    return Object.fromEntries(Object.entries(texts).map(
-        ([name, text]) => [name, {'length': text.length, 'sha256': createHash('sha256').update(text).digest('hex')}]
-    ));
-}
+/** The styles' data - picosong's */
+export const stylesData = JSON.parse(readFileSync(new URL('../../styles.json', import.meta.url), 'utf-8'));
 
 
 /**

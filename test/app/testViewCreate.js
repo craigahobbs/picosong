@@ -57,7 +57,7 @@ test('createElements, a song', () => {
     assert.deepEqual(classTexts(elements, 'button'), ['Copy Full Prompt', 'Load File']);
     assert.deepEqual(classTexts(elements, 'written'), [
         '"Copy Prompt" is for a model that can read the web - its prompt says where the song-writing skill is published ' +
-            '(https://craigahobbs.github.io/plunk/SKILL.md). "Copy Full Prompt" has all of the skill, for a model that can\'t.'
+            '(https://craigahobbs.github.io/picosong/SKILL.md). "Copy Full Prompt" has all of the skill, for a model that can\'t.'
     ]);
     assert.equal(findElements(elements, 'class', 'notice').length, 0);
     assert.equal(findElements(elements, 'id', 'plunk-reply').length, 0);
