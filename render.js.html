@@ -170,6 +170,24 @@ async function renderParts(song, steps, window, context, destination, onProgress
         partEnds.push(partEnd);
     }
 
+    // A context that can't be suspended (Firefox's offline context) has all of the song's parts scheduled before it's
+    // rendered - the rendering reports its progress, and can be stopped, as they're scheduled
+    if (typeof context.suspend !== 'function') {
+        for (const partSeconds of partEnds) {
+            if (isStopped()) {
+                return new Promise(() => {
+                    // The stopped rendering's promise is never settled
+                });
+            }
+            await schedule(partSeconds + 1);
+            if (onProgress !== null) {
+                onProgress(partSeconds / seconds);
+            }
+        }
+        await schedule(seconds + 1);
+        return context.startRendering();
+    }
+
     // Schedule the song's first part - the rendering is suspended at each part's end, where the next part is scheduled.
     // A part is scheduled a second before it starts: the rendering is suspended a little after the time that's asked for
     // (at a block of samples' start), and a sound can't be scheduled in the past.
