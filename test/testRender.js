@@ -76,6 +76,42 @@ test('renderSong, parts', async () => {
 });
 
 
+test('renderSong, no suspend', async () => {
+    // A context that can't be suspended (Firefox's offline context) has all of the song's parts scheduled before it's
+    // rendered. The rendering reports its progress as they're scheduled.
+    class NoSuspendContext extends MockOfflineAudioContext {
+        suspend = undefined;
+    }
+    const song = testSong('Song');
+    song.form = Array.from({'length': 10}, () => ({'section': 'verse'}));
+    const seconds = 0.05 + 20 + (synthTail + 0.05);
+    const progress = [];
+    const [samples] = await renderSong(song, {'OfflineAudioContext': NoSuspendContext}, (fraction) => progress.push(fraction));
+    const context = MockOfflineAudioContext.contexts.at(-1);
+    assert.equal(Math.abs(samples.length - seconds * 44100) <= 1, true);
+    assert.deepEqual(context.resumes, []);
+    assert.deepEqual(progress, [2 / seconds, 8 / seconds, 16 / seconds]);
+    assert.deepEqual(toneStarts(context), Array.from({'length': 20}, (unused, ixStep) => Math.round((0.05 + ixStep) * 1000) / 1000));
+
+    // The rendering's progress isn't reported
+    await renderSong(song, {'OfflineAudioContext': NoSuspendContext});
+    assert.equal(toneStarts(MockOfflineAudioContext.contexts.at(-1)).length, 20);
+
+    // A song that's stopped is rendered no more - no more parts are scheduled
+    const window = mockStreamWindow([1000]);
+    window.OfflineAudioContext = class extends window.OfflineAudioContext {
+        suspend = undefined;
+    };
+    const render = renderStream(song, window, () => null);
+    render.stop();
+    render.promise.then(() => assert.fail('rendered'));
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    assert.deepEqual(toneStarts(MockOfflineAudioContext.contexts.at(-1)), []);
+});
+
+
 test('renderSong, strummed chords', async () => {
     // A strummed chord's notes start one after another
     const song = testSong('Song');

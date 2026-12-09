@@ -375,6 +375,8 @@ files are covered too - a test helper that's never called fails the gate.
   would hold up the page), and the render tap posts its samples a block at a time; the samples that the tap
   hasn't posted when the rendering ends are the last block. A browser that has no audio worklets (or an insecure page)
   renders the song first, as one block. A song starts as soon as its first block is rendered - tens of milliseconds.
+  Firefox's offline context has no `suspend` - its rendering has all of the song's parts scheduled first (its progress
+  is reported as they're scheduled), so its first block comes later.
 - Renders aren't identical sample for sample - the synthesizer's noise is `Math.random`, and so is a player's
   variation (`player`). Compare renders with a seeded
   random, or by their lengths and levels.
