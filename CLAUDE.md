@@ -117,7 +117,8 @@ The library, `lib/`:
   Don't edit between the markers; change the pipeline, and run it - every instrument's pipeline writes its data again
   byte for byte (`measure/README.md` names each one's script), so a module that changes when its pipeline is run changed
   on purpose. A new instrument is a module, a line of `instrumentModules` (`lib/instruments/index.js`), and a `source`
-  in the synthesizer's table.
+  in the synthesizer's table. An instrument's module isn't in the API documentation - its module's doc comment has
+  `@ignore` (fifty pages of measurements; the interface, the loading, and the builders are documented).
 - An instrument is loaded when it's needed (`instrumentsLoad`, `instrumentGet`) - a module is tens of kilobytes (its
   measurements), a song plays a few instruments, and all of them are two megabytes. A module is imported (a dynamic
   `import`) when its instrument is first loaded - nothing but another instrument imports one statically, or the page
