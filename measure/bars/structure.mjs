@@ -1,13 +1,13 @@
 // A voiced bar instrument's structure - the physics that its voicing doesn't change, computed once by the research
 // solvers (bar.mjs's beam and contact, bem.mjs's radiation, instrument.mjs's resonator walls) and written to
-// static/data/bars/<instrument>.json, which the voicing page (static/app/voicing.js) and the instrument's pipeline
+// measure/bars/data/<instrument>.json, which the voicing page (measure/bars/page/voicing.js) and the instrument's pipeline
 // (voice.mjs) read. For each note: its bar's bending modes (each one's frequency ratio, its shape at the strike, and its
 // radiated power at a modal velocity of 1), its strike at pp, mf, and ff (its contact time, and its force's pulse - its
 // impulse and its shape), its strike noise's radiation (each third-octave band's, per unit of the force's spectrum - the
 // mallet's head moving, and the bar's recoil), and a resonated instrument's resonator (the boundary element method's
 // impedances between the bar's fundamental and the resonator's air plug, the plug's masses, and its losses).
 //
-// It also gives the voicing's starting values - physics' (static/app/bars.js names the controls): the ring, from the
+// It also gives the voicing's starting values - physics' (measure/bars/voiced.mjs names the controls): the ring, from the
 // steel's loss and the radiation's (no support's loss - nothing derives it); the upper tones' damping, fitted to the
 // same; the hardness, the contact's; the tone balance and the noise, 0 (as the bar radiates them); the noise's length,
 // the contact's and its bands'; and the resonator's strength, 1 (its mouth at its published distance), and its tuning, a
@@ -249,7 +249,7 @@ const notes = spec.notes.map((note) => {
     return result;
 });
 const middle = Math.round((spec.notes[0] + spec.notes.at(-1)) / 2);
-const directory = new URL('../../static/data/bars/', import.meta.url);
+const directory = new URL('data/', import.meta.url);
 mkdirSync(directory, {'recursive': true});
 const structure = {
     'instrument': name, middle, 'resonator': spec.resonator !== null, 'toneScale': p6(2 * air.rho0 * air.c0 / (4 * Math.PI)),

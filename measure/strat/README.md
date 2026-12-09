@@ -361,8 +361,9 @@ strengths without an audible buzz, so "no contact at all" is stricter than real 
 matters for musical use. A question for when it's reopened: whether the boundary should be no audible contact,
 rather than no contact.
 
-**In a song.** The modeled guitar plays a whole song: a song's electric guitar voice is played as it by the hidden
-setting (local storage's `plunk.playAs` - `{"electricGuitar": "electricGuitarModel"}`), with each voice's notes that
+**In a song.** The modeled guitar plays a whole song: a song's electric guitar voice is played as it
+(`songPlayedAs`, in `lib/steps.js` - `{"electricGuitar": "electricGuitarModel"}`; to hear it, the listening page,
+`measure/listen.html` - it was a hidden setting of the Plunk application's player), with each voice's notes that
 start together fingered on strings of their own (the instrument's voicing - its default fingering) and a new note on a
 string stopping the string's note before it. Its render speed, by `node song-speed.mjs` (Cranberry Jam Nebula, 234 s,
 its guitar voice's 579 notes - 162 on the wound strings; Node, the tests' mock offline context, so the time is the

@@ -1,5 +1,5 @@
 // Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 // Convert a song or an album between Song Markdown and JSON - "node tools/songmd.js <in> [<out>]". A ".md" file is
 // parsed and validated, and written as the model's JSON; a ".json" file is written as Song Markdown. With no "<out>",

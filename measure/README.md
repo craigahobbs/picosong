@@ -39,10 +39,12 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 - `steelDrum/` - the steel drum's data, computed (`pdata.mjs` writes `lib/instruments/steelDrum.js`)
 - `bars/` - an experiment: instruments of struck bars built from their physics and voiced from published measurements
   of the sound - the modeled glockenspiel and celesta. No recording is an input - recordings only score a model
-  (`score.mjs`). An instrument's voicing (`static/data/bars/<instrument>-voicing.json` - its controls' values, each from
-  its source, said in `constants.mjs`; the voicing page, `#view=voicing`, is a tool to hear them) is its source of truth: `voice.mjs
-  <instrument>` reads it and the instrument's structure (`static/data/bars/<instrument>.json`), through the page's own
-  model (`static/app/bars.js`), and writes `lib/instruments/<instrument>Model.js` - in a second, byte for byte, without
+  (`score.mjs`). An instrument's voicing (`bars/data/<instrument>-voicing.json` - its controls' values, each from
+  its source, said in `constants.mjs`; the voicing page, `bars/page/voicing.html`, is a tool to hear them - it was a
+  hidden view of the Plunk application's, and is a page of its own: serve the repository's root, `python3 -m
+  http.server`, and open `/measure/bars/page/voicing.html`) is its source of truth: `voice.mjs
+  <instrument>` reads it and the instrument's structure (`bars/data/<instrument>.json`), through the page's own
+  model (`bars/voiced.mjs` - its test is `node --test measure/bars/voiced.test.mjs`), and writes `lib/instruments/<instrument>Model.js` - in a second, byte for byte, without
   the solvers. `structure.mjs <instrument>` computes the structure (the physics - each note's bar's modes, the strike's
   pulses, the radiation, the noise, and the resonator's coupling - minutes, from the boundary element method's cache,
   `bem.json`), and the voicing's starting values, from physics, when there's no voicing (or with `--start`).

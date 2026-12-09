@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>Listen - a song, with voices played as other instruments</title>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!--
+            The listening page - an experiment's way to hear an instrument in a song without changing the song (e.g. the
+            modeled guitar, in a song's electric guitar's place): a song's voices are played as other instruments, by a
+            voice's name or its instrument's (songPlayedAs, in lib/steps.js). It was a hidden setting of the Plunk
+            application's player, when the application was this repository's.
+
+            Serve the repository's root, and open this file:
+
+                python3 -m http.server
+                http://localhost:8000/measure/listen.html
+
+            The songs are the tests' album's ("Jukebox Originals"), or those of an album or a song file that's chosen (Song
+            Markdown - e.g. one of the Plunk Originals, ../plunk/static/data/originals/). The library's modules are loaded as
+            they are (lib/) - its package import is mapped to node_modules/. A song isn't validated - a song of an
+            experimental instrument isn't a valid song.
+        -->
+        <script type="importmap">
+            {"imports": {"bare-script/": "/node_modules/bare-script/"}}
+        </script>
+        <style>
+            body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 1rem auto; padding: 0 1rem; line-height: 1.4; }
+            label { display: block; font-weight: 600; margin-top: 0.8rem; }
+            select, input[type="text"] { font: inherit; padding: 0.3rem 0.4rem; width: 100%; box-sizing: border-box; }
+            button { font: inherit; padding: 0.3rem 0.9rem; margin: 0.8rem 0.4rem 0 0; }
+            #status { margin-top: 0.8rem; font-variant-numeric: tabular-nums; }
+            #voices { color: #666; font-size: 0.9rem; }
+        </style>
+    </head>
+    <body>
+        <h1>Listen</h1>
+        <label for="file">An album's or a song's file (Song Markdown) - by default, "Jukebox Originals"</label>
+        <input id="file" type="file" accept=".md,text/markdown,text/plain">
+        <label for="song">Song</label>
+        <select id="song"></select>
+        <div id="voices"></div>
+        <label for="playAs">Play as - the JSON of each voice's name, or instrument's name, to the instrument it's played as</label>
+        <input id="playAs" type="text" spellcheck="false">
+        <button id="play" type="button">Play</button>
+        <button id="stop" type="button">Stop</button>
+        <div id="status"></div>
+        <script type="module">
+            import {SongPlayback, renderAudio} from '../lib/play.js';
+            import {instruments, instrumentsExperimental} from '../lib/music.js';
+            import {songPlayedAs, songSeconds} from '../lib/steps.js';
+            import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
+
+            const storageKey = 'picosong.playAs';
+            const element = (id) => document.getElementById(id);
+            const [fileInput, songSelect, voicesText, playAsInput, statusText] =
+                ['file', 'song', 'voices', 'playAs', 'status'].map(element);
+            const instrumentNames = new Set([...instruments, ...instrumentsExperimental].map((instrument) => instrument.name));
+            const state = {'songs': [], 'context': null, 'playback': null, 'audio': null, 'timer': null};
+            window.listen = state;
+
+            // The play-as setting - kept in local storage
+            playAsInput.value = localStorage.getItem(storageKey) ??
+                (instrumentNames.has('electricGuitarModel') ? JSON.stringify({'electricGuitar': 'electricGuitarModel'}) : '{}');
+            const playAs = () => {
+                const value = JSON.parse(playAsInput.value);
+                if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+                    throw new Error('"Play as" isn\'t an object\'s JSON');
+                }
+                const unknown = Object.values(value).filter((name) => !instrumentNames.has(name));
+                if (unknown.length) {
+                    throw new Error(`Unknown instrument: ${unknown.join(', ')}`);
+                }
+                return value;
+            };
+
+            // Set the songs - a file's text's
+            const setSongs = (text) => {
+                const {album = null, song = null} = parseSongMarkdown(text, {'validate': false});
+                state.songs = album !== null ? album.songs : [song];
+                songSelect.replaceChildren(...state.songs.map((albumSong, ix) => new Option(albumSong.title, ix)));
+                showVoices();
+            };
+            const showVoices = () => {
+                const voices = state.songs[songSelect.value]?.voices ?? {};
+                voicesText.textContent = `Voices: ${Object.entries(voices).map(([name, voice]) => `${name} (${voice.instrument ?? 'drums'})`).join(', ')}`;
+            };
+            songSelect.addEventListener('change', showVoices);
+            fileInput.addEventListener('change', async () => {
+                const [file = null] = fileInput.files;
+                if (file !== null) {
+                    try {
+                        setSongs(await file.text());
+                        statusText.textContent = '';
+                    } catch (error) {
+                        statusText.textContent = String(error.message ?? error);
+                    }
+                }
+            });
+
+            // Stop the song that's playing
+            const stop = () => {
+                clearInterval(state.timer);
+                state.playback?.stop();
+                state.audio?.stop();
+                state.playback = null;
+                state.audio = null;
+            };
+
+            // Play the chosen song, its voices played as the setting says
+            const play = () => {
+                stop();
+                try {
+                    const setting = playAs();
+                    localStorage.setItem(storageKey, playAsInput.value);
+                    const song = songPlayedAs(state.songs[songSelect.value], setting);
+                    const seconds = songSeconds(song);
+                    // The context is at the audio's sample rate, so that the blocks join exactly
+                    state.context ??= new AudioContext({'sampleRate': 44100});
+                    state.context.resume();
+                    state.audio = renderAudio(song, {window});
+                    const playback = new SongPlayback(state.audio, {'context': state.context, 'onEnded': (error = null) => {
+                        if (state.playback === playback) {
+                            stop();
+                            statusText.textContent = error !== null ? `Error: ${error.message ?? error}` : 'Ended';
+                        }
+                    }});
+                    state.playback = playback;
+                    const played = Object.entries(song.voices).map(([name, voice]) => `${name}: ${voice.instrument ?? 'drums'}`).join(', ');
+                    state.timer = setInterval(() => {
+                        statusText.textContent = `${playback.time.toFixed(1)} / ${seconds.toFixed(1)} s - ${played}`;
+                    }, 200);
+                } catch (error) {
+                    stop();
+                    statusText.textContent = `Error: ${error.message ?? error}`;
+                }
+            };
+            element('play').addEventListener('click', play);
+            element('stop').addEventListener('click', () => {
+                stop();
+                statusText.textContent = 'Stopped';
+            });
+            window.listenPlay = play;
+
+            // The default songs - the tests' album
+            setSongs(await (await fetch(new URL('../test/data/jukebox-originals.md', import.meta.url))).text());
+            window.listenReady = true;
+        </script>
+    </body>
+</html>

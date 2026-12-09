@@ -1,8 +1,8 @@
 <!DOCTYPE html><html><body><script type="module">
 const which = new URL(location.href).searchParams.get('build');
-const index = await import(`/${which}/plunk/lib/index.js`);
+const index = await import(`/${which}/picosong/lib/index.js`);
 // A song of an experimental instrument isn't a valid song's - its stream is the renderer's, without the validation
-const {renderStream} = await import(`/${which}/plunk/lib/render.js`);
+const {renderStream} = await import(`/${which}/picosong/lib/render.js`);
 const streamOf = (song) => ({async *[Symbol.asyncIterator]() {
     const blocks = [];
     let wake = null, done = false;

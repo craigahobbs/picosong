@@ -117,7 +117,7 @@ for (let ix = 0; ix < c4.length; ix += 5) { reference = Math.max(reference, c4[i
 const knocks = ['pp', 'mf', 'ff'].map((dyn) => model.knocks[dyn]);
 const json = (value) => JSON.stringify(value).replace(/"/g, "'");
 const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/guitarData */
 

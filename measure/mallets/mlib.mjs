@@ -64,7 +64,7 @@ const write = () => {
     let bytes = 0;
     for (const [name, notes] of Object.entries(instruments)) {
         const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/${name}Data */
 

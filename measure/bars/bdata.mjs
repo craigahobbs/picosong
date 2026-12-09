@@ -112,7 +112,7 @@ function write(spec, file, about) {
 
     const json = (x) => JSON.stringify(x).replace(/"/g, "'");
     const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/plunk/blob/main/LICENSE
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 /** @module lib/${spec.name}Data */
 

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>The voicing page</title>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!--
+            The voicing page - a tool to hear a voiced bar instrument's controls as they're moved (see measure/README.md).
+            Serve the repository's root, and open this file:
+
+                python3 -m http.server
+                http://localhost:8000/measure/bars/page/voicing.html
+
+            The library's modules are loaded as they are (lib/) - its package import is mapped to node_modules/.
+        -->
+        <script type="importmap">
+            {"imports": {"bare-script/": "/node_modules/bare-script/"}}
+        </script>
+        <style>
+            :root { --color-muted: #666; }
+            body { font-family: system-ui, sans-serif; max-width: 56rem; margin: 1rem auto; padding: 0 1rem; line-height: 1.4; }
+            .heading { font-size: 1.2rem; font-weight: 600; margin: 1.2rem 0 0.4rem; }
+            .text { margin: 0.6rem 0; }
+            .notice { margin: 0.6rem 0; padding: 0.5rem 0.75rem; border: 1px solid #c9a227; border-radius: 0.4rem; background: #fff8dc; }
+            .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+            .input { font: inherit; padding: 0.3rem 0.4rem; }
+            .input-grow { flex: 1 1 12rem; min-width: 0; }
+            .button { font: inherit; padding: 0.3rem 0.7rem; border: 1px solid #888; border-radius: 0.4rem; background: #f4f4f4; cursor: pointer; }
+            .button-primary { background: #2a6; border-color: #2a6; color: #fff; }
+            .button:disabled { opacity: 0.5; cursor: default; }
+            .sounds-about { font-size: 0.9rem; color: var(--color-muted); }
+            .voicing-control { display: grid; grid-template-columns: 12rem minmax(8rem, 1fr) 8rem; gap: 0.2rem 0.8rem; align-items: center; margin: 0.6rem 0; }
+            .voicing-label { font-weight: 600; }
+            .voicing-slider { width: 100%; }
+            .voicing-value { font-variant-numeric: tabular-nums; }
+            .voicing-about { grid-column: 1 / -1; }
+            .voicing-check { display: flex; align-items: center; }
+            .voicing-notes { gap: 0.25rem; }
+            .voicing-note { min-width: 3rem; }
+        </style>
+    </head>
+    <body>
+        <div id="page"><p class="text">Loading the voicing page&hellip;</p></div>
+        <script type="module">
+            import {Voicing} from './voicing.js';
+            import {parseSongMarkdown} from '../../../lib/songMarkdownParser.js';
+            import {renderElements} from './elements.js';
+
+            // The page's host - what the voicing page used of the Plunk application: the window, the fetching and the
+            // downloading of a file, the audio output (its context is created at the first sound - a click), the songs to
+            // choose from (the tests' album, "Jukebox Originals"), and the rendering of the page
+            const page = document.getElementById('page');
+            const holds = new Set();
+            const output = {
+                'context': null,
+                'main': null,
+                'music': null,
+                hold(name) {
+                    if (output.context === null) {
+                        // At the audio's sample rate, so that a song's blocks join exactly
+                        output.context = new AudioContext({'sampleRate': 44100});
+                        output.main = output.context.destination;
+                        output.music = output.context.destination;
+                    }
+                    holds.add(name);
+                    output.context.resume();
+                },
+                release(name) {
+                    holds.delete(name);
+                    if (!holds.size && output.context !== null) {
+                        output.context.suspend();
+                    }
+                }
+            };
+            const app = {
+                window,
+                output,
+                'player': {'pause': () => null},
+                'library': {'songs': []},
+                'originals': [],
+                async fetchJSON(url) {
+                    try {
+                        const response = await fetch(url);
+                        return response.ok ? await response.json() : null;
+                    } catch {
+                        return null;
+                    }
+                },
+                download(name, blob) {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = name;
+                    document.body.append(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                },
+                'render': () => null
+            };
+
+            // The songs - the tests' album
+            const originalsResponse = await fetch(new URL('../../../test/data/jukebox-originals.md', import.meta.url));
+            if (originalsResponse.ok) {
+                app.originals = [{'album': parseSongMarkdown(await originalsResponse.text(), {'validate': false}).album}];
+            }
+
+            // The page
+            const voicing = new Voicing(app);
+            app.render = () => renderElements(page, voicing.elements());
+            await voicing.open(voicing.instrument.name);
+            app.render();
+            window.voicing = voicing;
+        </script>
+    </body>
+</html>

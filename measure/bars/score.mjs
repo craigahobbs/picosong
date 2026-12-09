@@ -26,7 +26,7 @@
 import {MOMENTS, auditorySpectrum} from '../ear.mjs';
 import {SR, fft, readWav} from '../dsp.mjs';
 import {readFileSync, writeFileSync} from 'node:fs';
-import {barsData} from '../../static/app/bars.js';
+import {barsData} from './voiced.mjs';
 import {struckInstrument} from '../../lib/instruments/hits.js';
 
 const REFERENCES = new URL('references.json', import.meta.url);
@@ -253,7 +253,7 @@ export async function roundInstrument(instrument, roundName) {
         }));
         return struckInstrument({seed}, data);
     }
-    const read = (file) => JSON.parse(readFileSync(new URL(`../../static/data/bars/${file}`, import.meta.url), 'utf-8'));
+    const read = (file) => JSON.parse(readFileSync(new URL(`data/${file}`, import.meta.url), 'utf-8'));
     const structure = read(`${instrument}.json`);
     // (an earlier round's voicing, or a second source's, is a file of its own - BARS_ROUNDS)
     const voicing = round.voicing === 'file' ? read(`${instrument}-voicing.json`) : JSON.parse(readFileSync(`${SCRATCH}/${instrument}-voicing-${round.voicing}.json`, 'utf-8'));

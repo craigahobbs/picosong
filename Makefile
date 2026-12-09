@@ -1,5 +1,5 @@
 # Licensed under the MIT License
-# https://github.com/craigahobbs/plunk/blob/main/LICENSE
+# https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 
 # Download javascript-build
@@ -17,17 +17,15 @@ $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/eslint.config
 
 
 # Set gh-pages source
-GHPAGES_SRC := build/app/
+GHPAGES_SRC := build/site/
 
 
 # Include javascript-build
-USE_JSDOM := 1
 include Makefile.base
 
 
-# The application (static/) and the tools are linted, and the application is covered, too
-ESLINT_ARGS := $(ESLINT_ARGS) static/ tools/
-C8_ARGS := $(C8_ARGS) --src static/
+# The tools are linted, too
+ESLINT_ARGS := $(ESLINT_ARGS) tools/
 
 
 clean:
@@ -35,39 +33,16 @@ clean:
 
 
 help:
-	@echo '            [app|run]'
+	@echo '            [site]'
 
 
-.PHONY: app run
-run: app
-	python3 -m http.server --directory build/app
+# The site: the documentation, with the song-writing skill's file and the styles' data at its root - where they're
+# published (see lib/skill.js)
+.PHONY: site
+site: doc
+	rm -rf build/site
+	mkdir -p build/site
+	rsync -a build/doc/ build/site/
+	cp SKILL.md styles.json build/site/
 
-
-commit: app
-app: doc
-	rm -rf build/app/
-	mkdir -p build/app/plunk/
-
-    # Copy the application, its static files, and its dependencies - the Plunk library (lib/) is one, as a package
-	cp -R \
-		static/* \
-		node_modules/bare-script \
-		node_modules/picovox \
-		build/doc \
-		build/app/
-	cp -R lib package.json README.md LICENSE build/app/plunk/
-
-    # The song-writing skill - it's generated, and it's published with the application
-	$(NODE_SHELL) node tools/skill.js build/app/SKILL.md
-
-    # Fix imports - there is no bundler, so a package import is a relative import
-	for FILE in `find build/app/*/lib -name '*.js'`; do \
-		sed -E -e "s/^import '([^\.])/import '..\/..\/\1/" -e "s/ from '([^\.])/ from '..\/..\/\1/" \
-			-e "s/import\('([^\.])/import('..\/..\/\1/" $$FILE > $$FILE.tmp && \
-		mv $$FILE.tmp $$FILE; \
-	done
-	for FILE in `find build/app/app build/app/lib -name '*.js'`; do \
-		sed -E -e "s/^import '([^\.])/import '..\/\1/" -e "s/ from '([^\.])/ from '..\/\1/" \
-			-e "s/import\('([^\.])/import('..\/\1/" $$FILE > $$FILE.tmp && \
-		mv $$FILE.tmp $$FILE; \
-	done
+_gh-pages: site

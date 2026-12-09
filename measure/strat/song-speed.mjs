@@ -2,17 +2,18 @@
 // and the song rendered - the tests' mock offline context, whose Web Audio does nothing, so the time is the render's
 // own and its notes' synthesis - each new note buffer's synthesis timed against when its note is heard.
 //
-//   node song-speed.mjs [file title [instrument]]   (default: Cranberry Jam Nebula, electricGuitarModel)
+//   node song-speed.mjs [file title [instrument]]   (default: Cranberry Jam Nebula, electricGuitarModel - the file is
+//   an album's Song Markdown file's path: by default, the Plunk Original's, in the plunk repository beside this one)
 import {readFileSync} from 'node:fs';
 const root = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
-const [file = 'cornbread-an-outer-space-odyssey.md', title = 'Cranberry Jam Nebula', instrument = 'electricGuitarModel'] =
+const [file = `${root}/../plunk/static/data/originals/cornbread-an-outer-space-odyssey.md`, title = 'Cranberry Jam Nebula', instrument = 'electricGuitarModel'] =
     process.argv.slice(2);
 const {parseSongMarkdown} = await import(`${root}/lib/songMarkdownParser.js`);
 const {songPlayedAs, songSeconds} = await import(`${root}/lib/steps.js`);
 const {renderSong} = await import(`${root}/lib/render.js`);
 const {Synth} = await import(`${root}/lib/synth.js`);
-const {MockOfflineAudioContext} = await import(`${root}/test/lib/audioMock.js`);
-const {album} = parseSongMarkdown(readFileSync(`${root}/static/data/originals/${file}`, 'utf-8'), {'validate': false});
+const {MockOfflineAudioContext} = await import(`${root}/test/audioMock.js`);
+const {album} = parseSongMarkdown(readFileSync(file, 'utf-8'), {'validate': false});
 const song = songPlayedAs(album.songs.find((s) => s.title === title), {'electricGuitar': instrument});
 
 // Each of the instrument's syntheses (a note's buffer is synthesized again when a longer note needs more of it), and

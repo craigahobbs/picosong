@@ -145,8 +145,8 @@ export const CONSTANTS = {
 };
 
 
-// The controls - static/app/bars.js's barsControls, each instrument's value its voicing file's
-// (static/data/bars/<instrument>-voicing.json, the instrument's source of truth), and each one's source. Every control's
+// The controls - measure/bars/voiced.mjs's barsControls, each instrument's value its voicing file's
+// (measure/bars/data/<instrument>-voicing.json, the instrument's source of truth), and each one's source. Every control's
 // source was chosen before the model was scored with it (measure/README.md).
 //
 // The published measurements of a glockenspiel's or a celesta's sound were searched for every control (the acoustics
@@ -162,7 +162,7 @@ export const CONSTANTS = {
 // above the vibraphone's highest measured), so using one would be carrying a measurement across those differences - a
 // prediction, as round 3's material constants were, not a measurement of our instrument's sound. (Scored as a second
 // source, not chosen: ring and ringOctave from the vibraphone's two notes, upperDamping from the laboratory bar's modes.)
-const voicingFile = (instrument) => JSON.parse(readFileSync(new URL(`../../static/data/bars/${instrument}-voicing.json`, import.meta.url), 'utf-8'));
+const voicingFile = (instrument) => JSON.parse(readFileSync(new URL(`data/${instrument}-voicing.json`, import.meta.url), 'utf-8'));
 const voicings = {[G]: voicingFile('glockenspiel'), [C]: voicingFile('celesta')};
 const control = (instrument, name, unit, status, source) => ({'value': voicings[instrument][name], unit, status, 'instruments': [instrument], source});
 const NONE_G = 'No glockenspiel measurement is published (see above).';

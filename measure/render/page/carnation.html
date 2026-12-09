@@ -1,9 +1,9 @@
 <!DOCTYPE html><html><body><script type="module">
 const which = new URL(location.href).searchParams.get('build');
-const index = await import(`/${which}/plunk/lib/index.js`);
+const index = await import(`/${which}/picosong/lib/index.js`);
 // A song of an experimental instrument (lib/music.js) isn't a valid song - it's rendered as index.stream and index.render
 // render a song, without their argument checks
-const music = await import(`/${which}/plunk/lib/music.js`);
+const music = await import(`/${which}/picosong/lib/music.js`);
 const experimental = new Set((music.instrumentsExperimental ?? []).map((instrument) => instrument.name));
 const isExperimental = (song) => Object.values(song.voices).some((voice) => experimental.has(voice.instrument));
 async function* stream(song) {
@@ -11,7 +11,7 @@ async function* stream(song) {
         yield* index.stream(song);
         return;
     }
-    const audio = (await import(`/${which}/plunk/lib/play.js`)).renderAudio(song);
+    const audio = (await import(`/${which}/picosong/lib/play.js`)).renderAudio(song);
     for (let ixBlock = 0; ; ixBlock++) {
         while (ixBlock >= audio.blocks.length && !audio.done && audio.error === null) {
             await new Promise((resolve) => { const unlisten = audio.listen(() => { unlisten(); resolve(); }); });
@@ -22,7 +22,7 @@ async function* stream(song) {
     }
 }
 const render = async (song) => (isExperimental(song)
-    ? {'channels': await (await import(`/${which}/plunk/lib/render.js`)).renderSong(song, globalThis), 'sampleRate': 44100}
+    ? {'channels': await (await import(`/${which}/picosong/lib/render.js`)).renderSong(song, globalThis), 'sampleRate': 44100}
     : index.render(song));
 try {
     const songs = await (await fetch('/page/carnation.json')).json();
