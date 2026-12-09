@@ -86,12 +86,13 @@ for await (const block of stream(song)) {
 </code></pre>
 <h2>The song format</h2>
 <p>A song is a song model, defined with <a href="https://craigahobbs.github.io/schema-markdown-js/language/">Schema Markdown</a> -
-see <a href="https://craigahobbs.github.io/plunk/#view=docs">the song format</a>, its guide and its reference, in Plunk. An album
+see <a href="https://craigahobbs.github.io/picosong/model/">the song and album models</a>. An album
 is a title, notes, and songs. A song is written as a songwriter thinks of it, not as a piano roll: its sections have chords and
 parts, a part's bars repeat to fill its section, a note is a pitch or a note of the chord that's playing (so a bass line
 or a strum follows the chords by itself), and the form plays the sections - again, and louder or softer.</p>
 <p>A song or an album can be written in Song Markdown, too - a shorter text of the same model, a bar of a part on a line,
-that's easy to read and to write (AI models write it more reliably than JSON). <code>parseSongMarkdown</code> reads it (a song or
+that's easy to read and to write (AI models write it more reliably than JSON) - see
+<a href="https://craigahobbs.github.io/picosong/song-markdown/">Song Markdown</a>, its guide. <code>parseSongMarkdown</code> reads it (a song or
 an album, validated, each error with its line), <code>songMarkdownString</code> and <code>albumMarkdownString</code> write it, and
 <code>node tools/songmd.js &lt;file&gt;</code> converts a file either way.</p>
 <h2>The song-writing skill</h2>
