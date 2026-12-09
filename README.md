@@ -1,5 +1,8 @@
 # picosong
 
+[![npm](https://img.shields.io/npm/v/picosong)](https://www.npmjs.com/package/picosong)
+[![GitHub](https://img.shields.io/github/license/craigahobbs/picosong)](https://github.com/craigahobbs/picosong/blob/main/LICENSE)
+
 **picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer.**
 
 A picosong song is a JSON object - chords bar by bar, parts that repeat, a melody, drums, and an arrangement - and picosong
