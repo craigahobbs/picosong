@@ -13,12 +13,18 @@ Local Makefile overrides:
 
 - `GHPAGES_SRC` - `build/site/`
 - `ESLINT_ARGS` - `tools/` is linted, too
-- `gh-pages` also depends on `site`
+- `commit` and `gh-pages` also depend on `site`
 
 Package-specific targets:
 
 - `make site` - assemble the published site into `build/site/` (used by gh-pages): the API documentation, with the
-  song-writing skill's file, `SKILL.md`, and the styles' data, `styles.json`, at its root
+  song-writing skill's file, `SKILL.md`, and the styles' data, `styles.json`, at its root, and the song format's
+  documentation - Song Markdown's guide (`song-markdown/`) and the song and album models (`model/`). Each is a
+  MarkdownUp page (`static/` - a stub that loads MarkdownUp from where it's published), and what it shows is generated
+  (`tools/site.js`): the guide (`song-markdown/README.md`) is the skill's own sections of the song file, the artwork,
+  the instruments, and the drums - so change the skill's file, not the guide - and the models (`model/model.json`) are
+  `songTypes`, shown by the Schema Markdown documentation viewer (`schemaDocMain`). The song format's documentation was
+  Plunk's "Song format" tab, which links to the guide now.
 
 ## What picosong is
 
