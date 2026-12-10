@@ -55,10 +55,6 @@ test('renderLoad', async () => {
 
 
 test('load', async () => {
-    // A song that isn't valid
-    await assert.rejects(load('song'), {'name': 'TypeError', 'message': 'The song must be a song model (an object), not a string'});
-    await assert.rejects(load({...testSong('Song'), 'bpm': 'fast'}), {'name': 'TypeError'});
-
     // A song's instruments
     const song = testSong('Song');
     song.voices.lead.instrument = 'piano';

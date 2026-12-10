@@ -52,7 +52,8 @@ files are `lib/`, `SKILL.md`, and `styles.json`.
 The library, `lib/`:
 
 - `lib/index.js` - the library's API: `play`, `stream`, `render`, `load`, `toWav`, `instruments`, `drums`, and the
-  models' validation, with their arguments checked (a `TypeError` that says what's wrong)
+  models' validation, with their options checked (a `TypeError` that says what's wrong) - but not their song, which is
+  assumed to be valid
 - `lib/music.js` - the instruments, the drums, the pitches, the chord qualities, and the levels - the song model's
   enumerations
 - `lib/model.js` - the song and album models (`songTypes`, Schema Markdown) and their validation (`validateSong`,
@@ -340,9 +341,12 @@ files are covered too - a test helper that's never called fails the gate.
 ## Conventions
 
 - The unit tests must pass with 100% coverage - `make commit` fails otherwise.
-- Every song is a song model, and every album an album model (`songTypes`). `play`, `stream`, and `render` validate
-  their song; an application validates a song or an album from outside it (a loaded file, a model's reply) before it's
-  played - validating a song takes tens of milliseconds. A valid album file must stay valid: don't change the models in
+- Every song is a song model, and every album an album model (`songTypes`). A function that takes a song or an album
+  assumes that it's valid, and says so in its documentation - none checks its model (`play`, `stream`, `render`, and
+  `load` did, until 1.0.2), and one that isn't valid is the caller's error. What validates is `parseSongMarkdown` (its
+  text is from outside) and `validateSong` and `validateAlbum`, which an application calls for a model from outside it
+  (a file that's fetched from a URL it was given, a file that's opened) before it's played - validating a song takes
+  tens of milliseconds. A valid album file must stay valid: don't change the models in
   ways that make a valid song or album invalid (Plunk's users' albums, and the albums' websites, are files).
 - "Jukebox Originals" (`test/data/jukebox-originals.md`) is MusicJukebox's songs, as Song Markdown - the first of
   the Plunk Originals, and the tests' album.
