@@ -34,7 +34,7 @@ has none). It plays songs in current browsers (Chrome, Edge, Firefox, and Safari
 audio - it parses and validates songs, and writes the skill's prompts - there's no Web Audio to render them.
 
 
-## Quick start
+## Quick Start
 
 A song, written in Song Markdown, parsed, and played at a click - a page of three files.
 
@@ -138,7 +138,7 @@ module (`lib/instruments/`) that's imported when a song first plays it, and the 
 
 Each of these is a module of its own. A song, in them, is what `parseSongMarkdown` returns.
 
-### Play a song's text
+### Play a Song's Text
 
 The text is a file's, or a model's reply. A text that has errors has no song, and each error has its line
 (`Line 8: "kazoo" is not an instrument`). A browser starts audio only at a click, so call it from one.
@@ -157,7 +157,7 @@ export function playText(text) {
 }
 ```
 
-### Load the instruments ahead
+### Load the Instruments Ahead
 
 Fetch all of the instruments in the background (about two megabytes) when the page is shown, and any song starts at
 once - or fetch a song's own, `load(song)`, when the song is shown.
@@ -168,7 +168,7 @@ import {load} from 'picosong';
 load();
 ```
 
-### Save a song as a WAV file
+### Save a Song as a WAV File
 
 The file is 16-bit, 44.1 kHz, and stereo - to download, or to mix.
 
@@ -181,7 +181,7 @@ export async function songWavURL(song) {
 }
 ```
 
-### Stream a song's audio
+### Stream a Song's Audio
 
 The audio comes as it's rendered, a block (about a quarter of a second) at a time - to draw it, to encode it, or to
 send it.
@@ -197,7 +197,7 @@ export async function eachBlock(song, onBlock) {
 }
 ```
 
-### Play songs with no gap
+### Play Songs with No Gap
 
 Each song starts on the audio clock where the one before it ends. Call it from a click - a context that's created
 before one is suspended until it's resumed.
@@ -220,7 +220,7 @@ export function playAll(songs, context = new AudioContext({sampleRate})) {
 }
 ```
 
-### Pause, resume, and seek
+### Pause, Resume, and Seek
 
 A song's audio is kept as it's rendered, and a playback plays it from any time. The player can be created before a
 click - its context is resumed when it's played, which is at a click.
@@ -294,7 +294,7 @@ model, which `play`, `stream`, and `render` take: a plain object, defined with
 song assume that it's valid - and `node tools/songmd.js <file>` converts a file either way.
 
 
-## Writing songs with AI
+## Writing Songs with AI
 
 A model that's given picosong's song-writing skill writes a song or an album in Song Markdown. The skill is how a song
 is written, a step at a time (its concept, its instruments, its construction, its writing, and its review), over a
@@ -437,7 +437,7 @@ says whether its notes sound for as long as they're held) - and the drum sounds,
 ### `renderAudio(song, options)`, `SongPlayback`
 
 What `play` is built from, for a player that needs more - a queue, seeking, the next song started at the playing song's
-end, and its audio kept to play again (see "Play songs with no gap" and "Pause, resume, and seek"):
+end, and its audio kept to play again (see "Play Songs with No Gap" and "Pause, Resume, and Seek"):
 
 - `renderAudio(song, {onProgress})` starts rendering a song, and returns its `SongAudio` - the blocks that are rendered
   so far (`blocks`, `frames`), the audio's `length` (known before it's rendered), `done` and `error`, `listen(fn)` for
@@ -451,39 +451,52 @@ end, and its audio kept to play again (see "Play songs with no gap" and "Pause, 
 tails), `renderLength(song)`, and `songTypes` (the models' Schema Markdown types) are exported too.
 
 
-## The instruments
+## The Instruments
 
-A song's voices play sixty-some instruments (`instruments()` lists them), and its drum voices two dozen drum sounds
-(`drums()`). The synthesizers and the clavinet are oscillators. The others are synthesized from measurements of real
-instruments' notes, or from how an instrument makes its sound - the package has no recordings, only measurements of
-them, which are fetched as a song needs them. The recordings that they were measured from are free to use: the
-University of Iowa's are unrestricted, and the others are in the public domain (CC0). The pianos, the harpsichord, the
-harp, the guitars, the mandolin, the ukulele, the banjo, the upright bass, the electric bass, the slap bass, the
-electric guitars, the steel guitar, the sitar, and the pizzicato strings are synthesized from measurements of real
-instruments' notes (the University of Iowa's recordings of a Steinway, a guitar, a plucked double bass, and a plucked
-cello, viola, and violin, Karoryfer Samples' Growlybass, a Jazz bass, and Black And Green Guitars, a Gretsch,
-itsclipping's guitar banjo, and the Versilian Community Sample Library's harpsichord and concert harp, and a sitar's
-main string - a mandolin is a guitar's shorter, brighter strings, in pairs, a ukulele a guitar's shorter strings, a
-muted guitar is an electric guitar's strings, palm-muted, a steel guitar an electric guitar's strings under a bar,
-sliding into its notes, a slap bass an electric bass's strings, its tone open and brighter, and an overdriven guitar is
-an electric guitar through a distorting amplifier) - each partial's level, its fades, and its inharmonicity, and the
-hammer's or the pluck's noise, at three dynamics. So are the cello and the violin, and the string section's cellos,
-violas, and violins, four players to a note (their bowed notes: each harmonic's level, attack, and waver, and the bow's
-noise), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, and
-the tuba (the University of Iowa's, blown), the muted trumpet (VSCO 2's, with a Harmon mute), the brass section's
-trombones and trumpets, three players to a note, the harmonica (the Versilian Community Sample Library's Hohner Special
-20s), the whistle (its baroque soprano recorder), the pan flute (a pan pipe's, on Freesound), the accordion (the
-harmonica's reeds, three to a note, musette-tuned), the pipe organ (the Versilian Community Sample Library's, a stopped
-flute softly and a principal chorus loudly), and the drum kit (Karoryfer Samples' Big Rusty Drums - and the shaker, the
-tambourine, the triangle, the clap, the cowbell, the claves, the woodblock, the congas, the bongos, and the guiro, the
-Versilian Community Sample Library's, and the timbales, Sassaby's): each hit's resonances, and its noise in third-octave
-bands. So are the mallets - the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the
-kalimba, and the timpani (the Versilian Community Sample Library's), the music box, and the celesta, recorded every few
-notes, each note the nearest recording's, transposed. The choir is synthesized from a voice's acoustics - its harmonics
-through the formants of voices singing "ah" - four singers to a note. The organ is a tonewheel organ's drawbars, tuned
-as its gears tune them, with its key click, played through a rotating speaker. The electric piano is a Rhodes's tine,
-swinging past its pickup - a harder strike is brighter, and barks. The steel drum is a lead pan's note, its modes tuned
-to the note, its octave, and its twelfth or double octave.
+A song's voices play 63 instruments, and its drum voices 26 drum sounds - `instruments()` and `drums()` list them,
+with what each is for (and an instrument's range). The package has no recordings: most instruments' notes are
+synthesized from measurements of a real instrument's notes - tens of kilobytes an instrument, fetched when a song first
+plays it.
+
+### How They're Made
+
+- **Plucked and struck strings** - the piano, the harpsichord, the harp, the guitar, the banjo, the sitar, the upright
+  bass, the electric bass, the electric guitar, and the pizzicato strings. Each partial's level, its fades, and its
+  inharmonicity, and the hammer's or the pluck's noise, at three dynamics.
+- **Variations of a measured instrument** - the acoustic guitar, the mandolin (shorter, brighter strings, in pairs),
+  and the ukulele are the guitar's strings; the muted guitar (palm-muted), the steel guitar (under a bar, sliding into
+  its notes), and the overdriven and distortion guitars (through a distorting amplifier) are the electric guitar's; the
+  slap bass is the electric bass's, brighter; and the honky-tonk piano is the piano's.
+- **Bowed and blown** - the cello, the violin, the string section (four players to a note), the saxophone, the flute,
+  the clarinet, the oboe, the bassoon, the trumpet, the muted trumpet, the trombone, the French horn, the tuba, the
+  brass section (three players to a note), the harmonica, the accordion (the harmonica's reeds, three to a note,
+  musette-tuned), the whistle, the pan flute, and the pipe organ. Each harmonic's level, its attack, and its waver, and
+  the bow's or the breath's noise, at three dynamics - with a player's vibrato.
+- **Mallets** - the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, the
+  timpani, the music box, and the celesta, recorded every few notes: a note is the nearest recording's hit, transposed.
+- **Drums and percussion** - the drum kit, the shaker, the tambourine, the triangle, the clap, the cowbell, the claves,
+  the woodblock, the congas, the bongos, the guiro, and the timbales. Each hit's resonances, and its noise in
+  third-octave bands, at three dynamics. The 808 kick is an oscillator's sweep.
+- **Modeled, with no recording** - the choir (a voice's harmonics through the formants of voices singing "ah", four
+  singers to a note), the organ (a tonewheel organ's drawbars, tuned as its gears tune them, with its key click, through
+  a rotating speaker), the electric piano (a Rhodes's tine swinging past its pickup - a harder strike is brighter, and
+  barks), and the steel drum (a lead pan's note, its modes tuned to the note, its octave, and its twelfth or double
+  octave).
+- **Oscillators** - the synthesizers (lead, square, sine, supersaw, pluck, pad, strings, and brass), the synth basses
+  (synth, acid, and sub), and the clavinet.
+
+### Where the Recordings Are From
+
+The recordings that were measured are free to use - only their measurements are in the package.
+
+| Source | License | Instruments |
+| --- | --- | --- |
+| [University of Iowa Electronic Music Studios](https://theremin.music.uiowa.edu/MIS.html) | Unrestricted | The piano (a Steinway model B), the guitar, the upright bass, the cello, the viola, and the violin (bowed, and plucked - the pizzicato strings), the saxophone, the flute, the clarinet, the oboe, the bassoon, the trumpet, the trombone, the French horn, and the tuba |
+| [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | CC0 | The harpsichord, the harp, the harmonica (Hohner Special 20s), the whistle (a baroque soprano recorder), the pipe organ, the marimba, the xylophone, the vibraphone, the glockenspiel, the tubular bells, the kalimba, the timpani, and the percussion but the timbales |
+| [Karoryfer Samples](https://karoryfer.com/) | CC0 | The electric bass (Growlybass - a Jazz bass), the electric guitar (Black And Green Guitars - a Gretsch), and the drum kit (Big Rusty Drums) |
+| [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) | CC0 | The muted trumpet (a Harmon mute) |
+| [Freesound](https://freesound.org/) | CC0 | The sitar (its main string), the pan flute (timohanes' pan pipe), the music box, the celesta (Macsat-Rd's), and the timbales (Sassaby's) |
+| itsclipping | CC0 | The banjo (a guitar banjo - a banjo's head and body, with a guitar's neck) |
 
 
 ## Development

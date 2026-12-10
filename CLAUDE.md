@@ -352,7 +352,8 @@ files are covered too - a test helper that's never called fails the gate.
   parsed to. Its first line of text is the package's description. Its examples are whole: the quick start is a page
   of three files (its `package.json`, its HTML - with the import map that a page without a bundler needs - and its
   code, with a short song in it), which is tested (`test/testReadme.js`), and each usage example is an ES module that
-  defines what it uses. They were run in a browser as they're written - run a changed one so, too.
+  defines what it uses. They were run in a browser as they're written - run a changed one so, too. Its section titles
+  are title case (but the package's name, which is lowercase, and the API's, which are code).
 - "Jukebox Originals" (`test/data/jukebox-originals.md`) is MusicJukebox's songs, as Song Markdown - the first of
   the Plunk Originals, and the tests' album.
 - `test/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
