@@ -234,7 +234,7 @@ its drum sounds (see lib/music.js).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line628">line 628</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line632">line 632</a>
     </li></ul></dd>
     
 
@@ -389,7 +389,7 @@ its drum sounds (see lib/music.js).</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line611">line 611</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line615">line 615</a>
     </li></ul></dd>
     
 
@@ -591,7 +591,7 @@ chords as divide its beats (or none - a bar of drums alone)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line590">line 590</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line594">line 594</a>
     </li></ul></dd>
     
 
@@ -746,7 +746,7 @@ chords as divide its beats (or none - a bar of drums alone)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line747">line 747</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line752">line 752</a>
     </li></ul></dd>
     
 
@@ -1149,7 +1149,7 @@ which a song is written (its voices, then its sections, and its form)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line711">line 711</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line716">line 716</a>
     </li></ul></dd>
     
 
@@ -1211,7 +1211,8 @@ which a song is written (its voices, then its sections, and its form)</p>
 
 
 <div class="description">
-    <p>Validate an album. An album is valid if it's an album model &quot;Album&quot; of valid songs.</p>
+    <p>Validate an album. An album is valid if it's an album model &quot;Album&quot; of valid songs. It's for an album from outside
+the application, as <a href="module-lib_model.html#.validateSong">validateSong</a> is for a song.</p>
 </div>
 
 
@@ -1263,7 +1264,7 @@ which a song is written (its voices, then its sections, and its form)</p>
 
             
 
-            <td class="description last"><p>The album</p></td>
+            <td class="description last"><p>The album - any value</p></td>
         </tr>
 
     
@@ -1304,7 +1305,7 @@ which a song is written (its voices, then its sections, and its form)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line689">line 689</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line694">line 694</a>
     </li></ul></dd>
     
 
@@ -1464,7 +1465,7 @@ from its background.</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line660">line 660</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line664">line 664</a>
     </li></ul></dd>
     
 
@@ -1533,6 +1534,9 @@ from its background.</p>
     <p>Validate a song. A song is valid if it's a song model &quot;Song&quot; that has a voice, whose sections' bars' chords split
 their bars evenly, whose sections' parts are its voices' (of whole bars of whole beats, no more than their sections
 have - a part that has notes of a chord has its register), and whose form names its sections and its voices.</p>
+<p>It's for a song from outside the application - a file that's fetched from a URL it was given, say. The library's
+functions that take a song assume that it's valid, and don't check it. A song that's parsed from Song Markdown is
+validated as it's parsed. Validating a song takes tens of milliseconds.</p>
 </div>
 
 
@@ -1584,7 +1588,7 @@ have - a part that has notes of a chord has its register), and whose form names 
 
             
 
-            <td class="description last"><p>The song</p></td>
+            <td class="description last"><p>The song - any value</p></td>
         </tr>
 
     
@@ -1625,7 +1629,7 @@ have - a part that has notes of a chord has its register), and whose form names 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="model.js.html">model.js</a>, <a href="model.js.html#line495">line 495</a>
+        <a href="model.js.html">model.js</a>, <a href="model.js.html#line499">line 499</a>
     </li></ul></dd>
     
 

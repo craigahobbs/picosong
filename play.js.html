@@ -229,6 +229,7 @@ export class SongPlayback {
         this.position = Math.max(0, Math.min(Math.round(offset * audio.sampleRate), audio.length));
         this.offset = this.position / audio.sampleRate;
         this.nextTime = when;
+        this.startTime = null;
         this.anchor = null;
         this.sources = new Set();
 
@@ -279,12 +280,17 @@ export class SongPlayback {
             this.end(audio.error);
             return;
         }
-        // The first block is scheduled when it's rendered, however far ahead the playback starts
-        while (this.position &lt; audio.frames &amp;&amp; (this.anchor === null || this.nextTime - context.currentTime &lt; playAhead)) {
+        // The blocks are scheduled a few seconds ahead of the time that's playing - or of the playback's start, if it
+        // starts later (the next song's, at the playing song's end): its first seconds are scheduled when they're
+        // rendered, however far ahead it starts. They can't wait for its first block to end, as a playing song's
+        // blocks do - a block that's scheduled as the block before it ends is late.
+        while (this.position &lt; audio.frames &amp;&amp;
+            (this.anchor === null || this.nextTime - Math.max(context.currentTime, this.startTime) &lt; playAhead)) {
             // A block that's late is played as soon as it can be
             if (this.nextTime === null || this.nextTime &lt; context.currentTime) {
                 this.nextTime = context.currentTime + playLead;
             }
+            this.startTime ??= this.nextTime;
 
             // Schedule the block, from the next sample
             const block = audio.blocks[audio.blockIndex(this.position)];

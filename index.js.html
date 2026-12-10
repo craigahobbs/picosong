@@ -29,7 +29,18 @@
             <pre class="prettyprint source linenums"><code>// Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-/** @module lib/index */
+/**
+ * The library's API.
+ *
+ * A function that takes a song model (or an album model) assumes that it's valid - a song that's parsed from Song
+ * Markdown is ([parseSongMarkdown]{@link module:lib/songMarkdownParser.parseSongMarkdown} validates it), and so is one
+ * that an application made itself. A function doesn't check its model: what it does with one that isn't valid isn't
+ * defined, and it's the caller's error. A model from outside the application - a file that's fetched from a URL it was
+ * given, say - is validated first, with [validateSong]{@link module:lib/model.validateSong} or
+ * [validateAlbum]{@link module:lib/model.validateAlbum}.
+ *
+ * @module lib/index
+ */
 
 import {SongAudio, SongPlayback, renderAudio} from './play.js';
 import {albumMarkdownString, songMarkdownString} from './songMarkdownString.js';
@@ -85,16 +96,9 @@ function describe(value) {
 }
 
 
-// Check a song and a function's options - throws an error if the song isn't valid, or an option isn't one of the
-// function's
-function checkArguments(song, options, allowed) {
-    if (song === null || typeof song !== 'object' || Array.isArray(song)) {
-        throw new TypeError(`The song must be a song model (an object), not ${describe(song)}`);
-    }
-    const errors = validateSong(song);
-    if (errors.length) {
-        throw new TypeError(`The song is not valid: ${errors.join('; ')}`);
-    }
+// Check a function's options - throws an error if an option isn't one of the function's. A function's song isn't
+// checked - it's assumed to be valid (see validateSong).
+function checkOptions(options, allowed) {
     if (options === null || typeof options !== 'object' || Array.isArray(options)) {
         throw new TypeError(`The options must be an object, not ${describe(options)}`);
     }
@@ -124,16 +128,11 @@ function checkWebAudio(functionName, className) {
  * It works under Node, too.
  *
  * @async
- * @param {?Object} [song = null] - The song model, to load its instruments' data - or null, to load all of them
- * @throws {TypeError} The song isn't valid
+ * @param {?Object} [song = null] - The song model, to load its instruments' data (it's assumed to be valid) - or null,
+ *     to load all of them
  */
 export async function load(song = null) {
-    if (song === null) {
-        await synthLoad();
-    } else {
-        checkArguments(song, {}, []);
-        await renderLoad(song);
-    }
+    await (song === null ? synthLoad() : renderLoad(song));
 }
 
 
@@ -141,16 +140,16 @@ export async function load(song = null) {
  * Render a song to audio - all of it, at once
  *
  * @async
- * @param {Object} song - The song model
+ * @param {Object} song - The song model - it's assumed to be valid
  * @param {Object} [options = {}] - The options
  * @param {function} [options.onProgress] - The function that's called with the rendering's progress, from 0 to 1
  * @returns {Object} The song's audio - its "channels" (its stereo channels' samples - Float32Arrays, the left's and the
  *     right's, from -1 to 1) and its "sampleRate"
- * @throws {TypeError} The song isn't valid, or an option isn't
+ * @throws {TypeError} An option isn't valid
  * @throws {Error} There is no Web Audio (as under Node)
  */
 export async function render(song, options = {}) {
-    checkArguments(song, options, ['onProgress']);
+    checkOptions(options, ['onProgress']);
     checkWebAudio('render', 'OfflineAudioContext');
     const channels = await renderSong(song, globalThis, options.onProgress ?? null);
     return {channels, sampleRate};
@@ -165,14 +164,14 @@ export async function render(song, options = {}) {
  * [render]{@link module:lib/index.render}'s channels are. A browser that has no audio worklets
  * (in a page that isn't https, say) renders the song all at once, as one block.
  *
- * @param {Object} song - The song model
+ * @param {Object} song - The song model - it's assumed to be valid
  * @param {Object} [options = {}] - The options - there are none
  * @returns {AsyncIterable&lt;Float32Array[]>} The blocks
- * @throws {TypeError} The song isn't valid, or an option isn't
+ * @throws {TypeError} An option isn't valid
  * @throws {Error} There is no Web Audio (as under Node)
  */
 export function stream(song, options = {}) {
-    checkArguments(song, options, []);
+    checkOptions(options, []);
     checkWebAudio('stream', 'OfflineAudioContext');
     return streamBlocks(renderAudio(song));
 }
@@ -218,17 +217,17 @@ async function* streamBlocks(audio) {
  * Play a song in a browser, with Web Audio - it starts as soon as its first block is rendered (a few milliseconds),
  * while the rest is rendered. Call it from a click, so that the browser lets the audio start.
  *
- * @param {Object} song - The song model
+ * @param {Object} song - The song model - it's assumed to be valid
  * @param {Object} [options = {}] - The options
  * @param {AudioContext} [options.context] - The audio context to play in - by default, a new one at the song's sample
  *     rate, closed when the playback ends. A context at another sample rate resamples each block apart, and the blocks'
  *     joins click.
  * @returns {module:lib/index~Playback} The playback
- * @throws {TypeError} The song isn't valid, or an option isn't
+ * @throws {TypeError} An option isn't valid
  * @throws {Error} There is no Web Audio (as under Node)
  */
 export function play(song, options = {}) {
-    checkArguments(song, options, ['context']);
+    checkOptions(options, ['context']);
     if ('context' in options &amp;&amp; (options.context === null || typeof options.context !== 'object')) {
         throw new TypeError(`The context must be an AudioContext, not ${describe(options.context)}`);
     }
