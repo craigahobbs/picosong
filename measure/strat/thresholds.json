@@ -1,5 +1,5 @@
 {
-    "about": "The thresholds of an audible difference, the workbench's units (audibility.mjs). Each with its source, its conditions, how it was read, and its status: 'plucked' - measured on plucked-string tones (verified from the paper); 'cited' - a general psychoacoustic value cited by a plucked-string study, not measured on plucked tones; 'general' - a general value, not verified from its paper here; 'borrowed' - no study found for the attribute, another's threshold standing in. The research notes: bench-lit/audibility.md (the scratchpad's).",
+    "about": "The thresholds of an audible difference, the workbench's units (audibility.js). Each with its source, its conditions, how it was read, and its status: 'plucked' - measured on plucked-string tones (verified from the paper); 'cited' - a general psychoacoustic value cited by a plucked-string study, not measured on plucked tones; 'general' - a general value, not verified from its paper here; 'borrowed' - no study found for the attribute, another's threshold standing in. The research notes: bench-lit/audibility.md (the scratchpad's).",
     "thresholds": {
         "pitch": {
             "value": 3.5, "unit": "cents", "status": "cited",

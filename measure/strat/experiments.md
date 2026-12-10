@@ -69,7 +69,7 @@ Audible: the largest change 2.4 thresholds (spectrum, E4 fret 0).
 
 | expected | why | went that way | the notes (before -> after) |
 |---|---|---|---|
-| highDecay up (open notes) | an open string's high partials are reflected at the nut: its conductance above 1 kHz is a loss at each reflection (sigma = T G / L), so doubling it adds to their decay - the nut's part supplies 0.2 - 0.4 1/s at its stated value (budget.mjs) | 3 of 3 | E4 0: 9.0 -> 10.7 dB/s; B3 0: 7.1 -> 8.6 dB/s; G3 0: 5.9 -> 7.8 dB/s |
+| highDecay up (open notes) | an open string's high partials are reflected at the nut: its conductance above 1 kHz is a loss at each reflection (sigma = T G / L), so doubling it adds to their decay - the nut's part supplies 0.2 - 0.4 1/s at its stated value (budget.js) | 3 of 3 | E4 0: 9.0 -> 10.7 dB/s; B3 0: 7.1 -> 8.6 dB/s; G3 0: 5.9 -> 7.8 dB/s |
 | highDecay unchanged (fretted notes) | a fretted note ends at its fret, not at the nut - the nut's conductance isn't in it (the fret's and the finger's own aren't modelled) | 3 of 3 | E4 7: 7.4 -> 7.4 dB/s; B3 5: 5.8 -> 5.8 dB/s; G3 12: 4.1 -> 4.1 dB/s |
 | level unchanged | the conductance takes energy as the note decays, not at the pluck - the level at 0.1 s barely moves | 6 of 6 | E4 0: -45.8 -> -45.9 dB; E4 7: -43.7 -> -43.7 dB; B3 0: -42.2 -> -42.2 dB; B3 5: -40.7 -> -40.7 dB; G3 0: -39.5 -> -39.5 dB; G3 12: -35.9 -> -35.9 dB |
 
@@ -173,7 +173,7 @@ Audible: the largest change 0.3 thresholds (spectrum, G3 fret 12).
 
 | expected | why | went that way | the notes (before -> after) |
 |---|---|---|---|
-| highDecay down | every note's string is reflected at the saddle: halving its conductance above 1 kHz halves its loss there, so the high partials decay more slowly - on every note, open or fretted. The saddle's measured conductance is small (its part supplies a few hundredths of 1/s - budget.mjs), so the change may be under hearing | 6 of 6 | E4 0: 9.0 -> 8.8 dB/s; E4 7: 7.4 -> 7.3 dB/s; B3 0: 7.1 -> 7.0 dB/s; B3 5: 5.8 -> 5.6 dB/s; G3 0: 5.9 -> 5.8 dB/s; G3 12: 4.1 -> 3.8 dB/s |
+| highDecay down | every note's string is reflected at the saddle: halving its conductance above 1 kHz halves its loss there, so the high partials decay more slowly - on every note, open or fretted. The saddle's measured conductance is small (its part supplies a few hundredths of 1/s - budget.js), so the change may be under hearing | 6 of 6 | E4 0: 9.0 -> 8.8 dB/s; E4 7: 7.4 -> 7.3 dB/s; B3 0: 7.1 -> 7.0 dB/s; B3 5: 5.8 -> 5.6 dB/s; G3 0: 5.9 -> 5.8 dB/s; G3 12: 4.1 -> 3.8 dB/s |
 | level unchanged | the conductance takes energy as the note decays, not at the pluck | 6 of 6 | E4 0: -45.8 -> -45.8 dB; E4 7: -43.7 -> -43.7 dB; B3 0: -42.2 -> -42.2 dB; B3 5: -40.7 -> -40.6 dB; G3 0: -39.5 -> -39.5 dB; G3 12: -35.9 -> -35.9 dB |
 
 Found: As expected in direction on every note - the high partials decay 0.1 - 0.2 dB/s more slowly, open and fretted - but under hearing (0.3 thresholds at most): the saddle's stated conductance above 1 kHz (a vibrato Strat's, Zollner) is small beside the nut's and the air's losses, so halving it moves little. The level is unchanged.

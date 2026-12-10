@@ -1,8 +1,8 @@
 {
     "type": "module",
     "name": "picosong",
-    "version": "1.0.1",
-    "description": "picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
+    "version": "1.0.3",
+    "description": "Songs written as text, played in the browser: sixty-some instruments, most synthesized from measurements of real ones, and a skill that teaches AI models to write the songs",
     "keywords": [
         "music",
         "song",

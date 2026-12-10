@@ -11,7 +11,7 @@
                     "quantity": "highDecay",
                     "direction": "up",
                     "notes": "open",
-                    "why": "an open string's high partials are reflected at the nut: its conductance above 1 kHz is a loss at each reflection (sigma = T G / L), so doubling it adds to their decay - the nut's part supplies 0.2 - 0.4 1/s at its stated value (budget.mjs)"
+                    "why": "an open string's high partials are reflected at the nut: its conductance above 1 kHz is a loss at each reflection (sigma = T G / L), so doubling it adds to their decay - the nut's part supplies 0.2 - 0.4 1/s at its stated value (budget.js)"
                 },
                 {
                     "quantity": "highDecay",

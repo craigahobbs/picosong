@@ -213,12 +213,24 @@ test('SongPlayback, from a time', async () => {
     assert.deepEqual([atEnd.time, atEnd.endTime, ends], [2, 20.5, [null]]);
 
     // A playback from before the start plays from the start - and a playback that's scheduled far ahead schedules its
-    // first block
+    // first seconds (its second block can't wait for its first block to end - it would be late)
     const before = new SongPlayback(audio, {context, 'offset': -1, 'when': 100});
     await settled();
     assert.equal(before.time, 0);
-    assert.deepEqual(scheduled(context).slice(-1), [[100, Array(10).fill(1)]]);
-    assert.equal(before.endTime, null);
+    assert.deepEqual(scheduled(context).slice(-2), [[100, Array(10).fill(1)], [101, Array(10).fill(2)]]);
+    assert.equal(before.endTime, 102);
+
+    // A long audio that's scheduled far ahead has no more than its first seconds scheduled
+    const long = new SongAudio(300, 10);
+    for (let ixBlock = 0; ixBlock < 30; ixBlock++) {
+        long.add(block(10, ixBlock));
+    }
+    long.end();
+    const count = context.sources.length;
+    const ahead = new SongPlayback(long, {context, 'when': 200});
+    await settled();
+    assert.deepEqual(scheduled(context).slice(count).map(([time]) => time), [200, 201, 202, 203, 204, 205, 206, 207, 208, 209]);
+    assert.equal(ahead.endTime, null);
 });
 
 

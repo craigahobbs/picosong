@@ -6,7 +6,7 @@
 
 import {SongPlayback, renderAudio} from '../../../lib/play.js';
 import {Synth, synthLoad, synthTail} from '../../../lib/synth.js';
-import {barsData, barsInstrumentControls} from '../voiced.mjs';
+import {barsData, barsInstrumentControls} from '../voiced.js';
 import {instrumentsByName, pitchNumbers} from '../../../lib/music.js';
 import {buttonElements} from './elements.js';
 import {instrumentSet} from '../../../lib/instruments/index.js';
@@ -42,7 +42,7 @@ const sliderSteps = 1000;
 /**
  * Get a control's slider position from its value
  *
- * @param {Object} control - The control (see ../voiced.mjs's barsControls)
+ * @param {Object} control - The control (see ../voiced.js's barsControls)
  * @param {number} value - The control's value
  * @returns {number}
  */
@@ -56,7 +56,7 @@ export function voicingSlider(control, value) {
 /**
  * Get a control's value from its slider's position - rounded to its step
  *
- * @param {Object} control - The control (see ../voiced.mjs's barsControls)
+ * @param {Object} control - The control (see ../voiced.js's barsControls)
  * @param {number} position - The slider's position
  * @returns {number}
  */
@@ -76,7 +76,7 @@ export function voicingValue(control, position) {
  * @property {Object} instrument - The voiced instrument (see voicingInstruments)
  * @property {?Object} structure - Its structure - null until it's fetched (or if it can't be)
  * @property {?Object} voicing - Its voicing - the controls' values
- * @property {Object[]} notes - Its notes' details (see ../voiced.mjs's barsData)
+ * @property {Object[]} notes - Its notes' details (see ../voiced.js's barsData)
  * @property {string} side - "modeled" or "measured" - what's played
  * @property {boolean} blind - If true, the sides are "A" and "B", in an order that's hidden until it's revealed
  * @property {?number} ixSong - The index of the song that's chosen (see songs)

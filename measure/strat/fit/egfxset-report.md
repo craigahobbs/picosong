@@ -1,6 +1,6 @@
 # EGFxSet - clean notes - the fitted preset's report
 
-Fitted by `fit/fit.mjs` to EGFxSet - clean notes (H. Pedroza, G. Meza, and I. R. Roman, "EGFxSet: Electric guitar tones processed through real effects of distortion, modulation, delay and reverb", Extended Abstracts for the Late-Breaking Demo Session of the 23rd ISMIR Conference, Bengaluru, 2022; CC BY 4.0).
+Fitted by `fit/fit.js` to EGFxSet - clean notes (H. Pedroza, G. Meza, and I. R. Roman, "EGFxSet: Electric guitar tones processed through real effects of distortion, modulation, delay and reverb", Extended Abstracts for the Late-Breaking Demo Session of the 23rd ISMIR Conference, Bengaluru, 2022; CC BY 4.0).
 690 notes: 4 excluded by the screen, 203 fitted, 483 held out. Each cell: the median / the 90th percentile of the notes' differences, in thresholds (1 is the threshold of hearing), and the share of the notes within the threshold.
 
 ## The fitted values, each against its range

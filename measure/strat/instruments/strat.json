@@ -258,7 +258,7 @@
         },
         "plainLoss": {
             "on": false,
-            "about": "a plain steel string's own loss, derived: its bending loss in Valette's form - the share of a partial's energy in bending (4 pi^2 mu E I f^2 / T^2) times the steel's loss angle in bending, which is Zener's thermoelastic angle (a round wire's: one relaxation, by its gauge and the steel's thermal constants, at each frequency - the engine's zenerAngle) plus the steel's other internal friction (plainLossAngle). A string under tension strains its material, to first order, only by bending (its stretch is second order in its amplitude), so it has no loss of its own that's independent of frequency: the frequency-independent Q once fitted here (plainDislocationQ, to Zollner's wire) was its supports', and it's retired: the guitar's terminations are their own measured parts (bridge, nut). Checked against the wire (zollner-wire): the angle fitted to its partials (9.5e-5, with the Q) is within the derived angle's range at its frequencies (plainloss.mjs prints them). Off (rule 10): switched off, it moves the output by under a threshold on every plain gauge the derivation is checked to - at most 0.8 thresholds, on a G string of Zollner's wire's 0.7 mm (2026-12-05); it's kept for the wire's check.",
+            "about": "a plain steel string's own loss, derived: its bending loss in Valette's form - the share of a partial's energy in bending (4 pi^2 mu E I f^2 / T^2) times the steel's loss angle in bending, which is Zener's thermoelastic angle (a round wire's: one relaxation, by its gauge and the steel's thermal constants, at each frequency - the engine's zenerAngle) plus the steel's other internal friction (plainLossAngle). A string under tension strains its material, to first order, only by bending (its stretch is second order in its amplitude), so it has no loss of its own that's independent of frequency: the frequency-independent Q once fitted here (plainDislocationQ, to Zollner's wire) was its supports', and it's retired: the guitar's terminations are their own measured parts (bridge, nut). Checked against the wire (zollner-wire): the angle fitted to its partials (9.5e-5, with the Q) is within the derived angle's range at its frequencies (plainloss.js prints them). Off (rule 10): switched off, it moves the output by under a threshold on every plain gauge the derivation is checked to - at most 0.8 thresholds, on a G string of Zollner's wire's 0.7 mm (2026-12-05); it's kept for the wire's check.",
             "constants": {
                 "plainLossAngle": {
                     "material": "steel",
@@ -449,7 +449,7 @@
                     "unit": "s/kg",
                     "status": "measured",
                     "kind": "construction",
-                    "source": "Zollner 7.11, Fig. 7.124 (p. 7-140): a vibrato Stratocaster's bridge conductance at its E2 saddle, the string off (inputs/zollner-saddle.json, read from the figure's vector path) - each third-octave band's geometric mean, 1 - 10 kHz (terminations.mjs)",
+                    "source": "Zollner 7.11, Fig. 7.124 (p. 7-140): a vibrato Stratocaster's bridge conductance at its E2 saddle, the string off (inputs/zollner-saddle.json, read from the figure's vector path) - each third-octave band's geometric mean, 1 - 10 kHz (terminations.js)",
                     "measurement": "rig/README.md section 9, row 6 - the hardtail bridge's admittance at each saddle, under the string's load, to 8 kHz, in both directions - several saddles of each type"
                 },
                 "saddleSeating": {
@@ -1031,7 +1031,7 @@
                     "unit": "s/kg",
                     "status": "measured",
                     "kind": "construction",
-                    "source": "Zollner 7.7.4.4, Fig. 7.74 left (p. 7-78): a Les Paul Historic's conductance in its E4 nut groove, the string off (inputs/zollner-nut.json, read from the figure's vector path) - each third-octave band's geometric mean, 1 - 10 kHz (terminations.mjs)",
+                    "source": "Zollner 7.7.4.4, Fig. 7.74 left (p. 7-78): a Les Paul Historic's conductance in its E4 nut groove, the string off (inputs/zollner-nut.json, read from the figure's vector path) - each third-octave band's geometric mean, 1 - 10 kHz (terminations.js)",
                     "measurement": "rig/README.md section 9, row 7 - a Strat's nut slot's admittance, under the string's load, to 8 kHz, in both directions"
                 },
                 "nutFit": {
@@ -1059,7 +1059,7 @@
             }
         },
         "frets": {
-            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Validated alone first: Cabannes's obstacle and energy through repeated contacts (exact cases 10 - 12), and Issanchou's bass on its frets, like for like (issanchou2018-frets - its glide within the threshold). Off in the main model: the assembled instrument doesn't yet behave physically with it on (a hard pluck buzzes for seconds - regime (c), experimental). Off, its geometry still sets the main model's contact limits (contactLimit, limits.mjs): a pluck that would reach a fret is refused.",
+            "about": "the frets the string strikes (Issanchou et al. 2017, 2018; Zollner 1.5.3): the neck's construction - its frets' positions, its relief, and the string's height over them - and the contact's law (Hertz's, from the string's and the frets' materials and shapes - contactLaw). Each fret beyond the stopped one is a point obstacle under the string. Validated alone first: Cabannes's obstacle and energy through repeated contacts (exact cases 10 - 12), and Issanchou's bass on its frets, like for like (issanchou2018-frets - its glide within the threshold). Off in the main model: the assembled instrument doesn't yet behave physically with it on (a hard pluck buzzes for seconds - regime (c), experimental). Off, its geometry still sets the main model's contact limits (contactLimit, limits.js): a pluck that would reach a fret is refused.",
             "on": false,
             "constants": {
                 "fretCount": {
@@ -1381,7 +1381,7 @@
                     ],
                     "unit": "N (each string - E4 first - at frets 0 to 21)",
                     "status": "derived",
-                    "source": "the largest pluck that strikes no fret, rendered with the frets on for 5 s at the player's angle's and position's range's ends and centre, less 10% (limits.mjs) - with the frets part off, a stronger pluck is refused"
+                    "source": "the largest pluck that strikes no fret, rendered with the frets on for 5 s at the player's angle's and position's range's ends and centre, less 10% (limits.js) - with the frets part off, a stronger pluck is refused"
                 },
                 "contactLimitPlayed": {
                     "value": [
@@ -1532,7 +1532,7 @@
                     ],
                     "unit": "N (each string - E4 first - at frets 0 to 21)",
                     "status": "derived",
-                    "source": "the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with the frets on for 8 s - the longest note that's played - less 10%, and checked at each dynamic's force within it (limits.mjs) - the playing instrument's limit: its notes are all plucked at that gesture"
+                    "source": "the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with the frets on for 8 s - the longest note that's played - less 10%, and checked at each dynamic's force within it (limits.js) - the playing instrument's limit: its notes are all plucked at that gesture"
                 },
                 "contactLimitGesture": {
                     "value": [
@@ -1541,7 +1541,7 @@
                     ],
                     "unit": "degrees (the release angle), m (the pluck's position)",
                     "status": "derived",
-                    "source": "the player's release angle and pluck position when contactLimitPlayed was computed (limits.mjs) - a pluck at another gesture has the range's limit (contactLimit)"
+                    "source": "the player's release angle and pluck position when contactLimitPlayed was computed (limits.js) - a pluck at another gesture has the range's limit (contactLimit)"
                 }
             }
         },

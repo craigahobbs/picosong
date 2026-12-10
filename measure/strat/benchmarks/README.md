@@ -4,7 +4,7 @@ Each file is a published laboratory experiment, reproduced like for like: its pa
 instrument of its own), what it measured (`measured`), and how (`how`). `tests` names the constants of the instrument
 under test that the experiment measures - the same kind of part (a plain steel string's loss, its modulus, the
 pickup's circuit): the setup takes those from the instrument (a number: that string's value), and everything else
-from the paper. `kind` is the evaluator (`../workbench.mjs`).
+from the paper. `kind` is the evaluator (`../workbench.js`).
 
 Every error is expressed in hearing's units (`../thresholds.json`): a benchmark agrees where its error is within the
 threshold. Where the measurement's own spread (its interval) is wider than the threshold, it can't tell - that's said.
@@ -17,7 +17,7 @@ an experiment out - its error is the next job (rule 9).
 
 A benchmark whose measurement is a signal that the run must describe as it describes the model's (`issanchou2018-frets`:
 a string's displacement as it strikes frets) has a folder of its own: `fetch.sh` fetches the published signals into
-`../cache/` (checked by their SHA-256 - they aren't committed), and `measured.mjs` describes them (`../strike.mjs`)
+`../cache/` (checked by their SHA-256 - they aren't committed), and `measured.js` describes them (`../strike.js`)
 into the benchmark's `measured.analysis` - the run reads only that. Where the paper's own simulation is published, it's
 described too (`analysisSimulated`) - the model class's reference, which tells an error of the class from an error of
 the engine.
@@ -25,9 +25,9 @@ the engine.
 A benchmark of a part that's in the instrument file but off (`brauchler2020-plectrum`: the plectrum's mechanics) tests
 the part alone, on its paper's setup - its unknowns (the paper's pick's material, length, edge, friction, and speed)
 are its setup's constants with ranges, and what the paper measured of the mechanism's own settings (its detachment's
-force and direction) fits the settings it didn't give, for every setup the run tries (`../plectrum.mjs`). A part
+force and direction) fits the settings it didn't give, for every setup the run tries (`../plectrum.js`). A part
 is switched on in the guitar only once its benchmark passes. So with a derivation that the main model doesn't use
-yet (`fleischer2001-srv-neck`: the neck's modes from its construction, `../neck.mjs`): its setup has the derived
+yet (`fleischer2001-srv-neck`: the neck's modes from its construction, `../neck.js`): its setup has the derived
 constant, and its construction's constants with their ranges - the measured guitar's own, as far as the paper states
 them - and the measured neck stays the main model's until it passes.
 
@@ -37,7 +37,7 @@ in-plane displacement read from the paper's figure (the curve's own points - the
 coefficient's input check - the coefficient came from it - and the law's test: Coulomb's law has one number, and the
 measurement is a decay's whole shape.
 
-The magnets' pull (the magnet part - experimental, `../magnet.mjs`) has three, from Zollner 4.11. Its magnitude is
+The magnets' pull (the magnet part - experimental, `../magnet.js`) has three, from Zollner 4.11. Its magnitude is
 one measured value - Fig. 4.49's Alnico-5 single coil's pull on the 0.7 mm reference wire at 2 mm (42 mN) - a
 construction choice (`magnetStrength`: magnets differ by grade, size, and age); its shape is the flux law's. The rest of
 Fig. 4.49 is labelled both ways: `zollner-magnet-force` (an input check - the measurement the magnitude came from) and

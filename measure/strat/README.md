@@ -12,7 +12,7 @@ its parts and their joints, so that its construction - and so its sound - is our
   be tuned, each within the range a real guitar or player could have; no law, material property, or validated part's
   constant moves. A fitted preset is labelled as fitted, with its recording named, and its split into fitting and
   held-out notes is fixed before it's fitted.
-- The judge is controlled experiment: the exact cases (`exact.mjs`), and published laboratory experiments reproduced
+- The judge is controlled experiment: the exact cases (`exact.js`), and published laboratory experiments reproduced
   like for like - each with its paper's own parts and setup, never this guitar's (`benchmarks/`).
 - An input is a property of one part in isolation: a material's constant, a string's loss on rigid supports, a pickup's
   measured circuit, a neck's measured modes. A measured outcome of an assembled instrument is a test, never an input.
@@ -20,7 +20,7 @@ its parts and their joints, so that its construction - and so its sound - is our
   of its kind), or else the nearest isolated measurement of a similar part, its uncertainty widened to cover the
   difference (status `similar`). Then the uncertainty table decides: a constant whose range moves the output less than
   hearing can detect is settled; one that moves it audibly is a measurement to make.
-- Every error and every movement is in hearing's units (`thresholds.json`, `audibility.mjs`): 1 is the threshold of an
+- Every error and every movement is in hearing's units (`thresholds.json`, `audibility.js`): 1 is the threshold of an
   audible difference, and "right" is within it.
 - What to do next is whichever is largest - a benchmark's error, or an uncertain constant's effect on the output. For a
   benchmark's error, first which existing part could be wrong, then whether one is missing.
@@ -34,7 +34,7 @@ physically with it on. The frets don't yet (a hard pluck buzzes for seconds), th
 pull is undecided on its test, so all three are off - experimental parts, worked on beside the main model. With the frets off, the main model plays only what it plays
 honestly: a pluck that could reach a fret is refused (`renderNote` throws), not rendered wrong. Each string's limit at
 each fret - the largest pluck that reaches no fret, rendered with the frets on at the player's gesture's range - is the
-frets part's `contactLimit` (`limits.mjs`, cached). That's the limit of a pluck at any gesture in range - the worst of
+frets part's `contactLimit` (`limits.js`, cached). That's the limit of a pluck at any gesture in range - the worst of
 them, the steepest release's. A pluck at the player's own gesture (its release angle and its pluck's position) has
 that gesture's own limit, which is higher (`contactLimitPlayed`, of the gesture `contactLimitGesture` - about 1.85 times;
 `contactLimitOf` chooses). The playing instrument, whose notes are all plucked at the player's gesture, plucks a note
@@ -179,7 +179,7 @@ A regime is done when all of these hold for its notes:
    written down before it's run.
 5. The exact cases pass, and the playing resolution is within one threshold of the converged reference.
 6. What plays is the model: the playing instrument's notes are within one threshold of the engine's exact path
-   (`fidelity.mjs`).
+   (`fidelity.js`).
 7. The regime's boundary is enforced and tested: a note outside it is refused, and a note at the boundary doesn't touch
    the frets with the frets on.
 8. The importance table has been read by rule 10 across the regimes the main model plays: a part stays on if it's
@@ -233,11 +233,11 @@ Since the milestone (2026-12-06):
   - the construction experiments do, and say so (`heavier-strings`, `shorter-scale`).
 - The player's values are their own file (`instruments/players/default.json` - the pick's gesture, the release, the
   fretting hand, and how the plectrum is held and moved), named by the instrument file (its `player`) and merged in by
-  `instrument.mjs`. The flat set of values the engine reads is its declared input
+  `instrument.js`. The flat set of values the engine reads is its declared input
   (`lib/instruments/stringModelTypes.js` - Schema Markdown, as the song models are): the module is validated against it
   before it's written, and a test checks that every value the engine reads is declared. A layer above it (a materials
   library, a parts library, presets) resolves to it, without touching the engine.
-- The neck's modes from its construction (`neck.mjs`, `beam.mjs`) - built, judged like for like, and not adopted: the
+- The neck's modes from its construction (`neck.js`, `beam.js`) - built, judged like for like, and not adopted: the
   measured neck (`neckModes`, Fleischer's) is still the main model's. The whole guitar as one Timoshenko beam (the
   ash body with its hardware's masses, the bolt-on joint as a rotational spring, the tapered maple neck - a rosewood
   board on a half-elliptical back, its truss rod and frets - and the headstock with its tuners), its woods from the
@@ -273,7 +273,7 @@ Since the milestone (2026-12-06):
   the stiffness of Fig. 4.49 pass within the flux law's range (an input check, and the shape's benchmark - the same
   measurement). Not judged: 1 mm (out of range - the model's 2.0 Hz against 4) and Fig. 4.54 (no distance stated -
   the model gives its beat at 0.99 mm). So it stays experimental: the in-range test isn't a pass. Exact case 15 checks
-  the rendered splits against the modes' exact shifts (`magnet.mjs`, within 0.01 cents) and the energy with the pull's
+  the rendered splits against the modes' exact shifts (`magnet.js`, within 0.01 cents) and the energy with the pull's
   potential (bounded); `pickups-nearer` (experiments) found the beat rise on every note, most from the neck pickup, but
   not most on the wound strings in hertz (in cents, it is). Rig row 3 has the measurement that would decide it. Its two
   effects on regime (c) are in that regime's notes. The contact limits would fall with the part on. Its importance, switched on (`--magnet`): audible in both regimes - (a) 2.2 (E4) to 11.8 thresholds (E2),
@@ -289,7 +289,7 @@ Since the milestone (2026-12-06):
   one build (the neck's modes' frequencies, the nut's fit, and the saddle's seating, each across its spread); at the
   stated values alone (every factor 1) 36 are within the threshold. One that fails - E4's fretboard-normal
   0.6 - 1.2 kHz - fails under every build; its two-dimensional analysis passes, so it's recorded as a question about
-  that measurement's analysis. The other is a capo's band (below). `budget.mjs` is the loss budget: what each band loses
+  that measurement's analysis. The other is a capo's band (below). `budget.js` is the loss budget: what each band loses
   beyond the derived string and Fleischer's joints, what the saddle and the nut supply of it, and what remains.
 - **A fretted note's stopped end** (`stoppedEnd`, 2026-12-07 - ledger entry 22) is derived. A fret pins the string's
   displacement, not its slope: the string goes on past it, and its bending stiffness carries a share of each wave on,
@@ -365,7 +365,7 @@ rather than no contact.
 (`songPlayedAs`, in `lib/steps.js` - `{"electricGuitar": "electricGuitarModel"}`; to hear it, the listening page,
 `measure/listen.html` - it was a hidden setting of the Plunk application's player), with each voice's notes that
 start together fingered on strings of their own (the instrument's voicing - its default fingering) and a new note on a
-string stopping the string's note before it. Its render speed, by `node song-speed.mjs` (Cranberry Jam Nebula, 234 s,
+string stopping the string's note before it. Its render speed, by `node song-speed.js` (Cranberry Jam Nebula, 234 s,
 its guitar voice's 579 notes - 162 on the wound strings; Node, the tests' mock offline context, so the time is the
 render's and its notes' synthesis, 2026-12-06):
 
@@ -400,9 +400,9 @@ be read against this list.
 | 11 | Undecided cases: a case passes only if it's within the threshold across the whole range of its paper's unstated quantities, fails only if it's beyond it across the whole range, and is otherwise undecided - not evidence | Claude had first counted a case as undecided whenever the measured value was within the model's range over the unknowns (Pate's capo, the hand; Fleischer's pluck direction) - which turned failures into non-failures | Undecided is no evidence either way | Claude extended the rule; the owner tightened it to this |
 | 12 | `heavier-strings`'s glide expectation in regime (a) restated (down -> unchanged within hearing's threshold); an "unchanged" expectation is judged by hearing's threshold where the description has one | 5 of 6 notes' glides fell (every glide under 2 cents) | Regime (a) is the soft regime: its glide is under a threshold by definition | The owner ruled the restatement; Claude implemented the threshold |
 | 13 | The pickup height the instrument file accepts limited to 2.0 - 3.5 mm (the flux law's validated range); `pickupHeight`'s range's low end raised from 1.6 to 2.0 mm | The flux law's input check failed at 0.5 and 5 mm | The law isn't validated outside that range; a second measurement of the law would be needed to fix it | The owner offered the choice; Claude chose the limit |
-| 15 | `plainDislocationQ` (a frequency-independent Q, fitted to Zollner's wire with the loss angle) retired from the string; the plain loss's angle derived (Zener's thermoelastic angle, and steel's friction from the literature); the wire's remaining loss refitted as its supports' - a lossy stiffness, the termination loss's stand-in (`terminationLoss`, rule 11) | The loss budget (`budget.mjs`): with the constant term off, the whole-Strat decays' unexplained loss rises about as f^1.2 - 1.4 and is the same on every plain string at a frequency - an end conductance's shape, not a stiffness's | No first-order strain of a string under tension but its bending's can give a constant Q; an end of a lossy stiffness does. The stand-in comes from the wire, not from the whole-Strat decays, but its placement (at the terminations) was decided after seeing them: they don't validate it. What would test it: a saddle's and a nut slot's admittance to 8 kHz on a guitar (`rig/`, section 9, row 6), or a plain string's decays on rigid supports of known loss (row 5) | The owner ruled; Claude implemented |
+| 15 | `plainDislocationQ` (a frequency-independent Q, fitted to Zollner's wire with the loss angle) retired from the string; the plain loss's angle derived (Zener's thermoelastic angle, and steel's friction from the literature); the wire's remaining loss refitted as its supports' - a lossy stiffness, the termination loss's stand-in (`terminationLoss`, rule 11) | The loss budget (`budget.js`): with the constant term off, the whole-Strat decays' unexplained loss rises about as f^1.2 - 1.4 and is the same on every plain string at a frequency - an end conductance's shape, not a stiffness's | No first-order strain of a string under tension but its bending's can give a constant Q; an end of a lossy stiffness does. The stand-in comes from the wire, not from the whole-Strat decays, but its placement (at the terminations) was decided after seeing them: they don't validate it. What would test it: a saddle's and a nut slot's admittance to 8 kHz on a guitar (`rig/`, section 9, row 6), or a plain string's decays on rigid supports of known loss (row 5) | The owner ruled; Claude implemented |
 | 16 | The plectrum's test runs at the plectrum's own resolution (32x oversampling), not 8x | After 15, its assertions that a shallower depth plucks with less, and a deeper one harder, failed: at 8x (and 16x) the experimental plectrum's force isn't monotonic in its depth (ff plucked softer than mf at 8x) - before 15 too; they held by chance. (First relaxed - the shallower-depth assertion dropped - then restored at 32x, where both hold.) At 32x no pluck reaches the edge's flat contact (the string leaves over a corner at every pick angle tried, -40 to 25 degrees), so that branch is covered by one 8x pluck whose step overshoots onto it, labelled so | A test of the plectrum at a resolution where it's wrong tests nothing; the plectrum is off, and its own benchmark judges it | Claude |
-| 17 | The terminations above 1 kHz: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124), the nut's a Les Paul's E4 nut groove's (Fig. 7.74), each by third-octave band, "similar", its range the band's spread widened 2x; the stand-in (`terminationLoss`, 15) removed | The loss budget after 15: the whole-Strat decays' unexplained loss, about an end conductance's shape, at 0.15 - 1.5 1/s | Part-level measurements of the parts the model was short of (rule 9), from other guitars (rule 11). They were chosen after the whole-Strat decays showed where the model was short, so the decays don't independently validate them; rig rows 6 and 7 (each part's admittance under the string's load, to 8 kHz, several specimens) would. The wire's bearings stood in for parts that now have their own measurements, so none of the stand-in is kept: the wire's supports' loss is the wire's alone (`plainloss.mjs`). In the plane of the fingerboard nothing is measured of either - the normal direction's values (rule 11) | The owner chose the measurements (option 1, and the nut); Claude implemented |
+| 17 | The terminations above 1 kHz: the saddle's conductance a vibrato Strat's E2 saddle's (Zollner Fig. 7.124), the nut's a Les Paul's E4 nut groove's (Fig. 7.74), each by third-octave band, "similar", its range the band's spread widened 2x; the stand-in (`terminationLoss`, 15) removed | The loss budget after 15: the whole-Strat decays' unexplained loss, about an end conductance's shape, at 0.15 - 1.5 1/s | Part-level measurements of the parts the model was short of (rule 9), from other guitars (rule 11). They were chosen after the whole-Strat decays showed where the model was short, so the decays don't independently validate them; rig rows 6 and 7 (each part's admittance under the string's load, to 8 kHz, several specimens) would. The wire's bearings stood in for parts that now have their own measurements, so none of the stand-in is kept: the wire's supports' loss is the wire's alone (`plainloss.js`). In the plane of the fingerboard nothing is measured of either - the normal direction's values (rule 11) | The owner chose the measurements (option 1, and the nut); Claude implemented |
 | 18 | The nut's and the saddle's conductances above 1 kHz reclassified as construction choices (stated values from real instruments, as the neck's modes are), with a build's factors on them (`nutFit`, `saddleSeating`: 0.5 - 2 - the spread, and the range the file accepts); the whole-Strat decays judged with the build spread on the nut and the saddle as well as the neck - one build for each measured guitar across all its bands | 30 of 34 bands passed at the stated values; the remainder at high frequencies was much the same on each string, the shape of an end's conductance | Contact losses are a property of the build: how each contact is cut and seated (Zollner: identical saddles differ, p. 7-81; a nut groove's beats came back changed when the string was set in it again, p. 7-72). No part-level spread between specimens is measured - the 2x each way is rule 11's widening. With it 33 of 34 pass, but the decay isn't independently validated, and can't be for a guitar whose contacts weren't measured: the values were chosen after the decays showed the shortfall, and the passes are found within the spread (Fig. 7.77's guitar only with its nut at 2x, the top of the range). The model's claim on the decay is conditional on the build. Rig rows 6 and 7 are the measurements that would test it on a specific guitar | The owner |
 | 19 | `plainLoss` (the bending loss) switched off by rule 10, kept for the wire's check | On the instrument's own strings it moved the output 0.4 thresholds at most | Tested at the heaviest plain gauges (E4 to .013", B3 to .018", G3 to .026" and Zollner's wire's 0.7 mm): at most 0.81 thresholds (G3 of 0.7 mm, fret 5) - under hearing across the whole range the derivation is checked to. The instrument file sets no limit on a gauge, so a heavier plain string would need the test again | The owner (the rule); Claude (the test) |
 | 20 | The magnets' pull's magnitude a measured construction constant (`magnetStrength`: one Alnico-5 single coil's pull on the reference wire at 2 mm, 42 mN - Zollner's Fig. 4.49; its range 14 - 57 mN, real pickups' magnets' fields at 2 mm, as the field's square), not derived from the flux law alone; the rest of Fig. 4.49 an input check (the force) and the shape's benchmark (its stiffness) - the same measurement, labelled both ways | The pull's shape follows from the flux law (Zollner's B^2 / 2 mu0, its field as 1 / (Delta + d)^2), but its magnitude can't without a new constant | Magnets differ by grade, size, and age: a pickup's pull is a build's choice, as its height is | The owner (option 1) |
@@ -450,10 +450,10 @@ be read against this list.
 ## Recorded for later (not built)
 
 - The note synthesis's yielding: a long note's synthesis holds the page for up to a second (the render yields between
-  notes, not within one - `song-speed.mjs`). Before the modeled guitar ships in songs, its synthesis should yield
+  notes, not within one - `song-speed.js`). Before the modeled guitar ships in songs, its synthesis should yield
   within a note, or run off the main thread.
 
-- A fast estimate of the contact limits, checked against the pipeline (`limits.mjs` - rule 8): required before an
+- A fast estimate of the contact limits, checked against the pipeline (`limits.js` - rule 8): required before an
   instrument can be configured inside a song, since the limits are a table that a slow pipeline (minutes on every
   core) computes from every value, and a song's instrument would need its own at load. After the neck and the
   magnet's pull. (A player whose gesture isn't the played limits' has the range's limits - lower, and still honest.
@@ -493,11 +493,11 @@ be read against this list.
 
 ## The workbench
 
-`node workbench.mjs` runs the main model - the exact cases, every benchmark of regimes (a) and (b), the importance
+`node workbench.js` runs the main model - the exact cases, every benchmark of regimes (a) and (b), the importance
 table (each part switched off in turn) and the uncertainty table (each constant at its range's ends), each in hearing's
 units, and regime (a)'s plain strings' summary - and compares the run with the previous one of the same parts. Each
 run is logged in `runs/<time>/` (`report.md`, `results.json`, and `manifest.json` - the hashes of the files that
-produced it). Notes are rendered in parallel (`worker.mjs`) and cached by what made them (`cache/notes/`, not kept): a
+produced it). Notes are rendered in parallel (`worker.js`) and cached by what made them (`cache/notes/`, not kept): a
 run with nothing changed renders nothing, and takes minutes. A run that completes prunes the cache of every note it
 didn't use, so the cache is one run's notes (about 80 MB), not every engine's since. `STRAT_CACHE=<folder>` puts the
 caches elsewhere and `STRAT_WORKERS=<n>` sets the workers' count (every core by default - the notes and the contact limits alike;
@@ -523,53 +523,53 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `materials.json` - the materials library: each material (steel, nickel silver, acetal, maple) and its properties,
   each with its value, its status, its spread between samples, and its source from the materials literature. An
   instrument's constant refers to a material's property by name (`{"material": "steel", "property": "density"}`), and
-  `instrument.mjs` resolves it - the constant keeps its name, so the engine's input doesn't change
+  `instrument.js` resolves it - the constant keeps its name, so the engine's input doesn't change
 - `benchmarks/*.json` - each a paper's setup (an instrument of its own) and what it measured, and its `role`: none (a
   part-level benchmark), `form` (run with its own fitted values - the formula's shape only), `input` (the measurement
   an input came from - an input check), or `test` (an assembled guitar's - a judge only); `benchmarks/README.md` lists
   the experiments that can't be reproduced like for like, and why
 - `thresholds.json` - the published thresholds of audible differences, each with its source
-- `instrument.mjs` - an instrument: a file's spec, its variants (overrides, parts off), and its uncertain constants'
+- `instrument.js` - an instrument: a file's spec, its variants (overrides, parts off), and its uncertain constants'
   ends
 - `../../lib/instruments/stringModel.js` - the engine, the library's: a stiff string's modes in its two directions
   (their losses - air, the string's own (Valette's form), the bridge's and the neck's admittances (Pate's eq. 20)), the
   pick's force and release, the tension's modulation (Kirchhoff - Carrier) and the stretched string's statics, the
   pickup (its aperture, its flux law, its in-plane sensitivity), and its circuit. The workbench and the playing
   instrument run this one code.
-- `module.mjs` - the playing instrument's data: the instrument file's values and switches, resolved, spliced into
+- `module.js` - the playing instrument's data: the instrument file's values and switches, resolved, spliced into
   `lib/instruments/electricGuitarModel.js` (whose notes are the engine's renders)
-- `describe.mjs` - a rendered note's description: its pitch, its glide, its inharmonicity (its modes'), each partial's
+- `describe.js` - a rendered note's description: its pitch, its glide, its inharmonicity (its modes'), each partial's
   level and decay, and the ear's spectra (ERB bands) from its onset on
-- `audibility.mjs` - two descriptions' differences, and a benchmark's error, in thresholds
-- `exact.mjs` - the exact cases: an ideal and a stiff string's modes, energy's conservation, a known loss's decay, the
+- `audibility.js` - two descriptions' differences, and a benchmark's error, in thresholds
+- `exact.js` - the exact cases: an ideal and a stiff string's modes, energy's conservation, a known loss's decay, the
   circuit, reciprocity, the stretched string's statics, the joints' perturbation against a coupled string's exact
   modes, the stopped end against a continued string's exact modes; and the energy audit
-- `fidelity.mjs` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
+- `fidelity.js` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
   agrees with the exact one) - each played note against the exact render of it, in hearing's units
-- `strike.mjs` - a signal benchmark's description: a recorded displacement (WAV), its fundamental traced over time
+- `strike.js` - a signal benchmark's description: a recorded displacement (WAV), its fundamental traced over time
   (`glide`), and its analyzer band levels over a span (`bands`) - the same for the model's
-- `experiments.mjs` - the construction experiments (`instruments/experiments/*.json` - each one change of the instrument,
+- `experiments.js` - the construction experiments (`instruments/experiments/*.json` - each one change of the instrument,
   its expected directions written before it's run, and what was found): their notes against the instrument's ->
   `experiments.md`
 - `rig/desk-test.md` - the simplest first-party measurement: a whole guitar on a desk, plucked by breaking wire
-- `longitudinal.mjs` - the longitudinal-wave test: a prediction of where a missing part would show in Zollner's per-partial
+- `longitudinal.js` - the longitudinal-wave test: a prediction of where a missing part would show in Zollner's per-partial
   decays (`analyses/zollner-partials.json`), tested before any part is built
-- `limits.mjs` - the main model's contact limits: each string's, at each fret - at any gesture in range (the frets
+- `limits.js` - the main model's contact limits: each string's, at each fret - at any gesture in range (the frets
   part's `contactLimit`), and at the player's own gesture (`contactLimitPlayed`, `contactLimitGesture` - the playing
   instrument's; each checked with the frets on at every force that's played); kept as committed records, `limits.json`
   and `limitsPlayed.json` (the limits, and the hash of the inputs that produced them - the engine's source, the
   instrument's resolved values but the limits, and the method's constants), verified on each run, and computed again
   only when an input changes or on request (`--limits`)
-- `plainloss.mjs` - the plain strings' own loss (derived: air, and bending - Zener's angle and steel's friction)
+- `plainloss.js` - the plain strings' own loss (derived: air, and bending - Zener's angle and steel's friction)
   checked against the nearest isolated measurement of a plain steel string's partials (Zollner's wire on a stone
   table - `benchmarks/zollner-wire.json`), and the loss that's left - its supports', a lossy stiffness - fitted (the
   wire's own). The wire caps steel's friction angle: at its range's top
   (3e-4) the wire's bending alone loses more than the wire does. An isolated measurement of a plain guitar string's
   loss on supports of known loss would test the derivation (`rig/`, section 9, row 5)
-- `budget.mjs` - the plain strings' loss budget (a diagnosis, not a part): the string's own loss, derived, against the
+- `budget.js` - the plain strings' loss budget (a diagnosis, not a part): the string's own loss, derived, against the
   air's; and, for each curve of the whole-Strat decays and each band, the loss beyond the derived string and
   Fleischer's joints, what the saddle's and the nut's measured tables supply of it, and what remains
-- `terminations.mjs` - the saddle's and the nut's conductances above 1 kHz (`bridgeTable`, `nutTable`), by third-octave
+- `terminations.js` - the saddle's and the nut's conductances above 1 kHz (`bridgeTable`, `nutTable`), by third-octave
   band, from Zollner's measured curves (`inputs/zollner-saddle.json`, `inputs/zollner-nut.json` - each read exactly
   from its figure's vector path)
 - `rig/` - the specification of a rigid string bench, and the measurements the model needs next (its section 9)

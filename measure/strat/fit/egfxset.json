@@ -1,5 +1,5 @@
 {
-    "about": "The recording that a fitted preset is fitted to, and its split - fixed and committed before any fitting (fit/README.md). The fit never sees a held-out note: fit.mjs reads only the fitting set's files while it fits, and the held-out set only to report.",
+    "about": "The recording that a fitted preset is fitted to, and its split - fixed and committed before any fitting (fit/README.md). The fit never sees a held-out note: fit.js reads only the fitting set's files while it fits, and the held-out set only to report.",
     "recording": {
         "name": "EGFxSet - clean notes",
         "citation": "H. Pedroza, G. Meza, and I. R. Roman, \"EGFxSet: Electric guitar tones processed through real effects of distortion, modulation, delay and reverb\", Extended Abstracts for the Late-Breaking Demo Session of the 23rd ISMIR Conference, Bengaluru, 2022",
@@ -40,5 +40,5 @@
         },
         "counts": {"fitting": 204, "heldOut": 486, "heldOutBy": {"pickupSettingOnly": 136, "stringOnly": 102, "fretOnly": 72, "more than one": 176}}
     },
-    "honesty": "The main model's regimes apply: a note is fitted and judged only if the model plays it honestly - its pluck reaches no fret. A recorded note is within the regimes if the recording shows no sign of fret contact (sustained broadband energy between its partials - contact.mjs) and some gesture and setup within the allowed ranges plays it at its measured glide without contact, checked by a render with the frets on (screen.mjs); it is excluded only if it fails one. The screen's result is fit/egfxset-screen.json, and how many notes it excludes, and why, is in fit/README.md."
+    "honesty": "The main model's regimes apply: a note is fitted and judged only if the model plays it honestly - its pluck reaches no fret. A recorded note is within the regimes if the recording shows no sign of fret contact (sustained broadband energy between its partials - contact.js) and some gesture and setup within the allowed ranges plays it at its measured glide without contact, checked by a render with the frets on (screen.js); it is excluded only if it fails one. The screen's result is fit/egfxset-screen.json, and how many notes it excludes, and why, is in fit/README.md."
 }

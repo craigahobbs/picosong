@@ -451,7 +451,7 @@
         }
     },
     "measured": {
-        "how": "the thesis's companion sounds (fetch.sh: the Internet Archive's copies, checked by their SHA-256) - the measured displacement at 9 mm from the bridge, resampled to 44.1 kHz by the author, each peak-normalized; fitted to the thesis's Fig. 5.7 (their scale and their time origin - 20000 samples in, within 0.1 ms of the release, residual under 1%). Described by ../strike.mjs as the model's renders are (measured.mjs writes 'analysis'). The fundamental: YIN in windows of two periods at each time, relative to the signal's own fundamental at 0.6 - 0.9 s; the bands: third-octave, 0 - 0.5 s.",
+        "how": "the thesis's companion sounds (fetch.sh: the Internet Archive's copies, checked by their SHA-256) - the measured displacement at 9 mm from the bridge, resampled to 44.1 kHz by the author, each peak-normalized; fitted to the thesis's Fig. 5.7 (their scale and their time origin - 20000 samples in, within 0.1 ms of the release, residual under 1%). Described by ../strike.js as the model's renders are (measured.js writes 'analysis'). The fundamental: YIN in windows of two periods at each time, relative to the signal's own fundamental at 0.6 - 0.9 s; the bands: third-octave, 0 - 0.5 s.",
         "string": 0,
         "fret": 0,
         "seconds": 1,

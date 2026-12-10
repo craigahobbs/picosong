@@ -1,6 +1,6 @@
 # Download the celesta's recordings (urls.txt - Macsat-Rd's "Celesta" pack on Freesound, CC0: one octave, A4 to G#5, each
 # a "Medium" take but E's, which is "fort") - their MP3 previews (the originals need a Freesound login), each converted to
-# a 44.1 kHz mono WAV named for its note (the pack names only its letter - its A, A#, and B sound below its C), as analyze.mjs reads them: dl/Celesta_C5_.wav, and so on
+# a 44.1 kHz mono WAV named for its note (the pack names only its letter - its A, A#, and B sound below its C), as analyze.js reads them: dl/Celesta_C5_.wav, and so on
 cd $(dirname $0); mkdir -p dl
 NOTES="C5 C#5 D5 D#5 E5 F5 F#5 G5 G#5 A4 A#4 B4"
 for u in $(cat urls.txt); do

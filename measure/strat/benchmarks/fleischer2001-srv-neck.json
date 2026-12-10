@@ -104,7 +104,7 @@
                         "unit": "(modes)",
                         "status": "derived",
                         "kind": "construction",
-                        "source": "the neck's modes from its construction (neck.mjs) - what this benchmark tests"
+                        "source": "the neck's modes from its construction (neck.js) - what this benchmark tests"
                     },
                     "neckTorsionModes": {
                         "value": [],

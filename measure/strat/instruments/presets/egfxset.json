@@ -1,7 +1,7 @@
 {
     "name": "egfxset-fitted",
     "fitted": true,
-    "label": "FITTED to a recording - not the default guitar's stated values: EGFxSet - clean notes (H. Pedroza, G. Meza, and I. R. Roman, \"EGFxSet: Electric guitar tones processed through real effects of distortion, modulation, delay and reverb\", Extended Abstracts for the Late-Breaking Demo Session of the 23rd ISMIR Conference, Bengaluru, 2022; CC BY 4.0; https://zenodo.org/records/7044411), by fit/fit.mjs. Only build values, one specimen's values, the recording chain's, the strings' state, and the player's gesture were tuned, each within its range (fit/egfxset-fit.json has each one's range and its basis; fit/egfxset-report.md what remains).",
+    "label": "FITTED to a recording - not the default guitar's stated values: EGFxSet - clean notes (H. Pedroza, G. Meza, and I. R. Roman, \"EGFxSet: Electric guitar tones processed through real effects of distortion, modulation, delay and reverb\", Extended Abstracts for the Late-Breaking Demo Session of the 23rd ISMIR Conference, Bengaluru, 2022; CC BY 4.0; https://zenodo.org/records/7044411), by fit/fit.js. Only build values, one specimen's values, the recording chain's, the strings' state, and the player's gesture were tuned, each within its range (fit/egfxset-fit.json has each one's range and its basis; fit/egfxset-report.md what remains).",
     "base": "strat",
     "overrides": {
         "openFrequency": [
@@ -193,5 +193,5 @@
         "about": "the fitting notes' gestures' medians - each recorded note has its own (fit/egfxset-fit.json)"
     },
     "notIdentified": "the setup (the strings' heights and the relief: bounded below by the screen, not identified); the held-out strings' own values (their neighbours' means)",
-    "contactLimits": "not computed - the preset's setup and gesture need their own (limits.mjs) before it plays in a song"
+    "contactLimits": "not computed - the preset's setup and gesture need their own (limits.js) before it plays in a song"
 }

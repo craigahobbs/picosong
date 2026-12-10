@@ -185,7 +185,7 @@
             },
             "plectrum": {
                 "on": true,
-                "about": "Brauchler's motor-driven pick: its unknowns at their ranges' middles, and the mechanism's angle and depth fitted to the measured detachment force and direction (plectrum.mjs) - for every setup the evaluator runs, its ends' too",
+                "about": "Brauchler's motor-driven pick: its unknowns at their ranges' middles, and the mechanism's angle and depth fitted to the measured detachment force and direction (plectrum.js) - for every setup the evaluator runs, its ends' too",
                 "constants": {
                     "pickModulus": {
                         "value": 2200000000,
@@ -305,7 +305,7 @@
                         "value": -23,
                         "unit": "degrees from the string's normal",
                         "status": "similar",
-                        "source": "fitted with the depth to the measured detachment force and direction (plectrum.mjs; Fig. 10 / Eq. 3) - for each setup the evaluator runs"
+                        "source": "fitted with the depth to the measured detachment force and direction (plectrum.js; Fig. 10 / Eq. 3) - for each setup the evaluator runs"
                     },
                     "pickSpeed": {
                         "value": 0.0175,
@@ -328,7 +328,7 @@
                         },
                         "unit": "m",
                         "status": "similar",
-                        "source": "fitted with the angle (plectrum.mjs)"
+                        "source": "fitted with the angle (plectrum.js)"
                     },
                     "stringPoisson": {
                         "value": 0.29,

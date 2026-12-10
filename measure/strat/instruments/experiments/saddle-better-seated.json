@@ -10,7 +10,7 @@
                 {
                     "quantity": "highDecay",
                     "direction": "down",
-                    "why": "every note's string is reflected at the saddle: halving its conductance above 1 kHz halves its loss there, so the high partials decay more slowly - on every note, open or fretted. The saddle's measured conductance is small (its part supplies a few hundredths of 1/s - budget.mjs), so the change may be under hearing"
+                    "why": "every note's string is reflected at the saddle: halving its conductance above 1 kHz halves its loss there, so the high partials decay more slowly - on every note, open or fretted. The saddle's measured conductance is small (its part supplies a few hundredths of 1/s - budget.js), so the change may be under hearing"
                 },
                 {
                     "quantity": "level",

@@ -84,14 +84,9 @@ test('library exports', () => {
 
 
 test('library arguments', async () => {
-    // A song and options that aren't valid - the errors say why
+    // Options that aren't valid - the errors say why (a song isn't checked - it's assumed to be valid)
     const song = testSong('Song');
-    const notValid = {...song, 'bpm': 'fast'};
     for (const [fn, args, message] of [
-        [render, [null], 'The song must be a song model (an object), not null'],
-        [stream, [[]], 'The song must be a song model (an object), not an array'],
-        [play, ['song'], 'The song must be a song model (an object), not a string'],
-        [render, [notValid], 'The song is not valid: Invalid value "fast" (type "string") for member "bpm", expected type "int"'],
         [stream, [song, null], 'The options must be an object, not null'],
         [play, [song, [1]], 'The options must be an object, not an array'],
         [render, [song, {'context': null}], 'Unknown option "context"'],

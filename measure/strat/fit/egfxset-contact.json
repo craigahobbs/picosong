@@ -1,5 +1,5 @@
 {
- "about": "The sign of contact's calibration (fit/contactCalibration.mjs): the rule - the gaps' excess over 8 dB in a frame centred from 0.45 to 2 s - on the model's notes with and without contact at the recording's noise floor (-97 dB), and on EGFxSet - clean notes.",
+ "about": "The sign of contact's calibration (fit/contactCalibration.js): the rule - the gaps' excess over 8 dB in a frame centred from 0.45 to 2 s - on the model's notes with and without contact at the recording's noise floor (-97 dB), and on EGFxSet - clean notes.",
  "model": {
   "renders": 642,
   "withContact": 570,

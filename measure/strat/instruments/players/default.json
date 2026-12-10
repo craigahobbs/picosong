@@ -1,6 +1,6 @@
 {
     "name": "default",
-    "about": "the player of the modeled guitar - a performance's values, kept apart from the instrument's construction: the pick's gesture (where and how hard, its release), the fretting hand's damping of the neck's modes (by the neck's modes' names - measured on a Strat's neck, so this player's hand is for that neck's modes), the fretting finger behind a fretted note's fret (how much of what passes the fret it absorbs), and how the plectrum is held and moved. Merged into an instrument that names it (its \"player\") by instrument.mjs; its parts are added to the instrument's, and its constants for a part of the instrument's (the plectrum's gesture) are added to that part.",
+    "about": "the player of the modeled guitar - a performance's values, kept apart from the instrument's construction: the pick's gesture (where and how hard, its release), the fretting hand's damping of the neck's modes (by the neck's modes' names - measured on a Strat's neck, so this player's hand is for that neck's modes), the fretting finger behind a fretted note's fret (how much of what passes the fret it absorbs), and how the plectrum is held and moved. Merged into an instrument that names it (its \"player\") by instrument.js; its parts are added to the instrument's, and its constants for a part of the instrument's (the plectrum's gesture) are added to that part.",
     "parts": {
         "hand": {
             "about": "the player's fretting hand on the neck - a point damper (Le Carrou, Pate & Chomette 2019: it changes neither the neck's modes' shapes nor their frequencies, by more than 2.5% above the first two): each neck mode's damping times its held / free ratio at the hand's fret (the note's; an open note's, the nut's - the hand isn't on the neck), its peak admittance divided by it. Off, the neck is free.",
@@ -243,9 +243,9 @@
                                 0.003175
                             ]
                         },
-                        "basis": "the depths that pluck the open D string with pluckForce's ranges (plectrum.mjs --depths)"
+                        "basis": "the depths that pluck the open D string with pluckForce's ranges (plectrum.js --depths)"
                     },
-                    "source": "the depths that pluck the open D string at 9 cm with pluckForce's values (plectrumDepth: the force that holds the string where it leaves the pick) - plectrum.mjs --depths"
+                    "source": "the depths that pluck the open D string at 9 cm with pluckForce's values (plectrumDepth: the force that holds the string where it leaves the pick) - plectrum.js --depths"
                 }
             }
         }

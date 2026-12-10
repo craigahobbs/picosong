@@ -43,10 +43,10 @@ saddle, its pickup height, its tuning) for a held-out string are its neighbours'
 ## Honesty - the main model's regimes
 
 The main model plays only notes whose pluck reaches no fret (frets off - see `../README.md`). A recorded note is within
-its regimes if both hold (`screen.mjs`; the owner's definition, 2026-12-07 - the first screen judged the recording by
+its regimes if both hold (`screen.js`; the owner's definition, 2026-12-07 - the first screen judged the recording by
 the default guitar's setup and gesture, which the fit may tune):
 
-1. **The recording shows no sign of fret contact** (`contact.mjs`, `screenRule.mjs`): no broadband energy between its
+1. **The recording shows no sign of fret contact** (`contact.js`, `screenRule.js`): no broadband energy between its
    partials, sustained - the gaps' level over 8 dB above the note's noise floor in a frame centred from 0.45 s to 2 s.
 2. **Some gesture and setup within the allowed ranges plays it at its measured glide without contact**: the glide is
    the string's stretch - its total swing - so it sets the pluck's force (the model's glide hardly depends on the
@@ -59,7 +59,7 @@ relief, and the fret count (22) are fitted build values - one set for the guitar
 
 ### The sign of contact - what's detectable, and how reliably
 
-`node fit/contactCalibration.mjs` -> `egfxset-contact.json`. The model's contact, the same pluck with the frets on and
+`node fit/contactCalibration.js` -> `egfxset-contact.json`. The model's contact, the same pluck with the frets on and
 off: a string that strikes a fret fills the gaps between its partials with broadband energy, 30 - 60 dB above a clean
 note's, usually for seconds (the last strike's median 2 s after the pluck). The other candidates - the high band's
 level over time, irregular partial levels - don't separate the model's contact from none.
@@ -80,7 +80,7 @@ level over time, irregular partial levels - don't separate the model's contact f
 
 ### The screen's result (2026-12-07, before any fitting)
 
-`node fit/screen.mjs` -> `egfxset-screen.json` (125,552 renders with the frets on; 57 minutes on 16 cores, cached).
+`node fit/screen.js` -> `egfxset-screen.json` (125,552 renders with the frets on; 57 minutes on 16 cores, cached).
 
 - The plucks' forces, from the glides: a median 1.9 N (10% - 90%: 1.0 - 3.0, the hardest 5.0) - between the default
   player's pp (1.5) and mf (3.5).
@@ -145,7 +145,7 @@ labelled fitted:
 Stages run in order, each with the previous stages' values fixed, and the whole is repeated once if a later stage
 moves an earlier stage's features by more than a threshold.
 
-The objective is the workbench's audibility measure (`../audibility.mjs`'s `noteDistance`), in thresholds - pitch,
+The objective is the workbench's audibility measure (`../audibility.js`'s `noteDistance`), in thresholds - pitch,
 glide, inharmonicity, decay, the spectrum, the onset; not the level (excluded) - over the fitting set, with ensembles
 where the gesture varies. An optimizer is allowed here.
 
@@ -332,13 +332,13 @@ regime - the frets - is a separate gap, which this recording barely reaches (4 n
 
 ## The tool
 
-`node fit/fit.mjs [fit/egfxset.json]`: one command, its slow steps cached (`../cache/fit/` - 245,967 notes, an hour
+`node fit/fit.js [fit/egfxset.json]`: one command, its slow steps cached (`../cache/fit/` - 245,967 notes, an hour
 on 16 cores the first time, 15 seconds from the cache), its run logged (`../runs/`), producing the preset in the
 instrument layer (`../instruments/presets/egfxset.json`), labelled fitted, with its recording named - and
-`egfxset-fit.json` and `egfxset-report.md`. `node fit/preset.mjs` loads the preset as an instrument and plays a note of
+`egfxset-fit.json` and `egfxset-report.md`. `node fit/preset.js` loads the preset as an instrument and plays a note of
 it. Fitting another guitar is the same command with another recording's spec. The preset has no contact limits of its
-own: before it plays in a song, its limits are computed (`../limits.mjs`).
+own: before it plays in a song, its limits are computed (`../limits.js`).
 
-Its parts: `notes.mjs` (a note of the model, the recording, or the library, described), `pool.mjs` (the workers and
-the cache), `loss.mjs` (each stage's loss, in thresholds), `search.mjs` (the bounded searches), `inharmonicity.mjs`
+Its parts: `notes.js` (a note of the model, the recording, or the library, described), `pool.js` (the workers and
+the cache), `loss.js` (each stage's loss, in thresholds), `search.js` (the bounded searches), `inharmonicity.js`
 (a recording's measured inharmonicity).
