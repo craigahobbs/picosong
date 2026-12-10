@@ -109,7 +109,7 @@ The library, `lib/`:
   and the library's are its code (the knock's band offsets, `knockOffsets` - they're the synthesizer's noise's, measured
   once).
 - An instrument's module is written by hand - what it is, and its settings - but for its data: a function between the
-  markers `// <generated xData>` and `// </generated xData>`, which its pipeline splices in (`measure/splice.mjs`).
+  markers `// <generated xData>` and `// </generated xData>`, which its pipeline splices in (`measure/splice.js`).
   Don't edit between the markers; change the pipeline, and run it - every instrument's pipeline writes its data again
   byte for byte (`measure/README.md` names each one's script), so a module that changes when its pipeline is run changed
   on purpose. A new instrument is a module, a line of `instrumentModules` (`lib/instruments/index.js`), and a `source`
@@ -142,7 +142,7 @@ The library, `lib/`:
 - An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
   the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
   when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
-  `measure/pluckedModel.mjs` writes the model, and leaves out what changes no note). Their modules are half the size,
+  `measure/pluckedModel.js` writes the model, and leaves out what changes no note). Their modules are half the size,
   and their notes are the same. The held instruments that are recorded every few notes (the harmonica, the whistle, the pan
   flute, the muted trumpet, and the pipe organ) aren't kept so - their recorded notes, written precisely enough to give the same
   notes, are bigger than their notes' rounded measurements.
@@ -189,7 +189,7 @@ The library, `lib/`:
   first position there was a buzzy, louder register), each of its harmonics' levels is within 8 dB of its neighbors' at
   its frequency (a take that isn't - D4's ff was 25 dB duller - is the take's, not the cello's), and a note's
   fundamental from E4 is within 4 dB of its strongest harmonic (C#5 to D#5 were hollow and nasal) -
-  `measure/cello/cdata.mjs`.
+  `measure/cello/cdata.js`.
 - `lib/instruments/saxophone.js` - the saxophone's measurements (generated - the University of Iowa's recordings of an alto
   saxophone without vibrato, at pp, mf, and ff, measured as the strings' are; only the measurements are here). Its
   vibrato is a player's jaw's - its recordings have none.
@@ -220,10 +220,10 @@ The library, `lib/`:
   its noise, moved by the measured flute's difference between the dynamics.
 - `lib/instruments/panFlute.js` - the pan flute's measurements (generated - timohanes' pan pipe on Freesound, which is CC0:
   a diatonic pan pipe's long tones, G4 to C6, at one dynamic, as mf - their MP3 previews, `measure/panFlute/fetch.sh` -
-  measured as the whistle's are, by `measure/panFlute/pdata.mjs`; a note below G4 is G4's, and above C6 is C6's). A pan
+  measured as the whistle's are, by `measure/panFlute/pdata.js`; a note below G4 is G4's, and above C6 is C6's). A pan
   pipe is stopped, so its odd harmonics are its strongest. Its pp and ff are moved by the measured flute's difference
   between the dynamics, as the whistle's are. Its recordings have vibrato - its player's breath's: 4.45 Hz, 8 cents, its
-  fundamental 1.4 dB and its odd harmonics 3.8 dB louder at its crest (measured - `measure/panFlute/vib.mjs`), and
+  fundamental 1.4 dB and its odd harmonics 3.8 dB louder at its crest (measured - `measure/panFlute/vib.js`), and
   its measurements are its notes' averages through it, so its vibrato is the module's, which drifts, as a player's does.
 - `lib/instruments/pipeOrgan.js` - the pipe organ's measurements (generated - the Versilian Community Sample Library's pipe
   organ, sampled by Simon Dalzell of Ivy Audio, which is CC0: its third manual's quiet registration, a stopped flute, as
@@ -246,7 +246,7 @@ The library, `lib/`:
   sounds' tones are oscillators only).
 - `lib/instruments/marimba.js`, `lib/instruments/xylophone.js`, `lib/instruments/vibraphone.js`, `lib/instruments/glockenspiel.js`, `lib/instruments/bell.js`,
   `lib/instruments/kalimba.js`, `lib/instruments/timpani.js`, `lib/instruments/musicBox.js`, `lib/instruments/celesta.js` - the mallets' measurements, a module for each, so
-  that a song loads only its own (generated - `measure/mallets/mlib.mjs` writes them all: the Versilian Community Sample
+  that a song loads only its own (generated - `measure/mallets/mlib.js` writes them all: the Versilian Community Sample
   Library's marimba, xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0,
   a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews - and a celesta's, one
   octave, A4 to G#5, on Freesound, CC0, at one dynamic - its MP3 previews, too: `measure/mallets/celesta/fetch.sh`). Most of the
@@ -257,10 +257,10 @@ The library, `lib/`:
   fundamental, and those from nearly its octave up); its C5 and G5, cut after their hits, and its D5, whose fundamental
   falls 4 dB in its first 40 ms, are left out; its takes' taps (their noise, and their click - the strike's high
   harmonics, gone in milliseconds) are lowered to 30 dB below their tones, as its quietest takes' are, because its loud
-  taps sounded like static (`TAP_MAX`, in `mlib.mjs`); and it was tuned sharp, so its notes are tuned to equal
+  taps sounded like static (`TAP_MAX`, in `mlib.js`); and it was tuned sharp, so its notes are tuned to equal
   temperament (its spec's `tune`) - the other mallets keep their recordings' tuning.
 - `lib/instruments/steelDrum.js` - the steel drum's data, which isn't measured but computed (generated -
-  `measure/steelDrum/pdata.mjs`; no steel pan's recording is free), in the mallets' form (a struck
+  `measure/steelDrum/pdata.js`; no steel pan's recording is free), in the mallets' form (a struck
   instrument): a lead pan's note area's modes, tuned to the note, its octave, and its twelfth (the
   lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading faster, and a
   harder strike brighter - a little of its neighbors' ringing, and the stick's rubber tip's thump.
@@ -270,7 +270,7 @@ The library, `lib/`:
   played on in the first position, and tuned to equal temperament. The guitar's ff recordings of C3, G3, A#3, and D#4
   are misread (far quieter than their mf - G3's strongest partial was its seventeenth, a ting, and its knock was made as
   loud as the note), so their ff partials are their mf partials, brightened as the ff notes near them are
-  (`measure/guitar/glib.mjs`). A measured note starts at its loudest, so a note's
+  (`measure/guitar/glib.js`). A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
@@ -288,7 +288,7 @@ The library, `lib/`:
   B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange. Its knock is
   16 dB below what's measured (the recording's attack is its head's thump as much as its pick's - as noise, it was
   louder than the note, a door knocked on), and its damped notes (B3 to G4 fade four times as fast as the notes
-  around them) fade as its typical note does (`measure/banjo/blib.mjs`).
+  around them) fade as its typical note does (`measure/banjo/blib.js`).
 - `lib/instruments/harpsichord.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
   harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
   pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.
@@ -303,7 +303,7 @@ The library, `lib/`:
 - `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
   its p, mf, and f takes as pp, mf, and ff; only the measurements are here). Its pick's knock is 20 dB below what's
-  measured (as loud as the note at ff - as noise, each note clapped - `measure/eguitar/glib2.mjs`). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
+  measured (as loud as the note at ff - as noise, each note clapped - `measure/eguitar/glib2.js`). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel

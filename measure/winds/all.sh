@@ -3,7 +3,7 @@ for spec in "trombone MIStenortrombone NONE" "tuba MIStuba NONE" "horn MISFrench
     set -- $spec
     echo "=== $1"
     sh fetch.sh $1 $2 "$3"
-    node pitches.mjs $1/ref/*.wav
-    (mkdir -p $1/work && cd $1/work && node ../../survey.mjs ../ref/*.wav && mv notes.json ..)
+    node pitches.js $1/ref/*.wav
+    (mkdir -p $1/work && cd $1/work && node ../../survey.js ../ref/*.wav && mv notes.json ..)
 done
 echo ALL DONE
