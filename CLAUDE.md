@@ -348,6 +348,11 @@ files are covered too - a test helper that's never called fails the gate.
   (a file that's fetched from a URL it was given, a file that's opened) before it's played - validating a song takes
   tens of milliseconds. A valid album file must stay valid: don't change the models in
   ways that make a valid song or album invalid (Plunk's users' albums, and the albums' websites, are files).
+- The README is Song Markdown first - a song is text that's parsed and played, and its model (and JSON) is what it's
+  parsed to. Its first line of text is the package's description. Its examples are whole: the quick start is a page
+  of three files (its `package.json`, its HTML - with the import map that a page without a bundler needs - and its
+  code, with a short song in it), which is tested (`test/testReadme.js`), and each usage example is an ES module that
+  defines what it uses. They were run in a browser as they're written - run a changed one so, too.
 - "Jukebox Originals" (`test/data/jukebox-originals.md`) is MusicJukebox's songs, as Song Markdown - the first of
   the Plunk Originals, and the tests' album.
 - `test/testSteps.js` checks that the songs of "Jukebox Originals" play, step for step, as MusicJukebox played them
