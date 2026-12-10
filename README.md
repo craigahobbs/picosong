@@ -43,7 +43,7 @@ A song, written in Song Markdown, parsed, and played at a click - a page of thre
 ```json
 {
     "dependencies": {
-        "picosong": "^1.0.2"
+        "picosong": "^1.0.3"
     }
 }
 ```
