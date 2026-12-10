@@ -385,7 +385,9 @@ files are covered too - a test helper that's never called fails the gate.
   schedules its blocks ten seconds ahead, on the audio clock.
 - The next song can start at the playing song's end on the audio clock, with no gap: when the playing song's last
   block is scheduled, its end is known (`SongPlayback.endTime`, `onScheduled`), and the next song's playback is
-  created to start then (`when`).
+  created to start then (`when`). A playback that starts later schedules its first ten seconds when they're rendered - its
+  second block can't wait for its first block to end, as a playing song's do (it was late, by the playback's lead, when
+  the next song's audio was already rendered).
 - `play` plays in a context of its own, or the caller's. A page's audio starts only at a click - an application's
   output (its context, its media element, its Media Session) is the application's.
 - Not verifiable here: audio in a real browser. A change to the rendering, the tap, or the playback is tried in one -
