@@ -38,7 +38,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/pianoData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

@@ -27,13 +27,13 @@ const lines = fileLines.slice(ixFrontEnd + 2);
 // Splice the lines into the module
 const [start, end] = ['// <generated skillLines>', '// </generated skillLines>'];
 const block = `${start}
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 function skillLines() {
     return [
 ${lines.map((line) => `        ${lineString(line)}`).join(',\n')}
     ];
 }
-/* eslint-enable max-len */
+/* simple-lint-enable max-len */
 ${end}`;
 const path = new URL('../lib/skill.js', import.meta.url);
 const module = readFileSync(path, 'utf-8');

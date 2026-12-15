@@ -65,7 +65,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/mutedTrumpetData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

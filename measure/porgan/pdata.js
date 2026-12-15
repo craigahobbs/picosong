@@ -72,7 +72,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/pipeOrganData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

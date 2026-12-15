@@ -20,11 +20,11 @@ export function spliceData(instrumentName, text) {
     }
     const [, doc, dataName, value] = match;
     const block = `// <generated ${dataName}>
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 ${doc.replace(/^ \* @type \{/m, ' * @returns {')}function ${dataName}() {
     return ${value.replace(/\n/g, '\n    ')};
 }
-/* eslint-enable max-len */
+/* simple-lint-enable max-len */
 // </generated ${dataName}>`;
 
     const path = new URL(`../lib/instruments/${instrumentName}.js`, import.meta.url);

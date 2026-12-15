@@ -68,7 +68,7 @@ const write = () => {
 
 /** @module lib/${name}Data */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

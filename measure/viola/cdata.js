@@ -58,7 +58,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/violaData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

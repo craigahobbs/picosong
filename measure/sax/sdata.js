@@ -54,7 +54,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/saxophoneData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

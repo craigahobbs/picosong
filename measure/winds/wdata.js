@@ -92,7 +92,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/${NAME}Data */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

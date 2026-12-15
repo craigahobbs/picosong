@@ -84,7 +84,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/whistleData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

@@ -31,7 +31,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/drumData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**

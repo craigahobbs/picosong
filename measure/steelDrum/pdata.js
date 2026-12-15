@@ -63,7 +63,7 @@ const text = `// Licensed under the MIT License
 
 /** @module lib/steelDrumData */
 
-/* eslint-disable max-len */
+/* simple-lint-disable max-len */
 
 
 /**
