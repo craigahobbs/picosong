@@ -23,6 +23,10 @@ GHPAGES_SRC := build/site/
 include Makefile.base
 
 
+# The maintainer's own packages are exempt from the minimum release age
+RELEASE_AGE_EXCLUDE := bare-script
+
+
 # The tools are linted, too
 LINT_ARGS := $(LINT_ARGS) tools/
 
