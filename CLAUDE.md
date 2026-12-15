@@ -5,7 +5,8 @@ Notes for coding agents working in this repository.
 ## javascript-build
 
 This is a [javascript-build](https://github.com/craigahobbs/javascript-build#readme) package. Read the javascript-build
-skill before running tests, lint, coverage, or changing the Makefile:
+skill before running tests, lint, or coverage, changing the Makefile, adding or upgrading a dependency, optimizing or
+simplifying code, or preparing a release:
 [`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) if that file exists, otherwise
 [the raw source](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md).
 
@@ -25,6 +26,15 @@ Package-specific targets:
   the instruments, and the drums - so change the skill's file, not the guide - and the models (`model/model.json`) are
   `songTypes`, shown by the Schema Markdown documentation viewer (`schemaDocMain`). The song format's documentation was
   Plunk's "Song format" tab, which links to the guide now.
+
+## Responsible Maintenance
+
+This project follows [Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/): 100% unit test
+coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build skill says how
+each is carried out here. After a meaningful code change, run its profile-guided optimization loop and then its
+simplification loop. The library's own checks of a change that isn't meant to change the sound take precedence here:
+the hash of every instrument's notes (see "Code architecture"), and a render's comparison (see "Playback" - renders
+aren't identical sample for sample).
 
 ## What picosong is
 
