@@ -12,7 +12,7 @@ skill before running tests, lint, coverage, or changing the Makefile:
 Local Makefile overrides:
 
 - `GHPAGES_SRC` - `build/site/`
-- `ESLINT_ARGS` - `tools/` is linted, too
+- `LINT_ARGS` - `tools/` is linted, too
 - `commit` and `gh-pages` also depend on `site`
 
 Package-specific targets:
