@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.5 (2026-12-28)
+
+- [348427f](https://github.com/craigahobbs/picosong/commit/348427f) - make cover covers tools/ and measure/, too - the measuring scripts that were copied for each instrument are shared ones, and their tests write each instrument's data again, byte for byte
+
+- [f5c9aeb](https://github.com/craigahobbs/picosong/commit/f5c9aeb) - remove c8 - make cover uses Node's built-in test coverage \(javascript-build\); "c8 ignore" comments are "node:coverage ignore", and the tests' changes for Node's coverage
+
+- [903f615](https://github.com/craigahobbs/picosong/commit/903f615) - the project follows Responsible Maintenance - the README's badge and CLAUDE.md's section; CLAUDE.md reads the build skill for dependencies, optimizing, simplifying, and releases too
+
+- [911b775](https://github.com/craigahobbs/picosong/commit/911b775) - simple-esm-lint 1.0
+
 ## 1.0.4 (2026-12-15)
 
 - [acd0d27](https://github.com/craigahobbs/picosong/commit/acd0d27) - picosong 1.0.4: the package is linted with simple-lint - the eslint dev dependencies are removed
