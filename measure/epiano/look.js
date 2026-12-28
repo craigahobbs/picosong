@@ -1,17 +1,38 @@
+// The library's electric piano's notes, soft to loud - each one's length, its time to make, its peak, its harmonics' levels
+// at 20 ms and at a second (dB, of the first's), and its junk
+// usage: node look.js
+import {SR, noteFrequency, peakOf, spectrum} from '../dsp.js';
+import {runScript, scriptContext} from '../script.js';
 import {electricPianoSamples} from '../../lib/instruments/electricPiano.js';
-import {spectrum} from '../dsp.js';
-const SR = 44100;
-const harm = (x, f, at) => { const size = 8192, m = spectrum(x, Math.round(at * SR), size), bin = SR / size;
-    return [1, 2, 3, 4, 5, 6, 7, 8].map((h) => { let p = 0; for (let k = Math.floor(h * f / bin) - 2; k <= Math.ceil(h * f / bin) + 2 && k < m.length; k++) p = Math.max(p, m[k]); return 20 * Math.log10(p + 1e-12); }); };
-// energy not near a harmonic or the bell, relative to the total - aliasing and junk
-const junk = (x, f, at) => { const size = 8192, m = spectrum(x, Math.round(at * SR), size), bin = SR / size; let a = 0, j = 0;
-    for (let k = 2; k < m.length; k++) { const fr = k * bin, h = fr / f, b = fr / (6.27 * f); a += m[k] ** 2; if (Math.abs(h - Math.round(h)) * f > 4 * bin && Math.abs(b - Math.round(b)) * 6.27 * f > 4 * bin && Math.abs(h - 6.27 - Math.round(h - 6.27)) * f > 4 * bin) j += m[k] ** 2; } return 10 * Math.log10(j / a); };
-for (const n of [28, 40, 52, 64, 76, 88, 96]) {
-    const f = 440 * 2 ** ((n - 69) / 12);
-    for (const d of [0.25, 1, 2]) {
-        const t = performance.now(); const x = electricPianoSamples(n, d, SR, 8); const ms = performance.now() - t;
-        let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v));
-        const h = harm(x, f, 0.02), h1 = harm(x, f, 1);
-        console.log(String(n).padStart(3), String(d).padEnd(4), (x.length / SR).toFixed(1).padStart(5) + 's', ms.toFixed(0).padStart(3) + 'ms pk', pk.toFixed(2), '@20ms', h.map((v) => (v - h[0]).toFixed(0).padStart(4)).join(''), ' @1s', h1.map((v) => (v - h1[0]).toFixed(0).padStart(4)).join(''), ' junk', junk(x, f, 0.02).toFixed(0));
+import {harmonicsText} from './proto.js';
+
+
+// The energy that's not near a harmonic, or the bell's, of the total (dB) - aliasing and junk
+const BELL_RATIO = 6.27;
+export function junkLevel(samples, f0, seconds) {
+    const size = 8192, binHz = SR / size;
+    const mag = spectrum(samples, Math.round(seconds * SR), size);
+    const isNear = (ratio, step) => Math.abs(ratio - Math.round(ratio)) * step <= 4 * binHz;
+    let total = 0, junk = 0;
+    for (let bin = 2; bin < mag.length; bin++) {
+        const ratio = bin * binHz / f0;
+        total += mag[bin] ** 2;
+        if (!isNear(ratio, f0) && !isNear(ratio / BELL_RATIO, BELL_RATIO * f0) && !isNear(ratio - BELL_RATIO, f0)) { junk += mag[bin] ** 2; }
+    }
+    return 10 * Math.log10(junk / total);
+}
+
+export function main(args, context) {
+    const {log} = scriptContext(context);
+    for (const note of [28, 40, 52, 64, 76, 88, 96]) {
+        const f0 = noteFrequency(note);
+        for (const dynamic of [0.25, 1, 2]) {
+            const start = performance.now();
+            const samples = electricPianoSamples(note, dynamic, SR, 8);
+            const ms = performance.now() - start;
+            log(String(note).padStart(3), String(dynamic).padEnd(4), `${(samples.length / SR).toFixed(1).padStart(5)}s`, `${ms.toFixed(0).padStart(3)}ms pk`,
+                peakOf(samples).toFixed(2), '@20ms', harmonicsText(samples, f0, 0.02), ' @1s', harmonicsText(samples, f0, 1), ' junk', junkLevel(samples, f0, 0.02).toFixed(0));
+        }
     }
 }
+runScript(import.meta, main);

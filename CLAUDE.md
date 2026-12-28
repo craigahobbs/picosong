@@ -14,6 +14,7 @@ Local Makefile overrides:
 
 - `GHPAGES_SRC` - `build/site/`
 - `LINT_ARGS` - `tools/` is linted, too
+- `COVER_ARGS` - `tools/` and `measure/` are covered, too (`measure/` isn't linted)
 - `commit` and `gh-pages` also depend on `site`
 
 Package-specific targets:
@@ -347,6 +348,12 @@ Tests use `node --test`, and are in `test/`, with `audioMock.js` (Web Audio cont
 an offline context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks)
 and `util.js` (the song, album, and artwork fixtures). The test
 files are covered too - a test helper that's never called fails the gate.
+
+The measuring pipelines' tests are `test/testMeasure*.js`, with `measureUtil.js` (a temporary measuring folder, and
+synthesized recordings). `testMeasureData.js` and `testMeasurePluckedModel.js` run each pipeline that writes an
+instrument's data, in a temporary folder, and check that it writes the module again byte for byte - so a module that's
+edited between its markers fails them. The recordings aren't kept, so the others measure synthesized ones, whose
+pitches, levels, and fades are known. A test never writes to `measure/` or `lib/`.
 
 ## Conventions
 

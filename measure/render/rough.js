@@ -1,25 +1,35 @@
 // Roughness by second - how much a render's loudness flutters at 20-150 Hz (its 2 ms envelope's modulation, dB of its
 // mean) - for the worst seconds
-import {readFileSync} from 'node:fs';
-import {spectrum} from '../dsp.js';
-const b = readFileSync(process.argv[2]);
-const n = (b.length - 44) / 4;
-const x = new Float32Array(n);
-for (let i = 0; i < n; i++) { x[i] = (b.readInt16LE(44 + 4 * i) + b.readInt16LE(46 + 4 * i)) / 65536; }
-const hop = 88; // 500 Hz envelope
-const env = [];
-for (let s = 0; s + hop < n; s += hop) { let p = 0; for (let i = s; i < s + hop; i++) { p += x[i] * x[i]; } env.push(Math.sqrt(p / hop)); }
-const rows = [];
-for (let sec = 0; sec + 1 < n / 44100; sec++) {
-    const e = Float32Array.from(env.slice(sec * 500, sec * 500 + 512));
-    const mean = e.reduce((a, v) => a + v, 0) / e.length;
-    if (mean < 0.005) { continue; }
-    for (let i = 0; i < e.length; i++) { e[i] -= mean; }
-    const mag = spectrum(e, 0, 512);
-    let rough = 0;
-    for (let k = 1; k < mag.length; k++) { const f = k * 500 / 512; if (f >= 20 && f <= 150) { rough += mag[k] ** 2; } }
-    rows.push([sec, 10 * Math.log10(rough + 1e-20) - 20 * Math.log10(mean)]);
+// usage: node rough.js <a render's WAV> [<how many seconds - 12>]
+import {SR, mean, median, rmsOf, spectrum} from '../dsp.js';
+import {runScript, scriptContext} from '../script.js';
+import {readMono} from '../wav.js';
+
+
+// The roughness of each second that isn't silent - [the second, its roughness]
+export function roughness(samples) {
+    const hop = 88;     // a 500 Hz envelope
+    const envelope = [];
+    for (let start = 0; start + hop < samples.length; start += hop) { envelope.push(rmsOf(samples, start, start + hop)); }
+    const rows = [];
+    for (let second = 0; second + 1 < samples.length / SR; second++) {
+        const levels = envelope.slice(second * 500, second * 500 + 512);
+        const level = mean(levels);
+        if (level < 0.005) { continue; }
+        let power = 0;
+        spectrum(levels.map((value) => value - level), 0, 512).forEach((magnitude, bin) => {
+            const frequency = bin * 500 / 512;
+            if (frequency >= 20 && frequency <= 150) { power += magnitude ** 2; }
+        });
+        rows.push([second, 10 * Math.log10(power + 1e-20) - 20 * Math.log10(level)]);
+    }
+    return rows;
 }
-rows.sort((a, c) => c[1] - a[1]);
-const median = rows.map((r) => r[1]).sort((a, c) => a - c)[rows.length >> 1];
-console.log('median', median.toFixed(1), '| worst', rows.slice(0, Number(process.argv[3] ?? 12)).map(([s, r]) => `${s}s:${(r - median).toFixed(1)}`).join(' '));
+
+export function main([path, countText = '12'], context) {
+    const {log} = scriptContext(context);
+    const rows = roughness(readMono(path));
+    const middle = median(rows.map(([, rough]) => rough));
+    log('median', middle.toFixed(1), '| worst', rows.sort((a, b) => b[1] - a[1]).slice(0, Number(countText)).map(([second, rough]) => `${second}s:${(rough - middle).toFixed(1)}`).join(' '));
+}
+runScript(import.meta, main);

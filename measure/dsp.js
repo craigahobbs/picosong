@@ -1,12 +1,41 @@
 // Shared DSP helpers for the measuring scripts
 
-import {readFileSync, writeFileSync} from 'node:fs';
-
 export const SR = 44100;
 export const noteFrequency = (note) => 440 * 2 ** ((note - 69) / 12);
 export const dB = (amplitude) => 20 * Math.log10(Math.max(amplitude, 1e-9));
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const noteName = (note) => `${NAMES[note % 12]}${Math.floor(note / 12) - 1}`;
+
+// A note's fractional number, of its frequency - and a note's number, of its name: "C4" is 60, and "Db4", "C#4", and
+// "Cs4" (as the recordings' files are named) are 61, in either case
+export const noteNumber = (frequency) => 69 + 12 * Math.log2(frequency / 440);
+const LETTERS = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
+export function pitchNumber(name) {
+    const [, letter, accidental = '', octave] = name.match(/^([A-Ga-g])([b#s])?(-?\d)$/);
+    return 12 * (Number(octave) + 1) + LETTERS[letter.toUpperCase()] + {'': 0, 'b': -1, '#': 1, 's': 1}[accidental];
+}
+
+// The A-weighting of a frequency - its gain, of an amplitude
+export function aWeight(frequency) {
+    const f2 = frequency * frequency;
+    return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589;
+}
+
+// The middle of the values (the upper of two), and their mean
+export const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+export const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+
+// The largest magnitude of samples, and their RMS from a sample to another
+export function peakOf(samples) {
+    let peak = 0;
+    for (const value of samples) { peak = Math.max(peak, Math.abs(value)); }
+    return peak;
+}
+export function rmsOf(samples, start = 0, end = samples.length) {
+    let power = 0;
+    for (let ix = start; ix < end; ix++) { power += samples[ix] * samples[ix]; }
+    return Math.sqrt(power / (end - start));
+}
 
 export function fft(re, im) {
     const n = re.length;
@@ -33,14 +62,24 @@ export function fft(re, im) {
     }
 }
 
+// A Hann window of a size - each is computed once
+const hannWindows = new Map();
+export function hannWindow(size) {
+    if (!hannWindows.has(size)) {
+        hannWindows.set(size, Float64Array.from({'length': size}, (unused, ix) => 0.5 - 0.5 * Math.cos(2 * Math.PI * ix / size)));
+    }
+    return hannWindows.get(size);
+}
+
 // Magnitude spectrum of a Hann-windowed frame (zero-padded by "pad"), scaled so a sinusoid of amplitude A peaks at A
 export function spectrum(samples, start, size, pad = 1) {
     const n = size * pad;
     const re = new Float64Array(n), im = new Float64Array(n);
+    const hann = hannWindow(size);
     for (let ix = 0; ix < size; ix++) {
         const at = start + ix;
         const value = at >= 0 && at < samples.length ? samples[at] : 0;
-        re[ix] = value * (0.5 - 0.5 * Math.cos(2 * Math.PI * ix / size));
+        re[ix] = value * hann[ix];
     }
     fft(re, im);
     const mag = new Float64Array(n / 2);
@@ -61,28 +100,6 @@ export function peakNear(mag, binHz, frequency, width) {
     return {'frequency': (best + delta) * binHz, 'amplitude': Math.exp(b - 0.25 * (a - c) * delta), 'bin': best};
 }
 
-export function readWav(path) {
-    const data = readFileSync(path);
-    let offset = 12;
-    while (data.toString('latin1', offset, offset + 4) !== 'data') { offset += 8 + data.readUInt32LE(offset + 4); }
-    const length = data.readUInt32LE(offset + 4) / 4;
-    const samples = new Float32Array(length);
-    for (let ix = 0; ix < length; ix++) { samples[ix] = data.readFloatLE(offset + 8 + 4 * ix); }
-    return samples;
-}
-
-export function writeWav(path, samples, rate = SR) {
-    const data = Buffer.alloc(44 + samples.length * 2);
-    data.write('RIFF', 0); data.writeUInt32LE(36 + samples.length * 2, 4); data.write('WAVE', 8);
-    data.write('fmt ', 12); data.writeUInt32LE(16, 16); data.writeUInt16LE(1, 20); data.writeUInt16LE(1, 22);
-    data.writeUInt32LE(rate, 24); data.writeUInt32LE(rate * 2, 28); data.writeUInt16LE(2, 32); data.writeUInt16LE(16, 34);
-    data.write('data', 36); data.writeUInt32LE(samples.length * 2, 40);
-    for (let ix = 0; ix < samples.length; ix++) {
-        data.writeInt16LE(Math.round(32767 * Math.max(-1, Math.min(1, samples[ix]))), 44 + 2 * ix);
-    }
-    writeFileSync(path, data);
-}
-
 // The onset - where the level first rises well above the recording's noise (measured at its start), before its peak
 export function findOnset(samples) {
     const win = 64;
@@ -100,6 +117,14 @@ export function findOnset(samples) {
         if (rms(start) > threshold) { return Math.max(0, start - win); }
     }
     return Math.max(0, ixPeak - win);
+}
+
+// The hit - the first sample above a tenth of the peak, less "before" seconds
+export function findHit(samples, from = 0, before = 0) {
+    const peak = peakOf(samples);
+    let at = from;
+    while (at < samples.length && Math.abs(samples[at]) < 0.1 * peak) { at++; }
+    return Math.max(0, at - Math.round(before * SR));
 }
 
 // Least-squares line fit - [intercept, slope, rms residual]

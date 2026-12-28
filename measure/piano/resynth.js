@@ -1,11 +1,13 @@
 // Resynthesize analyzed notes from their partials' measurements, next to the originals, for listening and comparing.
 // usage: node resynth.js Piano.mf.C4 [...]  -> out/<name>.compare.wav (original, then resynthesis)
 
-import {SR, findOnset, readWav, writeWav} from '../dsp.js';
-import {analyzeNote} from './analyze.js';
+import {SR, findOnset, pitchNumber} from '../dsp.js';
+import {runScript, scriptContext} from '../script.js';
+import {analyzeNote} from '../pluckedNote.js';
+import {listenNote} from '../gmodel.js';
 import {mkdirSync} from 'node:fs';
+import {readWav} from '../wav.js';
 
-const NAMES = {'C': 0, 'Db': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'Gb': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11};
 const LN = Math.log(10) / 20;
 
 // A partial's two decaying components from its two-line dB fit
@@ -16,21 +18,20 @@ export function components(partial) {
     const kneeLevel = level0 + slope1 * knee;
     let slow = Math.min(total, 10 ** ((kneeLevel - slope2 * knee) / 20));
     if (knee <= 0 || slope2 <= slope1 + 0.01) { slow = 0; }
-    const fast = Math.max(total - slow, 0);
     return [
-        {'amplitude': fast, 'rate': -slope1 * LN},
+        {'amplitude': total - slow, 'rate': -slope1 * LN},
         {'amplitude': slow, 'rate': -slope2 * LN}
     ];
 }
 
-export function resynthesize(analysis, seconds, detuneCents = 0.8) {
+const DETUNE = 0.8;
+export function resynthesize(analysis, seconds) {
     const out = new Float32Array(Math.round(seconds * SR));
     for (const partial of analysis.partials) {
         const comps = components(partial);
         comps.forEach(({amplitude, rate}, ix) => {
             if (amplitude <= 0) { return; }
-            const frequency = partial.frequency * 2 ** ((ix ? 1 : -1) * detuneCents / 2 / 1200);
-            if (frequency >= SR / 2) { return; }
+            const frequency = partial.frequency * 2 ** ((ix ? 1 : -1) * DETUNE / 2 / 1200);
             const decay = Math.exp(-rate / SR);
             const w = 2 * Math.PI * frequency / SR;
             const cr = Math.cos(w) * decay, ci = Math.sin(w) * decay;
@@ -46,25 +47,20 @@ export function resynthesize(analysis, seconds, detuneCents = 0.8) {
     return out;
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    mkdirSync(new URL('out/', import.meta.url), {'recursive': true});
-    for (const name of process.argv.slice(2)) {
-        const [, , noteName] = name.split('.');
-        const [, pitch, octave] = noteName.match(/^([A-G]b?)(\d)$/);
-        const note = 12 * (Number(octave) + 1) + NAMES[pitch];
-        const samples = readWav(new URL(`ref/${name}.wav`, import.meta.url).pathname);
-        const analysis = analyzeNote(samples, note);
-        const seconds = 5;
+
+export function main(names, context) {
+    const {root, log} = scriptContext(context);
+    mkdirSync(`${root}/piano/out`, {'recursive': true});
+    for (const name of names) {
+        const samples = readWav(`${root}/piano/ref/${name}.wav`);
+        const analysis = analyzeNote(samples, pitchNumber(name.split('.')[2]));
         const onset = findOnset(samples);
-        const original = samples.subarray(onset, onset + seconds * SR);
-        const synth = resynthesize(analysis, seconds);
-        let peak = 0;
-        for (const v of original) { peak = Math.max(peak, Math.abs(v)); }
-        const gain = 0.5 / peak;
-        const both = new Float32Array(2 * seconds * SR + SR / 2);
-        for (let i = 0; i < original.length; i++) { both[i] = original[i] * gain; }
-        for (let i = 0; i < synth.length; i++) { both[seconds * SR + SR / 2 + i] = synth[i] * gain; }
-        writeWav(new URL(`out/${name}.compare.wav`, import.meta.url).pathname, both);
-        console.log(name, 'partials', analysis.partials.length);
+        const seconds = 5;
+        // (a recording that's shorter is as long as the synthesized note)
+        const original = new Float32Array(seconds * SR);
+        original.set(samples.subarray(onset, onset + seconds * SR));
+        listenNote(`${root}/piano/out/${name}.compare.wav`, original, resynthesize(analysis, seconds));
+        log(name, 'partials', analysis.partials.length);
     }
 }
+runScript(import.meta, main);

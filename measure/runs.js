@@ -1,0 +1,227 @@
+// The notes of a recorded run - a string's, or an instrument's, notes in turn, in one file. The run's notes are known, from
+// its file's name (its dynamic, its string, and its range of notes), and are found in it by their levels, or their pitches.
+//
+// usage: node runs.js <folder> pitches|segments|notes <a run's WAV> ... - print the runs' notes: each stretch's pitch, the
+// stretches between silences, or the notes found by pitch
+
+import {SR, dB, noteFrequency, noteName, noteNumber, peakNear, pitchNumber, rmsOf, spectrum} from './dsp.js';
+import {runScript, scriptContext} from './script.js';
+import {basename} from 'node:path';
+import {readWav} from './wav.js';
+
+
+// The string instruments' strings - each one's open note, by its name in the recordings' files' names
+export const STRINGS = {
+    'bass': {'sulE': 28, 'sulA': 33, 'sulD': 38, 'sulG': 43},
+    'guitar': {'sulE': 40, 'sulA': 45, 'sulD': 50, 'sulG': 55, 'sulB': 59, 'sul_E': 64},
+    'cello': {'sulC': 36, 'sulG': 43, 'sulD': 50, 'sulA': 57},
+    'viola': {'sulC': 48, 'sulG': 55, 'sulD': 62, 'sulA': 69},
+    'violin': {'sulG': 55, 'sulD': 62, 'sulA': 69, 'sulE': 76}
+};
+
+// A folder's strings ("pizz/cello" has the cello's), or null
+export const stringsOf = (folder) => STRINGS[basename(folder)] ?? null;
+
+// The run of a file's name ("Cello.arco.mf.sulC.C2B2.wav") - its dynamic, its string and the string's open note (or "none"
+// and its lowest note), and its notes
+export function runOf(name, strings) {
+    const parts = name.split('.');
+    const dynamic = parts.find((part) => ['pp', 'mf', 'ff'].includes(part));
+    const string = parts.find((part) => /^sul_?[A-Z]$/.test(part)) ?? 'none';
+    const range = parts.find((part) => /^(?:[A-G]b?\d){1,2}$/.test(part));
+    const [first, last = first] = range.match(/[A-G]b?\d/g).map(pitchNumber);
+    return {
+        dynamic, string, 'open': string === 'none' ? first : strings[string],
+        'notes': Array.from({'length': last - first + 1}, (unused, ix) => first + ix)
+    };
+}
+
+
+// Find the notes of a run by pitch. Each 50 ms frame that's loud enough is the expected note whose harmonics are
+// strongest; a note's onset is the first frame of its longest stretch of frames, moved back to where its level rises.
+export function findNotes(samples, expected) {
+    const hop = Math.round(0.05 * SR);
+    const size = 16384;
+    const frames = [];
+    for (let start = 0; start + size <= samples.length; start += hop) {
+        frames.push({start, 'level': dB(rmsOf(samples, start, start + hop))});
+    }
+    const loudest = Math.max(...frames.map(({level}) => level));
+    for (const frame of frames) {
+        if (frame.level < loudest - 40) { frame.note = null; continue; }
+        const scores = noteScores(spectrum(samples, frame.start, size), SR / size, expected);
+        frame.note = expected[scores.indexOf(Math.max(...scores))];
+    }
+
+    // Each note's longest stretch of frames
+    const found = [];
+    for (const note of expected) {
+        let bestRun = null;
+        let runStart = null;
+        frames.forEach((frame, ix) => {
+            const isNote = frame.note === note;
+            if (isNote && runStart === null) { runStart = ix; }
+            if ((!isNote || ix === frames.length - 1) && runStart !== null) {
+                const runEnd = isNote ? ix : ix - 1;
+                if (bestRun === null || runEnd - runStart > bestRun[1] - bestRun[0]) { bestRun = [runStart, runEnd]; }
+                runStart = null;
+            }
+        });
+        if (bestRun === null || bestRun[1] - bestRun[0] < 10) { continue; }
+
+        // The onset - the sharpest rise in level (10 ms frames) in the 300 ms around the stretch's start
+        const around = frames[bestRun[0]].start;
+        const fine = Math.round(0.005 * SR);
+        let onset = around;
+        let bestRise = -Infinity;
+        let previous = null;
+        for (let start = Math.max(0, around - Math.round(0.3 * SR)); start < around + Math.round(0.15 * SR); start += fine) {
+            const level = dB(rmsOf(samples, start, start + fine));
+            if (previous !== null && level - previous > bestRise) { bestRise = level - previous; onset = start; }
+            previous = level;
+        }
+        const end = frames[bestRun[1]].start + hop;
+        found.push({note, 'start': onset, end, 'seconds': (end - onset) / SR, 'rise': bestRise});
+    }
+    return found;
+}
+
+// Each note's score in a spectrum - its first five harmonics' log magnitudes
+export const noteScores = (mag, binHz, notes) => notes.map((note) => {
+    let score = 0;
+    for (let n = 1; n <= 5; n++) {
+        const bin = n * noteFrequency(note) / binHz;
+        let peak = 0;
+        for (let b = Math.floor(bin - 1); b <= Math.ceil(bin + 1); b++) { peak = Math.max(peak, mag[b] ?? 0); }
+        score += Math.log(peak + 1e-9);
+    }
+    return score;
+});
+
+
+// A run's notes by level - each note is a stretch louder than the run's floor, between silences. The notes are in order, so
+// a run whose stretches are as many as its notes has them all. A run that's digitally silent between its notes has no floor
+// but its notes' ("silent") - its threshold is at least 20 dB below its peak.
+export function segments(samples, silent = false) {
+    const hop = Math.round(0.01 * SR);
+    const levels = [];
+    for (let start = 0; start + hop <= samples.length; start += hop) { levels.push(dB(rmsOf(samples, start, start + hop))); }
+    // the floor is the recording's noise around its notes (between them it's digitally silent)
+    const sorted = levels.filter((level) => level > -150).toSorted((a, b) => a - b);
+    const floor = sorted[Math.floor(sorted.length * 0.2)];
+    const peak = sorted[Math.floor(sorted.length * 0.995)];
+    const threshold = Math.min(Math.max(floor + 15, peak - 40), silent ? peak - 20 : Infinity);
+    const found = [];
+    let begin = null, quiet = 0;
+    levels.forEach((level, ix) => {
+        if (level > threshold) {
+            if (begin === null) { begin = ix; }
+            quiet = 0;
+        } else if (begin !== null && ++quiet >= 15) {
+            const end = ix - quiet + 1;
+            if (end - begin >= 40) { found.push({'start': begin * hop, 'end': end * hop}); }
+            begin = null; quiet = 0;
+        }
+    });
+    if (begin !== null && levels.length - begin >= 40) { found.push({'start': begin * hop, 'end': levels.length * hop}); }
+    return {found, floor, peak, threshold};
+}
+
+
+// How the pitches of an instrument's notes are found - YIN's window, and the lowest and the highest pitches (Hz)
+const PITCHES = {'window': 4096, 'lowest': 55, 'highest': 3200};
+export const LOW_PITCHES = {'window': 8192, 'lowest': 28, 'highest': 3200};
+
+// A stretch's f0 - YIN's on its middle, refined by its first harmonics' peaks in a long window
+export function f0Of(samples, start, end, {window, lowest, highest} = PITCHES) {
+    const mid = Math.round((start + end) / 2);
+    const maxLag = Math.round(SR / lowest), minLag = Math.round(SR / highest);
+    const diff = new Float64Array(maxLag + 1);
+    for (let lag = 1; lag <= maxLag; lag++) {
+        let sum = 0;
+        for (let ix = mid - window / 2; ix < mid + window / 2; ix++) { const d = samples[ix] - samples[ix + lag]; sum += d * d; }
+        diff[lag] = sum;
+    }
+    let running = 0, lag0 = 0;
+    const norm = new Float64Array(maxLag + 1);
+    for (let lag = 1; lag <= maxLag; lag++) { running += diff[lag]; norm[lag] = diff[lag] * lag / (running || 1); }
+    for (let lag = minLag; lag < maxLag; lag++) {
+        if (norm[lag] < 0.15) { while (lag + 1 < maxLag && norm[lag + 1] < norm[lag]) { lag++; } lag0 = lag; break; }
+    }
+    if (lag0 === 0) { lag0 = minLag; for (let lag = minLag; lag <= maxLag; lag++) { if (norm[lag] < norm[lag0]) { lag0 = lag; } } }
+    const f0 = SR / lag0;
+    const size = 32768, binHz = SR / size;
+    const mag = spectrum(samples, Math.max(start, mid - size / 2), size);
+    let sumF = 0, sumW = 0;
+    for (let n = 1; n <= 4; n++) {
+        const {amplitude, frequency} = peakNear(mag, binHz, n * f0, n * f0 * 0.02);
+        sumF += amplitude * frequency / n; sumW += amplitude;
+    }
+    return sumF / sumW;
+}
+
+
+// How a folder's runs are read, if it isn't as the others' are - the winds' notes are their run's expected notes (see
+// runNotes)
+const READINGS = {'cello': {'pitches': {...PITCHES, 'highest': 1100}}, 'winds': {'pitches': LOW_PITCHES, 'silent': true, 'expected': true}};
+const readingOf = (folder) => ({'pitches': PITCHES, 'silent': false, 'expected': false, ...READINGS[folder.split('/')[0]]});
+
+// A run's notes - each stretch's (see segments), its pitch, and its note. A wind's are its segments in order, if they're as
+// many as its run's notes, or else those found by their pitches - and each one's pitch is its f0's, folded by octaves to
+// its expected note (an f0 an octave off is a measurement's error).
+export function runNotes(folder, path) {
+    const {pitches, silent, expected: isExpected} = readingOf(folder);
+    const name = basename(path);
+    const run = runOf(name, stringsOf(folder));
+    const samples = readWav(path);
+    const {found} = segments(samples, silent);
+    if (!isExpected) {
+        const notes = found.map((stretch) => {
+            const f0 = f0Of(samples, stretch.start, stretch.end, pitches);
+            const exact = noteNumber(f0);
+            return {...stretch, f0, 'note': Math.round(exact), 'cents': 100 * (exact - Math.round(exact))};
+        });
+        return {name, run, samples, notes};
+    }
+    const located = found.length === run.notes.length
+        ? found.map((stretch, ix) => ({...stretch, 'expected': run.notes[ix]}))
+        : findNotes(samples, run.notes).map(({start, end, note}) => ({start, end, 'expected': note}));
+    const notes = located.map(({expected, ...stretch}) => {
+        let exact = noteNumber(f0Of(samples, stretch.start, stretch.end, pitches));
+        while (exact - expected > 6) { exact -= 12; }
+        while (expected - exact > 6) { exact += 12; }
+        return {...stretch, 'f0': noteFrequency(exact), 'note': expected, 'cents': 100 * (exact - expected)};
+    }).filter(({cents}) => Math.abs(cents) < 50).sort((x, y) => x.start - y.start);
+    return {name, run, samples, notes};
+}
+
+
+// The runs' notes, printed
+const seconds = (samples) => (samples / SR).toFixed(1);
+const PRINTS = {
+    'pitches': (folder, path) => {
+        const {name, notes} = runNotes(folder, path);
+        const ascending = notes.every(({note}, ix) => ix === 0 || note === notes[ix - 1].note + 1);
+        return [name.replace('.wav', '').padEnd(26), ascending ? 'chromatic' : 'IRREGULAR',
+            notes.map(({note, cents}) => `${noteName(note)}${cents >= 0 ? '+' : ''}${cents.toFixed(0)}`).join(' ')];
+    },
+    'segments': (folder, path) => {
+        const name = basename(path);
+        const {notes} = runOf(name, stringsOf(folder));
+        const {found, floor, peak} = segments(readWav(path), readingOf(folder).silent);
+        return [name.replace('.wav', '').padEnd(26), `${found.length}/${notes.length} ${found.length === notes.length ? 'ok' : 'MISMATCH'}`,
+            `floor ${floor.toFixed(0)} peak ${peak.toFixed(0)}`, found.map(({start, end}) => `${seconds(start)}+${seconds(end - start)}`).join(' ')];
+    },
+    'notes': (folder, path) => {
+        const name = basename(path);
+        const {notes} = runOf(name, stringsOf(folder));
+        const found = findNotes(readWav(path), notes);
+        return [name.replace(/(?:\.mono)?\.wav$/, ''), `${found.length}/${notes.length}:`,
+            found.map((f) => `${f.note}@${seconds(f.start)}s+${f.seconds.toFixed(1)}`).join(' ')];
+    }
+};
+export function main([folder, print, ...paths], context) {
+    const {log} = scriptContext(context);
+    for (const path of paths) { log(...PRINTS[print](folder, path)); }
+}
+runScript(import.meta, main);

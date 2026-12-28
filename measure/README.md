@@ -1,17 +1,34 @@
 # measure
 
 The pipelines that generate the measured instruments' data in `lib/instruments/` - not part of the library or the
-application, and not linted or tested. Each folder downloads its recordings (`urls.txt`, with `fetchall.py`, or its own
-script) into a `dl/` folder that isn't kept here, converts them to 44.1 kHz mono float WAVs, measures them, and writes
-its instrument's data. The intermediate measurements (`*.json`) are kept, so that the data can be written again without
-the recordings.
+application. They're tested (`test/testMeasure*.js`, with 100% coverage), but not linted. Each folder downloads its
+recordings (`urls.txt`, with `fetchall.py`, or its own script) into a `dl/` folder that isn't kept here, converts them to
+44.1 kHz mono float WAVs, measures them, and writes its instrument's data. The intermediate measurements (`*.json`) are
+kept, so that the data can be written again without the recordings.
 
-Every instrument's data is written again, byte for byte, from what's here - a folder has one script that writes its
-instrument's data (or a `gen.sh` that runs it). The steps before it are the folder's, too: the plucked instruments'
-recordings are measured (`analyzeAll.js`, or `analyze.js`) into `raw.json` and fitted (`gmodel.js build`) into
-`model.json`, and the winds' are found and surveyed into each one's `notes.json` (`winds/all.sh`). A step that reads its
-folder's files is a copy in each folder that has it; the DSP helpers (`dsp.js`) and the ear model (`ear.js`) are
-shared. After changing a pipeline, run it, and check what changed in its module.
+Every instrument's data is written again, byte for byte, from what's here, and the tests check that it is - so after
+changing a pipeline, run it, and check what changed in its module.
+
+A script that measures more than one instrument is here, and is given the instrument's folder. What differs between the
+instruments is in the script's tables, by folder. The steps before an instrument's data are:
+
+- The plucked instruments - `convert.js <folder>` converts the recordings, `pluckedAnalyze.js <folder>` measures them
+  into `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it), and
+  `gmodel.js <folder> build` fits `model.json`. `gmodel.js <folder> score` and `listen` compare the model with the
+  recordings. `runs.js <folder> notes` prints the notes that are found in the recordings of runs, and `pizz/filter.js`
+  leaves out the pizzicato's bad plucks.
+- The held instruments - `runs.js <folder> pitches` (or `segments`) prints a run's notes, and `heldSurvey.js <folder>`
+  measures them into `notes.json` (`winds/all.sh` does both, for the winds and the brass). `heldTakes.js <folder>`
+  measures recordings that are each one note (the harmonica's, the whistle's, and the pan flute's), and
+  `porgan/takes.js` the pipe organ's. `heldCheck.js` and `heldListen.js` compare a recorded note with its synthesized one.
+- The hits - `drums/mix.js` and `drums/run.js` measure the drum kit into `measured.json`, and `hitSurvey.js` and
+  `percussion.js` the percussion (`perc` and `latin`). `hitNormalize.js` levels them (`shifts.json`), and
+  `drums/synth.js` compares the kit's synthesized hits with their recordings. `mallets/analyze.js` measures the mallets.
+
+The scripts share `dsp.js` (the signal processing), `wav.js`, `ear.js` (the ear model), `pluckedNote.js`, `heldNote.js`,
+and `drums/analyze.js` (the measuring of a note, and of a hit), and `pluckedNotes.js`, `heldData.js`, and `hitData.js`
+(the data's rows). A script's work is its `main` function, which is given its arguments and its context (its folders, its
+environment, and how it prints), so that a test can run it in a folder of its own - see `script.js`.
 
 An instrument's module (`lib/instruments/piano.js`) is written by hand, but for its data - a function between the
 markers `// <generated pianoData>` and `// </generated pianoData>`, which its pipeline replaces (`splice.js`'s
@@ -19,21 +36,21 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 `lib.js`, which loads every instrument.
 
 - `piano/` (`libwrite.js`), `guitar/` (`glib.js`), `bass/` (`glib.js` - the upright bass), `banjo/` (`blib.js`),
-  `ebass/` (`gen.sh` - the electric bass, the library's `bass`), `eguitar/` (`glib2.js`), `harpsi/` and `harp/`
-  (`gen.sh`), `pizz/` (`pdata.js`), `sitar/` (`sdata.js`) - the plucked and struck strings (partials and their fades,
+  `ebass/` (the electric bass, the library's `bass`), `harpsi/`, and `harp/` (`pluckedModel.js <folder>`), `eguitar/`
+  (`glib2.js`), `pizz/` (`pdata.js`), `sitar/` (`sdata.js`) - the plucked and struck strings (partials and their fades,
   and the knock)
 - `pluckedModel.js` - writes a plucked instrument's model, for the instruments that are recorded every few notes or at
-  one dynamic (`ebass/gen.sh`, `harp/gen.sh`, `harpsi/gen.sh`): the library computes each note's measurements from it
-  when the instrument is loaded, so the module has only what's recorded
-- `cello/`, `viola/` (the string section's violas), `violin/` (`cdata.js`), `sax/` (`sdata.js`), `winds/` (`gen.sh` -
-  the winds and the brass), `harmonica/` (`hdata.js`), `whistle/` (`wdata.js`), `panFlute/` (`pdata.js` -
+  one dynamic (`ebass`, `harp`, and `harpsi`): the library computes each note's measurements from it when the instrument
+  is loaded, so the module has only what's recorded
+- `cello/`, `viola/` (the string section's violas), `violin/` (`cdata.js`), `sax/` (`sdata.js`), `winds/`
+  (`wdata.js` - the winds and the brass), `harmonica/` (`hdata.js`), `whistle/` (`wdata.js`), `panFlute/` (`pdata.js` -
   its recordings are fetched by `fetch.sh`, and its vibrato measured by `vib.js`), `mutedTrumpet/` (`mdata.js`),
   `porgan/` (`pdata.js`) - the held instruments (harmonics, attacks, waver, and noise)
 - `drums/`, `perc/`, `latin/` (`latin/dlib.js` writes the drum kit - all three's hits), `mallets/` (`mlib.js` - the celesta's
   recordings are fetched by `mallets/celesta/fetch.sh`) - the
   hits (tones and noise bands); `hitfix/` - their checks (`check.js` - a hit's lasting noise against its recording's,
   `ghosts.js` - a tone too near a louder one); `guiro/` and
-  `timbale/` - their recordings' URLs (`latin/run.js` measures them), and the guiro's grain check (`grain.js` - its
+  `timbale/` - their recordings' URLs (`percussion.js latin` measures them), and the guiro's grain check (`grain.js` - its
   scrape's fine envelope, which the measured hit matches without a grain of its own)
 - `epiano/` - the electric piano's prototypes (it's computed)
 - `steelDrum/` - the steel drum's data, computed (`pdata.js` writes `lib/instruments/steelDrum.js`)
