@@ -1,7 +1,7 @@
 // Write lib/instruments/piano.js's data - the piano's model (model.json - see ../gmodel.js) compacted for the library (see
 // ../pluckedNotes.js): every note A0-C8
 // usage: node glib.js
-import {compactNotes, evenNotes, folderKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, knocksDoc, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
 import {readFileSync} from 'node:fs';
 import {tableAt} from '../gmodel.js';
@@ -19,10 +19,7 @@ the library synthesizes its notes. Only the measurements are here - not the reco
   stretched), its strings' inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and
   at ff - for each partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee
   (seconds) where its second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do)
-- "knocks" - the hammer's knock at pp, mf, and ff: each has the "notes" that it's measured from (the lowest and the
-  highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
-  higher), and their "fades" (dB per second)
-- "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
+${knocksDoc("the hammer's knock")}`;
 
 
 export function main(args, context) {

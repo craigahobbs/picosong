@@ -59,7 +59,7 @@ test('fitFades', () => {
         return fitFades(times, levels, levels.map((level) => 10 ** ((level - levels[0]) / FIT_WEIGHT)), 1e-6, startMost);
     };
     const two = fitOf([-10, -60, 0.4, -8]);
-    [[two.level0, -10], [two.slope1, -60], [two.knee, 0.4], [two.slope2, -8], [two.rms, 0]].forEach(([value, expected]) => (
+    [[two.level0, -10], [two.slope1, -60], [two.knee, 0.4], [two.slope2, -8]].forEach(([value, expected]) => (
         assertNear(value, expected, 0.05)
     ));
 

@@ -16,10 +16,7 @@ export function pitchNumber(name) {
 }
 
 // The A-weighting of a frequency - its gain, of an amplitude
-export function aWeight(frequency) {
-    const f2 = frequency * frequency;
-    return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589;
-}
+export {aWeight} from '../lib/instruments/util.js';
 
 // The middle of the values (the upper of two), and their mean
 export const median = (values) => Float64Array.from(values).sort()[Math.floor(values.length / 2)];

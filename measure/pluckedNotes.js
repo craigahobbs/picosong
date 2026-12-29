@@ -70,6 +70,12 @@ export function evenNotes(notes, low, log) {
 // The reference level - the mf middle C's strongest partial
 export const referenceLevel = (notes, low) => Math.max(...notes[60 - low][2].filter((value, ix) => ix % 5 === 1));
 
+// The documentation of a data's knocks, and of its reference - what its knocks are (e.g. "the pluck's noise")
+export const knocksDoc = (what) => `- "knocks" - ${what} at pp, mf, and ff: each has the "notes" that it's measured from (the lowest and the
+  highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
+  higher), and their "fades" (dB per second)
+- "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
+
 // A folder's knocks at pp, mf, and ff (see knocks.js)
 export function folderKnocks(root, folder) {
     const knocks = JSON.parse(readFileSync(`${root}/${folder}/knocks.json`, 'utf-8'));

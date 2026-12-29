@@ -1,7 +1,7 @@
 // Write lib/instruments/uprightBass.js - the double bass's model (model.json - see ../gmodel.js) compacted for the library (see
 // ../pluckedNotes.js): every note C1-C4
 // usage: node glib.js
-import {compactNotes, evenNotes, folderKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, knocksDoc, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
 import {readFileSync} from 'node:fs';
 import {tableAt} from '../gmodel.js';
@@ -22,10 +22,7 @@ below it), and it's tuned to equal temperament.
   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
   second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do). The notes below E1 are
   E1's.
-- "knocks" - the pluck's noise at pp, mf, and ff: each has the "notes" that it's measured from (the lowest and the
-  highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
-  higher), and their "fades" (dB per second)
-- "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
+${knocksDoc("the pluck's noise")}`;
 
 
 export function main(args, context) {

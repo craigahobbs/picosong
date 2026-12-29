@@ -1,7 +1,7 @@
 // Write lib/instruments/banjo.js - the banjo's model (model.json - see ../gmodel.js) compacted for the library (see
 // ../pluckedNotes.js): every note C3-D6, its damped notes' fades as its other notes'
 // usage: node blib.js
-import {compactNotes, evenNotes, folderKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, knocksDoc, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
 import {levelAt} from '../fades.js';
 import {median} from '../dsp.js';
@@ -58,10 +58,7 @@ between the dynamics (see lib/instruments/electricGuitar.js).
   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
   second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do). The notes above B4 are
   B4's.
-- "knocks" - the pluck's noise at pp, mf, and ff: each has the "notes" that it's measured from (the lowest and the
-  highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
-  higher), and their "fades" (dB per second)
-- "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
+${knocksDoc("the pluck's noise")}`;
 
 
 export function main(args, context) {

@@ -134,11 +134,11 @@ export function fitFades(times, levels, weights, size, startMost) {
     const [fadeFirst, fadeSecond] = [first, second].map(([, value]) => -DB * Math.exp(value));
     if (rms(best.error) >= rms(single.error) - SINGLE || fadeSecond - fadeFirst < 0.5) {
         const fade = -DB * Math.exp(logRate);
-        return {'level0': DB * start, 'slope1': fade, 'knee': times.at(-1), 'slope2': fade, 'rms': rms(single.error)};
+        return {'level0': DB * start, 'slope1': fade, 'knee': times.at(-1), 'slope2': fade};
     }
     const level0 = DB * Math.log(Math.exp(first[0]) + Math.exp(second[0]));
     const knee = Math.max(0, (level0 - DB * second[0]) / (fadeSecond - fadeFirst));
-    return {level0, 'slope1': fadeFirst, knee, 'slope2': fadeSecond, 'rms': rms(best.error)};
+    return {level0, 'slope1': fadeFirst, knee, 'slope2': fadeSecond};
 }
 
 // The amplitudes of a partial's two sounds, its prompt sound and its aftersound - of a partial as it's kept: [its number, its level, its
