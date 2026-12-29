@@ -32,26 +32,21 @@
 /** @module lib/instruments/plucked */
 
 import {
-    bandResonator, dynamicBetween, fadeEnd, frequencyMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
+    aWeight, bandResonator, dynamicBetween, fadeEnd, frequencyMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
 } from './util.js';
 
 
-// The knock (a piano's hammer's, a guitar's pluck's) - its longest time (seconds), its attack (seconds), and its
-// third-octave bands' centers (Hz)
-const knockSeconds = 0.4;
+// The knock (a piano's hammer's, a guitar's pluck's) - its longest time, its attack, and its end's fade (seconds), the cycles of
+// a band's noise before it starts, and its third-octave bands' centers (Hz)
+const knockSeconds = 1.5;
 const knockAttack = 0.001;
+const knockEndFade = 0.05;
+const knockLead = 4;
 const knockBands = Array.from({'length': 25}, (unused, ix) => 50 * 2 ** (ix / 3));
-
-// The knock's bands' offsets - each band's level, measured as an instrument's knock is, of the band's noise whose RMS is
-// 1 (dB). They're the synthesizer's noise's, not an instrument's - a knock's level is its measurement less its band's.
-const knockOffsets = [
-    -3.6, -3.3, 0.4, -1.3, 1, 0.7, 0.7, 1.3, 1.4, 0.1, 1.2, 1.3, 1.8, 2.1, 1.3, 1.8, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 1.8, 1.9
-];
 
 
 // The frequency above which a note's tilt brightens (or darkens) its partials (Hz)
 const tiltFrequency = 1000;
-
 
 
 // A flat array's entries ("width" values each), by their first value - a partial's number
@@ -93,15 +88,43 @@ function notePartials(noteData, dynamic) {
 }
 
 
-// The total power of a dynamic's partials, at their start
-function partialsPower(partials) {
-    let power = 0;
-    for (const [, level] of partials) {
-        power += 10 ** (level / 10);
-    }
-    return power;
+// A note's knock at a dynamic - its bands below a highest frequency, each its center (Hz), its level (dB - its noise's RMS,
+// as the note starts), and its fade (dB per second) - between the knocks of the two dynamics around it. A note beyond the
+// notes that a knock is measured from has the nearest's. Noise that fades slowly is the strings', ringing, so it fades as
+// much faster as an instrument's partials do ("decay") - but no faster than a pluck's own noise does.
+const knockFade = -200;
+function noteKnock(knocks, noteNumber, dynamic, highest, decay) {
+    const [ixLow, fraction] = dynamicBetween(dynamic);
+    const [low, high] = [knocks[ixLow], knocks[ixLow + 1]];
+    const between = (lowValue, highValue) => lowValue + (highValue - lowValue) * fraction;
+    const levelOf = ({'notes': [first, last], levels, slopes}, ix) => (
+        levels[ix] + slopes[ix] * (Math.min(Math.max(noteNumber, first), last) - 60)
+    );
+    return knockBands.filter((center) => center &lt; highest).map((center, ix) => {
+        const fade = between(low.fades[ix], high.fades[ix]);
+        const level = between(levelOf(low, ix), levelOf(high, ix));
+        return {center, level, 'fade': Math.min(fade, Math.max(decay * fade, knockFade))};
+    });
 }
 
+
+// The A-weighted energy of a note's start (its partials' first sounds, and its knock's), as it's heard - of each, its power's
+// mean over the time
+const startSeconds = 0.05;
+function startEnergy(partials, partialFrequency, knock) {
+    const energyOf = (frequency, level, fade) => {
+        const rate = -fade * Math.LN10 / 10 * startSeconds;
+        return aWeight(frequency) ** 2 * 10 ** (level / 10) * (1 - Math.exp(-rate)) / rate;
+    };
+    let energy = 0;
+    for (const [partialNumber, level, fade] of partials) {
+        energy += energyOf(partialFrequency(partialNumber), level, Math.min(fade, -0.5)) / 2;
+    }
+    for (const {center, level, fade} of knock) {
+        energy += energyOf(center, level, fade);
+    }
+    return energy;
+}
 
 
 // A model's note at one dynamic - its inharmonicity and its partials, each [its number, its level (dB), its first fade,
@@ -215,14 +238,15 @@ export function pluckedData(model) {
  * "pluckedInstrument({...guitar.settings, 'tilt': 7, 'decay': 2.5, 'detune': 4, 'detuneRange': 0}, guitar.data)".
  *
  * @param {Object} settings - The instrument's settings:
- *     - "knockLow" - the note below which its knock is no quieter
  *     - "detune", "detuneRange" - how far a note's two sounds are detuned from each other: at least "detune" cents, and
  *       up to "detuneRange" more (each note's is its own)
  *     - "tilt" - how much brighter its partials are above 1 kHz than its data's (dB per octave - a steel string's)
- *     - "decay" - how much faster its partials fade than its data's (a shorter string's, or a muted one's)
+ *     - "decay" - how much faster its notes fade than its data's (a shorter string's, or a muted one's)
  * @param {Object} data - The instrument's data - its lowest note's number ("low"), its notes' measurements from it
  *     ("notes": each note's tuning, its inharmonicity, and its partials at mf, at ff, and at pp), its knocks at pp, mf,
- *     and ff ("knocks"), and its "reference" level
+ *     and ff ("knocks": each the "notes" that it's measured from - the lowest and the highest - and its third-octave
+ *     bands', from 50 Hz, "levels" at middle C, dB, their "slopes", dB per semitone higher, and their "fades", dB per
+ *     second), and its "reference" level
  * @returns {module:lib/instruments/index~Instrument}
  */
 export function pluckedInstrument(settings, data) {
@@ -253,27 +277,27 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
         partialNumber, level + tilt * Math.max(0, Math.log2(partialFrequency(partialNumber) / tiltFrequency)),
         decay * fadeFirst, knee / decay, decay * (fadeSecond > 0 ? fadeFirst : fadeSecond)
     ]);
-    const partials = tilted(notePartials(noteData, dynamic));
+    const nyquist = frequencyMax * sampleRate;
+    const [mfPartials, partials] = [1, dynamic].map((noteDynamicValue) => (
+        tilted(notePartials(noteData, noteDynamicValue)).filter(([partialNumber]) => partialFrequency(partialNumber) &lt; nyquist)
+    ));
+    const [mfKnock, knock] = [1, dynamic].map((noteDynamicValue) => noteKnock(data.knocks, dataNote, noteDynamicValue, nyquist, decay));
 
     // The note is as loud as its mf note - its partials and its knock are scaled together
-    const mfPartials = tilted(notePartials(noteData, 1));
-    const scale = Math.sqrt(partialsPower(mfPartials) / partialsPower(partials)) * 10 ** (-data.reference / 20);
+    const scale = 10 ** (-data.reference / 20) *
+        Math.sqrt(startEnergy(mfPartials, partialFrequency, mfKnock) / startEnergy(partials, partialFrequency, knock));
 
     // The partials - each one's sounds fade until they're at the note's end level
     let peakLevel = -Infinity;
     for (const [, level] of partials) {
         peakLevel = Math.max(peakLevel, level);
     }
-    const nyquist = frequencyMax * sampleRate;
     const stringsCents = settings.detune + settings.detuneRange * ((noteNumber * 0.618034) % 1);
     const endLevel = 10 ** ((peakLevel + noteEndLevel) / 20);
+    const knockEnds = knock.map(({fade}) => Math.ceil(Math.min(knockSeconds, noteEndLevel / fade) * sampleRate));
     const components = [];
-    let lastEnd = Math.ceil(knockSeconds * sampleRate);
+    let lastEnd = Math.max(...knockEnds);
     for (const [partialNumber, level, fadeFirst, knee, fadeSecond] of partials) {
-        if (partialFrequency(partialNumber) >= nyquist) {
-            continue;
-        }
-
         // The prompt sound and the aftersound - the aftersound is the second fade's line at the note's start
         const first = Math.min(fadeFirst, -0.5);
         const second = Math.min(fadeSecond, -0.3);
@@ -303,7 +327,7 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     addComponents(samples, components);
 
     // The knock
-    addKnock(samples, settings, data, dataNote, dynamic, sampleRate, scale);
+    addKnock(samples, knock, knockEnds, dataNote, sampleRate, scale);
 
     // The note's end fades
     fadeEnd(samples, Math.min(length, Math.ceil(noteEndFade * sampleRate)));
@@ -415,165 +439,117 @@ function addComponents1(samples, start, end, group) {
 }
 
 
-// Add a note's knock to its samples - noise in each third-octave band (a two-pole resonator's, normalized), at the band's
-// level, fading. The noise is the note's own, the same each time (a xorshift generator, seeded by the note).
-function addKnock(samples, settings, data, noteNumber, dynamic, sampleRate, scale) {
+// Add a note's knock to its samples - each band's noise (a two-pole resonator's), at its level, fading until its end. The noise
+// is the note's own, the same each time (a xorshift generator, seeded by the note).
+function addKnock(samples, knock, ends, noteNumber, sampleRate, scale) {
+    // The bands, the longest first - each its end, its resonator, its noise's generator's state (each band's starts where the
+    // band before it might have ended - see knockJump), its gain, and what it fades by each sample
+    const jump = knockJump(2 * Math.ceil(knockSeconds * sampleRate));
     let state = 0x9e3779b9 ^ (noteNumber * 0x85ebca6b);
-    const {knocks} = data;
-    const [ixLow, fraction] = dynamicBetween(dynamic);
-    const [low, high] = [knocks[ixLow], knocks[ixLow + 1]];
-    const knockLevel = (knock) => knock.level[0] + knock.level[1] * (Math.max(noteNumber, settings.knockLow) - 60);
-    const levelLow = knockLevel(low);
-    const levelHigh = knockLevel(high);
-    const fade = low.decay + (high.decay - low.decay) * fraction;
-    const rate = -fade * Math.LN10 / 20;
-    const length = Math.min(samples.length, Math.ceil(knockSeconds * sampleRate));
-    const attack = knockAttack * sampleRate;
-
-    // The knock's envelope - a short attack, and its fade
-    const envelope = new Float32Array(length);
-    const shrink = Math.exp(-rate / sampleRate);
-    let fadeGain = 1;
-    const attackEnd = Math.min(length, Math.ceil(attack));
-    for (let ixSample = 0; ixSample &lt; attackEnd; ixSample++) {
-        envelope[ixSample] = fadeGain * Math.min(1, ixSample / attack);
-        fadeGain *= shrink;
-    }
-    for (let ixSample = attackEnd; ixSample &lt; length; ixSample++) {
-        envelope[ixSample] = fadeGain;
-        fadeGain *= shrink;
-    }
-    // The bands below the highest frequency - each band's noise is the generator's next numbers, so each band's
-    // generator starts where the band before it ended (see knockJump)
-    const bands = knockBands.flatMap((center, ix) => (center &lt; frequencyMax * sampleRate ? [ix] : []));
-    const count = bands.length;
-    const jump = knockJump(length);
-    const starts = new Int32Array(count);
-    for (let ixBand = 0; ixBand &lt; count; ixBand++) {
-        starts[ixBand] = state;
+    const bands = knock.map(({center, level, fade}, ix) => {
+        const {a1, a2, variance} = bandResonator(center, sampleRate);
+        const band = {
+            'end': ends[ix], a1, a2, state, 'y1': 0, 'y2': 0,
+            'gain': scale * 10 ** (level / 20) / Math.sqrt(variance), 'shrink': 10 ** (fade / 20 / sampleRate)
+        };
         state = xorshiftApply(jump, state);
+
+        // (its resonator is steady when the note starts)
+        for (let ixLead = Math.ceil(knockLead * sampleRate / center); ixLead > 0; ixLead--) {
+            band.state ^= band.state &lt;&lt; 13;
+            band.state ^= band.state >>> 17;
+            band.state ^= band.state &lt;&lt; 5;
+            const value = band.state / 0x80000000 + a1 * band.y1 + a2 * band.y2;
+            band.y2 = band.y1;
+            band.y1 = value;
+        }
+        return band;
+    }).sort((band1, band2) => band2.end - band1.end);
+
+    // Their noise - four at a time, until the first of them ends, and then each of the others
+    const noise = new Float32Array(Math.min(samples.length, bands[0].end));
+    for (let ix = 0; ix &lt; bands.length; ix += 4) {
+        const group = bands.slice(ix, ix + 4);
+        const together = group.length === 4 ? Math.min(noise.length, group[3].end) : 0;
+        if (together) {
+            addBands4(noise, together, group);
+        }
+        for (const band of group) {
+            addBand(noise, together, Math.min(noise.length, band.end), band);
+        }
     }
 
-    // Each band's noise (a two-pole resonator's), and its power - four bands together (their generators and their
-    // resonators are independent, so they're computed together, and quickly), and then the rest, one at a time. A band's
-    // samples are rounded as a Float32Array's are.
-    const bandSamples = new Float32Array(count * length);
-    const powers = new Float64Array(count);
-    let ixBand = 0;
-    for (; ixBand + 4 &lt;= count; ixBand += 4) {
-        const {'a1': a10, 'a2': a20} = bandResonator(knockBands[bands[ixBand]], sampleRate);
-        const {'a1': a11, 'a2': a21} = bandResonator(knockBands[bands[ixBand + 1]], sampleRate);
-        const {'a1': a12, 'a2': a22} = bandResonator(knockBands[bands[ixBand + 2]], sampleRate);
-        const {'a1': a13, 'a2': a23} = bandResonator(knockBands[bands[ixBand + 3]], sampleRate);
-        const start0 = ixBand * length;
-        const start1 = start0 + length;
-        const start2 = start1 + length;
-        const start3 = start2 + length;
-        let state0 = starts[ixBand];
-        let state1 = starts[ixBand + 1];
-        let state2 = starts[ixBand + 2];
-        let state3 = starts[ixBand + 3];
-        let y10 = 0;
-        let y11 = 0;
-        let y12 = 0;
-        let y13 = 0;
-        let y20 = 0;
-        let y21 = 0;
-        let y22 = 0;
-        let y23 = 0;
-        let power0 = 0;
-        let power1 = 0;
-        let power2 = 0;
-        let power3 = 0;
-        for (let ixSample = 0; ixSample &lt; length; ixSample++) {
-            state0 ^= state0 &lt;&lt; 13;
-            state1 ^= state1 &lt;&lt; 13;
-            state2 ^= state2 &lt;&lt; 13;
-            state3 ^= state3 &lt;&lt; 13;
-            state0 ^= state0 >>> 17;
-            state1 ^= state1 >>> 17;
-            state2 ^= state2 >>> 17;
-            state3 ^= state3 >>> 17;
-            state0 ^= state0 &lt;&lt; 5;
-            state1 ^= state1 &lt;&lt; 5;
-            state2 ^= state2 &lt;&lt; 5;
-            state3 ^= state3 &lt;&lt; 5;
-            const value0 = state0 / 0x80000000 + a10 * y10 + a20 * y20;
-            const value1 = state1 / 0x80000000 + a11 * y11 + a21 * y21;
-            const value2 = state2 / 0x80000000 + a12 * y12 + a22 * y22;
-            const value3 = state3 / 0x80000000 + a13 * y13 + a23 * y23;
-            y20 = y10;
-            y21 = y11;
-            y22 = y12;
-            y23 = y13;
-            y10 = value0;
-            y11 = value1;
-            y12 = value2;
-            y13 = value3;
-            bandSamples[start0 + ixSample] = value0;
-            bandSamples[start1 + ixSample] = value1;
-            bandSamples[start2 + ixSample] = value2;
-            bandSamples[start3 + ixSample] = value3;
-            power0 += value0 * value0;
-            power1 += value1 * value1;
-            power2 += value2 * value2;
-            power3 += value3 * value3;
-        }
-        powers[ixBand] = power0;
-        powers[ixBand + 1] = power1;
-        powers[ixBand + 2] = power2;
-        powers[ixBand + 3] = power3;
+    // It starts with a short attack, and it's silent at its longest
+    const attack = knockAttack * sampleRate;
+    const longest = knockSeconds * sampleRate;
+    const endFade = knockEndFade * sampleRate;
+    for (let ix = 0; ix &lt; noise.length; ix++) {
+        samples[ix] += noise[ix] * Math.min(1, ix / attack, (longest - ix) / endFade);
     }
-    for (; ixBand &lt; count; ixBand++) {
-        const {a1, a2} = bandResonator(knockBands[bands[ixBand]], sampleRate);
-        const start = ixBand * length;
-        let bandState = starts[ixBand];
-        let y1 = 0;
-        let y2 = 0;
-        let power = 0;
-        for (let ixSample = 0; ixSample &lt; length; ixSample++) {
-            bandState ^= bandState &lt;&lt; 13;
-            bandState ^= bandState >>> 17;
-            bandState ^= bandState &lt;&lt; 5;
-            const value = bandState / 0x80000000 + a1 * y1 + a2 * y2;
-            y2 = y1;
-            y1 = value;
-            bandSamples[start + ixSample] = value;
-            power += value * value;
-        }
-        powers[ixBand] = power;
-    }
+}
 
-    // Each band's gain - its level, of its noise whose RMS is 1
-    const gains = new Float64Array(count);
-    bands.forEach((ixKnockBand, ix) => {
-        const level = levelLow + low.shape[ixKnockBand] +
-            (levelHigh + high.shape[ixKnockBand] - levelLow - low.shape[ixKnockBand]) * fraction;
-        gains[ix] = scale * 10 ** ((level - knockOffsets[ixKnockBand]) / 20) / Math.sqrt(powers[ix] / length);
+
+// Add a knock's band's noise, from a sample to an end (see addKnock)
+function addBand(noise, start, end, {a1, a2, 'state': bandState, 'y1': start1, 'y2': start2, 'gain': bandGain, shrink}) {
+    let [state, y1, y2, gain] = [bandState, start1, start2, bandGain];
+    for (let ix = start; ix &lt; end; ix++) {
+        state ^= state &lt;&lt; 13;
+        state ^= state >>> 17;
+        state ^= state &lt;&lt; 5;
+        const value = state / 0x80000000 + a1 * y1 + a2 * y2;
+        y2 = y1;
+        y1 = value;
+        noise[ix] += gain * value;
+        gain *= shrink;
+    }
+}
+
+
+// Add four bands' noise, from its start to an end, and update their values (see addKnock)
+function addBands4(noise, end, bands) {
+    const [{'a1': a10, 'a2': a20, 'shrink': shrink0}, {'a1': a11, 'a2': a21, 'shrink': shrink1}] = bands;
+    const [, , {'a1': a12, 'a2': a22, 'shrink': shrink2}, {'a1': a13, 'a2': a23, 'shrink': shrink3}] = bands;
+    let [state0, state1, state2, state3] = bands.map(({state}) => state);
+    let [y10, y11, y12, y13] = bands.map(({y1}) => y1);
+    let [y20, y21, y22, y23] = bands.map(({y2}) => y2);
+    let [gain0, gain1, gain2, gain3] = bands.map(({gain}) => gain);
+    for (let ix = 0; ix &lt; end; ix++) {
+        state0 ^= state0 &lt;&lt; 13;
+        state1 ^= state1 &lt;&lt; 13;
+        state2 ^= state2 &lt;&lt; 13;
+        state3 ^= state3 &lt;&lt; 13;
+        state0 ^= state0 >>> 17;
+        state1 ^= state1 >>> 17;
+        state2 ^= state2 >>> 17;
+        state3 ^= state3 >>> 17;
+        state0 ^= state0 &lt;&lt; 5;
+        state1 ^= state1 &lt;&lt; 5;
+        state2 ^= state2 &lt;&lt; 5;
+        state3 ^= state3 &lt;&lt; 5;
+        const value0 = state0 / 0x80000000 + a10 * y10 + a20 * y20;
+        const value1 = state1 / 0x80000000 + a11 * y11 + a21 * y21;
+        const value2 = state2 / 0x80000000 + a12 * y12 + a22 * y22;
+        const value3 = state3 / 0x80000000 + a13 * y13 + a23 * y23;
+        y20 = y10;
+        y21 = y11;
+        y22 = y12;
+        y23 = y13;
+        y10 = value0;
+        y11 = value1;
+        y12 = value2;
+        y13 = value3;
+        noise[ix] += gain0 * value0 + gain1 * value1 + gain2 * value2 + gain3 * value3;
+        gain0 *= shrink0;
+        gain1 *= shrink1;
+        gain2 *= shrink2;
+        gain3 *= shrink3;
+    }
+    [state0, state1, state2, state3].forEach((state, ix) => {
+        bands[ix].state = state;
     });
-
-    // The bands, added to the samples in turn - four at a time, each sample's sum rounded as a Float32Array rounds each
-    let ix = 0;
-    for (; ix + 4 &lt;= count; ix += 4) {
-        const [gain0, gain1, gain2, gain3] = gains.subarray(ix, ix + 4);
-        const start0 = ix * length;
-        const start1 = start0 + length;
-        const start2 = start1 + length;
-        const start3 = start2 + length;
-        for (let ixSample = 0; ixSample &lt; length; ixSample++) {
-            const gain = envelope[ixSample];
-            samples[ixSample] = Math.fround(Math.fround(Math.fround(samples[ixSample] + gain0 * bandSamples[start0 + ixSample] * gain) +
-                gain1 * bandSamples[start1 + ixSample] * gain) + gain2 * bandSamples[start2 + ixSample] * gain) +
-                gain3 * bandSamples[start3 + ixSample] * gain;
-        }
-    }
-    for (; ix &lt; count; ix++) {
-        const gain = gains[ix];
-        const start = ix * length;
-        for (let ixSample = 0; ixSample &lt; length; ixSample++) {
-            samples[ixSample] += gain * bandSamples[start + ixSample] * envelope[ixSample];
-        }
-    }
+    [[y10, y20, gain0], [y11, y21, gain1], [y12, y22, gain2], [y13, y23, gain3]].forEach(([y1, y2, gain], ix) => {
+        Object.assign(bands[ix], {y1, y2, gain});
+    });
 }
 
 

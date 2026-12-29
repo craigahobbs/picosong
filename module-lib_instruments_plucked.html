@@ -173,7 +173,7 @@ partials (for each, its number, its level, its first fade, its knee, and its sec
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line145">line 145</a>
+        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line168">line 168</a>
     </li></ul></dd>
     
 
@@ -306,11 +306,10 @@ mandolin is a guitar's strings, shorter (they fade faster), brighter, and in pai
             
 
             <td class="description last"><p>The instrument's settings:
-- &quot;knockLow&quot; - the note below which its knock is no quieter
 - &quot;detune&quot;, &quot;detuneRange&quot; - how far a note's two sounds are detuned from each other: at least &quot;detune&quot; cents, and
 up to &quot;detuneRange&quot; more (each note's is its own)
 - &quot;tilt&quot; - how much brighter its partials are above 1 kHz than its data's (dB per octave - a steel string's)
-- &quot;decay&quot; - how much faster its partials fade than its data's (a shorter string's, or a muted one's)</p></td>
+- &quot;decay&quot; - how much faster its notes fade than its data's (a shorter string's, or a muted one's)</p></td>
         </tr>
 
     
@@ -335,7 +334,9 @@ up to &quot;detuneRange&quot; more (each note's is its own)
 
             <td class="description last"><p>The instrument's data - its lowest note's number (&quot;low&quot;), its notes' measurements from it
 (&quot;notes&quot;: each note's tuning, its inharmonicity, and its partials at mf, at ff, and at pp), its knocks at pp, mf,
-and ff (&quot;knocks&quot;), and its &quot;reference&quot; level</p></td>
+and ff (&quot;knocks&quot;: each the &quot;notes&quot; that it's measured from - the lowest and the highest - and its third-octave
+bands', from 50 Hz, &quot;levels&quot; at middle C, dB, their &quot;slopes&quot;, dB per semitone higher, and their &quot;fades&quot;, dB per
+second), and its &quot;reference&quot; level</p></td>
         </tr>
 
     
@@ -376,7 +377,7 @@ and ff (&quot;knocks&quot;), and its &quot;reference&quot; level</p></td>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line200">line 200</a>
+        <a href="instruments_plucked.js.html">instruments/plucked.js</a>, <a href="instruments_plucked.js.html#line224">line 224</a>
     </li></ul></dd>
     
 

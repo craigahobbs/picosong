@@ -132,6 +132,19 @@ export function dynamicBetween(dynamic) {
 
 
 /**
+ * Get the A-weighting of a frequency - how loud it's heard, as a gain of its amplitude (1 kHz's is 1)
+ *
+ * @param {number} frequency - The frequency (Hz)
+ * @returns {number}
+ */
+export function aWeight(frequency) {
+    const square = frequency * frequency;
+    return 1.2589 * 12194 ** 2 * square * square /
+        ((square + 20.6 ** 2) * Math.sqrt((square + 107.7 ** 2) * (square + 737.9 ** 2)) * (square + 12194 ** 2));
+}
+
+
+/**
  * Get a third-octave noise band's two-pole resonator - "y = x + a1 * y1 + a2 * y2" - and its output's variance for
  * uniform noise of variance 1/3 (its input's from -1 to 1)
  *
