@@ -1,5 +1,5 @@
 // Download, convert, find, and survey the notes of the bowed strings, the winds, and the brass, whose recordings are runs of notes ->
-// <folder>/notes.json (then cello/cdata.js, viola/cdata.js, violin/cdata.js, and winds/wdata.js write their data)
+// <folder>/notes.json (then cello/cdata.js, viola/cdata.js, violin/cdata.js, sax/sdata.js, and winds/wdata.js write their data)
 //
 // usage: node heldRuns.js [<folder - cello, or winds/tuba> ...]
 import {IOWA_FOLDERS, main as fetchMain} from './fetch.js';

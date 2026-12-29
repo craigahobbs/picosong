@@ -9,7 +9,7 @@ import {
     KNOCK_BANDS, PLAYED, bandFrames, bandSpill, fitKnock, main as knocksMain, madeKnock, notePoints, noteTones, partialFrequencies
 } from '../../measure/knocks.js';
 import {SR, dB, mean, noteFrequency, peakNear, peakOf, spectrum} from '../../measure/dsp.js';
-import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './util.js';
+import {addNoise, addTone, assertNear, measureFolder, pluckedRecording, silence} from './util.js';
 import {joinSamples, readWav, writeFloatWav} from '../../measure/wav.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {noteDistance, main as scoreMain} from '../../measure/pluckedScore.js';
@@ -21,12 +21,6 @@ import test from 'node:test';
 
 
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf-8'));
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 //

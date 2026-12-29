@@ -37,7 +37,9 @@ instruments is in the script's tables, by folder. The steps before an instrument
   download). A bowed string's run is up to twelve notes in its name's range, at uneven pitches - not each of its
   semitones - so each note is what its pitch is (a pitch far from its neighbors' is misread, and it's found again near
   them). A note that wasn't recorded at a dynamic is between the notes around it (`heldData.js`): of the ways to make a
-  recorded note from its neighbors, it's the nearest to the note's recording, by the ear model's distance.
+  recorded note from its neighbors, it's the nearest to the note's recording, by the ear model's distance. It's as loud
+  as is between them, too. A wind's or a brass's run is its name's notes, each of them, so its notes' pitches are looked
+  for near those (a strong third or fifth harmonic is easily read as the pitch).
   `heldTakes.js <folder>` measures recordings that are each one note (the harmonica's, the whistle's, and the pan
   flute's), and `porgan/takes.js` the pipe organ's. `heldCheck.js` and `heldListen.js` compare a recorded note with its synthesized one.
 - The hits - `drums/mix.js` and `drums/run.js` measure the drum kit into `measured.json`, and `hitSurvey.js` and

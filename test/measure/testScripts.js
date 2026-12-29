@@ -177,7 +177,7 @@ test('the runs of notes, from their pages to their notes', async (context) => {
         return Promise.resolve(new Response('', {'status': 503}));
     }}), new Error(`503 ${site}/MIScello.html`));
     assert.equal(fetched.length, 1);
-    assert.equal(IOWA_FOLDERS.length, 9);
+    assert.equal(IOWA_FOLDERS.length, 12);
 });
 
 

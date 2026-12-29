@@ -4,8 +4,8 @@
 //
 // A folder's recordings are its urls.txt's, each named as its URL is. The pan flute's and the celesta's are Freesound's MP3 previews
 // (the originals need a login), converted to WAVs (by afconvert.js) that are named for their notes - their uploads' names are wrong,
-// or have only their letters. The bowed strings', the winds', and the brass's are those that their instrument's page, at the University of
-// Iowa, links to.
+// or have only their letters. The bowed strings', the winds' (the saxophone's, too), and the brass's are those that their
+// instrument's page, at the University of Iowa, links to.
 import {basename, dirname} from 'node:path';
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from './script.js';
@@ -31,6 +31,8 @@ const IOWA = 'https://theremin.music.uiowa.edu';
 const PAGES = {
     'cello': {'page': 'MIScello', 'only': 'arco'}, 'viola': {'page': 'MISviola', 'only': 'arco'},
     'violin': {'page': 'MISviolin', 'only': 'arco'},
+    'sax': {'page': 'MISaltosaxophone', 'only': 'NoVib'}, 'winds/flute': {'page': 'MISflute', 'only': 'nonvib'},
+    'winds/trumpet': {'page': 'MISBbtrumpet', 'only': 'novib'},
     'winds/trombone': {
         'page': 'MIStenortrombone', 'unlinked': [' E2B2', 'C3B3', 'C4B4', 'C5'].map((run) => `TenorTrombone.ff.${run}.aiff`)
     },

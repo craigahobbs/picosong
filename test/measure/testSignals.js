@@ -8,7 +8,7 @@ import {
     SR, aWeight, dB, fft, findHit, findOnset, lineFit, mean, median, noteFrequency, noteName, noteNumber, peakNear, peakOf, pitchNumber,
     powerSpectrum, rmsOf, spectrum
 } from '../../measure/dsp.js';
-import {addNoise, addTone, measureFolder, sampleRate, silence, testRandom} from './util.js';
+import {addNoise, addTone, assertNear, measureFolder, sampleRate, silence, testRandom} from './util.js';
 import {harmonicsText, main as protoMain, tineNote} from '../../measure/epiano/proto.js';
 import {joinSamples, readChannels, readFloats, readMono, readWav, writeFloatWav, writeFloats, writeWav} from '../../measure/wav.js';
 import {junkLevel, main as lookMain} from '../../measure/epiano/look.js';
@@ -18,12 +18,6 @@ import {grainStats} from '../../measure/guiro/grain.js';
 import {join} from 'node:path';
 import test from 'node:test';
 import {writeFileSync} from 'node:fs';
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance) {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 //

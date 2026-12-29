@@ -5,12 +5,12 @@
 // are kept, the data that's in the instrument's module, byte for byte
 
 import {argv, env, execPath} from 'node:process';
+import {assertNear, changedModules, measureFolder} from './util.js';
 import {
-    atNote, between, dynamicDifference, encodeTake, harmonicCount, oneDynamicTable, recordedTable, takeRow
+    atNote, between, dynamicDifference, encodeTake, harmonicCount, oneDynamicTable, powerOf, recordedTable, takeRow
 } from '../../measure/heldData.js';
 import {brightenNotes, main as guitarMain} from '../../measure/guitar/glib.js';
 import {main as celloMain, levelsEven, raiseFundamentals} from '../../measure/cello/cdata.js';
-import {changedModules, measureFolder} from './util.js';
 import {compactNotes, evenNotes, folderKnocks, loudnessShifts, referenceLevel} from '../../measure/pluckedNotes.js';
 import {main as harmonicaMain, lowered} from '../../measure/harmonica/hdata.js';
 import {instrumentsRoot, measureRoot, runScript, scriptContext} from '../../measure/script.js';
@@ -280,8 +280,9 @@ test('recordedTable', () => {
     assert.deepEqual(table[0][0][0], [-2, -11]);
     // Db4's takes are on other strings - its is the nearest one's, and its ff is C4's
     assert.deepEqual(table[1].map(([levels]) => levels), [[-4], [-4], [-1]]);
-    // F4's ff is its mf's, with the mean difference of the notes at both - the last harmonic's, for those above
-    assert.deepEqual(table[5][2][0], [-3 + 1, -12 + 6, -22 + 6, -32 + 6]);
+    // F4's ff is its mf's, with the mean difference of the notes at both - the last harmonic's, for those above - and as loud (2 dB
+    // less, all of them)
+    assert.deepEqual(table[5][2][0], [-3 + 1 - 2, -12 + 6 - 2, -22 + 6 - 2, -32 + 6 - 2]);
     assert.equal(lines[0].split(' ').slice(0, 4).join(' '), 'C4.pp<mf:sulG-3 C4.mf:sulG-3 C4.ff:sulG+5 Db4.pp<mf:sulG+5');
     assert.ok(lines[0].endsWith(' F4.pp<mf:sulG+5 F4.mf:sulG+5 F4.ff<mf:sulG+5'));
 });
@@ -311,7 +312,10 @@ test('between', () => {
         {'levels': [-20], 'attacks': [6], 'fasts': [3], 'noise': takeBands(-60, -70), 'attackNoise': takeBands(-60)}
     ];
     const middle = between(first, second, 0.5);
-    assert.deepEqual([middle.levels, middle.attacks, middle.fasts], [[-15, -59.5], [4, 7], [2, 0.5]]);
+    assert.deepEqual([middle.attacks, middle.fasts], [[4, 7], [2, 0.5]]);
+    // Its harmonics are between theirs, and they're as loud together as is between them
+    assertNear(middle.levels[0] - middle.levels[1], 44.5, 1e-9);
+    assertNear(powerOf(middle.levels), (powerOf(first.levels) + powerOf(second.levels)) / 2, 1e-6);
     assert.deepEqual([middle.noise.slice(0, 3), middle.attackNoise.slice(0, 3)], [[-55, -70, null], [-50, -40, null]]);
     assert.deepEqual(between(second, first, 0.5), middle);
 });
@@ -322,10 +326,10 @@ test('atNote, encodeTake', () => {
     const recorded = [heldNote(60, 'mf', [0, -10], bands), heldNote(64, 'mf', [-4, -20], bands)];
     const at = (note) => {
         const {below, above, 'take': measures} = atNote(recorded, note);
-        return [below.note, above.note, measures.levels];
+        return [below.note, above.note, measures.levels.map((level) => Number(level.toFixed(2)))];
     };
     assert.deepEqual([57, 60, 61, 64, 70].map(at), [
-        [60, 60, [0, -10]], [60, 60, [0, -10]], [60, 64, [-1, -12.5]], [64, 64, [-4, -20]], [64, 64, [-4, -20]]
+        [60, 60, [0, -10]], [60, 60, [0, -10]], [60, 64, [-0.96, -12.46]], [64, 64, [-4, -20]], [64, 64, [-4, -20]]
     ]);
     assert.deepEqual(encodeTake(atNote(recorded, 61).take, 1).slice(0, 4), [[-1], [5], [2], 1]);
     assert.deepEqual(encodeTake(atNote(recorded, 61, {'noiseBias': 0, 'fastMax': 1}).take, 1)[4].slice(0, 2), [-50, -99]);
@@ -353,14 +357,15 @@ test('dynamicDifference', () => {
 
 
 test('oneDynamicTable', () => {
-    // A take at C4, with the other data's pp 10 dB quieter than its mf (its one harmonic's, for those above), and its noise 5 dB
+    // A take at C4, with the other data's second harmonic 10 dB quieter at pp than at mf, and 6 dB louder at ff, where its
+    // harmonics are together as loud (1 dB less, both of them) - and with its noise's difference
     const take = heldNote(60, 'mf', [0, -10, -99], {'noise': takeBands(null, -50), 'attackNoise': takeBands(null, null, -40)});
     const data = {'low': 60, 'notes': [[
-        [[-10], [], [], 1, [-55]], [[0], [], [], 1, [-50]], [[3], [], [], 1, [-48]]
+        [[0, -20], [], [], 1, [-55]], [[0, -10], [], [], 1, [-50]], [[0, -4], [], [], 1, [-48]]
     ]]};
     const lines = [];
     const table = oneDynamicTable([take], 60, 61, data, (line) => lines.push(line));
-    assert.deepEqual(table[0].map(([levels]) => levels), [[-10, -20, -99], [0, -10, -99], [3, -7, -99]]);
+    assert.deepEqual(table[0].map(([levels]) => levels), [[0, -20, -99], [0, -10, -99], [-1, -5, -99]]);
     assert.deepEqual(table[0].map(([, , , first, noise, attackNoise]) => [first, noise[0], attackNoise[1]]), [
         [1, -51, -41], [1, -46, -36], [1, -44, -34]
     ]);

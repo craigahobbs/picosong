@@ -6,7 +6,7 @@
 
 import {NOTE_FILES, main as analyzeMain} from '../../measure/pluckedAnalyze.js';
 import {STRINGS, f0Of, findNotes, noteScores, runNotes, runOf, main as runsMain, segments, stringsOf} from '../../measure/runs.js';
-import {addNoise, addTone, heldRecording, measureFolder, pluckedRecording, silence} from './util.js';
+import {addNoise, addTone, assertNear, heldRecording, measureFolder, pluckedRecording, silence} from './util.js';
 import {
     analyzeNote, cutoffOf, fitPitch, highPass, keptPartials, measurePluck, noteRecordings, partialsShare, pluckOnset, truePitch
 } from '../../measure/pluckedNote.js';
@@ -27,12 +27,6 @@ import test from 'node:test';
 
 
 const keptJSON = (path) => JSON.parse(readFileSync(join(measureRoot, path), 'utf-8'));
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 // Assert that the partials of a plucked recording (see util.js's pluckedRecording) are what it was made with
@@ -286,10 +280,13 @@ test('segments, f0Of', () => {
     assertNear(f0Of(samples, found[0].start, found[0].end), 220, 0.2);
     assertNear(f0Of(samples, found[1].start, found[1].end), 330, 0.3);
 
-    // A digitally silent run's floor is its notes' - its threshold is below its peak
+    // A digitally silent run's floor is its notes', which is too high for them - if it's known to have two notes, they're found
+    // below its peak, and if it hasn't as many as are known there either, they're those above its floor
     const silent = addTone(addTone(silence(3), 220, -20, 0, 0, 1), 330, -30, 0, 2, 3);
-    assert.equal(segments(silent, true).found.length, 2);
-    assert.ok(segments(silent, true).threshold <= segments(silent, true).peak - 20);
+    assert.equal(segments(silent).found.length, 0);
+    assert.equal(segments(silent, 2).found.length, 2);
+    assert.equal(segments(silent, 3).found.length, 0);
+    assert.deepEqual(segments(samples, 2), segments(samples));
 
     // A noise's f0 is its best guess, and so is a silence's
     const lowest = 44100 / Math.round(44100 / 55);
@@ -308,7 +305,7 @@ test('runNotes, a run\'s printed notes', (context) => {
         'Viola.arco.mf.sulC.C3D3.wav': held([48.1, 49, 50]), 'Viola.arco.pp.sulC.C3D3.wav': held([48, 50]),
         'Guitar.mf.sulA.A2B2.mono.wav': pluckedRun([45, 46, 47], 2),
         // A wind's note whose measured pitch is an octave off is its expected note
-        'Tuba.mf.C2D2.wav': held([36, 49, 38]), 'Tuba.ff.C2D2.wav': held([36, 38]), 'Tuba.pp.C2D2.wav': held([48.7, 37, 26])
+        'Tuba.mf.C2D2.wav': held([36, 49, 38]), 'Tuba.ff.C2D2.wav': held([36, 38]), 'Tuba.pp.C2D2.wav': held([48.7, 37, 38])
     });
     const pathOf = (name) => join(root, name);
 
@@ -324,6 +321,9 @@ test('runNotes, a run\'s printed notes', (context) => {
     runsMain(['viola', 'segments', pathOf('Viola.arco.mf.sulC.C3D3.wav'), pathOf('Viola.arco.pp.sulC.C3D3.wav')], folder);
     assert.match(lines[0], /^Viola\.arco\.mf\.sulC\.C3D3 {4}3\/3 ok floor -\d+ peak -\d+ 0\.2\+1\.0 1\.6\+1\.0 3\.0\+1\.0$/);
     assert.match(lines[1], /^Viola\.arco\.pp\.sulC\.C3D3 {4}2\/3 MISMATCH /);
+    lines.length = 0;
+    runsMain(['winds/tuba', 'segments', pathOf('Tuba.mf.C2D2.wav')], folder);
+    assert.match(lines[0], /^Tuba\.mf\.C2D2 +3\/3 ok /);
     lines.length = 0;
     runsMain(['guitar', 'notes', pathOf('Guitar.mf.sulA.A2B2.mono.wav')], folder);
     assert.match(lines[0], /^Guitar\.mf\.sulA\.A2B2 3\/3: 45@0\.\ds\+\d\.\d 46@2\.\ds\+\d\.\d 47@4\.\ds\+\d\.\d$/);
@@ -342,6 +342,15 @@ test('runNotes, a run\'s printed notes', (context) => {
     const tuba = (name) => runNotes('winds/tuba', pathOf(name)).notes.map(({note}) => note);
     assert.deepEqual(tuba('Tuba.mf.C2D2.wav'), [36, 37, 38]);
     assert.deepEqual(tuba('Tuba.pp.C2D2.wav'), [37, 38]);
+
+    // A note whose third harmonic is far stronger than the others is its expected note, not its harmonic
+    const nasal = silence(1.4);
+    [-50, -50, -20, -50, -50, -26].forEach((level, ix) => addTone(nasal, (ix + 1) * noteFrequency(49.1), level, 0, 0.2, 1.2));
+    assertNear(f0Of(nasal, 0, nasal.length), 3 * noteFrequency(49.1), 1);
+    writeRecordings(root, {'Bassoon.mf.C3D3.wav': joinSamples([held([48]), nasal, held([50])])});
+    const bassoon = runNotes('winds/bassoon', pathOf('Bassoon.mf.C3D3.wav')).notes;
+    assert.deepEqual(bassoon.map(({note}) => note), [48, 49, 50]);
+    assertNear(bassoon[1].cents, 10, 1);
 
     // - or, if a note is missing, they're found by their pitches
     assert.deepEqual(tuba('Tuba.ff.C2D2.wav'), [36, 38]);

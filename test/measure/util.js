@@ -3,6 +3,7 @@
 
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync} from 'node:fs';
 import {dirname, join} from 'node:path';
+import {strict as assert} from 'node:assert';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 
@@ -150,4 +151,17 @@ export function heldRecording(frequency, seconds, gap = 0.3) {
         addTone(samples, number * frequency, -16 - 4 * number, 0, gap, gap + seconds);
     }
     return samples;
+}
+
+
+/**
+ * Assert that a value is within a tolerance of what it should be
+ *
+ * @param {number} value - The value
+ * @param {number} expected - What it should be
+ * @param {number} tolerance - The most that it may differ
+ * @param {string} [what] - What the value is, for the error
+ */
+export function assertNear(value, expected, tolerance, what = '') {
+    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
 }

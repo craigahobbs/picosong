@@ -7,7 +7,7 @@
 import {BANDS, analyzeHit, fitTwo, subtractTone, toneWindow} from '../../measure/drums/analyze.js';
 import {SOUNDS, main as mixMain} from '../../measure/drums/mix.js';
 import {SR, dB, mean, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../../measure/dsp.js';
-import {addNoise, addTone, measureFolder, silence} from './util.js';
+import {addNoise, addTone, assertNear, measureFolder, silence} from './util.js';
 import {centroid, frameLevels, main as hitSurveyMain} from '../../measure/hitSurvey.js';
 import {main as checkMain, lastingNoise} from '../../measure/hitfix/check.js';
 import {main as compareMain, fallText} from '../../measure/mallets/compare.js';
@@ -28,12 +28,6 @@ import test from 'node:test';
 
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf-8'));
 const writeJSON = (path, value) => writeFileSync(path, JSON.stringify(value));
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 // A hit's recording - its tones (each a frequency, a level, and a fade), and its noise (a level and a fade), at 20 ms

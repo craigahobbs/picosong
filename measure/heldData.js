@@ -70,8 +70,8 @@ export function recordedTable(notes, low, high, log, openOf = null) {
         return pool.toSorted((candidate1, candidate2) => Math.abs(candidate1.cents) - Math.abs(candidate2.cents))[0];
     };
 
-    // A note at another dynamic, adjusted to a dynamic - by the mean, over the notes recorded at both, of each harmonic's
-    // level's difference
+    // A note's measurements at another dynamic, adjusted to a dynamic - by the mean, over the notes recorded at both, of each
+    // harmonic's level's difference. Its harmonics together are as loud (a note's loudness is its envelope's).
     const adjusted = (take, to, from) => {
         const differences = [];
         for (let note = low; note <= high; note++) {
@@ -82,7 +82,9 @@ export function recordedTable(notes, low, high, log, openOf = null) {
             });
         }
         const deltas = differences.map(mean);
-        return {...take, 'harmonics': take.harmonics.map(([level, ...rest], ix) => [level + (deltas[ix] ?? deltas.at(-1) ?? 0), ...rest])};
+        const {levels, ...measures} = measureTake(take);
+        const moved = levels.map((level, ix) => level + (deltas[ix] ?? deltas.at(-1) ?? 0));
+        return {...measures, 'levels': levelsAt(moved, powerOf(levels))};
     };
 
     // A note's measurements at a dynamic, and where they're from
@@ -103,7 +105,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
         const from = DYNAMICS.toSorted((dynamic1, dynamic2) => awayOf(dynamic1) - awayOf(dynamic2))
             .find((other) => pick(note, other) !== null);
         const other = pick(note, from);
-        return [measureTake(adjusted(other, dynamic, from)), `<${from}:${tuning(other)}`];
+        return [adjusted(other, dynamic, from), `<${from}:${tuning(other)}`];
     };
 
     const report = [];
@@ -136,20 +138,31 @@ export function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
     };
 }
 
+// The level of harmonics together (dB) - and harmonics' levels, moved so that it's "total" (a level of -99 is no harmonic's)
+export const powerOf = (levels) => 10 * Math.log10(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
+function levelsAt(levels, total) {
+    const shift = total - powerOf(levels);
+    return levels.map((level) => (level <= -99 ? -99 : level + shift));
+}
+
 // The measurements between two notes' - a harmonic or a band that one of them hasn't is the other's, or (a harmonic) fades
-// away
+// away. Its harmonics together are as loud as is between the two notes' - harmonics that are strong in one note or the other are
+// weaker between them, so that the note would be quieter than both.
 export function between(take1, take2, fraction) {
     const lerp = (value1, value2) => {
         if (value1 === null) { return value2; }
         return value2 === null ? value1 : value1 + (value2 - value1) * fraction;
     };
     const count = Math.max(take1.levels.length, take2.levels.length);
-    const harmonics = (key, missing) => (
-        Array.from({'length': count}, (unused, ix) => lerp(take1[key][ix] ?? missing, take2[key][ix] ?? missing))
-    );
+    const harmonicsOf = (take, key, missing) => Array.from({'length': count}, (unused, ix) => take[key][ix] ?? missing);
+    const harmonics = (key, missing) => {
+        const values2 = harmonicsOf(take2, key, missing);
+        return harmonicsOf(take1, key, missing).map((value, ix) => lerp(value, values2[ix]));
+    };
     const bands = (key) => Array.from({'length': BANDS}, (unused, ix) => lerp(take1[key][ix], take2[key][ix]));
+    const total = lerp(...[take1, take2].map((take) => powerOf(harmonicsOf(take, 'levels', -99))));
     return {
-        'levels': harmonics('levels', -99), 'attacks': harmonics('attacks', 10), 'fasts': harmonics('fasts', 0),
+        'levels': levelsAt(harmonics('levels', -99), total), 'attacks': harmonics('attacks', 10), 'fasts': harmonics('fasts', 0),
         'noise': bands('noise'), 'attackNoise': bands('attackNoise')
     };
 }
@@ -194,7 +207,8 @@ export const takeNames = (below, above) => `${noteName(below.note)}${below.note 
 /**
  * The table of an instrument that's recorded every few notes at one dynamic, as mf - its pp and its ff are its mf with each
  * harmonic's level, and its noise, moved by another instrument's data's difference between the dynamics (the flute's),
- * averaged over its notes near each note
+ * averaged over its notes near each note. Its harmonics together are as loud at each dynamic (a note's loudness is its
+ * envelope's).
  *
  * @param {Object[]} notes - The measured notes
  * @param {number} low - The lowest note's number
@@ -213,8 +227,9 @@ export function oneDynamicTable(notes, low, high, other, log) {
         table.push([0, 1, 2].map((dynamic) => {
             const {levels, noise} = dynamicDifference(other, note, dynamic);
             const moved = (value) => (value === null ? null : value + noise);
+            const moves = take.levels.map((level, ix) => (level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1))));
             return encodeTake({
-                ...take, 'levels': take.levels.map((level, ix) => (level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1)))),
+                ...take, 'levels': levelsAt(moves, powerOf(take.levels)),
                 'noise': take.noise.map(moved), 'attackNoise': take.attackNoise.map(moved)
             }, count);
         }));

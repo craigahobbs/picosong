@@ -4,7 +4,7 @@
 // The renders' tools (measure/render/), the parts' times (measure/partTimes.js), and the measuring scripts' library
 // (measure/lib.js)
 
-import {addNoise, addTone, measureFolder, projectRoot, silence} from './util.js';
+import {addNoise, addTone, assertNear, measureFolder, projectRoot, silence} from './util.js';
 import {main as aweightMain, levelsOf} from '../../measure/render/aweight.js';
 import {main as calSongsMain, calibrationSong, soloSong} from '../../measure/render/calSongs.js';
 import {existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync} from 'node:fs';
@@ -26,12 +26,6 @@ import {renderServer} from '../../measure/render/server.js';
 import test from 'node:test';
 import {validateSong} from '../../lib/model.js';
 import {writeFloatWav} from '../../measure/wav.js';
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 test('measure/lib.js', () => {

@@ -215,7 +215,9 @@ The library, `lib/`:
   `measure/cello/cdata.js`. The strings' recordings are runs of up to twelve notes at uneven pitches, not scales, so
   each note is what its pitch is. A note that wasn't recorded at a dynamic - these instruments', the winds', and the
   brass's - is between the notes around it (`recordedTable`, in `measure/heldData.js`): on average, it measures nearer a
-  hidden note's recording than either neighbor does.
+  hidden note's recording than either neighbor does. A note that's made - from its neighbors, from another dynamic, or by
+  another instrument's difference between the dynamics - has harmonics that are as loud together as those that it's made
+  from (`levelsAt`), or it would be louder or softer than the notes around it: a note's loudness is its envelope's.
 - `lib/instruments/saxophone.js` - the saxophone's measurements (generated - the University of Iowa's recordings of an alto
   saxophone without vibrato, at pp, mf, and ff, measured as the strings' are; only the measurements are here). Its
   vibrato is a player's jaw's - its recordings have none.

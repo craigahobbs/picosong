@@ -6,7 +6,7 @@
 
 import {HOP, analyzeNote, bandCenter, keptNote, loudnessVibrato, modulation, modulationAt, track} from '../../measure/heldNote.js';
 import {SR, dB, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../../measure/dsp.js';
-import {addNoise, addTone, heldRecording, measureFolder, silence} from './util.js';
+import {addNoise, addTone, assertNear, heldRecording, measureFolder, silence} from './util.js';
 import {main as compareMain, sustainBands} from '../../measure/porgan/compare.js';
 import {joinSamples, readWav, writeFloatWav} from '../../measure/wav.js';
 import {mkdirSync, readFileSync} from 'node:fs';
@@ -25,12 +25,6 @@ import test from 'node:test';
 
 
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf-8'));
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 // Write a folder's recordings - and get their paths
