@@ -38,22 +38,18 @@ const fewestHarmonics = (row) => Math.min(...row.map(([levels]) => levels.length
 // An instrument that's recorded at (nearly) every note
 //
 
-// A recorded note's measurements in the data's form
-function encodeNote(take) {
-    const first = take.noise.findIndex((value, ix) => value !== null || take.attackNoise[ix] !== null);
-    const noise = take.noise.slice(first).map((value) => (value === null ? -99 : Math.round(value + NOISE_BIAS)));
-    return [
-        take.harmonics.map(([level]) => Math.round(level)),
-        take.harmonics.map(([, attack]) => Math.round(10 * Math.min(attack, 1.5 * take.attack) / Math.max(take.attack, 0.02))),
-        take.harmonics.map(([, , , fast]) => Math.round(Math.min(fast, 8))),
-        first, noise, take.attackNoise.slice(first).map((value, ix) => (value === null ? noise[ix] : Math.round(value + NOISE_BIAS)))
-    ];
-}
+// How far a note that wasn't recorded is from the notes that it's made from, at most (semitones - the nearest first)
+const FILL_AWAY = [1, 2, 3];
+
+// A recorded note's pitch, and its string and its tuning, printed
+const pitchOf = ({note, cents}) => note + cents / 100;
+const tuning = ({string, cents}) => `${string}${cents >= 0 ? '+' : ''}${cents.toFixed(0)}`;
 
 /**
  * The table of an instrument's recorded notes - each the recorded note that's nearest in tune, and long enough. A note
- * that wasn't recorded at a dynamic is its nearest note's (within three semitones), or else its own at another dynamic, its
- * harmonics' levels adjusted by the two dynamics' difference.
+ * that wasn't recorded at a dynamic is between the notes below and above it, by their pitches (the one, if there's only one -
+ * each within three semitones), or else its own at another dynamic, its harmonics' levels adjusted by the two dynamics'
+ * difference.
  *
  * @param {Object[]} notes - The measured notes
  * @param {number} low - The lowest note's number
@@ -89,22 +85,34 @@ export function recordedTable(notes, low, high, log, openOf = null) {
         return {...take, 'harmonics': take.harmonics.map(([level, ...rest], ix) => [level + (deltas[ix] ?? deltas.at(-1) ?? 0), ...rest])};
     };
 
+    // A note's measurements at a dynamic, and where they're from
+    const fill = (note, dynamic) => {
+        const own = pick(note, dynamic);
+        if (own !== null) { return [measureTake(own), `:${tuning(own)}`]; }
+        const nearest = (direction) => (
+            FILL_AWAY.map((away) => pick(note + direction * away, dynamic)).find((take) => take !== null) ?? null
+        );
+        const [below, above] = [nearest(-1), nearest(1)];
+        if (below !== null && above !== null) {
+            const fraction = (note - pitchOf(below)) / (pitchOf(above) - pitchOf(below));
+            return [between(measureTake(below), measureTake(above), fraction), `<${takeNames(below, above)}`];
+        }
+        const only = below ?? above;
+        if (only !== null) { return [measureTake(only), `<${noteName(only.note)}:${tuning(only)}`]; }
+        const awayOf = (other) => Math.abs(DYNAMICS.indexOf(other) - DYNAMICS.indexOf(dynamic));
+        const from = DYNAMICS.toSorted((dynamic1, dynamic2) => awayOf(dynamic1) - awayOf(dynamic2))
+            .find((other) => pick(note, other) !== null);
+        const other = pick(note, from);
+        return [measureTake(adjusted(other, dynamic, from)), `<${from}:${tuning(other)}`];
+    };
+
     const report = [];
     const table = [];
     for (let note = low; note <= high; note++) {
-        const row = DYNAMICS.map((dynamic, ixDynamic) => {
-            let from = dynamic;
-            let take = pick(note, dynamic);
-            for (let away = 1; take === null && away < 4; away++) { take = pick(note - away, dynamic) ?? pick(note + away, dynamic); }
-            if (take === null) {
-                const awayOf = (other) => Math.abs(DYNAMICS.indexOf(other) - ixDynamic);
-                const others = DYNAMICS.toSorted((dynamic1, dynamic2) => awayOf(dynamic1) - awayOf(dynamic2));
-                from = others.find((other) => pick(note, other) !== null);
-                take = adjusted(pick(note, from), dynamic, from);
-            }
-            const takenFrom = `${take.note === note ? '' : `<${noteName(take.note)}`}${from === dynamic ? '' : `<${from}`}`;
-            report.push(`${noteName(note)}.${dynamic}${takenFrom}:${take.string}${take.cents >= 0 ? '+' : ''}${take.cents.toFixed(0)}`);
-            return encodeNote(take);
+        const row = DYNAMICS.map((dynamic) => {
+            const [take, takenFrom] = fill(note, dynamic);
+            report.push(`${noteName(note)}.${dynamic}${takenFrom}`);
+            return encodeTake(take);
         });
         table.push(trimHarmonics(row, fewestHarmonics(row)));
     }
@@ -159,8 +167,8 @@ export const harmonicCount = (note, most = 48, frequency = noteFrequency(note)) 
     Math.max(1, Math.min(most, Math.floor(12000 / frequency)))
 );
 
-// Measurements in the data's form - the note's first harmonics (a level past a recorded note's harmonics is -99)
-export function encodeTake({levels, attacks, fasts, noise, attackNoise}, count) {
+// Measurements in the data's form - the note's first harmonics, or all of them (a level past a recorded note's harmonics is -99)
+export function encodeTake({levels, attacks, fasts, noise, attackNoise}, count = levels.length) {
     const first = noise.findIndex((value, ix) => value !== null || attackNoise[ix] !== null);
     const band = (value) => (value === null ? -99 : Math.round(value));
     return [

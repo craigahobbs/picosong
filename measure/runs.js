@@ -4,7 +4,7 @@
 // usage: node runs.js <folder> pitches|segments|notes <a run's WAV> ... - print the runs' notes: each stretch's pitch, the
 // stretches between silences, or the notes found by pitch
 
-import {SR, dB, noteFrequency, noteName, noteNumber, peakNear, pitchNumber, rmsOf, spectrum} from './dsp.js';
+import {SR, dB, median, noteFrequency, noteName, noteNumber, peakNear, pitchNumber, rmsOf, spectrum} from './dsp.js';
 import {runScript, scriptContext} from './script.js';
 import {basename} from 'node:path';
 import {readWav} from './wav.js';
@@ -166,12 +166,27 @@ export function f0Of(samples, start, end, {window, lowest, highest} = PITCHES) {
 
 // How a folder's runs are read, if it isn't as the others' are - the winds' notes are their run's expected notes (see
 // runNotes)
-const READINGS = {'cello': {'pitches': {...PITCHES, 'highest': 1100}}, 'winds': {'pitches': LOW_PITCHES, 'silent': true, 'expected': true}};
+const READINGS = {'winds': {'pitches': LOW_PITCHES, 'silent': true, 'expected': true}};
 const readingOf = (folder) => ({'pitches': PITCHES, 'silent': false, 'expected': false, ...READINGS[folder.split('/')[0]]});
 
-// A run's notes - each stretch's (see segments), its pitch, and its note. A wind's are its segments in order, if they're as
-// many as its run's notes, or else those found by their pitches - and each one's pitch is its f0's, folded by octaves to
-// its expected note (an f0 an octave off is a measurement's error).
+// A run's notes are in order, and near each other - a pitch that's more than RUN_NEAR semitones from most of its neighbors' (the two
+// on each side) is misread (an octave's error, or a fourth's), and it's found again, within RUN_NEAR of their median
+const RUN_NEAR = 4;
+function runPitches(samples, found, pitches) {
+    const read = found.map(({start, end}) => noteNumber(f0Of(samples, start, end, pitches)));
+    return read.map((exact, ix) => {
+        const neighbors = [...read.slice(Math.max(0, ix - 2), ix), ...read.slice(ix + 1, ix + 3)];
+        if (neighbors.filter((other) => Math.abs(other - exact) <= RUN_NEAR).length >= neighbors.length / 2) { return exact; }
+        const middle = median(neighbors), {start, end} = found[ix];
+        return noteNumber(f0Of(samples, start, end, {
+            ...pitches, 'lowest': noteFrequency(middle - RUN_NEAR), 'highest': noteFrequency(middle + RUN_NEAR)
+        }));
+    });
+}
+
+// A run's notes - each stretch's (see segments), its pitch (see runPitches), and its note. A wind's are its segments in order, if
+// they're as many as its run's notes, or else those found by their pitches - and each one's pitch is its f0's, folded by octaves
+// to its expected note (an f0 an octave off is a measurement's error).
 export function runNotes(folder, path) {
     const {pitches, silent, expected: isExpected} = readingOf(folder);
     const name = basename(path);
@@ -179,11 +194,9 @@ export function runNotes(folder, path) {
     const samples = readWav(path);
     const {found} = segments(samples, silent);
     if (!isExpected) {
-        const notes = found.map((stretch) => {
-            const f0 = f0Of(samples, stretch.start, stretch.end, pitches);
-            const exact = noteNumber(f0);
-            return {...stretch, f0, 'note': Math.round(exact), 'cents': 100 * (exact - Math.round(exact))};
-        });
+        const notes = runPitches(samples, found, pitches).map((exact, ix) => (
+            {...found[ix], 'f0': noteFrequency(exact), 'note': Math.round(exact), 'cents': 100 * (exact - Math.round(exact))}
+        ));
         return {name, run, samples, notes};
     }
     const located = found.length === run.notes.length

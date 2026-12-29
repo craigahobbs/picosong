@@ -5,7 +5,7 @@
 // (measure/)
 
 import {FOLDERS, main as pluckedMain} from '../../measure/plucked.js';
-import {WINDS, main as fetchMain, pageRecordings} from '../../measure/fetch.js';
+import {IOWA_FOLDERS, main as fetchMain, pageRecordings} from '../../measure/fetch.js';
 import {basename, join} from 'node:path';
 import {changedModules, heldRecording, measureFolder, projectRoot} from './util.js';
 import {main as convertMain, convertedName} from '../../measure/afconvert.js';
@@ -14,11 +14,11 @@ import {joinSamples, writeFloatWav} from '../../measure/wav.js';
 import {scaleGain, main as setgainMain} from '../../measure/setgain.js';
 import {strict as assert} from 'node:assert';
 import {execPath} from 'node:process';
+import {main as heldRunsMain} from '../../measure/heldRuns.js';
 import {measureRoot} from '../../measure/script.js';
 import {noteFrequency} from '../../measure/dsp.js';
 import {setImmediate} from 'node:timers/promises';
 import test from 'node:test';
-import {main as windsMain} from '../../measure/winds/all.js';
 
 
 // A web that has pages, by their URLs - and the most of them that were being fetched at a time
@@ -106,6 +106,7 @@ test('pageRecordings', () => {
     ];
     assert.deepEqual(pageRecordings(html, {'skip': 'silence', 'unlinked': ['Tuba.ff.C1B1.aiff']}), recordings);
     assert.deepEqual(pageRecordings(html, {}).map(({file}) => file), ['Tuba.pp.E2B2.aiff', 'Tuba.ambient.silence.aiff']);
+    assert.deepEqual(pageRecordings(html, {'only': '.pp.'}).map(({file}) => file), ['Tuba.pp.E2B2.aiff']);
 });
 
 
@@ -146,11 +147,11 @@ test('afconvert', async (context) => {
 
 
 //
-// measure/winds/all.js
+// measure/heldRuns.js
 //
 
 
-test('the winds, from their pages to their notes', async (context) => {
+test('the runs of notes, from their pages to their notes', async (context) => {
     // A tuba's page has one run, of three notes
     const folder = measureFolder(context);
     const {root, lines} = folder;
@@ -162,21 +163,21 @@ test('the winds, from their pages to their notes', async (context) => {
         [`${site}/MIStuba.html`]: '<a href="sound files/Tuba.mf.C2D2.aiff">',
         [`${site}/sound%20files/Tuba.mf.C2D2.aiff`]: readFileSync(path)
     });
-    await windsMain(['winds/tuba'], {...folder, fetch, ...mockConvert()});
+    await heldRunsMain(['winds/tuba'], {...folder, fetch, ...mockConvert()});
     const notes = JSON.parse(readFileSync(join(root, 'winds/tuba/notes.json'), 'utf-8'));
     assert.deepEqual(
         notes.map(({file, dynamic, note}) => [file, dynamic, note]), [36, 37, 38].map((note) => ['Tuba.mf.C2D2.wav', 'mf', note])
     );
     assert.match(lines[2], /^Tuba\.mf\.C2D2 +chromatic C2\S+ Db2\S+ D2/);
 
-    // With no folder named, it's every wind
+    // With no folder named, it's every one of them
     const fetched = [];
-    await assert.rejects(windsMain([], {...folder, 'fetch': (url) => {
+    await assert.rejects(heldRunsMain([], {...folder, 'fetch': (url) => {
         fetched.push(url);
         return Promise.resolve(new Response('', {'status': 503}));
-    }}), new Error(`503 ${site}/MIStenortrombone.html`));
+    }}), new Error(`503 ${site}/MIScello.html`));
     assert.equal(fetched.length, 1);
-    assert.equal(WINDS.length, 6);
+    assert.equal(IOWA_FOLDERS.length, 9);
 });
 
 

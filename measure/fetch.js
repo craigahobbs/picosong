@@ -4,7 +4,8 @@
 //
 // A folder's recordings are its urls.txt's, each named as its URL is. The pan flute's and the celesta's are Freesound's MP3 previews
 // (the originals need a login), converted to WAVs (by afconvert.js) that are named for their notes - their uploads' names are wrong,
-// or have only their letters. The winds' are those that their instrument's page, at the University of Iowa, links to.
+// or have only their letters. The bowed strings', the winds', and the brass's are those that their instrument's page, at the University of
+// Iowa, links to.
 import {basename, dirname} from 'node:path';
 import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from './script.js';
@@ -24,9 +25,12 @@ const PREVIEWS = {
     }
 };
 
-// The winds' pages - the recording that isn't used ("skip"), and those that the page's links are broken to ("unlinked")
+// The University of Iowa's instruments' pages - the recordings that are used ("only" - all of them, if it isn't said), the one that
+// isn't ("skip"), and those that the page's links are broken to ("unlinked")
 const IOWA = 'https://theremin.music.uiowa.edu';
 const PAGES = {
+    'cello': {'page': 'MIScello', 'only': 'arco'}, 'viola': {'page': 'MISviola', 'only': 'arco'},
+    'violin': {'page': 'MISviolin', 'only': 'arco'},
     'winds/trombone': {
         'page': 'MIStenortrombone', 'unlinked': [' E2B2', 'C3B3', 'C4B4', 'C5'].map((run) => `TenorTrombone.ff.${run}.aiff`)
     },
@@ -34,7 +38,7 @@ const PAGES = {
     'winds/clarinet': {'page': 'MISBbclarinet', 'skip': 'silence'},
     'winds/oboe': {'page': 'MISoboe'}, 'winds/bassoon': {'page': 'MISbassoon'}
 };
-export const WINDS = Object.keys(PAGES);
+export const IOWA_FOLDERS = Object.keys(PAGES);
 
 // (Freesound refuses a client that has no name)
 const HEADERS = {'User-Agent': 'Mozilla/5.0'};
@@ -43,9 +47,9 @@ const TOGETHER = 8;
 
 // The recordings that a page links to, and those that it doesn't, which are in the same folder - each URL, and its file's name,
 // without its spaces
-export function pageRecordings(html, {skip = null, unlinked = []}) {
+export function pageRecordings(html, {only = '', skip = null, unlinked = []}) {
     const paths = [...html.matchAll(/href="(sound files\/[^"]*\.aiff)"/g)].map(([, path]) => path);
-    const linked = paths.filter((path) => skip === null || !path.includes(skip));
+    const linked = paths.filter((path) => path.includes(only) && (skip === null || !path.includes(skip)));
     return [...linked, ...unlinked.map((name) => `${dirname(paths[0])}/${name}`)].map((path) => (
         {'url': `${IOWA}/${encodeURI(path)}`, 'file': basename(path).replaceAll(' ', '')}
     ));

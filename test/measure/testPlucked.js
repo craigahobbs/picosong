@@ -328,6 +328,16 @@ test('runNotes, a run\'s printed notes', (context) => {
     runsMain(['guitar', 'notes', pathOf('Guitar.mf.sulA.A2B2.mono.wav')], folder);
     assert.match(lines[0], /^Guitar\.mf\.sulA\.A2B2 3\/3: 45@0\.\ds\+\d\.\d 46@2\.\ds\+\d\.\d 47@4\.\ds\+\d\.\d$/);
 
+    // A note that's misread - one whose even harmonics are so much stronger that it's read an octave high - is found again near
+    // its neighbors. A run's notes needn't be a scale, or its name's.
+    const hollow = silence(1.4);
+    [-50, -20, -50, -24, -50, -28].forEach((level, ix) => addTone(hollow, (ix + 1) * noteFrequency(51.2), level, 0, 0.2, 1.2));
+    writeRecordings(root, {'Viola.arco.ff.sulC.C3F3.wav': joinSamples([held([48.2, 49.6]), hollow, held([52.9])])});
+    const read = runNotes('viola', pathOf('Viola.arco.ff.sulC.C3F3.wav')).notes;
+    assert.ok(f0Of(hollow, 0, hollow.length) > noteFrequency(62));
+    assert.deepEqual(read.map(({note}) => note), [48, 50, 51, 53]);
+    [20, -40, 20, -10].forEach((cents, ix) => assertNear(read[ix].cents, cents, 1));
+
     // A wind's run's notes are its expected notes, in order, folded by octaves - but one that's more than 50 cents off
     const tuba = (name) => runNotes('winds/tuba', pathOf(name)).notes.map(({note}) => note);
     assert.deepEqual(tuba('Tuba.mf.C2D2.wav'), [36, 37, 38]);

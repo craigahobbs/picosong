@@ -253,6 +253,9 @@ test('brightenNotes', () => {
 //
 
 
+// A take's noise's bands - its first few, and no others
+const takeBands = (...levels) => [...levels, ...Array(30 - levels.length).fill(null)];
+
 // A held note's kept measurements
 const heldNote = (note, dynamic, levels, other = {}) => ({
     note, dynamic, 'seconds': 1, 'cents': 5, 'attack': 0.1, 'string': 'sulG', 'open': 55,
@@ -284,8 +287,22 @@ test('recordedTable', () => {
 });
 
 
-// A take's noise's bands - its first few, and no others
-const takeBands = (...levels) => [...levels, ...Array(30 - levels.length).fill(null)];
+test('recordedTable, a note between its neighbors', () => {
+    // C4 is flat and D4 is sharp, so Db4 is halfway from one to the other - and F4 is a fourth of the way from E4 to G#4
+    const noise = {'noise': takeBands(-50), 'attackNoise': takeBands(-40)};
+    const notes = ['pp', 'mf', 'ff'].flatMap((dynamic) => [
+        heldNote(60, dynamic, [-10, -20], {...noise, 'cents': -20}),
+        heldNote(62, dynamic, [-20, -40], {'noise': takeBands(-60), 'attackNoise': takeBands(-60), 'cents': 20}),
+        heldNote(64, dynamic, [-10, -20], {...noise, 'cents': 0}), heldNote(68, dynamic, [-30, -60], {...noise, 'cents': 0})
+    ]);
+    const lines = [];
+    const table = recordedTable(notes, 60, 68, (line) => lines.push(line));
+    assert.deepEqual(table[1][0], [[-15, -30], [5, 5], [2, 2], 0, [-51, ...Array(29).fill(-99)], [-46, ...Array(29).fill(-99)]]);
+    assert.deepEqual(table[5][0][0], [-15, -30]);
+    assert.deepEqual(lines[0].split(' ').filter((take) => take.includes('pp')).slice(0, 6), [
+        'C4.pp:sulG-20', 'Db4.pp<C4-D4', 'D4.pp:sulG+20', 'Eb4.pp<D4-E4', 'E4.pp:sulG+0', 'F4.pp<E4-Ab4'
+    ]);
+});
 
 
 test('between', () => {
