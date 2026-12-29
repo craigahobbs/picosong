@@ -12,18 +12,24 @@ changing a pipeline, run it, and check what changed in its module.
 A script that measures more than one instrument is here, and is given the instrument's folder. What differs between the
 instruments is in the script's tables, by folder. The steps before an instrument's data are:
 
-- The plucked instruments - `convert.js <folder>` converts the recordings (`rate.js pizz/viola 96000` writes the
-  viola's pizzicato recordings, which are 96 kHz audio in 44.1 kHz files, at their own speed - `dl/` to `ref/`),
-  `pluckedAnalyze.js <folder>` measures them - each from its pluck, each partial's two fades fitted to its level
-  weighted by its loudness, and a run's take that's mostly not its note is left out - into `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it), and
-  `gmodel.js <folder> build` fits `model.json` - of each note's take on its string, but for the weak takes (far quieter
-  than their neighbors'), whose notes are between the notes around them. A model's knock is fitted to its recordings' a tenth of a second in, and
-  its level is then moved until the model's own notes, synthesized, measure as their recordings do there (as a note
-  starts, its partials' start is measured as a knock itself). `gmodel.js <folder> score` and `listen` compare the model with the
-  recordings. `runs.js <folder> notes` prints the notes that are found in the recordings of runs, and `pizz/filter.js`
-  leaves out the pizzicato's bad plucks. The piano's steps are its own script's: `piano/model.js measure` measures its
-  recordings into `raw.json` - a high note at its own fundamental (its tuning can't be fitted, and it's tuned sharp),
-  and not the recordings that are another's under a second name - and `piano/model.js build` fits `model.json`.
+- The plucked instruments - `fetchall.py <folder>` downloads the recordings that the folder's `urls.txt` lists into
+  its `dl/`, and they're converted into its `ref/`: by `convert.js <folder>` (the electric guitar's, the electric
+  bass's, the harp's, and the harpsichord's), or by `afconvert.sh <folder>` (the others' - macOS's afconvert, which
+  reads Iowa's AIFFs). The viola's pizzicato recordings are 96 kHz audio in 44.1 kHz files: `afconvert.sh pizz/viola
+  dl` converts them in `dl/`, and `rate.js pizz/viola 96000` writes them at their own speed. From an empty folder,
+  these steps give each instrument's kept measurements again, byte for byte (the piano has no pp or mf A0, nor an mf
+  Bb0 - Iowa has none). `pluckedAnalyze.js <folder>` then measures them - each from its pluck, each partial's two
+  fades fitted to its level weighted by its loudness, and a run's take that's mostly not its note is left out - into
+  `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it; the
+  pizzicato's bad plucks are left out by `pizz/filter.js`), and `gmodel.js <folder> build` fits `model.json` - of each
+  note's take on its string, but for the weak takes (far quieter than their neighbors'), whose notes are between the
+  notes around them. A model's knock is fitted to its recordings' a tenth of a second in, and its level is then moved
+  until the model's own notes, synthesized, measure as their recordings do there (as a note starts, its partials'
+  start is measured as a knock itself). `gmodel.js <folder> score` and `listen` compare the model with the recordings.
+  `runs.js <folder> notes` prints the notes that are found in the recordings of runs. The piano's steps are its own
+  script's: `piano/model.js measure` measures its recordings into `raw.json` - a high note at its own fundamental (its
+  tuning can't be fitted, and it's tuned sharp), and not the recordings that are another's under a second name - and
+  `piano/model.js build` fits `model.json`.
 - The held instruments - `runs.js <folder> pitches` (or `segments`) prints a run's notes, and `heldSurvey.js <folder>`
   measures them into `notes.json` (`winds/all.sh` does both, for the winds and the brass). `heldTakes.js <folder>`
   measures recordings that are each one note (the harmonica's, the whistle's, and the pan flute's), and
