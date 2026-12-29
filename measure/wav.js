@@ -26,9 +26,11 @@ const READS = {
 export function readChannels(path) {
     const {data, channels, bits, start, length} = wavData(path);
     const read = READS[bits];
-    return Array.from({'length': channels}, (unused, ixChannel) => (
-        Float32Array.from({length}, (unusedSample, ix) => read(data, start + bits / 8 * (ix * channels + ixChannel)))
-    ));
+    return Array.from({'length': channels}, (unused, ixChannel) => {
+        const samples = new Float32Array(length);
+        for (let ix = 0; ix < length; ix++) { samples[ix] = read(data, start + bits / 8 * (ix * channels + ixChannel)); }
+        return samples;
+    });
 }
 
 // A mono WAV's samples - or its first channel's

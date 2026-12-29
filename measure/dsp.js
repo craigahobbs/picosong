@@ -53,8 +53,9 @@ export function fft(re, im) {
             let curRe = 1, curIm = 0;
             for (let k = 0; k < half; k++) {
                 const a = i + k, b = a + half;
-                const tRe = re[b] * curRe - im[b] * curIm, tIm = re[b] * curIm + im[b] * curRe;
-                re[b] = re[a] - tRe; im[b] = im[a] - tIm; re[a] += tRe; im[a] += tIm;
+                const aRe = re[a], aIm = im[a], bRe = re[b], bIm = im[b];
+                const tRe = bRe * curRe - bIm * curIm, tIm = bRe * curIm + bIm * curRe;
+                re[b] = aRe - tRe; im[b] = aIm - tIm; re[a] = aRe + tRe; im[a] = aIm + tIm;
                 const nRe = curRe * wRe - curIm * wIm;
                 curIm = curRe * wIm + curIm * wRe; curRe = nRe;
             }

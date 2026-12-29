@@ -310,6 +310,7 @@ export function synthesize(table, note, seconds, {knock = true, knockDb = 0, att
         const rand = noise(note * 7 + 1);
         const length = Math.min(out.length, Math.round(0.4 * SR));
         const rate = -table.knock.decay * LN;
+        const fade = Float64Array.from({length}, (unused, i) => Math.exp(-rate * i / SR));
         table.knock.bands.forEach((level, ix) => {
             const center = KNOCK_BANDS[ix];
             if (center >= SR / 2 - 1000 || level < -100) { return; }
@@ -322,7 +323,7 @@ export function synthesize(table, note, seconds, {knock = true, knockDb = 0, att
             for (let i = 0; i < length; i++) {
                 const y = (1 - r) * rand() + a1 * y1 + a2 * y2;
                 y2 = y1; y1 = y;
-                out[i] += knockGain * gain * y / (1 - r) * Math.exp(-rate * i / SR) * Math.min(1, i / 44);
+                out[i] += knockGain * gain * y / (1 - r) * fade[i] * Math.min(1, i / 44);
             }
         });
     }
