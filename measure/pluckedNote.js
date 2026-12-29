@@ -75,46 +75,42 @@ export function fitPitch(samples, pitch, start) {
 const PLUCK_LEAST = 0.25;
 export const pluckOnset = (samples) => findOnset(samples, PLUCK_LEAST);
 
-// Measure a note's partials - its tuning and its inharmonicity are fitted to them, unless they're known ("fixed")
-const START_MOST = 6;
-const FIT_WEIGHT = 30;
-export function analyzeNote(samples, note, fixed = null) {
-    const onset = pluckOnset(samples);
-    const nominal = noteFrequency(note);
-
-    // The tuning and the inharmonicity, from a long frame shortly after the attack
+// A note's tuning and its inharmonicity, fitted to its partials - from a long frame shortly after the attack
+const PAD = 2;
+function fitTuning(samples, note, onset) {
     const size = note < 48 ? 65536 : note < 72 ? 32768 : 16384;
-    const pad = 2;
-    const mag = spectrum(samples, onset + Math.round(0.02 * SR), size, pad);
-    const binHz = SR / (size * pad);
+    const mag = spectrum(samples, onset + Math.round(0.02 * SR), size, PAD);
+    const binHz = SR / (size * PAD);
     const peakAll = peakOf(mag);
-    let f0 = nominal, B = note < 40 ? 3e-4 : note < 70 ? 2e-4 : 1e-3;
-    let found = [];
-    for (let pass = 0; pass < 4; pass++) {
-        found = [];
-        const nMax = Math.min([12, 30, 60, 120][pass], Math.floor(MAXF / f0));
+    let f0 = noteFrequency(note), B = note < 40 ? 3e-4 : note < 70 ? 2e-4 : 1e-3;
+    for (const most of [12, 30, 60, 120]) {
+        const found = [];
+        const nMax = Math.min(most, Math.floor(MAXF / f0));
         for (let n = 1; n <= nMax; n++) {
             const predicted = n * f0 * Math.sqrt(1 + B * n * n);
             if (predicted > MAXF) { break; }
             const peak = peakNear(mag, binHz, predicted, Math.min(0.25 * f0, 4 + predicted * 0.004));
-            if (peak.amplitude > peakAll * 10 ** (-60 / 20)) {
-                found.push({n, 'frequency': peak.frequency, 'amplitude': peak.amplitude});
-            }
+            // (a low note's tuning is fitted from its second partial)
+            if (peak.amplitude > peakAll * 10 ** (-60 / 20) && n >= (note < 36 ? 2 : 1)) { found.push({n, 'frequency': peak.frequency}); }
         }
         // (f_n / n)^2 = f0^2 + f0^2 B n^2
-        const usable = found.filter(({n}) => n >= (note < 36 ? 2 : 1));
-        if (usable.length >= 3) {
-            const [intercept, slope] = lineFit(usable.map(({n}) => n * n), usable.map(({n, frequency}) => (frequency / n) ** 2));
+        if (found.length >= 3) {
+            const [intercept, slope] = lineFit(found.map(({n}) => n * n), found.map(({n, frequency}) => (frequency / n) ** 2));
             if (intercept > 0) {
                 f0 = Math.sqrt(intercept);
                 B = Math.max(slope / intercept, 1e-6);
             }
         }
     }
+    return {f0, B};
+}
 
-    if (fixed !== null) {
-        ({f0, B} = fixed);
-    }
+// Measure a note's partials - at its tuning and its inharmonicity, which are fitted to them if they aren't known ("fixed")
+const START_MOST = 6;
+const FIT_WEIGHT = 30;
+export function analyzeNote(samples, note, fixed = null) {
+    const onset = pluckOnset(samples);
+    const {f0, B} = fixed ?? fitTuning(samples, note, onset);
 
     // Track each partial: its amplitude in frames over time
     const partials = [];
@@ -125,13 +121,13 @@ export function analyzeNote(samples, note, fixed = null) {
     }
     const frameSize = Math.max(2048, 2 ** Math.ceil(Math.log2(5 * SR / f0)));
     const hop = 512;
-    const tBinHz = SR / (frameSize * pad);
+    const tBinHz = SR / (frameSize * PAD);
     const seconds = Math.min((samples.length - onset) / SR - frameSize / SR, 30);
     const times = [];
     const tracks = partials.map(() => []);
     const floorTrack = [];
     for (let start = onset; (start - onset) / SR < seconds; start += hop * ((start - onset) / SR > 1.5 ? 4 : 1)) {
-        const frame = spectrum(samples, start, frameSize, pad);
+        const frame = spectrum(samples, start, frameSize, PAD);
         times.push((start - onset + frameSize / 2) / SR);
         partials.forEach(({frequency}, ix) => {
             const peak = peakNear(frame, tBinHz, frequency, Math.min(0.3 * f0, 1.5 * SR / frameSize));
