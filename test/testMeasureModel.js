@@ -5,7 +5,9 @@
 // from recordings whose notes are known
 
 import {DYNS, buildModel, knockCalibration, main as modelMain, stringOf, synthesize, tableAt} from '../measure/gmodel.js';
-import {KNOCK_BANDS, measureKnock} from '../measure/pluckedNote.js';
+import {
+    KNOCK_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, measureNoteKnock, measurePluck
+} from '../measure/pluckedNote.js';
 import {SR, dB, findOnset, mean, noteFrequency, noteName, peakNear, peakOf, spectrum} from '../measure/dsp.js';
 import {addNoise, measureFolder, pluckedRecording, silence} from './measureUtil.js';
 import {components, main as resynthMain, resynthesize} from '../measure/piano/resynth.js';
@@ -53,7 +55,7 @@ test('stringOf', () => {
 });
 
 
-for (const name of ['banjo', 'bass', 'ebass', 'eguitar', 'guitar', 'harp', 'harpsi']) {
+for (const name of ['banjo', 'bass', 'ebass', 'eguitar', 'guitar', 'harp', 'harpsi', 'pizz/cello', 'pizz/viola', 'pizz/violin']) {
     test(`the model of the ${name}`, (context) => {
         const folder = measureFolder(context, [`${name}/raw.json`]);
         modelMain([name, 'build'], folder);
@@ -64,8 +66,9 @@ for (const name of ['banjo', 'bass', 'ebass', 'eguitar', 'guitar', 'harp', 'harp
 
 
 test('buildModel', () => {
-    // The knock's level rises 0.5 dB each note, and its lowest and highest bands, and one between, are missing
-    const notes = DYNS.flatMap((dyn) => [50, 60, 70].map((note) => {
+    // The knock's level rises 0.5 dB each note - it's -60 dB at middle C, which isn't the notes' middle - and its lowest
+    // and highest bands, and one between, are missing
+    const notes = DYNS.flatMap((dyn) => [40, 44, 54].map((note) => {
         const knock = flatKnock(-60 + (note - 60) / 2);
         knock.bands[5] += 6;
         knock.bands[0] = null;
@@ -78,13 +81,66 @@ test('buildModel', () => {
     notes[0].partials = [[1, -30, -50, 0.1, -40], [3, -40, -60, 0.2, -30]];
     const lines = [];
     const {knocks, 'notes': rows} = buildModel(notes, (...values) => lines.push(values.join(' ')));
-    assert.deepEqual(knocks.mf.level, [-60 - 0.5 * 60, 0.5]);
+    assert.equal(knocks.mf.level[1], 0.5);
+    assertNear(knocks.mf.level[0], -60, 2);
     assert.equal(knocks.mf.decay, -200);
     assert.deepEqual(knocks.mf.shape.slice(0, 7), [-6, 0, 0, 0, 0, 6, 0].map((value, ix) => (ix === 0 ? knocks.mf.shape[0] : value)));
     assert.equal(knocks.mf.shape[0], knocks.mf.shape[1]);
     assert.equal(knocks.mf.shape.at(-1), knocks.mf.shape.at(-2) - 6);
     assert.deepEqual(rows[0].partials, [[1, -30, -5, 1, -2], [3, -40, -60, 0.2, -30]]);
     assert.equal(lines[1], `mf knock ${JSON.stringify(knocks.mf)}`);
+});
+
+
+test('buildModel, the knock\'s level', () => {
+    // Notes that are synthesized with a knock, and measured as recordings are - each a stiff string's twelve partials. As a
+    // note starts, its partials' start is measured as a knock, far louder than its knock is.
+    const measuredNotes = (knockDb) => [48, 55, 60, 64, 70].flatMap((note) => {
+        const partials = Array.from({'length': 12}, (unused, ix) => [ix + 1, -13 - 3 * ix, -10 - 2 * ix, 0, -10 - 2 * ix]);
+        const samples = synthesize({'cents': 0, 'B': 4e-4, partials, 'knock': flatKnock(knockDb, -150)}, note, 1);
+        const measured = measurePluck(joinSamples([silence(0.2), samples]), note);
+        return DYNS.map((dyn) => ({note, dyn, 'fret': 0, 'string': 'E', ...measured, 'B': 4e-4}));
+    });
+    const notes = measuredNotes(-50);
+    const started = mean(notes.map(({knock}) => knockLevel(knock.bands)));
+    assert.ok(started > -45, `${started}`);
+
+    // The model's knock is the notes' own - its level is moved until the model's notes measure as their recordings do a
+    // tenth of a second in, where there's only what's between the partials
+    for (const {level} of Object.values(buildModel(notes, () => null).knocks)) {
+        assertNear(level[0], -50, 2);
+    }
+
+    // Notes that have no knock - their partials' start is measured as one, and their model's is no louder than what's
+    // between their partials a tenth of a second in
+    const unknocked = measuredNotes(-150);
+    const unknockedStarted = mean(unknocked.map(({knock}) => knockLevel(knock.bands)));
+    assert.ok(unknockedStarted > -45, `${unknockedStarted}`);
+    assert.ok(buildModel(unknocked, () => null).knocks.mf.level[0] < unknockedStarted - 8);
+
+    // A knock is moved 40 dB down at most (its partials alone are louder than its recording, there) - and 10 dB up (a knock
+    // that's too quiet to synthesize)
+    const strong = [[1, -10, -5, 0, -5], [2, -20, -9, 0, -9]];
+    const lost = DYNS.flatMap((dyn) => [50, 60].map((note) => noteRow(note, dyn, strong, {'knock': flatKnock(-150)})));
+    assert.deepEqual(buildModel(lost, () => null).knocks.mf.level, [-190, 0]);
+    const quiet = DYNS.flatMap((dyn) => [50, 60].map((note) => noteRow(note, dyn, [[1, -150, -5, 0, -5]], {'knock': flatKnock(-115)})));
+    assert.deepEqual(buildModel(quiet, () => null).knocks.mf.level, [-105, 0]);
+});
+
+
+test('knockLater', () => {
+    // A knock's later frame is the frame that its decay is measured to, a tenth of a second into the note - a lower note's
+    // frames are longer
+    const knock = flatKnock(-40, -100);
+    for (const [note, frame] of [[36, 4096], [60, 2048], [84, 1024]]) {
+        const f0 = noteFrequency(note);
+        const samples = joinSamples([silence(0.2), synthesize({'cents': 0, 'B': 0, 'partials': [], knock}, note, 0.5)]);
+        const analysis = {'partials': []};
+        const {bands, decay} = measureNoteKnock(samples, analysis, f0);
+        const later = knockLevel(knockLater(samples, analysis, f0, findOnset(samples)));
+        assertNear(later, knockLevel(bands) + decay * knockLaterSeconds(f0), 1e-9);
+        assertNear(knockLaterSeconds(f0), 0.1 - (frame / 4 + 256) / SR, 256 / SR);
+    }
 });
 
 
@@ -197,7 +253,7 @@ function modelFolder(context, options) {
     const notes = DYNS.flatMap((dyn, ixDyn) => [55, 60, 65].map((note, ixNote) => {
         const level = -30 + 6 * ixDyn;
         const partials = [1, 2, 3, 4].map((number) => [number, level - (3 + ixNote) * number, -6 - number, 0, -6 - number]);
-        return noteRow(note, dyn, partials, {'tuning': 20, 'file': `${note}.${dyn}.wav`, 'from': SR / 2});
+        return noteRow(note, dyn, partials, {'tuning': 20, 'file': `${note}.${dyn}.wav`, 'from': SR / 2, 'knock': flatKnock(-40)});
     }));
     const model = buildModel(notes, () => null);
     writeFileSync(join(directory, 'model.json'), JSON.stringify(model));
@@ -297,7 +353,8 @@ test('the piano\'s model', (context) => {
     assert.deepEqual(notes.map(({note, dyn}) => `${note} ${dyn}`).sort(), [
         '22 ff', '40 ff', '40 mf', '40 pp', '60 ff', '60 mf', '60 pp', '72 ff', '72 mf', '72 pp'
     ]);
-    const meanLevel = ({'level': [level, slope]}) => level + 60 * slope;
+    // A knock's level between its two notes (C4 and C5 - a lower note's knock isn't measured)
+    const meanLevel = ({'level': [level, slope]}) => level + 6 * slope;
     // (a quiet knock is measured louder than it is - with what its partials leave in its bands)
     assertNear(meanLevel(knocks.ff) - meanLevel(knocks.pp), 8, 2);
     assert.ok(meanLevel(knocks.pp) < meanLevel(knocks.mf) && meanLevel(knocks.mf) < meanLevel(knocks.ff));

@@ -289,6 +289,16 @@ test('pluckedInstrument, samples', () => {
     assert.equal(violin.length < 2 * 44100, true);
     assert.equal(levelDB(violin, 22050, 4410) < levelDB(violin, 0, 4410) - 40, true);
     assert.equal(violin.every((value) => Number.isFinite(value)), true);
+
+    // A pizzicato note's knock is its instrument's - the cello's below G3, the viola's below G4, and the violin's from G4
+    const {settings, data} = instrumentGet('pizzicato');
+    assert.equal(data.knocks.every((knocks) => knocks.length === 3), true);
+    for (const [ix, note] of [[0, 36], [0, 54], [1, 55], [1, 66], [2, 67], [2, 84]]) {
+        const {samples} = pluckedInstrument(settings, {...data, 'knocks': data.knocks[ix]});
+        assert.deepEqual(noteSamples('pizzicato', note, 2, 44100, {'seconds': 0.1}), samples(note, 2, 44100, {'seconds': 0.1}));
+        const other = pluckedInstrument(settings, {...data, 'knocks': data.knocks[(ix + 1) % 3]});
+        assert.notDeepEqual(noteSamples('pizzicato', note, 2, 44100, {'seconds': 0.1}), other.samples(note, 2, 44100, {'seconds': 0.1}));
+    }
 });
 
 

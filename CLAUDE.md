@@ -149,7 +149,11 @@ The library, `lib/`:
   measured guitar, brighter, fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds,
   `detune`); the ukulele is the measured guitar, a little brighter, fading faster. The mandolin, the ukulele, the
   acoustic guitar, and the honky-tonk piano have a softer attack (the measured partials start together, and a bright
-  note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
+  note's first milliseconds would click). A knock's level is a line in the note number (its level at middle C, and its
+  rise per semitone), fitted to its recordings' knocks a tenth of a second in, and then moved so that the model's own
+  notes measure as their recordings do there (`knockMove`, in `measure/gmodel.js`) - as a note starts, a synthesized
+  note's partials, which start together, are measured as a knock themselves, so a knock isn't matched there, and it
+  isn't corrected by hand. The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
   as much of it as is played.
 - An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
   the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
@@ -288,7 +292,10 @@ The library, `lib/`:
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
   and the violin's from G4, as the string section's). A pizzicato note is short, so a run's notes are found by their
   onsets, aligned in order to the run's notes by pitch, and a misread note (cut short by a false onset, or far quieter
-  than its neighbors) is left out - a note that's missing is between the notes around it. Its knocks are the cello's.
+  than its neighbors) is left out - a note that's missing is between the notes around it. Each instrument's knock is its
+  own (the data's `knocks` are the cello's, the viola's, and the violin's - the module plays a note with its
+  instrument's), fitted to the plucks that the library plays of it (`measure/pizz/<name>/raw.json`) - the cello's knock,
+  on a violin's note, was far too loud.
 - `lib/instruments/sitar.js` - the sitar's measurements (generated - a Freesound recording, CC0, of a sitar's main string, Ma,
   open - F3 - with some of its sympathetic strings ringing; its MP3 preview, measured as the banjo's notes are). A
   sitar's melody is played on its main string, over its jawari, so its data is one note, and each of its notes is it,
@@ -297,10 +304,9 @@ The library, `lib/`:
 - `lib/instruments/banjo.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
   banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
   are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
-  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange. Its knock is
-  16 dB below what's measured (the recording's attack is its head's thump as much as its pick's - as noise, it was
-  louder than the note, a door knocked on), and its damped notes (B3 to G4 fade four times as fast as the notes
-  around them) fade as its typical note does (`measure/banjo/blib.js`).
+  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange. Its damped
+  notes (B3 to G4 fade four times as fast as the notes around them) fade as its typical note does
+  (`measure/banjo/blib.js`).
 - `lib/instruments/harpsichord.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
   harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
   pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.
@@ -314,8 +320,7 @@ The library, `lib/`:
   with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
 - `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
-  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). Its pick's knock is 20 dB below what's
-  measured (as loud as the note at ff - as noise, each note clapped - `measure/eguitar/glib2.js`). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
+  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel

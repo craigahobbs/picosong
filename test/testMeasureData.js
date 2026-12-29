@@ -56,7 +56,10 @@ const WRITERS = [
     ['the upright bass', bassMain, ['bass/model.json'], ['uprightBass']],
     ['banjo', banjoMain, ['banjo/model.json'], ['banjo']],
     ['the electric guitar', electricGuitarMain, ['eguitar/model.json'], ['electricGuitar']],
-    ['pizzicato', pizzicatoMain, ['cello', 'viola', 'violin'].map((name) => `pizz/${name}/model.json`), ['pizzicato']],
+    [
+        'pizzicato', pizzicatoMain,
+        ['cello', 'viola', 'violin'].flatMap((name) => [`pizz/${name}/model.json`, `pizz/${name}/raw.json`]), ['pizzicato']
+    ],
     ['sitar', sitarMain, ['sitar/raw.mf.json', 'eguitar/raw.json'], ['sitar']],
     ['the steel drum', steelDrumMain, [], ['steelDrum']],
     ['cello', celloMain, ['cello/notes.json'], ['cello']],
@@ -234,10 +237,9 @@ test('evenNotes', () => {
 
 test('referenceLevel, modelKnocks', () => {
     assert.equal(referenceLevel([[0, 0, [1, -9, -1, 1, -1]], [0, 0, [1, -30, -1, 1, -1, 2, -25, -1, 1, -1]]], 59), -25);
-    const knock = {'level': [-40.04, 0.1], 'shape': [0], 'decay': -200};
-    const model = {'knocks': {'pp': knock, 'mf': knock, 'ff': {...knock, 'level': [-30, 0.2]}}};
-    assert.deepEqual(modelKnocks(model, -16).map(({level}) => level), [[-56, 0.1], [-56, 0.1], [-46, 0.2]]);
-    assert.deepEqual(modelKnocks(model)[2], {'level': [-30, 0.2], 'shape': [0], 'decay': -200});
+    const knock = {'level': [-40, 0.1], 'shape': [0], 'decay': -200};
+    const model = {'knocks': {'ff': {...knock, 'level': [-30, 0.2]}, 'pp': {...knock, 'level': [-50, 0]}, 'mf': knock}};
+    assert.deepEqual(modelKnocks(model), [model.knocks.pp, model.knocks.mf, model.knocks.ff]);
 });
 
 

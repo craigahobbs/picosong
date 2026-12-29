@@ -9,7 +9,7 @@
 // A synthesized note is changed by the environment: KNOCK=0 (without its knock), KNOCKDB (its knock, moved by decibels),
 // and ATTACK (milliseconds)
 
-import {KNOCK_BANDS, knockLevel, measureKnock} from './pluckedNote.js';
+import {KNOCK_BANDS, MID_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock} from './pluckedNote.js';
 import {SR, findOnset, mean, median, peakOf} from './dsp.js';
 import {distance, profile} from './ear.js';
 import {joinSamples, readWav, writeWav} from './wav.js';
@@ -36,7 +36,9 @@ export function stringOf(note, strings) {
 // measured as noise)
 const FF_KNOCKS = {'ebass': 6};
 
-export function build(raw, folder, log) {
+// A model's rows, of an instrument's measured notes - a note's row at each dynamic (on its string, in the first position),
+// with its knock, if it fades
+export function modelRows(raw, folder) {
     const strings = stringsOf(folder);
     const notes = [];
     for (const dyn of DYNS) {
@@ -47,7 +49,11 @@ export function build(raw, folder, log) {
             notes.push({...row, 'B': Math.max(row.B, 1e-6), 'knock': row.knock !== null && row.knock.decay < -40 ? row.knock : null});
         }
     }
-    const model = buildModel(notes, log);
+    return notes;
+}
+
+export function build(raw, folder, log) {
+    const model = buildModel(modelRows(raw, folder), log);
     if (folder in FF_KNOCKS) {
         const {'level': [level, slope], ...knock} = model.knocks.mf;
         model.knocks.ff = {'level': [Math.round((level + FF_KNOCKS[folder]) * 10) / 10, slope], ...knock};
@@ -57,21 +63,21 @@ export function build(raw, folder, log) {
 
 // The model of an instrument's notes (one for each note and dynamic) - each a measured note, with its knock, if it's clean
 export function buildModel(notes, log) {
-    // The knock, per dynamic - its level (the mean of its 300-1000 Hz bands) as a line in the note number, its shape (each
-    // band's median level relative to the 300-1000 Hz level), and its decay (the median, dB/s)
-    //
-    // The line's level is meant to be its value at note 60 - that's how its readers use it (tableAt, and the library's
-    // plucked.js) - but it's the notes' mean level less 60 times the slope, which isn't, unless the slope is 0. So a knock
-    // that's louder up the scale is played quieter than it was measured, and one that's quieter up the scale louder. Fixing
-    // it changes the instruments' data, and their sound.
+    // The recordings' knock, per dynamic - its level (the mean of its 300-1000 Hz bands) as a line in the note number, its
+    // shape (each band's median level relative to the 300-1000 Hz level), and its decay (the median, dB/s). The line's level
+    // is its value at note 60, as its readers use it (tableAt, and the library's plucked.js).
     const knocks = {};
     for (const dyn of DYNS) {
         const rows = notes.filter((n) => n.dyn === dyn && n.knock !== null);
         const xs = [], ys = [];
         const relative = KNOCK_BANDS.map(() => []);
-        for (const {note, knock} of rows) {
+        // (a note's level is the level that the knock's decay - the notes' median - fades to the note's a tenth of a second
+        // in from, where a knock is measured with nothing of the note's start)
+        const decay = Math.round(median(rows.map((r) => r.knock.decay)));
+        for (const {note, knock, tuning} of rows) {
             const level = knockLevel(knock.bands);
-            xs.push(note); ys.push(level);
+            const later = knockLaterSeconds(440 * 2 ** ((note + (tuning ?? 0) / 100 - 69) / 12));
+            xs.push(note); ys.push(level + (knock.decay - decay) * later);
             knock.bands.forEach((value, ix) => { if (value !== null && value > -95) { relative[ix].push(value - level); } });
         }
         const n = xs.length;
@@ -89,9 +95,7 @@ export function buildModel(notes, log) {
             }
         }
         shape = shape.map((v) => Math.round(v * 10) / 10);
-        const decays = rows.map((r) => r.knock.decay);
-        knocks[dyn] = {'level': [Math.round((my - slope * 60) * 10) / 10, Math.round(slope * 100) / 100], shape, 'decay': Math.round(median(decays))};
-        log(dyn, 'knock', JSON.stringify(knocks[dyn]));
+        knocks[dyn] = {'level': [my + slope * (60 - mx), Math.round(slope * 100) / 100], shape, decay};
     }
 
     // A pp recording's fades are lost in the recording's hiss - its partials fade as the mf note's do (a piano's fades hardly
@@ -106,7 +110,69 @@ export function buildModel(notes, log) {
             return other === null ? [n, level0, ...fade] : [n, level0, r1(other[2]), Math.round(other[3] * 100) / 100, r1(other[4])];
         });
     }
+
+    // The knock is the noise that's added to a note's partials - its level is moved until the model's notes' knocks measure
+    // as their recordings' do
+    for (const dyn of DYNS) {
+        const {level, ...knock} = knocks[dyn];
+        const move = knockMove(model, dyn, notes.filter((n) => n.dyn === dyn && n.knock !== null));
+        knocks[dyn] = {'level': [Math.round((level[0] + move) * 10) / 10, level[1]], ...knock};
+        log(dyn, 'knock', JSON.stringify(knocks[dyn]));
+    }
     return model;
+}
+
+// How far a model's knock's level at a dynamic is moved (dB), so that its notes' knocks measure as their recordings' do. A
+// recording's knock is measured between its partials - as the note starts, and a tenth of a second later, for its decay. As
+// the note starts, it's measured with the note's start, and a synthesized note's partials, which start together, are
+// measured as a knock there themselves - so it's the later measurement, which has only what's between the partials, that's
+// matched. Each of the model's notes that has a knock is synthesized (see synthesize) - its partials alone, and its knock
+// alone - and measured there as its recording was, and the knock is moved until the two together are as loud as the
+// recordings' (the median of the notes'). A knock that the partials alone are as loud as is KNOCK_LEAST dB below the
+// recordings'.
+const KNOCK_LEAST = -40;
+const KNOCK_MOST = 10;
+const KNOCK_SECONDS = 0.2;
+const KNOCK_LEAD = Math.round(0.05 * SR);
+function knockMove(model, dyn, rows) {
+    const {'level': [level, slope], shape, decay} = model.knocks[dyn];
+    const withLead = (samples) => {
+        const all = new Float32Array(KNOCK_LEAD + samples.length);
+        all.set(samples, KNOCK_LEAD);
+        return all;
+    };
+    const power = (bandLevel) => 10 ** (bandLevel / 10);
+
+    // Each note's recording's level in the later frame, and its partials' and its knock's in the frame's bands that both
+    // are measured in
+    const notes = rows.map((row) => {
+        const table = noteTable(model, row.note, dyn, false);
+        const pitch = row.note + (row.tuning ?? 0) / 100;
+        const f0 = 440 * 2 ** ((pitch - 69) / 12 + table.cents / 1200);
+        const analysis = {'partials': table.partials.map(([n]) => ({'frequency': n * f0 * Math.sqrt(1 + table.B * n * n)}))};
+        const partials = withLead(synthesize(table, pitch, KNOCK_SECONDS, {'knock': false}));
+        const bands = shape.map((value) => value + level + slope * (row.note - 60));
+        const knock = withLead(synthesize({...table, 'partials': [], 'knock': {bands, decay}}, pitch, KNOCK_SECONDS));
+        const onset = findOnset(partials);
+        const [partialsBands, knockBands] = [partials, knock].map((samples) => knockLater(samples, analysis, f0, onset));
+        return {
+            'recorded': knockLevel(row.knock.bands) + row.knock.decay * knockLaterSeconds(f0),
+            'bands': MID_BANDS.map((ix) => [partialsBands[ix], knockBands[ix]]).filter((pair) => !pair.includes(null))
+        };
+    }).filter(({bands}) => bands.length);
+
+    // How much louder than the recordings the notes are, with the knock moved
+    const over = (move) => median(notes.map(({recorded, bands}) => (
+        mean(bands.map(([partials, knock]) => 10 * Math.log10(power(partials) + power(knock + move)))) - recorded
+    )));
+    let [least, most] = [KNOCK_LEAST, KNOCK_MOST];
+    if (over(least) < 0 && over(most) > 0) {
+        for (let step = 0; step < 20; step++) {
+            const middle = (least + most) / 2;
+            [least, most] = over(middle) < 0 ? [middle, most] : [least, middle];
+        }
+    }
+    return over(least) < 0 ? most : least;
 }
 
 

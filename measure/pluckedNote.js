@@ -224,18 +224,30 @@ export function measureKnock(samples, analysis, onset, frameSize = 1024, hop = 2
 
 // A note's knock - its bands' levels as the note starts, and their decay (dB per second - of the bands from 300 to 1000 Hz,
 // from then to a tenth of a second), or null if it can't be measured (a low note's partials are too near each other)
-const MID_BANDS = [8, 9, 10, 11, 12];
+export const MID_BANDS = [8, 9, 10, 11, 12];
 export function knockLevel(bands) {
     const values = MID_BANDS.map((ix) => bands[ix]).filter((value) => value !== null);
     return values.length ? values.reduce((a, b) => a + b) / values.length : null;
 }
+const knockFrame = (f0) => Math.min(4096, Math.max(1024, 2 ** Math.ceil(Math.log2(8 * SR / f0))));
+const KNOCK_HOP = 256;
 export function measureNoteKnock(samples, analysis, f0) {
-    const frameSize = Math.min(4096, Math.max(1024, 2 ** Math.ceil(Math.log2(8 * SR / f0))));
-    const frames = measureKnock(samples, analysis, findOnset(samples), frameSize, 256, 0.2);
+    const frames = measureKnock(samples, analysis, findOnset(samples), knockFrame(f0), KNOCK_HOP, 0.2);
     const later = frames.reduce((best, f) => (Math.abs(f.time - 0.1) < Math.abs(best.time - 0.1) ? f : best));
     const [l0, l1] = [knockLevel(frames[1].bands), knockLevel(later.bands)];
     return l0 !== null && l1 !== null ? {'bands': frames[1].bands, 'decay': (l1 - l0) / (later.time - frames[1].time)} : null;
 }
+
+// The later frame that measureNoteKnock measures a knock's decay to - the frame's index, and its time after the frame of
+// the note's start (seconds)
+const knockLaterFrame = (f0) => Math.round((0.1 * SR - knockFrame(f0) / 4) / KNOCK_HOP);
+export const knockLaterSeconds = (f0) => (knockLaterFrame(f0) - 1) * KNOCK_HOP / SR;
+
+// A note's knock's bands' levels in that later frame, a tenth of a second into the note - when the note's start, which is
+// measured as a knock itself, isn't in the frame - of a note whose onset is known
+export const knockLater = (samples, analysis, f0, onset) => (
+    measureKnock(samples, analysis, onset + knockLaterFrame(f0) * KNOCK_HOP, knockFrame(f0), knockFrame(f0), 0)[0].bands
+);
 
 
 //

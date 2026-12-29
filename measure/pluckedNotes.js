@@ -60,11 +60,8 @@ export function evenNotes(notes, low, log) {
 // The reference level - the mf middle C's strongest partial
 export const referenceLevel = (notes, low) => Math.max(...notes[60 - low][2].filter((value, ix) => ix % 5 === 1));
 
-// A model's knocks at pp, mf, and ff, moved by decibels
-export const modelKnocks = (model, move = 0) => ['pp', 'mf', 'ff'].map((dyn) => {
-    const {'level': [level, slope], ...knock} = model.knocks[dyn];
-    return {'level': [Math.round((level + move) * 10) / 10, slope], ...knock};
-});
+// A model's knocks at pp, mf, and ff
+export const modelKnocks = (model) => ['pp', 'mf', 'ff'].map((dyn) => model.knocks[dyn]);
 
 
 /**

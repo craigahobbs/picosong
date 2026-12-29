@@ -11,11 +11,6 @@ const LOW = 48;
 const HIGH = 86;
 const FLOOR = 45;
 
-// The pick's knock, quieter than it's measured (dB): measured between the partials, the recording's attack is its head's
-// thump as much as its pick's - synthesized as noise, it was louder than the note itself (a door knocked on, under the
-// banjo). Lowered, it's to the notes as the electric guitar's pick is to its notes (as the sitar's, which are these).
-const KNOCK_CORRECTION = -16;
-
 // A note whose partials fade far faster than the banjo's notes do is a damped string's (the recording's B3 to G4 fade in
 // a fifth of a second, between notes that ring for a second or more): its fades are scaled to the notes' typical fade
 // (the median of the measured notes' - B4's and below - that aren't damped), and its knees the other way (as the
@@ -72,7 +67,7 @@ export function main(args, context) {
     const notes = compactNotes((note, position) => tableAt(model, note, position), LOW, HIGH, FLOOR);
     evenFades(notes, log);
     evenNotes(notes, LOW, log);
-    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': modelKnocks(model, KNOCK_CORRECTION), notes};
+    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': modelKnocks(model), notes};
     writePlucked('banjo', DOC, data, {...rest, log});
 }
 runScript(import.meta, main);
