@@ -5,7 +5,8 @@
 // measured as the real ones were
 
 import {
-    KNOCK_BANDS, analyzeNote, fitPitch, highPass, keptPartials, knockLevel, measureKnock, measureNoteKnock, measurePluck, truePitch
+    KNOCK_BANDS, analyzeNote, fitPitch, highPass, keptPartials, knockLevel, measureKnock, measureNoteKnock, measurePluck, partialsShare,
+    pluckOnset, truePitch
 } from '../measure/pluckedNote.js';
 import {NOTE_FILES, main as analyzeMain} from '../measure/pluckedAnalyze.js';
 import {STRINGS, f0Of, findNotes, noteScores, runNotes, runOf, main as runsMain, segments, stringsOf} from '../measure/runs.js';
@@ -14,8 +15,9 @@ import {main as convertMain, lowestPeak, numberedName} from '../measure/convert.
 import {dynamicShift, main as dynamicsMain} from '../measure/dynamics.js';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {main as filterMain, keepPlucks} from '../measure/pizz/filter.js';
+import {findOnset, noteFrequency, spectrum} from '../measure/dsp.js';
 import {joinSamples, readWav, writeFloatWav, writeWav} from '../measure/wav.js';
-import {noteFrequency, spectrum} from '../measure/dsp.js';
+import {main as rateMain, resampled} from '../measure/rate.js';
 import {strict as assert} from 'node:assert';
 import {main as banjoSurveyMain} from '../measure/banjo/survey.js';
 import {findOnsetNotes} from '../measure/pizz/onsets.js';
@@ -92,6 +94,14 @@ test('truePitch, fitPitch', () => {
 });
 
 
+test('pluckOnset', () => {
+    // A quiet sound before a pluck (a twentieth of its level) isn't its onset
+    const samples = addTone(addTone(silence(1), 300, -36, 0, 0.1), 220, -10, -10, 0.5);
+    assertNear(findOnset(samples) / 44100, 0.1, 0.003);
+    assertNear(pluckOnset(samples) / 44100, 0.5, 0.003);
+});
+
+
 test('analyzeNote', () => {
     // A low, a middle, and a high note - each one's pitch, inharmonicity, and partials
     for (const [note, inharmonicity] of [[33, 2e-4], [50, 1e-4], [76, 5e-4]]) {
@@ -125,6 +135,15 @@ test('analyzeNote, two fades', () => {
     assertNear(first.slope2, -6, 1);
     assertNear(second.slope1, -10, 1);
     assertNear(second.slope2, -10, 1);
+
+    // A partial that fades from its first frame started above the frame's level - its level at the frame's middle - by its
+    // fade's, 6 dB at most
+    const fading = (fade) => analyzeNote(addTone(addNoise(silence(2), -120), 440, -10, fade, 0.05), 69).partials[0];
+    const [slow, fast, faster] = [fading(-30), fading(-200), fading(-600)];
+    assertNear(slow.level0, -10, 0.5);
+    assertNear(fast.level0, -10, 1);
+    assert.ok(fast.level < -13);
+    assertNear(faster.level0 - faster.level, 7, 0.1);
 
     // A recording that's too short to measure a fade in has a fast one
     const [short] = analyzeNote(addTone(silence(0.07), 440, -10), 69).partials;
@@ -172,13 +191,23 @@ test('knockLevel, measureNoteKnock', () => {
 
 
 test('measurePluck', () => {
-    const {cents, 'B': inharmonicity, tuning, partials, knock} = measurePluck(pluckedRecording(noteFrequency(45.2), 3), 45);
+    const {cents, 'B': inharmonicity, tuning, partials, knock, share} = measurePluck(pluckedRecording(noteFrequency(45.2), 3), 45);
     assert.equal(cents, 0);
+    assert.equal(share, 1);
     assertNear(inharmonicity, 1e-4, 2e-5);
     assertNear(tuning, 20, 2);
     assertPartials(partials);
     assert.equal(knock.bands.length, KNOCK_BANDS.length);
     assert.equal(measurePluck(silence(1), 45), null);
+
+    // How much of a take is a note - all of its own, and of the note an octave below; a part of the note an octave above (its
+    // even partials); and none of the next note, or of a silence
+    const samples = pluckedRecording(220, 2);
+    assertNear(partialsShare(samples, 220, 1e-4), 1, 1e-3);
+    assertNear(partialsShare(samples, 110, 1e-4), 1, 1e-3);
+    assertNear(partialsShare(samples, 440, 1e-4), 0.28, 0.02);
+    assert.ok(partialsShare(samples, 233, 1e-4) < 0.01);
+    assert.equal(partialsShare(silence(1), 220, 0), 0);
 });
 
 
@@ -390,6 +419,16 @@ test('pluckedAnalyze, runs', (context) => {
         assertNear(to / 44100, Math.min(2 * ix + 2.05, 6), 0.02);
     });
     assert.deepEqual(lines, ['Guitar.mf.sulA.A2B2.mono.wav 3/3', 'rows 3']);
+    assert.deepEqual(rows.map(({share}) => share), [1, 1, 1]);
+
+    // A take that's mostly another sound than its note is misread, and is left out
+    const misread = pluckedRun([45, 46, 47], 2);
+    addTone(misread, 1.37 * noteFrequency(46), -8, -3, 2.05, 4);
+    writeRecordings(join(root, 'guitar/ref'), {'Guitar.mf.sulA.A2B2.mono.wav': misread});
+    lines.length = 0;
+    analyzeMain(['guitar'], folder);
+    assert.deepEqual(JSON.parse(readFileSync(join(root, 'guitar/raw.json'), 'utf-8')).map(({note}) => note), [45, 47]);
+    assert.deepEqual(lines, ['skip Guitar.mf.sulA.A2B2.mono.wav 46', 'Guitar.mf.sulA.A2B2.mono.wav 3/3', 'rows 2']);
 
     // A pizzicato's short notes are found by their onsets - one whose partials are under a hiss (a sweep from 2 to 8 kHz each
     // tenth of a second - it's as loud at each frequency) has none, and is skipped
@@ -435,6 +474,29 @@ test('convert', (context) => {
     convertMain(['harp', other], folder);
     assert.ok(existsSync(join(root, 'harp/ref/028_mf.wav')));
     assert.equal(lines.length, 1);
+});
+
+
+test('rate', (context) => {
+    // A 1 kHz tone at 96 kHz, in a file at 44.1 kHz, is at its own speed again - as long as it was, and as loud
+    const tone = addTone(silence(1), 1000 * 44100 / 96000, -6);
+    const samples = resampled(tone, 96000, 44100);
+    assert.equal(samples.length, Math.floor(44100 * 44100 / 96000));
+    const mag = spectrum(samples, 2048, 16384);
+    assertNear(mag.indexOf(Math.max(...mag)) * 44100 / 16384, 1000, 2);
+    assertNear(Math.max(...samples.subarray(1000, 19000)), 0.5, 0.005);
+
+    // What's above the slower rate's half is gone
+    const high = resampled(addTone(silence(1), 12000, -6), 96000, 44100);
+    assert.ok(Math.max(...high.subarray(1000, 19000)) < 1e-4);
+
+    // A folder's recordings are its dl folder's, at their own speed
+    const folder = measureFolder(context);
+    const {root, lines} = folder;
+    writeRecordings(join(root, 'pizz/viola/dl'), {'Viola.pizz.sulC.mf.C3B3.wav': tone, 'notes.txt': silence(0.1)});
+    rateMain(['pizz/viola', '96000'], folder);
+    assert.deepEqual(readWav(join(root, 'pizz/viola/ref/Viola.pizz.sulC.mf.C3B3.wav')), samples);
+    assert.deepEqual(lines, ['Viola.pizz.sulC.mf.C3B3.wav 0.5s']);
 });
 
 

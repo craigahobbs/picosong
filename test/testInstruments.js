@@ -256,8 +256,8 @@ test('pluckedInstrument, samples', () => {
         assert.equal(Math.abs(levelDB(samples, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
     }
 
-    // It fades - its last samples are silent, and it's quieter after a second than at its start
-    assert.equal(mf.at(-1), 0);
+    // It fades - its last sample is silent, and it's quieter after a second than at its start
+    assert.equal(Math.abs(mf.at(-1)), 0);
     assert.equal(levelDB(mf, 44100, 4410) < levelDB(mf, 0, 4410) - 6, true);
 
     // A note is the same each time - its knock's noise is its own
@@ -285,8 +285,8 @@ test('pluckedInstrument, samples', () => {
     // A pizzicato note is short - a cello's low note rings for seconds, and a violin's high note is gone in a moment
     const cello = noteSamples('pizzicato', 40, 1, 44100);
     const violin = noteSamples('pizzicato', 84, 1, 44100);
-    assert.equal(cello.length > 4 * 44100, true);
-    assert.equal(violin.length < 2 * 44100, true);
+    assert.equal(cello.length > 2 * 44100, true);
+    assert.equal(violin.length < 44100, true);
     assert.equal(levelDB(violin, 22050, 4410) < levelDB(violin, 0, 4410) - 40, true);
     assert.equal(violin.every((value) => Number.isFinite(value)), true);
 
@@ -310,7 +310,7 @@ test('pluckedInstrument, guitar', () => {
         assert.equal(samples.every((value) => Number.isFinite(value)), true);
         assert.equal(Math.abs(levelDB(samples, 0, 44100) - levelDB(mf, 0, 44100)) < 3, true);
     }
-    assert.equal(mf.at(-1), 0);
+    assert.equal(Math.abs(mf.at(-1)), 0);
     assert.equal(levelDB(mf, 44100, 4410) < levelDB(mf, 0, 4410) - 6, true);
 
     // A guitar's note has partials besides its fundamental at every dynamic - none is a pure tone, a beep
@@ -336,7 +336,7 @@ test('pluckedInstrument, guitar', () => {
     const shorter = noteSamples('ukulele', 60, 1, 44100);
     assert.equal(Math.abs(levelDB(shorter, 0, 441) - levelDB(mf, 0, 441)) < 2, true);
     assert.equal(levelDB(shorter, 22050, 4410) < levelDB(mf, 22050, 4410) - 10, true);
-    assert.equal(levelDB(shorter, 88200, 4410) < levelDB(mf, 88200, 4410) - 20, true);
+    assert.equal(shorter.length < 0.6 * mf.length, true);
 });
 
 

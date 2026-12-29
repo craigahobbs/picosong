@@ -9,8 +9,8 @@
 // A synthesized note is changed by the environment: KNOCK=0 (without its knock), KNOCKDB (its knock, moved by decibels),
 // and ATTACK (milliseconds)
 
-import {KNOCK_BANDS, MID_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock} from './pluckedNote.js';
-import {SR, findOnset, mean, median, peakOf} from './dsp.js';
+import {KNOCK_BANDS, MID_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, pluckOnset} from './pluckedNote.js';
+import {SR, mean, median, peakOf} from './dsp.js';
 import {distance, profile} from './ear.js';
 import {joinSamples, readWav, writeWav} from './wav.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -165,7 +165,7 @@ function knockMove(model, dyn, rows) {
         const partials = withLead(synthesize(table, pitch, KNOCK_SECONDS, {'knock': false}));
         const bands = shape.map((value) => value + level + slope * (row.note - 60));
         const knock = withLead(synthesize({...table, 'partials': [], 'knock': {bands, decay}}, pitch, KNOCK_SECONDS));
-        const onset = findOnset(partials);
+        const onset = pluckOnset(partials);
         const [partialsBands, knockBands] = [partials, knock].map((samples) => knockLater(samples, analysis, f0, onset));
         return {
             'recorded': knockLevel(row.knock.bands) + row.knock.decay * knockLaterSeconds(f0),
@@ -372,7 +372,7 @@ export function main([folder, command, ...rest], context) {
     const recordingOf = ({file, from}, seconds) => {
         if (!files.has(file)) { files.set(file, readWav(`${directory}/ref/${file}`)); }
         const segment = files.get(file).subarray(from, from + 6 * SR);
-        const onset = findOnset(segment);
+        const onset = pluckOnset(segment);
         return segment.slice(onset, onset + seconds * SR);
     };
     const options = {'knock': env.KNOCK !== '0', 'knockDb': Number(env.KNOCKDB ?? 0), 'attackMs': Number(env.ATTACK ?? 0)};

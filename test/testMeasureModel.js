@@ -6,7 +6,7 @@
 
 import {DYNS, buildModel, knockCalibration, main as modelMain, modelRows, stringOf, synthesize, tableAt} from '../measure/gmodel.js';
 import {
-    KNOCK_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, measureNoteKnock, measurePluck
+    KNOCK_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, measureNoteKnock, measurePluck, pluckOnset
 } from '../measure/pluckedNote.js';
 import {SR, dB, findOnset, mean, noteFrequency, noteName, peakNear, peakOf, spectrum} from '../measure/dsp.js';
 import {addNoise, measureFolder, pluckedRecording, silence} from './measureUtil.js';
@@ -131,9 +131,10 @@ test('buildModel, the knock\'s level', () => {
     assert.ok(started > -45, `${started}`);
 
     // The model's knock is the notes' own - its level is moved until the model's notes measure as their recordings do a
-    // tenth of a second in, where there's only what's between the partials
+    // tenth of a second in, where there's only what's between the partials. (Its decay is measured from the note's start,
+    // so it's faster than the knock's own, and its level as the note starts is a little higher.)
     for (const {level} of Object.values(buildModel(notes, () => null).knocks)) {
-        assertNear(level[0], -50, 2);
+        assertNear(level[0], -50, 3);
     }
 
     // Notes that have no knock - their partials' start is measured as one, and their model's is no louder than what's
@@ -162,7 +163,7 @@ test('knockLater', () => {
         const samples = joinSamples([silence(0.2), synthesize({'cents': 0, 'B': 0, 'partials': [], knock}, note, 0.5)]);
         const analysis = {'partials': []};
         const {bands, decay} = measureNoteKnock(samples, analysis, f0);
-        const later = knockLevel(knockLater(samples, analysis, f0, findOnset(samples)));
+        const later = knockLevel(knockLater(samples, analysis, f0, pluckOnset(samples)));
         assertNear(later, knockLevel(bands) + decay * knockLaterSeconds(f0), 1e-9);
         assertNear(knockLaterSeconds(f0), 0.1 - (frame / 4 + 256) / SR, 256 / SR);
     }

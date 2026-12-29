@@ -69,9 +69,16 @@ export function fitPitch(samples, pitch, start) {
 // The partials
 //
 
+// A plucked note's onset - its pluck's: where its level first rises to a good part of its peak's. A quiet note's recording
+// has sounds before its pluck (a finger on the string, the last note's end, the recording's gate opening) that are louder
+// than a few hundredths of it.
+const PLUCK_LEAST = 0.25;
+export const pluckOnset = (samples) => findOnset(samples, PLUCK_LEAST);
+
 // Measure a note's partials - its tuning and its inharmonicity are fitted to them, unless they're known ("fixed")
+const START_MOST = 6;
 export function analyzeNote(samples, note, fixed = null) {
-    const onset = findOnset(samples);
+    const onset = pluckOnset(samples);
     const nominal = noteFrequency(note);
 
     // The tuning and the inharmonicity, from a long frame shortly after the attack
@@ -177,8 +184,10 @@ export function analyzeNote(samples, note, fixed = null) {
                 best = {'level0': a1, 'slope1': b1, 'knee': xs[k], 'slope2': b2, rms};
             }
         }
-        // A partial that rises at first (its strings' beating) starts at its peak - not above it
-        best.level0 = Math.min(best.level0, peakLevel + 1);
+        // A partial that rises at first (its strings' beating) starts at its peak - not above it. One that fades from the
+        // first frame did start above the frame's level, which is its level at the frame's middle - by its first fade's, but
+        // no more than START_MOST: a few frames' fade, at a pluck, isn't measured well enough to follow it further.
+        best.level0 = Math.min(best.level0, peakLevel + 1 + (ixPeak === 0 ? Math.min(-Math.min(best.slope1, 0) * xs[0], START_MOST) : 0));
         result.push({n, frequency, 'level': peakLevel, ...best, 'end': xs[xs.length - 1]});
     });
     return {f0, B, 'cents': 1200 * Math.log2(f0 / nominal), 'peak': dB(peakAll), 'partials': result, times, tracks, 'trackN': partials.map(({n}) => n)};
@@ -232,7 +241,7 @@ export function knockLevel(bands) {
 const knockFrame = (f0) => Math.min(4096, Math.max(1024, 2 ** Math.ceil(Math.log2(8 * SR / f0))));
 const KNOCK_HOP = 256;
 export function measureNoteKnock(samples, analysis, f0) {
-    const frames = measureKnock(samples, analysis, findOnset(samples), knockFrame(f0), KNOCK_HOP, 0.2);
+    const frames = measureKnock(samples, analysis, pluckOnset(samples), knockFrame(f0), KNOCK_HOP, 0.2);
     const later = frames.reduce((best, f) => (Math.abs(f.time - 0.1) < Math.abs(best.time - 0.1) ? f : best));
     const [l0, l1] = [knockLevel(frames[1].bands), knockLevel(later.bands)];
     return l0 !== null && l1 !== null ? {'bands': frames[1].bands, 'decay': (l1 - l0) / (later.time - frames[1].time)} : null;
@@ -254,13 +263,35 @@ export const knockLater = (samples, analysis, f0, onset) => (
 // The note
 //
 
+// How much of a take is its note - the share of its spectrum's peaks' power (a long frame just after its onset, from below
+// its fundamental to above its twelfth partial) that's at its partials (within half a semitone of one). A take of another
+// note - the next one of its run, or its note an octave low - has little of its power there.
+const SHARE_PARTIALS = 12;
+export function partialsShare(samples, f0, B) {
+    const start = pluckOnset(samples) + Math.round(0.01 * SR);
+    const size = Math.min(16384, 2 ** Math.floor(Math.log2(samples.length - start)));
+    const mag = spectrum(samples, start, size);
+    const binHz = SR / size;
+    let [atPartials, total] = [0, 0];
+    for (let bin = Math.max(2, Math.floor(0.4 * f0 / binHz)); bin < Math.min(mag.length - 1, (SHARE_PARTIALS + 0.5) * f0 / binHz); bin++) {
+        if (mag[bin] > mag[bin - 1] && mag[bin] >= mag[bin + 1]) {
+            const frequency = bin * binHz;
+            const number = Math.max(1, Math.round(frequency / f0));
+            const partial = number * f0 * Math.sqrt(1 + B * number * number);
+            total += mag[bin] ** 2;
+            if (Math.abs(frequency - partial) < Math.max(2 * binHz, 0.03 * partial)) { atPartials += mag[bin] ** 2; }
+        }
+    }
+    return total > 0 ? atPartials / total : 0;
+}
+
 // The partials as they're kept - each [its number, its level (dB), its first fade (dB per second), its knee (seconds), its
 // second fade], rounded
 const r1 = (x) => Math.round(x * 10) / 10;
 export const keptPartials = (partials) => partials.map((p) => [p.n, r1(p.level0), r1(p.slope1), Math.round(p.knee * 100) / 100, r1(p.slope2)]);
 
-// Measure a plucked note - its inharmonicity, its tuning (cents from its note's), its partials, and its knock - or null, if
-// it has no partials
+// Measure a plucked note - its inharmonicity, its tuning (cents from its note's), its partials, its knock, and how much of it
+// is its note (its "share" - see partialsShare) - or null, if it has no partials
 export function measurePluck(samples, note, cutoff = 20) {
     const segment = highPass(samples, cutoff);
     const at = Math.round(0.1 * SR);
@@ -270,6 +301,6 @@ export function measurePluck(samples, note, cutoff = 20) {
     if (!analysis.partials.length) { return null; }
     return {
         'cents': 0, 'B': fixed.B, 'tuning': r1(100 * (pitch - note)), 'partials': keptPartials(analysis.partials),
-        'knock': measureNoteKnock(segment, analysis, fixed.f0)
+        'knock': measureNoteKnock(segment, analysis, fixed.f0), 'share': Math.round(100 * partialsShare(segment, fixed.f0, fixed.B)) / 100
     };
 }

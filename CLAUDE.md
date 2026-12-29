@@ -153,8 +153,9 @@ The library, `lib/`:
   rise per semitone), fitted to its recordings' knocks a tenth of a second in, and then moved so that the model's own
   notes measure as their recordings do there (`knockMove`, in `measure/gmodel.js`) - as a note starts, a synthesized
   note's partials, which start together, are measured as a knock themselves, so a knock isn't matched there, and it
-  isn't corrected by hand. The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
-  as much of it as is played.
+  isn't corrected by hand. A note is as long as its sounds are - until the last of its partials' two sounds (its
+  prompt sound and its aftersound) has faded to 60 dB below its strongest partial, eight seconds at most. The
+  synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`), as much of it as is played.
 - An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
   the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
   when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
@@ -289,11 +290,20 @@ The library, `lib/`:
   is played as loud as its neighbors, so a weak take's knock, and its recording's noise, were far too loud. The
   guitar's ff recordings of C3, G3, A#3, and D#4 are such (G3's strongest partial was its seventeenth, a ting), and
   their ff partials are their mf partials, brightened as the ff notes near them are
-  (`measure/guitar/glib.js`). A measured note starts at its loudest, so a note's
+  (`measure/guitar/glib.js`). A plucked note's recording is measured from its pluck - where its level first rises to
+  a quarter of its peak's (`pluckOnset`, in `measure/pluckedNote.js`): a recording's gate opens, and a finger touches
+  the string, as much as half a second before a quiet note's pluck, and what's measured from there is the noise before
+  the note. A partial that fades from its first frame started above the frame's level (its level at the frame's
+  middle) by its fade's - 6 dB at most (`START_MOST`). And a run's take that's mostly not its note - less than half of
+  its spectrum's peaks' power is at its partials (`partialsShare`), another note of its run or noise - is misread,
+  and is left out (`measure/pluckedAnalyze.js`). Each of the three is measurably nearer the recordings (the ear
+  model's distance between a recording and its synthesized note). A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
-  and the violin's from G4, as the string section's). A pizzicato note is short, so a run's notes are found by their
+  and the violin's from G4, as the string section's). The viola's pizzicato files are 96 kHz audio in files that say
+  44.1 kHz - they play more than an octave low - so they're written at their own speed first (`measure/rate.js`). The takes above C6, the library's highest
+  note, aren't used (few are kept, at the top of a violin's E string). A pizzicato note is short, so a run's notes are found by their
   onsets, aligned in order to the run's notes by pitch, and a misread note (cut short by a false onset, or far quieter
   than its neighbors) is left out - a note that's missing is between the notes around it. Each instrument's knock is its
   own (the data's `knocks` are the cello's, the viola's, and the violin's - the module plays a note with its

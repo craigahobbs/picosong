@@ -36,7 +36,10 @@ export function main(args, context) {
     const {root, log, ...rest} = scriptContext(context);
     const readJSON = (name, file) => JSON.parse(readFileSync(`${root}/pizz/${name}/${file}`, 'utf-8'));
     const instrumentOf = (note) => (note < 55 ? 'cello' : note < 67 ? 'viola' : 'violin');
-    const models = Object.fromEntries(NAMES.map((name) => [name, readJSON(name, 'model.json')]));
+    // The takes above the library's highest note aren't used - at the top of a violin's E string a pluck hardly rings, and
+    // few of its takes are kept, so a note that's missing below them is its nearest note below
+    const played = (model) => ({...model, 'notes': model.notes.filter(({note}) => note <= HIGH)});
+    const models = Object.fromEntries(NAMES.map((name) => [name, played(readJSON(name, 'model.json'))]));
     const notes = compactNotes((note, position) => tableAt(models[instrumentOf(note)], note, position), LOW, HIGH, FLOOR);
     evenNotes(notes, LOW, log);
     const knocks = NAMES.map((name) => {

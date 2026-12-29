@@ -100,8 +100,9 @@ export function peakNear(mag, binHz, frequency, width) {
     return {'frequency': (best + delta) * binHz, 'amplitude': Math.exp(b - 0.25 * (a - c) * delta), 'bin': best};
 }
 
-// The onset - where the level first rises well above the recording's noise (measured at its start), before its peak
-export function findOnset(samples) {
+// The onset - where the level first rises well above the recording's noise (measured at its start), before its peak - to
+// "least" of the peak, at least
+export function findOnset(samples, least = 0.03) {
     const win = 64;
     const rms = (start) => {
         let sum = 0;
@@ -112,7 +113,7 @@ export function findOnset(samples) {
     for (let ix = 0; ix < samples.length; ix++) { if (Math.abs(samples[ix]) > peak) { peak = Math.abs(samples[ix]); ixPeak = ix; } }
     let noise = 0;
     for (let start = 0; start < Math.min(ixPeak, 0.05 * SR) - win; start += win) { noise = Math.max(noise, rms(start)); }
-    const threshold = Math.max(6 * noise, 0.03 * peak);
+    const threshold = Math.max(6 * noise, least * peak);
     for (let start = 0; start < ixPeak; start += win / 2) {
         if (rms(start) > threshold) { return Math.max(0, start - win); }
     }
