@@ -1,7 +1,7 @@
 // Shared DSP helpers for the measuring scripts
 
 export const SR = 44100;
-export const noteFrequency = (note) => 440 * 2 ** ((note - 69) / 12);
+export const noteFrequency = (note, cents = 0) => 440 * 2 ** ((note - 69) / 12 + cents / 1200);
 export const dB = (amplitude) => 20 * Math.log10(Math.max(amplitude, 1e-9));
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const noteName = (note) => `${NAMES[note % 12]}${Math.floor(note / 12) - 1}`;
@@ -129,14 +129,13 @@ export function findHit(samples, from = 0, before = 0) {
     return Math.max(0, at - Math.round(before * SR));
 }
 
-// Least-squares line fit - [intercept, slope, rms residual]
-export function lineFit(xs, ys) {
-    const n = xs.length;
-    let sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; }
-    const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1);
-    const intercept = (sy - slope * sx) / n;
+// Least-squares line fit, of points that each have a weight (1, if they're not given) - [intercept, slope, rms residual]
+export function lineFit(xs, ys, ws = xs.map(() => 1)) {
+    let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let i = 0; i < xs.length; i++) { sw += ws[i]; sx += ws[i] * xs[i]; sy += ws[i] * ys[i]; sxx += ws[i] * xs[i] * xs[i]; sxy += ws[i] * xs[i] * ys[i]; }
+    const slope = (sw * sxy - sx * sy) / (sw * sxx - sx * sx || 1);
+    const intercept = (sy - slope * sx) / sw;
     let res = 0;
-    for (let i = 0; i < n; i++) { res += (ys[i] - intercept - slope * xs[i]) ** 2; }
-    return [intercept, slope, Math.sqrt(res / Math.max(n, 1))];
+    for (let i = 0; i < xs.length; i++) { res += ws[i] * (ys[i] - intercept - slope * xs[i]) ** 2; }
+    return [intercept, slope, Math.sqrt(res / (sw || 1))];
 }

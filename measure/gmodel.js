@@ -10,7 +10,7 @@
 // and ATTACK (milliseconds)
 
 import {KNOCK_BANDS, MID_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, pluckOnset} from './pluckedNote.js';
-import {SR, mean, median, peakOf} from './dsp.js';
+import {SR, lineFit, mean, median, noteFrequency, peakOf} from './dsp.js';
 import {distance, profile} from './ear.js';
 import {joinSamples, readWav, writeWav} from './wav.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -88,15 +88,11 @@ export function buildModel(notes, log) {
         const decay = Math.round(median(rows.map((r) => r.knock.decay)));
         for (const {note, knock, tuning} of rows) {
             const level = knockLevel(knock.bands);
-            const later = knockLaterSeconds(440 * 2 ** ((note + (tuning ?? 0) / 100 - 69) / 12));
-            xs.push(note); ys.push(level + (knock.decay - decay) * later);
+            const later = knockLaterSeconds(noteFrequency(note + (tuning ?? 0) / 100));
+            xs.push(note - 60); ys.push(level + (knock.decay - decay) * later);
             knock.bands.forEach((value, ix) => { if (value !== null && value > -95) { relative[ix].push(value - level); } });
         }
-        const n = xs.length;
-        const mx = xs.reduce((a, b) => a + b) / n, my = ys.reduce((a, b) => a + b) / n;
-        let sxy = 0, sxx = 0;
-        for (let i = 0; i < n; i++) { sxy += (xs[i] - mx) * (ys[i] - my); sxx += (xs[i] - mx) ** 2; }
-        const slope = sxy / sxx;
+        const [middleLevel, slope] = lineFit(xs, ys);
         let shape = relative.map((values) => (values.length >= 3 ? median(values) : null));
         // Fill the missing bands, and roll off the highest
         for (let ix = 0; ix < shape.length; ix++) {
@@ -107,7 +103,7 @@ export function buildModel(notes, log) {
             }
         }
         shape = shape.map((v) => Math.round(v * 10) / 10);
-        knocks[dyn] = {'level': [my + slope * (60 - mx), Math.round(slope * 100) / 100], shape, decay};
+        knocks[dyn] = {'level': [middleLevel, Math.round(slope * 100) / 100], shape, decay};
     }
 
     // A pp recording's fades are lost in the recording's hiss - its partials fade as the mf note's do (a piano's fades hardly
@@ -160,7 +156,7 @@ function knockMove(model, dyn, rows) {
     const notes = rows.map((row) => {
         const table = noteTable(model, row.note, dyn, false);
         const pitch = row.note + (row.tuning ?? 0) / 100;
-        const f0 = 440 * 2 ** ((pitch - 69) / 12 + table.cents / 1200);
+        const f0 = noteFrequency(pitch, table.cents);
         const analysis = {'partials': table.partials.map(([n]) => ({'frequency': n * f0 * Math.sqrt(1 + table.B * n * n)}))};
         const partials = withLead(synthesize(table, pitch, KNOCK_SECONDS, {'knock': false}));
         const bands = shape.map((value) => value + level + slope * (row.note - 60));
@@ -281,7 +277,7 @@ export function synthesize(table, note, seconds, {knock = true, knockDb = 0, att
     const out = new Float32Array(Math.round(seconds * SR));
     const knockGain = 10 ** (knockDb / 20);
     const attack = attackMs * SR / 1000;
-    const f0 = 440 * 2 ** ((note - 69) / 12 + table.cents / 1200);
+    const f0 = noteFrequency(note, table.cents);
     for (const [n, level0, s1, knee, s2] of table.partials) {
         const frequency = n * f0 * Math.sqrt(1 + table.B * n * n);
         if (frequency >= SR / 2 - 500) { continue; }

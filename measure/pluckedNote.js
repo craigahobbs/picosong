@@ -1,6 +1,6 @@
 // A plucked or struck note's measurements - its pitch and its inharmonicity, each partial's level and its two fades, and
 // its knock's noise (a piano's hammer's, a string's pluck's)
-import {SR, dB, findOnset, lineFit, noteFrequency, peakNear, spectrum} from './dsp.js';
+import {SR, dB, findOnset, lineFit, median, noteFrequency, peakNear, peakOf, spectrum} from './dsp.js';
 
 const MAXF = 16000;
 
@@ -32,7 +32,7 @@ export function truePitch(samples, note, start) {
     const binHz = SR / (mag.length * 2);
     let best = null;
     for (let cents = -80; cents <= 80; cents += 1) {
-        const f0 = 440 * 2 ** ((note + cents / 100 - 69) / 12);
+        const f0 = noteFrequency(note + cents / 100);
         let score = 0;
         for (let n = 1; n <= 8; n++) {
             const bin = n * f0 * Math.sqrt(1 + 1e-4 * n * n) / binHz;
@@ -50,7 +50,7 @@ export function fitPitch(samples, pitch, start) {
     const size = 32768;
     const mag = spectrum(samples, start, Math.min(size, 2 ** Math.floor(Math.log2(samples.length - start))), 2);
     const binHz = SR / (mag.length * 2);
-    const nominal = 440 * 2 ** ((pitch - 69) / 12);
+    const nominal = noteFrequency(pitch);
     const found = [];
     for (let n = 1; n <= 12; n++) {
         const peak = peakNear(mag, binHz, n * nominal, Math.max(2, 0.015 * n * nominal));
@@ -75,20 +75,9 @@ export function fitPitch(samples, pitch, start) {
 const PLUCK_LEAST = 0.25;
 export const pluckOnset = (samples) => findOnset(samples, PLUCK_LEAST);
 
-// A line fitted to weighted points (at more than one time) - its intercept, its slope, and its weighted RMS residual
-const FIT_WEIGHT = 30;
-function weightedLineFit(xs, ys, ws) {
-    let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (let i = 0; i < xs.length; i++) { sw += ws[i]; sx += ws[i] * xs[i]; sy += ws[i] * ys[i]; sxx += ws[i] * xs[i] * xs[i]; sxy += ws[i] * xs[i] * ys[i]; }
-    const slope = (sw * sxy - sx * sy) / (sw * sxx - sx * sx);
-    const intercept = (sy - slope * sx) / sw;
-    let res = 0;
-    for (let i = 0; i < xs.length; i++) { res += ws[i] * (ys[i] - intercept - slope * xs[i]) ** 2; }
-    return [intercept, slope, Math.sqrt(res / sw)];
-}
-
 // Measure a note's partials - its tuning and its inharmonicity are fitted to them, unless they're known ("fixed")
 const START_MOST = 6;
+const FIT_WEIGHT = 30;
 export function analyzeNote(samples, note, fixed = null) {
     const onset = pluckOnset(samples);
     const nominal = noteFrequency(note);
@@ -98,8 +87,7 @@ export function analyzeNote(samples, note, fixed = null) {
     const pad = 2;
     const mag = spectrum(samples, onset + Math.round(0.02 * SR), size, pad);
     const binHz = SR / (size * pad);
-    let peakAll = 0;
-    for (const value of mag) { peakAll = Math.max(peakAll, value); }
+    const peakAll = peakOf(mag);
     let f0 = nominal, B = note < 40 ? 3e-4 : note < 70 ? 2e-4 : 1e-3;
     let found = [];
     for (let pass = 0; pass < 4; pass++) {
@@ -137,14 +125,13 @@ export function analyzeNote(samples, note, fixed = null) {
     }
     const frameSize = Math.max(2048, 2 ** Math.ceil(Math.log2(5 * SR / f0)));
     const hop = 512;
-    const tPad = 2;
-    const tBinHz = SR / (frameSize * tPad);
+    const tBinHz = SR / (frameSize * pad);
     const seconds = Math.min((samples.length - onset) / SR - frameSize / SR, 30);
     const times = [];
     const tracks = partials.map(() => []);
     const floorTrack = [];
     for (let start = onset; (start - onset) / SR < seconds; start += hop * ((start - onset) / SR > 1.5 ? 4 : 1)) {
-        const frame = spectrum(samples, start, frameSize, tPad);
+        const frame = spectrum(samples, start, frameSize, pad);
         times.push((start - onset + frameSize / 2) / SR);
         partials.forEach(({frequency}, ix) => {
             const peak = peakNear(frame, tBinHz, frequency, Math.min(0.3 * f0, 1.5 * SR / frameSize));
@@ -153,8 +140,7 @@ export function analyzeNote(samples, note, fixed = null) {
         // A noise floor - the median magnitude between 2 and 8 kHz, between partials
         const values = [];
         for (let bin = Math.floor(2000 / tBinHz); bin < Math.floor(8000 / tBinHz); bin += 7) { values.push(frame[bin]); }
-        values.sort((a, b) => a - b);
-        floorTrack.push(values[Math.floor(values.length / 2)]);
+        floorTrack.push(median(values));
     }
 
     // Fit each partial's envelope with two straight lines in dB (a two-stage decay), from its peak to where it nears the floor
@@ -175,18 +161,18 @@ export function analyzeNote(samples, note, fixed = null) {
         }
         const xs = times.slice(ixPeak, ixEnd), ys = levels.slice(ixPeak, ixEnd);
         if (xs.length < 4) {
-            result.push({n, frequency, 'level': peakLevel, 'level0': peakLevel, 'slope1': -200, 'knee': 0, 'slope2': -200, 'end': times[ixEnd] ?? 0});
+            result.push({n, frequency, 'level0': peakLevel, 'slope1': -200, 'knee': 0, 'slope2': -200});
             return;
         }
         // Single line, and the best two-line fit (by its knee). A frame's weight is its level's - a tenth for each FIT_WEIGHT
         // dB below the partial's peak: a partial is heard while it's loud, and a fit that weighs its long, quiet end as much
         // misses a quick fall at its start.
         const ws = ys.map((y) => 10 ** ((y - peakLevel) / FIT_WEIGHT));
-        const [i0, s0, r0] = weightedLineFit(xs, ys, ws);
+        const [i0, s0, r0] = lineFit(xs, ys, ws);
         let best = {'level0': i0, 'slope1': s0, 'knee': xs[xs.length - 1], 'slope2': s0, 'rms': r0};
         for (let k = 3; k < xs.length - 3; k += Math.max(1, Math.floor(xs.length / 60))) {
             const ws1 = ws.slice(0, k + 1);
-            const [a1, b1, r1] = weightedLineFit(xs.slice(0, k + 1), ys.slice(0, k + 1), ws1);
+            const [a1, b1, r1] = lineFit(xs.slice(0, k + 1), ys.slice(0, k + 1), ws1);
             const kneeLevel = a1 + b1 * xs[k];
             // The second line starts at the knee level
             const xs2 = xs.slice(k).map((x) => x - xs[k]), ys2 = ys.slice(k).map((y) => y - kneeLevel), ws2 = ws.slice(k);
@@ -205,9 +191,9 @@ export function analyzeNote(samples, note, fixed = null) {
         // first frame did start above the frame's level, which is its level at the frame's middle - by its first fade's, but
         // no more than START_MOST: a few frames' fade, at a pluck, isn't measured well enough to follow it further.
         best.level0 = Math.min(best.level0, peakLevel + 1 + (ixPeak === 0 ? Math.min(-Math.min(best.slope1, 0) * xs[0], START_MOST) : 0));
-        result.push({n, frequency, 'level': peakLevel, ...best, 'end': xs[xs.length - 1]});
+        result.push({n, frequency, ...best});
     });
-    return {f0, B, 'cents': 1200 * Math.log2(f0 / nominal), 'peak': dB(peakAll), 'partials': result, times, tracks, 'trackN': partials.map(({n}) => n)};
+    return {f0, B, 'partials': result};
 }
 
 

@@ -22,7 +22,7 @@ const loudestFade = ([, , flat]) => {
     for (let k = 0; k < flat.length; k += 5) { partials.push(flat.slice(k, k + 5)); }
     return median(partials.sort((p, q) => q[1] - p[1]).slice(0, 3).map((p) => p[2]));
 };
-export function evenFades(notes, log) {
+function evenFades(notes, log) {
     const measuredFades = notes.slice(0, MEASURED_HIGH - LOW + 1).map(loudestFade);
     const allFade = median(measuredFades);
     const typicalFade = median(measuredFades.filter((fade) => fade >= DAMPED_RATIO * allFade));

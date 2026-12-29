@@ -3,7 +3,7 @@
 // notes' loudness is evened out. A note is [its tuning (cents), its inharmonicity, its partials at mf, and at ff - for each,
 // its number, its level, its first fade, its knee, and its second fade - and at pp, each partial's number and its level (its
 // fades are mf's)].
-import {aWeight, mean, median} from './dsp.js';
+import {aWeight, mean, median, noteFrequency} from './dsp.js';
 import {linesText, objectText, spliceData, valueText} from './splice.js';
 
 
@@ -34,7 +34,7 @@ export function loudnessShifts(notes, low) {
     // (the integral of two fading sounds' product over the half second)
     const together = (rateA, rateB) => (1 - Math.exp(-(rateA + rateB) * 0.5)) / (rateA + rateB);
     const loudness = notes.map(([cents, B, mf], ix) => {
-        const f0 = 440 * 2 ** ((ix + low - 69) / 12 + cents / 1200);
+        const f0 = noteFrequency(ix + low, cents);
         let energy = 0;
         for (let k = 0; k < mf.length; k += 5) {
             const [n, level, s1, knee, s2] = mf.slice(k, k + 5);

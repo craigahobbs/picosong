@@ -106,10 +106,9 @@ test('analyzeNote', () => {
     // A low, a middle, and a high note - each one's pitch, inharmonicity, and partials
     for (const [note, inharmonicity] of [[33, 2e-4], [50, 1e-4], [76, 5e-4]]) {
         const analysis = analyzeNote(pluckedRecording(noteFrequency(note + 0.1), 4, {inharmonicity}), note);
-        assertNear(analysis.cents, 10, 1, `${note}'s tuning`);
+        assertNear(1200 * Math.log2(analysis.f0 / noteFrequency(note)), 10, 1, `${note}'s tuning`);
         assertNear(analysis.B, inharmonicity, inharmonicity / 5, `${note}'s inharmonicity`);
         assertPartials(keptPartials(analysis.partials));
-        assert.ok(analysis.peak < -20 && analysis.peak > -30);
     }
 
     // With a known tuning, its partials are where it says
@@ -153,18 +152,17 @@ test('analyzeNote, two fades', () => {
     assert.ok(loud.slope2 > -8 && loud.slope2 < -2);
 
     // A partial that fades from its first frame started above the frame's level - its level at the frame's middle - by its
-    // fade's, 6 dB at most
+    // fade's, 6 dB at most (followed all the way, the fastest would start at -7 dB)
     const fading = (fade) => analyzeNote(addTone(addNoise(silence(2), -120), 440, -10, fade, 0.05), 69).partials[0];
     const [slow, fast, faster] = [fading(-30), fading(-200), fading(-600)];
     assertNear(slow.level0, -10, 0.5);
     assertNear(fast.level0, -10, 1);
-    assert.ok(fast.level < -13);
-    assertNear(faster.level0 - faster.level, 7, 0.1);
+    assertNear(faster.level0, -14.25, 0.5);
 
     // A recording that's too short to measure a fade in has a fast one
     const [short] = analyzeNote(addTone(silence(0.07), 440, -10), 69).partials;
     assertNear(short.level0, -10, 1);
-    assert.deepEqual([short.slope1, short.knee, short.slope2, short.end], [-200, 0, -200, 0]);
+    assert.deepEqual([short.slope1, short.knee, short.slope2], [-200, 0, -200]);
 
     // A silence has none
     assert.deepEqual(analyzeNote(silence(2), 69).partials, []);

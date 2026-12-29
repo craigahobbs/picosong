@@ -346,7 +346,7 @@ test('the mallets\' survey', (context) => {
 test('the mallets\' measurements', (context) => {
     const folder = measureFolder(context);
     const {root, lines} = folder;
-    const [c5, c6] = [72, 84].map(noteFrequency);
+    const [c5, c6] = [72, 84].map((note) => noteFrequency(note));
     writeMallet(root, 'marimba', [
         ['Marimba_C4_soft_rr1.wav', [[noteFrequency(72.2), -10, -10], [4 * c5, -20, -30]]],
         ['Marimba_C4_loud_rr1.wav', [[c5, -10, -10], [30, -10, -10]]],

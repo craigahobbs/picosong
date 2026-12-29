@@ -48,7 +48,7 @@ export function measureNote(samples, dyn, labeled) {
     if ((fitted && Math.abs(measured - note) > 0.4) || !isNote) { return {measured, 'row': null}; }
     const knock = note >= 48 ? measureNoteKnock(samples, analysis, analysis.f0) : null;
     return {measured, 'row': {
-        note, dyn, 'cents': Math.round(1200 * Math.log2(analysis.f0 / (440 * 2 ** ((note - 69) / 12))) * 10) / 10, 'B': analysis.B,
+        note, dyn, 'cents': Math.round(1200 * Math.log2(analysis.f0 / noteFrequency(note)) * 10) / 10, 'B': analysis.B,
         'partials': keptPartials(analysis.partials), 'knock': knock !== null && knock.decay < -80 ? knock : null
     }};
 }

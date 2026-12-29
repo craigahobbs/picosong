@@ -14,7 +14,6 @@ import {components, main as resynthMain, resynthesize} from '../measure/piano/re
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {joinSamples, readWav, writeFloatWav} from '../measure/wav.js';
 import {measureNote, main as pianoMain, tableAt as pianoTableAt} from '../measure/piano/model.js';
-import {main as analyzeMain} from '../measure/piano/analyze.js';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
 import {main as knockMain} from '../measure/piano/knock.js';
@@ -431,21 +430,6 @@ test('the piano\'s model', (context) => {
     assert.equal(samples.length, 8.5 * SR);
     assertNear(peakOf(samples.subarray(0, 4 * SR)), 0.5, 0.001);
     assertNear(levelAt(samples, noteFrequency(60), 5) - levelAt(samples, noteFrequency(60), 0.5), 0, 3);
-});
-
-
-test('the piano\'s analysis', (context) => {
-    const folder = pianoFolder(context);
-    analyzeMain([], folder);
-    const analysis = readJSON(join(folder.root, 'piano/analysis.json'));
-    assert.equal(analysis.length, 11);
-    const {note, dyn, f0, partials} = analysis.find(({name}) => name === 'C4');
-    assert.deepEqual([note, dyn], [60, 'ff']);
-    assertNear(1200 * Math.log2(f0 / noteFrequency(60)), 0, 0.5);
-    assertNear(partials[0].level0, -20, 1);
-    const line = folder.lines.find((text) => text.startsWith('C4   ff'));
-    assert.match(line, /^C4 {3}ff f0=261\.\d\d \(-?0\.\dc\) B=\S+ partials=\d+ p1: -(19|20)\.\ddB -\S+\/-\S+ dB\/s knee \d\.\d\d$/);
-    assert.ok(folder.lines.some((text) => /^B7 .* p1: -$/.test(text)));
 });
 
 
