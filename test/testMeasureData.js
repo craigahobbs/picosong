@@ -151,7 +151,10 @@ test('runScript', () => {
     assert.deepEqual(ran, []);
     runScript({'main': true}, main);
     assert.deepEqual(ran, [argv.slice(2)]);
-    assert.match(execFileSync(execPath, [join(measureRoot, 'epiano/proto.js'), '0.7'], {'encoding': 'utf-8'}), /^40 pp @0\.1s {4}0/);
+    // (the script prints as it would to a file - in a terminal, the test runner asks its tests' processes for colors)
+    const options = {'encoding': 'utf-8', 'env': {...env, 'FORCE_COLOR': '0'}};
+    const output = execFileSync(execPath, [join(measureRoot, 'epiano/proto.js'), '0.7'], options);
+    assert.match(output, /^40 pp @0\.1s {4}0/);
 });
 
 
