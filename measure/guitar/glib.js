@@ -15,12 +15,12 @@ const FLOOR = 50;
 // mean of its difference in those notes
 const partialNumbers = (partials) => partials.filter((value, ix) => ix % 5 === 0);
 function brightened(partials, others) {
-    const differences = new Map(partialNumbers(partials).map((n) => [n, []]));
+    const differences = new Map(partialNumbers(partials).map((number) => [number, []]));
     for (const [, , mf, ff] of others) {
         const ffNumbers = partialNumbers(ff);
-        partialNumbers(mf).forEach((n, ix) => {
-            const ixFf = ffNumbers.indexOf(n);
-            if (ixFf !== -1) { differences.get(n)?.push(ff[5 * ixFf + 1] - mf[5 * ix + 1]); }
+        partialNumbers(mf).forEach((number, ix) => {
+            const ixFf = ffNumbers.indexOf(number);
+            if (ixFf !== -1) { differences.get(number)?.push(ff[5 * ixFf + 1] - mf[5 * ix + 1]); }
         });
     }
     return partials.map((value, ix) => (

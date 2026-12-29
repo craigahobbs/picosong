@@ -12,9 +12,9 @@ const NOTE = 53;
 
 export function main([path], context) {
     const {root, log} = scriptContext(context);
-    const {B, tuning, partials} = measurePluck(readWav(path), NOTE);
-    writeFileSync(`${root}/sitar/raw.mf.json`, JSON.stringify([{'note': NOTE, 'dyn': 'mf', B, tuning, partials}]));
-    log('tuning', tuning, 'B', B.toExponential(2), 'partials', partials.length);
+    const {'B': inharmonicity, tuning, partials} = measurePluck(readWav(path), NOTE);
+    writeFileSync(`${root}/sitar/raw.mf.json`, JSON.stringify([{'note': NOTE, 'dyn': 'mf', 'B': inharmonicity, tuning, partials}]));
+    log('tuning', tuning, 'B', inharmonicity.toExponential(2), 'partials', partials.length);
     for (const partial of partials.slice(0, 40)) { log(' ', partial.join(' ')); }
 }
 runScript(import.meta, main);

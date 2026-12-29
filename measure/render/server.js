@@ -1,6 +1,7 @@
 // The render page's server (see render.js)
 import {extname, join, normalize, sep} from 'node:path';
 import {readFile, writeFile} from 'node:fs/promises';
+import {Buffer} from 'node:buffer';
 import {createServer} from 'node:http';
 
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json'};

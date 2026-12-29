@@ -1,8 +1,8 @@
 # measure
 
 The pipelines that generate the measured instruments' data in `lib/instruments/` - not part of the library or the
-application. They're tested (`test/measure/`, with 100% coverage), but not linted. Each folder downloads its
-recordings (`urls.txt`, or its page - `fetch.js`) into a `dl/` folder that isn't kept here, converts them to
+application. They're linted and tested (`test/measure/`, with 100% coverage), as the library is. Each folder downloads
+its recordings (`urls.txt`, or its page - `fetch.js`) into a `dl/` folder that isn't kept here, converts them to
 44.1 kHz mono float WAVs, measures them, and writes its instrument's data. The intermediate measurements (`*.json`) are
 kept, so that the data can be written again without the recordings.
 

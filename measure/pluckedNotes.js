@@ -15,14 +15,20 @@ export function compactNotes(tableOf, low, high, floor) {
     for (let note = low; note <= high; note++) {
         const tables = [0, 1, 2].map((position) => tableOf(note, position));
         const [pp, mf, ff] = tables.map(({partials}) => {
-            const top = Math.max(...partials.map((p) => p[1]));
-            return partials.filter((p) => p[1] >= top - floor);
+            const top = Math.max(...partials.map((partial) => partial[1]));
+            return partials.filter((partial) => partial[1] >= top - floor);
         });
-        const full = (ps) => ps.flatMap(([n, level, s1, knee, s2]) => [n, Math.round(level), Math.round(s1 * 10) / 10, Math.round(knee * 100) / 100, Math.round(s2 * 10) / 10]);
+        const round = (value, scale) => Math.round(value * scale) / scale;
+        const full = (ps) => ps.flatMap(
+            ([number, level, s1, knee, s2]) => [number, Math.round(level), round(s1, 10), round(knee, 100), round(s2, 10)]
+        );
         // A pp partial fades as its mf (or ff) partial does - it's kept only if there's one
-        const faded = new Set([...mf, ...ff].map(([n]) => n));
-        const ppKept = pp.filter(([n]) => faded.has(n));
-        notes.push([Math.round(tables[1].cents * 10) / 10, Number(tables[1].B.toPrecision(3)), full(mf), full(ff), ppKept.flatMap(([n, level]) => [n, Math.round(level)])]);
+        const faded = new Set([...mf, ...ff].map(([number]) => number));
+        const ppKept = pp.filter(([number]) => faded.has(number));
+        notes.push([
+            round(tables[1].cents, 10), Number(tables[1].B.toPrecision(3)), full(mf), full(ff),
+            ppKept.flatMap(([number, level]) => [number, Math.round(level)])
+        ]);
     }
     return notes;
 }
@@ -35,22 +41,23 @@ export function loudnessShifts(notes, low) {
     const rateOf = (fade) => -fade * Math.LN10 / 20;
     // (the integral of two fading sounds' product over the half second)
     const together = (rateA, rateB) => (1 - Math.exp(-(rateA + rateB) * 0.5)) / (rateA + rateB);
-    const loudness = notes.map(([cents, B, mf], ix) => {
+    const loudness = notes.map(([cents, inharmonicity, mf], ix) => {
         const f0 = noteFrequency(ix + low, cents);
         let energy = 0;
-        for (let k = 0; k < mf.length; k += 5) {
-            const [n, level, s1, knee, s2] = mf.slice(k, k + 5);
+        for (let start = 0; start < mf.length; start += 5) {
+            const [number, level, s1, knee, s2] = mf.slice(start, start + 5);
             const [first, second] = [Math.min(s1, -0.5), Math.min(s2, -0.3)];
-            const [prompt, after] = soundsOf([n, level, first, knee, second]);
+            const [prompt, after] = soundsOf([number, level, first, knee, second]);
             const [rate1, rate2] = [rateOf(first), rateOf(second)];
-            const f = n * f0 * Math.sqrt(1 + B * n * n);
-            energy += aWeight(f) ** 2 * (
-                prompt * prompt * together(rate1, rate1) + 2 * prompt * after * together(rate1, rate2) + after * after * together(rate2, rate2)
+            const frequency = number * f0 * Math.sqrt(1 + inharmonicity * number * number);
+            energy += aWeight(frequency) ** 2 * (
+                prompt * prompt * together(rate1, rate1) + 2 * prompt * after * together(rate1, rate2) +
+                after * after * together(rate2, rate2)
             );
         }
         return 10 * Math.log10(energy);
     });
-    const windowed = (values, half, reduce) => values.map((v, ix) => reduce(values.slice(Math.max(0, ix - half), ix + half + 1)));
+    const windowed = (values, half, reduce) => values.map((unused, ix) => reduce(values.slice(Math.max(0, ix - half), ix + half + 1)));
     const curve = windowed(windowed(loudness, 4, median), 4, mean);
     return loudness.map((value, ix) => Math.round(curve[ix] - value));
 }
@@ -59,10 +66,10 @@ export function loudnessShifts(notes, low) {
 export function evenNotes(notes, low, log) {
     const shifts = loudnessShifts(notes, low);
     notes.forEach((note, ix) => {
-        for (const k of [2, 3]) {
-            for (let j = 1; j < note[k].length; j += 5) { note[k][j] += shifts[ix]; }
+        for (const field of [2, 3]) {
+            for (let ixLevel = 1; ixLevel < note[field].length; ixLevel += 5) { note[field][ixLevel] += shifts[ix]; }
         }
-        for (let j = 1; j < note[4].length; j += 2) { note[4][j] += shifts[ix]; }
+        for (let ixLevel = 1; ixLevel < note[4].length; ixLevel += 2) { note[4][ixLevel] += shifts[ix]; }
     });
     log('shifts', shifts.join(' '));
 }

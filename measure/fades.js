@@ -13,7 +13,7 @@ const WINDOW_POINTS = 32;
 function windowPoints(weightOf) {
     const points = Array.from({'length': WINDOW_POINTS}, (unused, ix) => (ix + 0.5) / WINDOW_POINTS);
     const weights = points.map((at) => weightOf(0.5 - 0.5 * Math.cos(2 * Math.PI * at)));
-    const total = weights.reduce((a, b) => a + b);
+    const total = weights.reduce((sum, weight) => sum + weight);
     return points.map((at, ix) => [at - 0.5, weights[ix] / total]);
 }
 const HANN = windowPoints((value) => value);
@@ -46,18 +46,18 @@ function fitSum(start, times, levels, weights, size, startMost) {
     const row = new Float64Array(count);
     // The error of values, and what the next step needs of them
     const evaluate = (values) => {
-        for (let k = 0; k < fades; k++) {
-            rates[k] = Math.exp(values[2 * k + 1]);
-            const [gain, change] = levelGain(rates[k], size);
-            amplitudes[k] = Math.exp(values[2 * k]) * gain;
-            slopes[k] = change;
+        for (let ixFade = 0; ixFade < fades; ixFade++) {
+            rates[ixFade] = Math.exp(values[2 * ixFade + 1]);
+            const [gain, change] = levelGain(rates[ixFade], size);
+            amplitudes[ixFade] = Math.exp(values[2 * ixFade]) * gain;
+            slopes[ixFade] = change;
         }
         const normal = Array.from({'length': count}, () => new Float64Array(count)), gradient = new Float64Array(count);
         const add = (weight, difference) => {
-            for (let i = 0; i < count; i++) {
-                const weighted = weight * row[i], normalRow = normal[i];
-                gradient[i] -= weighted * difference;
-                for (let j = 0; j <= i; j++) { normalRow[j] += weighted * row[j]; }
+            for (let ixRow = 0; ixRow < count; ixRow++) {
+                const weighted = weight * row[ixRow], normalRow = normal[ixRow];
+                gradient[ixRow] -= weighted * difference;
+                for (let ixColumn = 0; ixColumn <= ixRow; ixColumn++) { normalRow[ixColumn] += weighted * row[ixColumn]; }
             }
             return weight * difference * difference;
         };
@@ -65,16 +65,25 @@ function fitSum(start, times, levels, weights, size, startMost) {
         for (let ix = 0; ix < times.length; ix++) {
             const time = times[ix];
             let sum = 0;
-            for (let k = 0; k < fades; k++) { row[2 * k] = amplitudes[k] * Math.exp(-rates[k] * time); sum += row[2 * k]; }
-            for (let k = 0; k < fades; k++) { row[2 * k] *= DB / sum; row[2 * k + 1] = row[2 * k] * (slopes[k] - rates[k] * time); }
+            for (let ixFade = 0; ixFade < fades; ixFade++) {
+                row[2 * ixFade] = amplitudes[ixFade] * Math.exp(-rates[ixFade] * time);
+                sum += row[2 * ixFade];
+            }
+            for (let ixFade = 0; ixFade < fades; ixFade++) {
+                row[2 * ixFade] *= DB / sum;
+                row[2 * ixFade + 1] = row[2 * ixFade] * (slopes[ixFade] - rates[ixFade] * time);
+            }
             error += add(weights[ix], DB * Math.log(sum) - levels[ix]);
         }
         // (the partial's start is no louder than it can be)
         let total = 0;
-        for (let k = 0; k < fades; k++) { total += Math.exp(values[2 * k]); }
+        for (let ixFade = 0; ixFade < fades; ixFade++) { total += Math.exp(values[2 * ixFade]); }
         const over = DB * Math.log(total) - startMost;
         if (over > 0) {
-            for (let k = 0; k < fades; k++) { row[2 * k] = DB * Math.exp(values[2 * k]) / total; row[2 * k + 1] = 0; }
+            for (let ixFade = 0; ixFade < fades; ixFade++) {
+                row[2 * ixFade] = DB * Math.exp(values[2 * ixFade]) / total;
+                row[2 * ixFade + 1] = 0;
+            }
             error += add(weights.length, over);
         }
         return {values, error, normal, gradient};
@@ -84,8 +93,10 @@ function fitSum(start, times, levels, weights, size, startMost) {
         const {values, error, normal, gradient} = best;
         while (best.values === values && damping < 1e6) {
             const move = solve(normal, gradient, damping);
-            const next = evaluate(values.map((value, k) => (
-                k % 2 === 0 ? value + move[k] : Math.min(Math.max(value + move[k], Math.log(RATE_LEAST)), Math.log(RATE_MOST))
+            const next = evaluate(values.map((value, ixValue) => (
+                ixValue % 2 === 0
+                    ? value + move[ixValue]
+                    : Math.min(Math.max(value + move[ixValue], Math.log(RATE_LEAST)), Math.log(RATE_MOST))
             )));
             if (next.error < error) { best = next; damping /= 5; } else { damping *= 4; }
         }
@@ -98,25 +109,31 @@ function fitSum(start, times, levels, weights, size, startMost) {
 function solve(normal, gradient, damping) {
     const count = gradient.length;
     const lower = Array.from({'length': count}, () => new Float64Array(count));
-    for (let i = 0; i < count; i++) {
-        for (let j = 0; j <= i; j++) {
-            let sum = normal[i][j] + (i === j ? damping * normal[i][i] + 1e-9 : 0);
-            for (let k = 0; k < j; k++) { sum -= lower[i][k] * lower[j][k]; }
-            lower[i][j] = i === j ? Math.sqrt(Math.max(sum, 1e-12)) : sum / lower[j][j];
+    for (let row = 0; row < count; row++) {
+        for (let column = 0; column <= row; column++) {
+            let sum = normal[row][column] + (row === column ? damping * normal[row][row] + 1e-9 : 0);
+            for (let ix = 0; ix < column; ix++) { sum -= lower[row][ix] * lower[column][ix]; }
+            lower[row][column] = row === column ? Math.sqrt(Math.max(sum, 1e-12)) : sum / lower[column][column];
         }
     }
-    const x = Float64Array.from(gradient);
-    for (let i = 0; i < count; i++) { for (let k = 0; k < i; k++) { x[i] -= lower[i][k] * x[k]; } x[i] /= lower[i][i]; }
-    for (let i = count - 1; i >= 0; i--) { for (let k = i + 1; k < count; k++) { x[i] -= lower[k][i] * x[k]; } x[i] /= lower[i][i]; }
-    return x;
+    const solution = Float64Array.from(gradient);
+    for (let row = 0; row < count; row++) {
+        for (let ix = 0; ix < row; ix++) { solution[row] -= lower[row][ix] * solution[ix]; }
+        solution[row] /= lower[row][row];
+    }
+    for (let row = count - 1; row >= 0; row--) {
+        for (let ix = row + 1; ix < count; ix++) { solution[row] -= lower[ix][row] * solution[ix]; }
+        solution[row] /= lower[row][row];
+    }
+    return solution;
 }
 
-// A partial's fades, fitted to its levels (dB) in frames ("size" seconds long) at times (their middles, seconds), each weighted - as they're
-// kept: its level at its start (dB - "startMost", at most), its first fade (dB per second), its knee - where the two fades' sounds are as
-// loud as each other (seconds) - and its second fade. A partial that one fade is as near to has one.
+// A partial's fades, fitted to its levels (dB) in frames ("size" seconds long) at times (their middles, seconds), each weighted -
+// as they're kept: its level at its start (dB - "startMost", at most), its first fade (dB per second), its knee - where the two
+// fades' sounds are as loud as each other (seconds) - and its second fade. A partial that one fade is as near to has one.
 const SINGLE = 0.05;
 export function fitFades(times, levels, weights, size, startMost) {
-    const total = weights.reduce((a, b) => a + b);
+    const total = weights.reduce((sum, weight) => sum + weight);
     const rms = (error) => Math.sqrt(error / total);
     const [level, slope] = lineFit(times, levels, weights);
     const rate = Math.min(Math.max(-slope / DB, RATE_LEAST), RATE_MOST);
@@ -130,7 +147,7 @@ export function fitFades(times, levels, weights, size, startMost) {
         ], times, levels, weights, size, startMost);
         if (best === null || fit.error < best.error) { best = fit; }
     }
-    const [first, second] = [best.values.slice(0, 2), best.values.slice(2)].sort((a, b) => b[1] - a[1]);
+    const [first, second] = [best.values.slice(0, 2), best.values.slice(2)].sort((fade1, fade2) => fade2[1] - fade1[1]);
     const [fadeFirst, fadeSecond] = [first, second].map(([, value]) => -DB * Math.exp(value));
     if (rms(best.error) >= rms(single.error) - SINGLE || fadeSecond - fadeFirst < 0.5) {
         const fade = -DB * Math.exp(logRate);

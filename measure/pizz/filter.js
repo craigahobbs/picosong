@@ -8,10 +8,12 @@ import {median} from '../dsp.js';
 
 
 export function keepPlucks(rows) {
-    const top = (row) => Math.max(...row.partials.map((p) => p[1]));
+    const top = (row) => Math.max(...row.partials.map((partial) => partial[1]));
     return rows.filter((row) => {
         if (row.seconds < 0.5) { return false; }
-        const near = rows.filter((other) => other !== row && other.dyn === row.dyn && Math.abs(other.note - row.note) <= 4 && other.seconds >= 0.5);
+        const near = rows.filter((other) => (
+            other !== row && other.dyn === row.dyn && Math.abs(other.note - row.note) <= 4 && other.seconds >= 0.5
+        ));
         return near.length < 2 || top(row) >= median(near.map(top)) - 12;
     });
 }
@@ -24,7 +26,8 @@ export function main(names, context) {
         const rows = JSON.parse(readFileSync(all, 'utf-8'));
         const kept = keepPlucks(rows);
         writeFileSync(raw, JSON.stringify(kept));
-        log(name, 'kept', kept.length, 'of', rows.length, 'dropped', rows.filter((r) => !kept.includes(r)).map((r) => `${r.dyn}.${r.note}`).join(' '));
+        const dropped = rows.filter((row) => !kept.includes(row)).map((row) => `${row.dyn}.${row.note}`);
+        log(name, 'kept', kept.length, 'of', rows.length, 'dropped', dropped.join(' '));
     }
 }
 runScript(import.meta, main);

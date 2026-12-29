@@ -304,14 +304,14 @@ test('atNote, encodeTake', () => {
     const bands = {'noise': takeBands(null, -50), 'attackNoise': takeBands(null, null, -40)};
     const recorded = [heldNote(60, 'mf', [0, -10], bands), heldNote(64, 'mf', [-4, -20], bands)];
     const at = (note) => {
-        const {below, above, 'm': measures} = atNote(recorded, note);
+        const {below, above, 'take': measures} = atNote(recorded, note);
         return [below.note, above.note, measures.levels];
     };
     assert.deepEqual([57, 60, 61, 64, 70].map(at), [
         [60, 60, [0, -10]], [60, 60, [0, -10]], [60, 64, [-1, -12.5]], [64, 64, [-4, -20]], [64, 64, [-4, -20]]
     ]);
-    assert.deepEqual(encodeTake(atNote(recorded, 61).m, 1).slice(0, 4), [[-1], [5], [2], 1]);
-    assert.deepEqual(encodeTake(atNote(recorded, 61, {'noiseBias': 0, 'fastMax': 1}).m, 1)[4].slice(0, 2), [-50, -99]);
+    assert.deepEqual(encodeTake(atNote(recorded, 61).take, 1).slice(0, 4), [[-1], [5], [2], 1]);
+    assert.deepEqual(encodeTake(atNote(recorded, 61, {'noiseBias': 0, 'fastMax': 1}).take, 1)[4].slice(0, 2), [-50, -99]);
 });
 
 

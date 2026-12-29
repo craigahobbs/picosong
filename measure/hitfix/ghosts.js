@@ -15,7 +15,8 @@ export function ghostTones(flat, scale = 1) {
     const tones = Array.from({'length': flat.length / 5}, (unused, ix) => [flat[5 * ix] * scale, flat[5 * ix + 1]]);
     return tones.flatMap(([frequency, level]) => {
         const louder = tones.find(([other, otherLevel]) => (
-            other !== frequency && otherLevel >= level && otherLevel - level < 10 && Math.abs(other - frequency) < 1.5 * SR / toneWindow(frequency)
+            other !== frequency && otherLevel >= level && otherLevel - level < 10 &&
+                Math.abs(other - frequency) < 1.5 * SR / toneWindow(frequency)
         ));
         return louder ? [`${frequency.toFixed(0)}~${louder[0].toFixed(0)}`] : [];
     });
@@ -25,7 +26,8 @@ export function main(args, context) {
     const {log} = scriptContext(context);
     const report = (name, hits) => {
         const bad = hits.filter(([, ghosts]) => ghosts.length);
-        log(name.padEnd(12), `${bad.length}/${hits.length} hits`, bad.slice(0, 4).map(([take, ghosts]) => `${take}: ${ghosts.join(',')}`).join('  '));
+        const ghostsText = bad.slice(0, 4).map(([take, ghosts]) => `${take}: ${ghosts.join(',')}`).join('  ');
+        log(name.padEnd(12), `${bad.length}/${hits.length} hits`, ghostsText);
     };
     for (const name of MALLETS) {
         report(name, instrumentData(name).map(([note, dynamic, tones]) => [`${note}/${dynamic}`, ghostTones(tones, noteFrequency(note))]));

@@ -36,36 +36,36 @@ as a Hohner Super 64's (a chromatic harmonica, recorded from C3) change from the
 // from the lowest note to the note (a level or a band that either doesn't have is the Special 20's). Its levels are of
 // the note's, so they're shifted to sum as its lowest's do, and its noise with them.
 const powerOf = (levels) => 10 * Math.log10(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
-export function lowered(m, low, lowAtNote) {
+export function lowered(take, low, lowAtNote) {
     const isLevel = (value) => value !== undefined && value !== null && value > -99;
-    const change = (key) => m[key].map((value, ix) => (
+    const change = (key) => take[key].map((value, ix) => (
         value !== null && isLevel(low[key][ix]) && isLevel(lowAtNote[key][ix]) ? value + lowAtNote[key][ix] - low[key][ix] : value
     ));
     const levels = change('levels');
-    const shift = powerOf(m.levels) - powerOf(levels);
+    const shift = powerOf(take.levels) - powerOf(levels);
     const shifted = (values) => values.map((value) => (isLevel(value) ? value + shift : value));
-    return {...m, 'levels': shifted(levels), 'noise': shifted(change('noise')), 'attackNoise': shifted(change('attackNoise'))};
+    return {...take, 'levels': shifted(levels), 'noise': shifted(change('noise')), 'attackNoise': shifted(change('attackNoise'))};
 }
 
 
 export function main(args, context) {
     const {root, log, ...rest} = scriptContext(context);
     const notes = JSON.parse(readFileSync(`${root}/harmonica/notes.json`, 'utf-8'))
-        .filter((n) => n.kind === 'Sustains').toSorted((a, b) => a.note - b.note);
+        .filter((take) => take.kind === 'Sustains').toSorted((take1, take2) => take1.note - take2.note);
     const report = [];
     const table = [];
     for (let note = LOW; note <= HIGH; note++) {
         table.push(takeRow(Object.entries(ARTICULATIONS).map(([dynamic, [articulation, lowArticulation]]) => {
-            const recorded = notes.filter((n) => n.harp.startsWith('Special20') && n.articulation === articulation);
-            let {m, below, above} = atNote(recorded, note);
+            const recorded = notes.filter((take) => take.harp.startsWith('Special20') && take.articulation === articulation);
+            let {take, below, above} = atNote(recorded, note);
             if (note < recorded[0].note) {
-                const lowRecorded = notes.filter((n) => n.harp === 'Super64' && n.articulation === lowArticulation);
+                const lowRecorded = notes.filter((other) => other.harp === 'Super64' && other.articulation === lowArticulation);
                 const lowAt = atNote(lowRecorded, note);
-                m = lowered(m, atNote(lowRecorded, recorded[0].note).m, lowAt.m);
+                take = lowered(take, atNote(lowRecorded, recorded[0].note).take, lowAt.take);
                 ({below, above} = lowAt);
             }
             report.push(`${noteName(note)}.${dynamic}:${takeNames(below, above)}`);
-            return encodeTake(m, harmonicCount(note));
+            return encodeTake(take, harmonicCount(note));
         })));
     }
     log(report.join(' '));

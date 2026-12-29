@@ -25,7 +25,8 @@ export function main(names, context) {
     for (const name of names) {
         for (const {file, note, dynamic} of measured[name]) {
             const recorded = readMono(`${root}/mallets/${name}/dl/${file}`).slice(0, 8 * SR);
-            log(name.padEnd(10), String(note).padStart(3), dynamic, 'rec', fallText(recorded), ' syn', fallText(measuredSamples(name, note, dynamic, SR)));
+            const synthesized = measuredSamples(name, note, dynamic, SR);
+            log(name.padEnd(10), String(note).padStart(3), dynamic, 'rec', fallText(recorded), ' syn', fallText(synthesized));
         }
     }
 }

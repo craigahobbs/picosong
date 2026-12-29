@@ -23,17 +23,18 @@ the dynamics. Its knocks are the banjo's (a pick's).`;
 export function main(args, context) {
     const {root, ...rest} = scriptContext(context);
     const guitar = JSON.parse(readFileSync(`${root}/eguitar/raw.json`, 'utf-8'));
-    const [{note, B, partials}] = JSON.parse(readFileSync(`${root}/sitar/raw.mf.json`, 'utf-8'));
-    const r1 = (x) => Math.round(x * 10) / 10;
-    const top = Math.max(...partials.map((p) => p[1]));
-    const kept = partials.filter((p) => p[1] >= top - FLOOR);
+    const [{note, 'B': inharmonicity, partials}] = JSON.parse(readFileSync(`${root}/sitar/raw.mf.json`, 'utf-8'));
+    const r1 = (value) => Math.round(value * 10) / 10;
+    const top = Math.max(...partials.map((partial) => partial[1]));
+    const kept = partials.filter((partial) => partial[1] >= top - FLOOR);
     const [ppShift, ffShift] = ['pp', 'ff'].map((dyn) => dynamicShift(guitar, dyn));
-    const ff = kept.map(([n, level, ...fades]) => [n, r1(level + ffShift(n)), ...fades]);
-    const pp = kept.map(([n, level]) => [n, r1(level + ppShift(n))]);
+    const ff = kept.map(([number, level, ...fades]) => [number, r1(level + ffShift(number)), ...fades]);
+    const pp = kept.map(([number, level]) => [number, r1(level + ppShift(number))]);
     const reference = Math.round(top);
     const knocks = banjo.data.knocks.map(({notes, levels, slopes, fades}) => (
         {notes, 'levels': levels.map((level) => r1(level - banjo.data.reference + reference)), slopes, fades}
     ));
-    writePlucked('sitar', DOC, {'low': note, reference, knocks, 'notes': [[0, Number(B.toPrecision(3)), kept.flat(), ff.flat(), pp.flat()]]}, rest);
+    const notes = [[0, Number(inharmonicity.toPrecision(3)), kept.flat(), ff.flat(), pp.flat()]];
+    writePlucked('sitar', DOC, {'low': note, reference, knocks, notes}, rest);
 }
 runScript(import.meta, main);

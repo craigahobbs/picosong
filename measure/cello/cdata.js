@@ -54,7 +54,7 @@ export function levelsEven(levelsTable, low, log) {
         return levels[lower - 1] * (1 - fraction) + levels[lower] * fraction;
     };
     const middle = (values) => {
-        const sorted = values.toSorted((a, b) => a - b), mid = sorted.length / 2;
+        const sorted = values.toSorted((value1, value2) => value1 - value2), mid = sorted.length / 2;
         return sorted.length % 2 ? sorted[Math.floor(mid)] : (sorted[mid - 1] + sorted[mid]) / 2;
     };
     let changed = 0;

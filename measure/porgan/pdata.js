@@ -39,14 +39,15 @@ even harmonics, and its 16' pipes' (an octave below the note) the odd.
 export function main(args, context) {
     const {root, log, ...rest} = scriptContext(context);
     const notes = JSON.parse(readFileSync(`${root}/porgan/notes.json`, 'utf-8'))
-        .filter((n) => !n.pedal && !(n.registration === 'quiet' && n.note < QUIET_LOW)).toSorted((a, b) => a.note - b.note);
+        .filter((take) => !take.pedal && !(take.registration === 'quiet' && take.note < QUIET_LOW))
+        .toSorted((take1, take2) => take1.note - take2.note);
     const report = [];
     const table = [];
     for (let note = LOW; note <= HIGH; note++) {
         const row = Object.entries(REGISTRATIONS).map(([dynamic, registration]) => {
-            const {m, below, above} = atNote(notes.filter((n) => n.registration === registration), note, OPTIONS);
+            const {take, below, above} = atNote(notes.filter((other) => other.registration === registration), note, OPTIONS);
             report.push(`${noteName(note)}.${dynamic}:${takeNames(below, above)}`);
-            return encodeTake(m, harmonicCount(note, 96, noteFrequency(note) / 2));
+            return encodeTake(take, harmonicCount(note, 96, noteFrequency(note) / 2));
         });
         // the note's harmonics are to the last that's within 60 dB of the note's level at any dynamic (the synthesizer leaves
         // out those below)

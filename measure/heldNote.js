@@ -23,15 +23,15 @@ export function track(samples, start, end, note, maxHarmonics = 48) {
         const mag = spectrum(samples, center - size / 2, size);
         // f0 from the first harmonics - weighted by their amplitude
         let sumF = 0, sumW = 0;
-        for (let n = 1; n <= Math.min(6, count); n++) {
-            const {amplitude, frequency} = peakNear(mag, binHz, n * f0, Math.max(0.25 * f0, 2 * binHz) / 2);
-            sumF += amplitude * frequency / n; sumW += amplitude;
+        for (let number = 1; number <= Math.min(6, count); number++) {
+            const {amplitude, frequency} = peakNear(mag, binHz, number * f0, Math.max(0.25 * f0, 2 * binHz) / 2);
+            sumF += amplitude * frequency / number; sumW += amplitude;
         }
         const measured = sumF / sumW;
         if (Math.abs(1200 * Math.log2(measured / nominal)) < 80) { f0 = measured; }
         const amps = new Float64Array(count);
-        for (let n = 1; n <= count; n++) {
-            amps[n - 1] = peakNear(mag, binHz, n * f0, Math.max(0.2 * f0, 1.5 * binHz)).amplitude;
+        for (let number = 1; number <= count; number++) {
+            amps[number - 1] = peakNear(mag, binHz, number * f0, Math.max(0.2 * f0, 1.5 * binHz)).amplitude;
         }
         frames.push({'time': (center - start) / SR, f0, amps, mag, size});
     }
@@ -41,7 +41,11 @@ export function track(samples, start, end, note, maxHarmonics = 48) {
 // The modulation of a value at a rate (Hz) - the values are the track's frames', less their mean: its depth, and its phase
 export function modulationAt(values, rate) {
     let re = 0, im = 0;
-    values.forEach((value, ix) => { const a = 2 * Math.PI * rate * ix * HOP / SR; re += value * Math.cos(a); im += value * Math.sin(a); });
+    values.forEach((value, ix) => {
+        const angle = 2 * Math.PI * rate * ix * HOP / SR;
+        re += value * Math.cos(angle);
+        im += value * Math.sin(angle);
+    });
     return {rate, 'depth': 2 * Math.hypot(re, im) / values.length, 'phase': Math.atan2(im, re)};
 }
 
@@ -84,36 +88,36 @@ export function analyzeNote(samples, start, end, note, maxHarmonics = 48) {
     // The pitch - its mean, its vibrato's rate and depth (cents), from the sustain's cents track
     const cents = sustain.map((frame) => 1200 * Math.log2(frame.f0 / nominal));
     const meanCents = mean(cents);
-    const dev = cents.map((c) => c - meanCents);
+    const dev = cents.map((value) => value - meanCents);
     const vibrato = modulation(dev);
-    const devRms = Math.sqrt(dev.reduce((a, d) => a + d * d, 0) / dev.length);
+    const devRms = Math.sqrt(dev.reduce((sum, value) => sum + value * value, 0) / dev.length);
 
     // Each harmonic's level (dB, of the sustain's median), its attack (seconds to 3 dB below), its movement with the vibrato
     // (dB per cent of the vibrato - a body resonance's slope), and its other fluctuation (dB RMS)
     const harmonics = [];
-    for (let n = 1; n <= count; n++) {
-        const levels = sustain.map((frame) => dB(frame.amps[n - 1]));
+    for (let number = 1; number <= count; number++) {
+        const levels = sustain.map((frame) => dB(frame.amps[number - 1]));
         const level = median(levels);
-        const all = frames.map((frame) => dB(frame.amps[n - 1]));
-        const attack = Math.max(0, all.findIndex((l) => l > level - 3)) * HOP / SR;
+        const all = frames.map((frame) => dB(frame.amps[number - 1]));
+        const attack = Math.max(0, all.findIndex((value) => value > level - 3)) * HOP / SR;
         // regression of the level on the cents deviation
         let sxy = 0, sxx = 0;
         const meanLevel = mean(levels);
-        levels.forEach((l, ix) => { sxy += (l - meanLevel) * dev[ix]; sxx += dev[ix] * dev[ix]; });
+        levels.forEach((value, ix) => { sxy += (value - meanLevel) * dev[ix]; sxx += dev[ix] * dev[ix]; });
         const slope = sxx > 0 ? sxy / sxx : 0;
         let res = 0;
-        levels.forEach((l, ix) => { res += (l - meanLevel - slope * dev[ix]) ** 2; });
+        levels.forEach((value, ix) => { res += (value - meanLevel - slope * dev[ix]) ** 2; });
         // the fast fluctuation - the level less its 0.3 s moving average
         const half = Math.round(0.15 * SR / HOP);
         let fastSum = 0, fastCount = 0;
         for (let ix = half; ix < levels.length - half; ix++) {
             let avg = 0;
-            for (let k = ix - half; k <= ix + half; k++) { avg += levels[k]; }
+            for (let ixNear = ix - half; ixNear <= ix + half; ixNear++) { avg += levels[ixNear]; }
             avg /= 2 * half + 1;
             fastSum += (levels[ix] - avg) ** 2; fastCount++;
         }
         const fast = fastCount > 0 ? Math.sqrt(fastSum / fastCount) : 0;
-        harmonics.push({n, level, attack, slope, 'jitter': Math.sqrt(res / levels.length), fast});
+        harmonics.push({level, attack, slope, 'jitter': Math.sqrt(res / levels.length), fast});
     }
 
     // The noise between the harmonics, in third-octave bands, in the sustain and in the attack's first 80 ms (dB, of a
@@ -123,10 +127,10 @@ export function analyzeNote(samples, start, end, note, maxHarmonics = 48) {
         for (const frame of picked) {
             const binHz = SR / frame.size;
             for (let bin = 2; bin < frame.mag.length; bin++) {
-                const f = bin * binHz;
-                const nearest = Math.round(f / frame.f0);
-                if (nearest >= 1 && Math.abs(f - nearest * frame.f0) < Math.max(0.25 * frame.f0, 3 * binHz)) { continue; }
-                const band = Math.round(3 * Math.log2(f / 50));
+                const frequency = bin * binHz;
+                const nearest = Math.round(frequency / frame.f0);
+                if (nearest >= 1 && Math.abs(frequency - nearest * frame.f0) < Math.max(0.25 * frame.f0, 3 * binHz)) { continue; }
+                const band = Math.round(3 * Math.log2(frequency / 50));
                 if (band < 0 || band >= NOISE_BANDS) { continue; }
                 bands[band].push(frame.mag[bin]);
             }

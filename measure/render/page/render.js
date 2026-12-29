@@ -50,7 +50,8 @@ export async function renderPage({sampleRate, stream, toWav}, window) {
             const [worst, total] = [Math.max(0, ...tasks), tasks.reduce((sum, duration) => sum + duration, 0)];
             lines.push(
                 `${name.padEnd(24)} first block ${first.toFixed(0)} ms, streamed ${streamed.toFixed(0)} ms, long tasks ${tasks.length} ` +
-                `worst ${worst.toFixed(0)} total ${total.toFixed(0)} ms, ${(channels[0].length / sampleRate).toFixed(1)} s, peak ${peak.toFixed(2)}`
+                `worst ${worst.toFixed(0)} total ${total.toFixed(0)} ms, ${(channels[0].length / sampleRate).toFixed(1)} s, ` +
+                `peak ${peak.toFixed(2)}`
             );
             await post(`/save/carnation-${build}-${name}-stream.wav`, toWav(channels, sampleRate));
         }

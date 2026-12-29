@@ -38,7 +38,8 @@ export function measureNote(samples, dyn, labeled) {
     const isNote = analysis.partials.length !== 0 && partialsShare(samples, analysis.f0, analysis.B) >= SHARE_LEAST;
     if ((fitted && Math.abs(measured - note) > 0.4) || !isNote) { return {measured, 'row': null}; }
     return {measured, 'row': {
-        note, dyn, 'string': 'any', 'fret': 0, 'from': 0, 'to': samples.length, 'cents': Math.round(1200 * Math.log2(analysis.f0 / noteFrequency(note)) * 10) / 10,
+        note, dyn, 'string': 'any', 'fret': 0, 'from': 0, 'to': samples.length,
+        'cents': Math.round(1200 * Math.log2(analysis.f0 / noteFrequency(note)) * 10) / 10,
         'B': analysis.B, 'tuning': 0, 'partials': keptPartials(analysis.partials)
     }};
 }
@@ -54,7 +55,7 @@ export function main(args, context) {
     const {root, log} = scriptContext(context);
     const directory = `${root}/piano`;
     const notes = [];
-    for (const file of readdirSync(`${directory}/ref`).filter((n) => n.endsWith('.wav') && !NOT_USED.includes(n)).sort()) {
+    for (const file of readdirSync(`${directory}/ref`).filter((name) => name.endsWith('.wav') && !NOT_USED.includes(name)).sort()) {
         const [, dyn, name] = file.split('.');
         const {measured, row} = measureNote(readWav(`${directory}/ref/${file}`), dyn, pitchNumber(name));
         if (row === null) { log('skip', file, measured.toFixed(2)); } else { notes.push({...row, file}); }

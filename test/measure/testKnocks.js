@@ -201,7 +201,7 @@ test('notePoints', () => {
     const recording = recordingOf(60, PARTIALS);
     const [long, short] = [recording, recording.subarray(0, SR / 2)].map((samples) => notePoints(rowOf(60, PARTIALS), samples));
     assert.equal(long.length, KNOCK_BANDS.length);
-    assert.deepEqual([long[14].x, long[14].size, long[14].isMost], [0, 2048, false]);
+    assert.deepEqual([long[14].position, long[14].size, long[14].isMost], [0, 2048, false]);
     assert.ok(short[14].points.length < long[14].points.length);
     assert.equal(short[14].points[0][1], long[14].points[0][1]);
     assert.ok(long[14].points[0][3] > long[14].points[20][3]);

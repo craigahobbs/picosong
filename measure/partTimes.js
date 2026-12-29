@@ -10,7 +10,9 @@ const LEAD = 0.05;
 export async function main([checkout = new URL('..', import.meta.url).pathname.slice(0, -1)], context) {
     const {log} = scriptContext(context);
     const [{MockAudioContext}, {Synth}, {songSteps, stepMs}, {pitchNumbers}, {parseSongMarkdown}] = await Promise.all(
-        ['test/audioMock.js', 'lib/synth.js', 'lib/steps.js', 'lib/music.js', 'lib/songMarkdownParser.js'].map((path) => import(`${checkout}/${path}`))
+        ['test/audioMock.js', 'lib/synth.js', 'lib/steps.js', 'lib/music.js', 'lib/songMarkdownParser.js'].map(
+            (path) => import(`${checkout}/${path}`)
+        )
     );
     const {songs} = parseSongMarkdown(readFileSync(`${checkout}/test/data/jukebox-originals.md`, 'utf-8')).album;
     let allWorst = 0, allTotal = 0;
@@ -33,11 +35,14 @@ export async function main([checkout = new URL('..', import.meta.url).pathname.s
             }
             parts.push(performance.now() - started);
         }
-        const worst = Math.max(...parts), total = parts.reduce((a, b) => a + b, 0);
+        const worst = Math.max(...parts), total = parts.reduce((sum, part) => sum + part, 0);
         allWorst = Math.max(allWorst, worst);
         allTotal += total;
         const instruments = [...new Set(Object.values(song.voices).map(({instrument}) => instrument))].join(',');
-        log(`${song.title.padEnd(28)} first ${parts[0].toFixed(0).padStart(5)} worst ${worst.toFixed(0).padStart(5)} total ${total.toFixed(0).padStart(6)} ms  ${instruments}`);
+        const [firstText, worstText, totalText] = [[parts[0], 5], [worst, 5], [total, 6]].map(
+            ([ms, width]) => ms.toFixed(0).padStart(width)
+        );
+        log(`${song.title.padEnd(28)} first ${firstText} worst ${worstText} total ${totalText} ms  ${instruments}`);
     }
     log(`ALL worst ${allWorst.toFixed(0)} total ${allTotal.toFixed(0)} ms`);
 }

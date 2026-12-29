@@ -15,7 +15,10 @@ const PERCUSSION = {
         'shaker': [['Mid_ShakerHighFaster_Down_rr1', 'Mid_ShakerLowFaster_Down_rr1', 'Mid_ShakerLowFaster_Up_rr1']],
         'tambourine': [['Tamb1_Hit_v1_rr1_Mid', 'Tamb1_Hit_v2_rr1_Mid', 'Tamb2_Hit_v2_rr2_Mid']],
         // (its tones above 10 kHz are measured only if they're subtracted)
-        'triangle': [['Triangle1_Hit_v1_rr2_Mid', 'Triangle1_Hit_v2_rr1_Mid', 'Triangle1_Hit_v2_rr2_Mid'], {'maxTones': 20}, {'maxFrequency': 18000}]
+        'triangle': [
+            ['Triangle1_Hit_v1_rr2_Mid', 'Triangle1_Hit_v2_rr1_Mid', 'Triangle1_Hit_v2_rr2_Mid'],
+            {'maxTones': 20}, {'maxFrequency': 18000}
+        ]
     },
     'latin': {
         'clap': [['Clap_rr1', 'Clap_rr2', 'Clap_rr4'], {'weighted': true}],
@@ -52,9 +55,11 @@ export function main([folder], context) {
     const result = {};
     for (const [name, [files, options, subtractOptions]] of Object.entries(PERCUSSION[folder])) {
         result[name] = files.map((file) => ({
-            file, ...analyzeHit(padHit(readFloats(`${root}/${folder}/mono/${file}.f32`)), {subtract, ...options, ...(subtract ? subtractOptions : {})})
+            file, ...analyzeHit(
+                padHit(readFloats(`${root}/${folder}/mono/${file}.f32`)), {subtract, ...options, ...(subtract ? subtractOptions : {})}
+            )
         }));
-        const {tones, bands} = result[name][1];
+        const [, {tones, bands}] = result[name];
         log(name.padEnd(11), 'tones', tonesText(tones, 6));
         log(''.padEnd(11), 'bands', bands.map(([level]) => level.toFixed(0)).join(' '));
     }

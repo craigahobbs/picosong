@@ -15,7 +15,7 @@ const TAKES = [['loud', 'Rode_Man3Open', ''], ['quiet', 'NT5_Man3Quiet', '_rr1']
 export function sustainBands(samples, lowest) {
     const binHz = SR / SIZE;
     const power = spectrum(samples, findHit(samples) + SR, SIZE).map((magnitude) => magnitude ** 2);
-    const sum = (values) => values.reduce((a, b) => a + b, 0);
+    const sum = (values) => values.reduce((total, value) => total + value, 0);
     const bands = [];
     for (let center = 63; center < 9000; center *= 2 ** (1 / 3)) {
         const band = power.subarray(Math.ceil(center * 2 ** (-1 / 6) / binHz), Math.ceil(center * 2 ** (1 / 6) / binHz));
@@ -35,9 +35,11 @@ export function main(args, context) {
                 measuredSamples('pipeOrgan', note, registration === 'quiet' ? 0 : 1, SR, {'seconds': 3})
             ].map((samples) => sustainBands(samples, 0.9 * noteFrequency(note - 12)));
             const differences = recorded.bands.map((level, ix) => (level > HEARD || synth.bands[ix] > HEARD ? synth.bands[ix] - level : 0));
-            const rms = Math.sqrt(differences.reduce((sum, value) => sum + value * value, 0) / differences.filter((value) => value !== 0).length);
+            const heard = differences.filter((value) => value !== 0).length;
+            const rms = Math.sqrt(differences.reduce((sum, value) => sum + value * value, 0) / heard);
             log(String(note).padEnd(3), registration.padEnd(5), 'floor rec', recorded.floor.toFixed(0), 'syn', synth.floor.toFixed(0),
-                ' band diffs (syn-rec, dB, where either is within 40 dB):', differences.map((value) => value.toFixed(0)).join(' '), ' rms', rms.toFixed(1));
+                ' band diffs (syn-rec, dB, where either is within 40 dB):',
+                differences.map((value) => value.toFixed(0)).join(' '), ' rms', rms.toFixed(1));
         }
     }
 }

@@ -30,6 +30,7 @@ export function main([path, countText = '12'], context) {
     const {log} = scriptContext(context);
     const rows = roughness(readMono(path));
     const middle = median(rows.map(([, rough]) => rough));
-    log('median', middle.toFixed(1), '| worst', rows.sort((a, b) => b[1] - a[1]).slice(0, Number(countText)).map(([second, rough]) => `${second}s:${(rough - middle).toFixed(1)}`).join(' '));
+    const roughest = rows.sort((row1, row2) => row2[1] - row1[1]).slice(0, Number(countText));
+    log('median', middle.toFixed(1), '| worst', roughest.map(([second, rough]) => `${second}s:${(rough - middle).toFixed(1)}`).join(' '));
 }
 runScript(import.meta, main);

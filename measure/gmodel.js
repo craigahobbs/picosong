@@ -16,7 +16,7 @@ export const DYNS = ['pp', 'mf', 'ff'];
 // The string that a note is played on - in the first position: the highest string whose open note is at or below it (the
 // lowest string, below them all)
 export function stringOf(note, strings) {
-    const names = Object.keys(strings).sort((a, b) => strings[a] - strings[b]);
+    const names = Object.keys(strings).sort((string1, string2) => strings[string1] - strings[string2]);
     return names.findLast((name) => strings[name] <= note) ?? names[0];
 }
 
@@ -38,10 +38,10 @@ export function modelRows(raw, folder) {
     const strings = stringsOf(folder);
     const notes = [];
     for (const dyn of DYNS) {
-        const noteNumbers = [...new Set(raw.filter((r) => r.dyn === dyn).map((r) => r.note))].sort((a, b) => a - b);
+        const noteNumbers = [...new Set(raw.filter((row) => row.dyn === dyn).map((row) => row.note))].sort((note1, note2) => note1 - note2);
         for (const note of noteNumbers) {
-            const candidates = raw.filter((r) => r.dyn === dyn && r.note === note).sort((a, b) => a.fret - b.fret);
-            const row = candidates.find((r) => strings !== null && r.string === stringOf(note, strings)) ?? candidates[0];
+            const candidates = raw.filter((take) => take.dyn === dyn && take.note === note).sort((take1, take2) => take1.fret - take2.fret);
+            const row = candidates.find((take) => strings !== null && take.string === stringOf(note, strings)) ?? candidates[0];
             notes.push({...row, 'B': Math.max(row.B, 1e-6)});
         }
     }
@@ -51,16 +51,16 @@ export function modelRows(raw, folder) {
 // The model of an instrument's notes (one for each note and dynamic). A pp recording's fades are lost in the recording's hiss -
 // its partials fade as the mf note's do (a piano's fades hardly change with its dynamic).
 export function buildModel(rows) {
-    const model = {'notes': rows.map(({note, dyn, cents, B, partials, file, from, to, string, tuning}) => (
-        {note, dyn, cents, B, partials, file, from, to, string, tuning}
+    const model = {'notes': rows.map(({note, dyn, cents, 'B': inharmonicity, partials, file, from, to, string, tuning}) => (
+        {note, dyn, cents, 'B': inharmonicity, partials, file, from, to, string, tuning}
     ))};
-    const r1 = (x) => Math.round(x * 10) / 10;
-    for (const row of model.notes.filter((n) => n.dyn === 'pp')) {
-        const byN = new Map(noteTable(model, row.note, 'mf').partials.map((p) => [p[0], p]));
+    const r1 = (value) => Math.round(value * 10) / 10;
+    for (const row of model.notes.filter((note) => note.dyn === 'pp')) {
+        const byN = new Map(noteTable(model, row.note, 'mf').partials.map((partial) => [partial[0], partial]));
         row.partials = row.partials.map((partial) => {
             if (!byN.has(partial[0])) { return partial; }
-            const [n, level, first, knee, second] = withFades(partial, byN.get(partial[0]));
-            return [n, r1(level), r1(first), Math.round(knee * 100) / 100, r1(second)];
+            const [number, level, first, knee, second] = withFades(partial, byN.get(partial[0]));
+            return [number, r1(level), r1(first), Math.round(knee * 100) / 100, r1(second)];
         });
     }
     return model;
@@ -69,7 +69,7 @@ export function buildModel(rows) {
 
 // A note's table for one dynamic - interpolated (in dB, by partial number) between the nearest measured notes
 function noteTable(model, note, dyn) {
-    const rows = model.notes.filter((n) => n.dyn === dyn).sort((a, b) => a.note - b.note);
+    const rows = model.notes.filter((row) => row.dyn === dyn).sort((row1, row2) => row1.note - row2.note);
     let below = null, above = null;
     for (const row of rows) {
         if (row.note <= note) { below = row; }
@@ -77,18 +77,18 @@ function noteTable(model, note, dyn) {
     }
     below ??= above; above ??= below;
     const span = above.note - below.note;
-    const t = span ? (note - below.note) / span : 0;
-    const lerp = (a, b) => a + (b - a) * t;
-    const mapB = new Map(below.partials.map((p) => [p[0], p]));
-    const mapA = new Map(above.partials.map((p) => [p[0], p]));
+    const fraction = span ? (note - below.note) / span : 0;
+    const lerp = (from, to) => from + (to - from) * fraction;
+    const mapB = new Map(below.partials.map((partial) => [partial[0], partial]));
+    const mapA = new Map(above.partials.map((partial) => [partial[0], partial]));
     const partials = [];
     const ns = new Set([...mapB.keys(), ...mapA.keys()]);
-    for (const n of [...ns].sort((a, b) => a - b)) {
-        const pb = mapB.get(n) ?? null, pa = mapA.get(n) ?? null;
+    for (const number of [...ns].sort((number1, number2) => number1 - number2)) {
+        const pb = mapB.get(number) ?? null, pa = mapA.get(number) ?? null;
         // A partial that one of the two hasn't - it fades toward that note
-        const missing = (p) => [n, p[1] - 15, p[2], p[3], p[4]];
-        const [b, a] = [pb ?? missing(pa), pa ?? missing(pb)];
-        partials.push([n, lerp(b[1], a[1]), lerp(b[2], a[2]), lerp(b[3], a[3]), lerp(b[4], a[4])]);
+        const missing = (partial) => [number, partial[1] - 15, partial[2], partial[3], partial[4]];
+        const [partialBelow, partialAbove] = [pb ?? missing(pa), pa ?? missing(pb)];
+        partials.push([number, ...[1, 2, 3, 4].map((ix) => lerp(partialBelow[ix], partialAbove[ix]))]);
     }
     return {'cents': lerp(below.cents, above.cents), 'B': Math.exp(lerp(Math.log(below.B), Math.log(above.B))), partials};
 }
@@ -96,16 +96,16 @@ function noteTable(model, note, dyn) {
 // A note's table at a dynamic position (0 pp, 1 mf, 2 ff)
 export function tableAt(model, note, position) {
     const ix = Math.min(Math.floor(position), 1);
-    const t = position - ix;
+    const fraction = position - ix;
     const lo = noteTable(model, note, DYNS[ix]), hi = noteTable(model, note, DYNS[ix + 1]);
-    const mapLo = new Map(lo.partials.map((p) => [p[0], p])), mapHi = new Map(hi.partials.map((p) => [p[0], p]));
+    const [mapLo, mapHi] = [lo, hi].map((table) => new Map(table.partials.map((partial) => [partial[0], partial])));
     const partials = [];
-    for (const n of [...new Set([...mapLo.keys(), ...mapHi.keys()])].sort((a, b) => a - b)) {
-        const a = mapLo.get(n) ?? [n, (mapHi.get(n)[1]) - 20, ...mapHi.get(n).slice(2)];
-        const b = mapHi.get(n) ?? [n, a[1] - 3, ...a.slice(2)];
-        partials.push(a.map((v, k) => (k === 0 ? n : v + (b[k] - v) * t)));
+    for (const number of [...new Set([...mapLo.keys(), ...mapHi.keys()])].sort((number1, number2) => number1 - number2)) {
+        const partialLo = mapLo.get(number) ?? [number, (mapHi.get(number)[1]) - 20, ...mapHi.get(number).slice(2)];
+        const partialHi = mapHi.get(number) ?? [number, partialLo[1] - 3, ...partialLo.slice(2)];
+        partials.push(partialLo.map((value, ixValue) => (ixValue === 0 ? number : value + (partialHi[ixValue] - value) * fraction)));
     }
-    return {'cents': lo.cents + (hi.cents - lo.cents) * t, 'B': lo.B + (hi.B - lo.B) * t, partials};
+    return {'cents': lo.cents + (hi.cents - lo.cents) * fraction, 'B': lo.B + (hi.B - lo.B) * fraction, partials};
 }
 
 

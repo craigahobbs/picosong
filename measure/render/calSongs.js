@@ -20,11 +20,11 @@ export function calibrationSong({name, low, high}, base) {
     for (let note = lowNote + margin; note <= highNote - margin; note++) { if (MAJOR.includes(note % 12)) { scale.push(note); } }
     const bars = [];
     for (let ix = 0; ix < 8; ix++) {
-        const n = (k) => [noteName(scale[(ix * 3 + k) % scale.length])];
+        const noteAt = (step) => [noteName(scale[(ix * 3 + step) % scale.length])];
         bars.push([
-            [[n(0), ['-']], [n(1), ['-']], [n(2), ['-']], [n(3), ['-']]],
-            [[n(0), ['-']], [['-'], ['-']], [['-'], ['-']], [['-'], []]],
-            [[n(0), []], [[], n(2)], [[], []], [n(4), ['-']]]
+            [[noteAt(0), ['-']], [noteAt(1), ['-']], [noteAt(2), ['-']], [noteAt(3), ['-']]],
+            [[noteAt(0), ['-']], [['-'], ['-']], [['-'], ['-']], [['-'], []]],
+            [[noteAt(0), []], [[], noteAt(2)], [[], []], [noteAt(4), ['-']]]
         ][ix % 3]);
     }
     const chords = bars.map(() => [{'quality': 'major', 'root': 'C'}]);
@@ -43,7 +43,8 @@ export function calibrationSong({name, low, high}, base) {
 // A song with its instrument's voices alone - its others rest
 export function soloSong(original, instrument) {
     const song = structuredClone(original);
-    const others = [...Object.keys(song.voices).filter((voice) => song.voices[voice].instrument !== instrument), ...Object.keys(song.drums)];
+    const otherVoices = Object.keys(song.voices).filter((voice) => song.voices[voice].instrument !== instrument);
+    const others = [...otherVoices, ...Object.keys(song.drums)];
     song.form = song.form.map((entry) => ({...entry, 'rest': others}));
     return song;
 }

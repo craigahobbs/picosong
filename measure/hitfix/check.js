@@ -30,11 +30,16 @@ export function lastingNoise(samples, seconds) {
 function* measuredHits(root) {
     const read = (folder) => Object.entries(JSON.parse(readFileSync(`${root}/${folder}/measured.json`, 'utf-8')));
     for (const [set, pathOf] of [
-        ['drums', (name, {vl}) => `mix/${name}.${vl}.f32`], ['perc', (name, {file}) => `mono/${file}.f32`], ['latin', (name, {file}) => `mono/${file}.f32`]
+        ['drums', (name, {vl}) => `mix/${name}.${vl}.f32`],
+        ['perc', (name, {file}) => `mono/${file}.f32`],
+        ['latin', (name, {file}) => `mono/${file}.f32`]
     ]) {
         for (const [name, takes] of read(set)) {
             for (const [dynamic, take] of takes.entries()) {
-                yield [set === 'drums' ? 'drum' : set, name, dynamic, () => readFloats(`${root}/${set}/${pathOf(name, take)}`), () => measuredHitSamples(name, dynamic, SR)];
+                yield [
+                    set === 'drums' ? 'drum' : set, name, dynamic,
+                    () => readFloats(`${root}/${set}/${pathOf(name, take)}`), () => measuredHitSamples(name, dynamic, SR)
+                ];
             }
         }
     }
@@ -44,7 +49,9 @@ function* measuredHits(root) {
             const take = `${note}/${dynamic}`;
             if (seen.has(name + take)) { continue; }
             seen.add(name + take);
-            yield ['mallet', name, take, () => readMono(`${root}/mallets/${name}/dl/${file}`), () => measuredSamples(name, note, dynamic, SR)];
+            yield [
+                'mallet', name, take, () => readMono(`${root}/mallets/${name}/dl/${file}`), () => measuredSamples(name, note, dynamic, SR)
+            ];
         }
     }
 }
@@ -64,10 +71,13 @@ export function main(names, context) {
         const cell = ({power, noise}) => `${power.toFixed(0).padStart(3)}/${noise.toFixed(0).padStart(3)}`;
         // the noise's excess, while the synthesized hit is still sounding
         const excess = Math.max(...recorded.map((rec, ix) => (
-            rec.seconds > 0.1 && synth[ix].power > -40 ? synth[ix].noise + synth[ix].power - Math.max(rec.noise + rec.power, -60) : -Infinity
+            rec.seconds > 0.1 && synth[ix].power > -40
+                ? synth[ix].noise + synth[ix].power - Math.max(rec.noise + rec.power, -60)
+                : -Infinity
         )));
         worst[name] = Math.max(worst[name] ?? -Infinity, excess);
-        log(set.padEnd(6), name.padEnd(12), String(take).padEnd(6), recorded.map((rec, ix) => `${rec.seconds}s rec ${cell(rec)} syn ${cell(synth[ix])}`).join(' | '),
+        const cells = recorded.map((rec, ix) => `${rec.seconds}s rec ${cell(rec)} syn ${cell(synth[ix])}`);
+        log(set.padEnd(6), name.padEnd(12), String(take).padEnd(6), cells.join(' | '),
             ' excess', excess.toFixed(0));
     }
     log("\nworst excess (dB) - the synthesized lasting noise over the recording's, relative to each hit's start:");

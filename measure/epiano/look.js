@@ -17,7 +17,9 @@ export function junkLevel(samples, f0, seconds) {
     for (let bin = 2; bin < mag.length; bin++) {
         const ratio = bin * binHz / f0;
         total += mag[bin] ** 2;
-        if (!isNear(ratio, f0) && !isNear(ratio / BELL_RATIO, BELL_RATIO * f0) && !isNear(ratio - BELL_RATIO, f0)) { junk += mag[bin] ** 2; }
+        if (!isNear(ratio, f0) && !isNear(ratio / BELL_RATIO, BELL_RATIO * f0) && !isNear(ratio - BELL_RATIO, f0)) {
+            junk += mag[bin] ** 2;
+        }
     }
     return 10 * Math.log10(junk / total);
 }
@@ -30,8 +32,11 @@ export function main(args, context) {
             const start = performance.now();
             const samples = electricPianoSamples(note, dynamic, SR, 8);
             const ms = performance.now() - start;
-            log(String(note).padStart(3), String(dynamic).padEnd(4), `${(samples.length / SR).toFixed(1).padStart(5)}s`, `${ms.toFixed(0).padStart(3)}ms pk`,
-                peakOf(samples).toFixed(2), '@20ms', harmonicsText(samples, f0, 0.02), ' @1s', harmonicsText(samples, f0, 1), ' junk', junkLevel(samples, f0, 0.02).toFixed(0));
+            log(
+                String(note).padStart(3), String(dynamic).padEnd(4), `${(samples.length / SR).toFixed(1).padStart(5)}s`,
+                `${ms.toFixed(0).padStart(3)}ms pk`, peakOf(samples).toFixed(2), '@20ms', harmonicsText(samples, f0, 0.02),
+                ' @1s', harmonicsText(samples, f0, 1), ' junk', junkLevel(samples, f0, 0.02).toFixed(0)
+            );
         }
     }
 }

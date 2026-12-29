@@ -67,7 +67,7 @@ export const momentsOf = (samples) => MOMENTS.filter(([start, size]) => Math.rou
 export const spectraOf = (samples, moments = MOMENTS) => (
     moments.map(([start, size]) => auditorySpectrum(samples, Math.round(start * SR), size))
 );
-export const loudestOf = (spectra) => spectra.reduce((peak, bands) => bands.reduce((a, b) => Math.max(a, b), peak), 0);
+export const loudestOf = (spectra) => spectra.reduce((peak, bands) => bands.reduce((loudest, level) => Math.max(loudest, level), peak), 0);
 
 // A note's profile - each moment's band levels (dB re the loudest band of the whole note), floored at -60
 export function profile(spectra) {
@@ -76,16 +76,16 @@ export function profile(spectra) {
 }
 
 // The distance between two profiles - per moment, the loudness-weighted mean absolute band difference (dB)
-export function distance(a, b) {
-    const perMoment = a.map((bandsA, m) => {
+export function distance(profile1, profile2) {
+    const perMoment = profile1.map((bandsA, ixMoment) => {
         let sum = 0, weights = 0;
         bandsA.forEach((levelA, ix) => {
-            const levelB = b[m][ix];
+            const levelB = profile2[ixMoment][ix];
             const weight = Math.max(0, Math.max(levelA, levelB) + 60) / 60;
             sum += weight * Math.abs(levelA - levelB);
             weights += weight;
         });
         return weights ? sum / weights : 0;
     });
-    return {'total': perMoment.reduce((x, y) => x + y, 0) / perMoment.length, perMoment};
+    return {'total': perMoment.reduce((sum, value) => sum + value, 0) / perMoment.length, perMoment};
 }

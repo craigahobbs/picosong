@@ -20,7 +20,7 @@ export {aWeight} from '../lib/instruments/util.js';
 
 // The middle of the values (the upper of two), and their mean
 export const median = (values) => Float64Array.from(values).sort()[Math.floor(values.length / 2)];
-export const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+export const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // The largest magnitude of samples, and their RMS from a sample to another
 export function peakOf(samples) {
@@ -36,53 +36,63 @@ export function rmsOf(samples, start = 0, end = samples.length) {
 
 // A size's turns - for each pair of the transform's passes, its butterflies' (cosines and sines, in the order they're used)
 const fftTurns = new Map();
-function turnsOf(n) {
-    if (!fftTurns.has(n)) {
+function turnsOf(size) {
+    if (!fftTurns.has(size)) {
         const passes = [];
-        let quarter = Math.log2(n) % 2 === 0 ? 1 : 2;
-        for (; quarter < n; quarter *= 4) {
+        let quarter = Math.log2(size) % 2 === 0 ? 1 : 2;
+        for (; quarter < size; quarter *= 4) {
             const turns = new Float64Array(6 * quarter);
-            for (let k = 0; k < quarter; k++) {
-                for (let m = 1; m <= 3; m++) {
-                    const angle = -2 * Math.PI * m * k / (4 * quarter);
-                    turns[6 * k + 2 * m - 2] = Math.cos(angle);
-                    turns[6 * k + 2 * m - 1] = Math.sin(angle);
+            for (let step = 0; step < quarter; step++) {
+                for (let part = 1; part <= 3; part++) {
+                    const angle = -2 * Math.PI * part * step / (4 * quarter);
+                    turns[6 * step + 2 * part - 2] = Math.cos(angle);
+                    turns[6 * step + 2 * part - 1] = Math.sin(angle);
                 }
             }
             passes.push({quarter, turns});
         }
-        fftTurns.set(n, passes);
+        fftTurns.set(size, passes);
     }
-    return fftTurns.get(n);
+    return fftTurns.get(size);
 }
 
 // The Fourier transform, in place - its size is a power of two. Two of its passes are done together (radix 4).
 export function fft(re, im) {
-    const n = re.length;
-    for (let i = 1, j = 0; i < n; i++) {
-        let bit = n >> 1;
-        for (; j & bit; bit >>= 1) { j ^= bit; }
-        j ^= bit;
-        if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
-    }
-    if (Math.log2(n) % 2 === 1) {
-        for (let a = 0; a < n; a += 2) {
-            const bRe = re[a + 1], bIm = im[a + 1];
-            re[a + 1] = re[a] - bRe; im[a + 1] = im[a] - bIm; re[a] += bRe; im[a] += bIm;
+    const size = re.length;
+    for (let ix = 1, reversed = 0; ix < size; ix++) {
+        let bit = size >> 1;
+        for (; reversed & bit; bit >>= 1) { reversed ^= bit; }
+        reversed ^= bit;
+        if (ix < reversed) {
+            let swapped = re[ix];
+            re[ix] = re[reversed];
+            re[reversed] = swapped;
+            swapped = im[ix];
+            im[ix] = im[reversed];
+            im[reversed] = swapped;
         }
     }
-    for (const {quarter, turns} of turnsOf(n)) {
-        for (let i = 0; i < n; i += 4 * quarter) {
-            for (let k = 0, t = 0; k < quarter; k++, t += 6) {
-                const a = i + k, b = a + quarter, c = b + quarter, d = c + quarter;
+    if (Math.log2(size) % 2 === 1) {
+        for (let ix = 0; ix < size; ix += 2) {
+            const bRe = re[ix + 1], bIm = im[ix + 1];
+            re[ix + 1] = re[ix] - bRe; im[ix + 1] = im[ix] - bIm; re[ix] += bRe; im[ix] += bIm;
+        }
+    }
+    for (const {quarter, turns} of turnsOf(size)) {
+        for (let start = 0; start < size; start += 4 * quarter) {
+            for (let step = 0, ixTurn = 0; step < quarter; step++, ixTurn += 6) {
+                const ixA = start + step, ixB = ixA + quarter, ixC = ixB + quarter, ixD = ixC + quarter;
                 // (the bits are reversed, so the second quarter is the third's turn)
-                const bRe = re[b] * turns[t + 2] - im[b] * turns[t + 3], bIm = re[b] * turns[t + 3] + im[b] * turns[t + 2];
-                const cRe = re[c] * turns[t] - im[c] * turns[t + 1], cIm = re[c] * turns[t + 1] + im[c] * turns[t];
-                const dRe = re[d] * turns[t + 4] - im[d] * turns[t + 5], dIm = re[d] * turns[t + 5] + im[d] * turns[t + 4];
-                const sRe = re[a] + bRe, sIm = im[a] + bIm, tRe = re[a] - bRe, tIm = im[a] - bIm;
+                const bRe = re[ixB] * turns[ixTurn + 2] - im[ixB] * turns[ixTurn + 3];
+                const bIm = re[ixB] * turns[ixTurn + 3] + im[ixB] * turns[ixTurn + 2];
+                const cRe = re[ixC] * turns[ixTurn] - im[ixC] * turns[ixTurn + 1];
+                const cIm = re[ixC] * turns[ixTurn + 1] + im[ixC] * turns[ixTurn];
+                const dRe = re[ixD] * turns[ixTurn + 4] - im[ixD] * turns[ixTurn + 5];
+                const dIm = re[ixD] * turns[ixTurn + 5] + im[ixD] * turns[ixTurn + 4];
+                const sRe = re[ixA] + bRe, sIm = im[ixA] + bIm, tRe = re[ixA] - bRe, tIm = im[ixA] - bIm;
                 const uRe = cRe + dRe, uIm = cIm + dIm, vRe = cRe - dRe, vIm = cIm - dIm;
-                re[a] = sRe + uRe; im[a] = sIm + uIm; re[c] = sRe - uRe; im[c] = sIm - uIm;
-                re[b] = tRe + vIm; im[b] = tIm - vRe; re[d] = tRe - vIm; im[d] = tIm + vRe;
+                re[ixA] = sRe + uRe; im[ixA] = sIm + uIm; re[ixC] = sRe - uRe; im[ixC] = sIm - uIm;
+                re[ixB] = tRe + vIm; im[ixB] = tIm - vRe; re[ixD] = tRe - vIm; im[ixD] = tIm + vRe;
             }
         }
     }
@@ -135,10 +145,10 @@ export function peakNear(mag, binHz, frequency, width) {
     let best = -1;
     for (let ix = lo; ix <= hi; ix++) { if (best < 0 || mag[ix] > mag[best]) { best = ix; } }
     if (best < 0) { return null; }
-    const a = Math.log(mag[best - 1] + 1e-12), b = Math.log(mag[best] + 1e-12), c = Math.log(mag[best + 1] + 1e-12);
-    const denom = a - 2 * b + c;
-    const delta = denom >= 0 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / denom));
-    return {'frequency': (best + delta) * binHz, 'amplitude': Math.exp(b - 0.25 * (a - c) * delta), 'bin': best};
+    const below = Math.log(mag[best - 1] + 1e-12), middle = Math.log(mag[best] + 1e-12), above = Math.log(mag[best + 1] + 1e-12);
+    const denom = below - 2 * middle + above;
+    const delta = denom >= 0 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (below - above) / denom));
+    return {'frequency': (best + delta) * binHz, 'amplitude': Math.exp(middle - 0.25 * (below - above) * delta), 'bin': best};
 }
 
 // The onset - where the level first rises well above the recording's noise (measured at its start), before its peak - to
@@ -172,10 +182,16 @@ export function findHit(samples, from = 0, before = 0) {
 // Least-squares line fit, of points that each have a weight (1, if they're not given) - [intercept, slope, rms residual]
 export function lineFit(xs, ys, ws = xs.map(() => 1)) {
     let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (let i = 0; i < xs.length; i++) { sw += ws[i]; sx += ws[i] * xs[i]; sy += ws[i] * ys[i]; sxx += ws[i] * xs[i] * xs[i]; sxy += ws[i] * xs[i] * ys[i]; }
+    for (let ix = 0; ix < xs.length; ix++) {
+        sw += ws[ix];
+        sx += ws[ix] * xs[ix];
+        sy += ws[ix] * ys[ix];
+        sxx += ws[ix] * xs[ix] * xs[ix];
+        sxy += ws[ix] * xs[ix] * ys[ix];
+    }
     const slope = (sw * sxy - sx * sy) / (sw * sxx - sx * sx || 1);
     const intercept = (sy - slope * sx) / sw;
     let res = 0;
-    for (let i = 0; i < xs.length; i++) { res += ws[i] * (ys[i] - intercept - slope * xs[i]) ** 2; }
+    for (let ix = 0; ix < xs.length; ix++) { res += ws[ix] * (ys[ix] - intercept - slope * xs[ix]) ** 2; }
     return [intercept, slope, Math.sqrt(res / (sw || 1))];
 }

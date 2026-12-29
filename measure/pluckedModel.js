@@ -97,28 +97,30 @@ export function simplifyModel(model, log) {
         for (const [ix, recordedNote] of recordedNotes.entries()) {
             const want = notesNear(model, recordedNotes, ix);
             const isSame = (partials) => {
-                const previous = recordedNote[2];
+                const [, , previous] = recordedNote;
                 recordedNote[2] = partials;
                 if (notesNear(model, recordedNotes, ix) === want) { return true; }
                 recordedNote[2] = previous;
                 return false;
             };
             const order = [];
-            for (let k = 0; k < recordedNote[2].length; k += 5) { order.push([recordedNote[2][k], recordedNote[2][k + 1]]); }
+            for (let start = 0; start < recordedNote[2].length; start += 5) {
+                order.push([recordedNote[2][start], recordedNote[2][start + 1]]);
+            }
             total += order.length;
             count += 1;
-            for (const [n] of order.sort((a, b) => a[1] - b[1])) {
-                const k = recordedNote[2].findIndex((value, ixValue) => ixValue % 5 === 0 && value === n);
-                if (isSame(recordedNote[2].toSpliced(k, 5))) { removed++; }
+            for (const [number] of order.sort((partial1, partial2) => partial1[1] - partial2[1])) {
+                const start = recordedNote[2].findIndex((value, ixValue) => ixValue % 5 === 0 && value === number);
+                if (isSame(recordedNote[2].toSpliced(start, 5))) { removed++; }
             }
         }
     }
     for (const recordedNotes of model.recorded) {
         for (const [ix, recordedNote] of recordedNotes.entries()) {
             const want = notesNear(model, recordedNotes, ix);
-            const partials = recordedNote[2];
-            recordedNote[2] = partials.map((value, k) => {
-                const scale = [1, 1, 10, 100, 10][k % 5];
+            const [, , partials] = recordedNote;
+            recordedNote[2] = partials.map((value, ixValue) => {
+                const scale = [1, 1, 10, 100, 10][ixValue % 5];
                 return Math.round(value * scale) / scale;
             });
             if (notesNear(model, recordedNotes, ix) === want) { rounded++; } else { recordedNote[2] = partials; }
@@ -137,8 +139,8 @@ export function main([folder], context) {
     const model = {
         low, high, 'floor': FLOOR, 'reference': 0, 'knocks': dynamics.map((dyn) => knocks[dyn]),
         'shifts': Array.from({'length': high - low + 1}, () => 0),
-        'recorded': dynamics.map((dyn) => source.notes.filter((n) => n.dyn === dyn).sort((a, b) => a.note - b.note).map(
-            ({note, B, partials}) => [note, Number(B.toPrecision(6)), partials.flat()]
+        'recorded': dynamics.map((dyn) => source.notes.filter((row) => row.dyn === dyn).sort((row1, row2) => row1.note - row2.note).map(
+            ({note, 'B': inharmonicity, partials}) => [note, Number(inharmonicity.toPrecision(6)), partials.flat()]
         ))
     };
     const expand = () => pluckedData({...model, 'recorded': three(model.recorded)}).notes;
@@ -149,7 +151,8 @@ export function main([folder], context) {
     simplifyModel(model, log);
 
     const bytes = spliceData(name, {
-        'name': `${name}Data`, 'doc': documentation(about, isOneDynamic ? 'at its one dynamic' : 'at pp, at mf, and at ff'), 'type': 'Object',
+        'name': `${name}Data`, 'type': 'Object',
+        'doc': documentation(about, isOneDynamic ? 'at its one dynamic' : 'at pp, at mf, and at ff'),
         'text': objectText({
             low, high, 'floor': FLOOR, 'reference': model.reference, 'knocks': linesText(model.knocks.map(valueText), '    '),
             'shifts': valueText(model.shifts),

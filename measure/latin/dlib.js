@@ -25,11 +25,15 @@ its tones and its noise:
 
 export function main(args, context) {
     const {root, lib, log} = scriptContext(context);
-    const readAll = (file) => Object.assign({}, ...['drums', 'perc', 'latin'].map((folder) => JSON.parse(readFileSync(`${root}/${folder}/${file}`, 'utf-8'))));
+    const readAll = (file) => (
+        Object.assign({}, ...['drums', 'perc', 'latin'].map((folder) => JSON.parse(readFileSync(`${root}/${folder}/${file}`, 'utf-8'))))
+    );
     const measured = readAll('measured.json');
     const shifts = readAll('shifts.json');
     // a shaker's bands below 250 Hz are its recording's rumble
-    for (const hit of measured.shaker) { hit.bands = hit.bands.map((band, ix) => (25 * 2 ** (ix / 3) < 250 ? [-120, 0, -200, 0.05, -200] : band)); }
+    for (const hit of measured.shaker) {
+        hit.bands = hit.bands.map((band, ix) => (25 * 2 ** (ix / 3) < 250 ? [-120, 0, -200, 0.05, -200] : band));
+    }
     const sounds = Object.entries(measured).map(([name, hits]) => [
         name, linesText(hits.map((hit, ix) => valueText(hitData(hit, shifts[name][ix], 1, 60))), '    ')
     ]);

@@ -40,7 +40,9 @@ const STEPS = {
     },
     'write': ({quiet}) => {
         // (the sitar's knocks are the banjo's)
-        for (const writer of [pianoMain, guitarMain, bassMain, electricGuitarMain, banjoMain, pizzicatoMain, sitarMain]) { writer([], quiet); }
+        for (const writer of [pianoMain, guitarMain, bassMain, electricGuitarMain, banjoMain, pizzicatoMain, sitarMain]) {
+            writer([], quiet);
+        }
         for (const folder of ['ebass', 'harp', 'harpsi']) { pluckedModelMain([folder], quiet); }
     }
 };

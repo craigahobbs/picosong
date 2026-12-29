@@ -22,7 +22,8 @@ export function takeSpan(samples) {
 
 // A take's line, printed
 export const takeLine = ({note, cents, level, attack, seconds, vibrato}) => [
-    noteName(note).padEnd(4), `${cents.toFixed(0).padStart(4)}c`, `level ${level.toFixed(1).padStart(6)} attack ${attack.toFixed(2)} len ${seconds.toFixed(1)}`,
+    noteName(note).padEnd(4), `${cents.toFixed(0).padStart(4)}c`,
+    `level ${level.toFixed(1).padStart(6)} attack ${attack.toFixed(2)} len ${seconds.toFixed(1)}`,
     `vib ${vibrato.rate.toFixed(1)}Hz ${vibrato.depth.toFixed(1)}c`
 ];
 

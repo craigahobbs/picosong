@@ -89,10 +89,10 @@ export function findNotes(samples, expected) {
 // Each note's score in a spectrum - its first five harmonics' log magnitudes
 export const noteScores = (mag, binHz, notes) => notes.map((note) => {
     let score = 0;
-    for (let n = 1; n <= 5; n++) {
-        const bin = n * noteFrequency(note) / binHz;
+    for (let number = 1; number <= 5; number++) {
+        const bin = number * noteFrequency(note) / binHz;
         let peak = 0;
-        for (let b = Math.floor(bin - 1); b <= Math.ceil(bin + 1); b++) { peak = Math.max(peak, mag[b] ?? 0); }
+        for (let ixBin = Math.floor(bin - 1); ixBin <= Math.ceil(bin + 1); ixBin++) { peak = Math.max(peak, mag[ixBin] ?? 0); }
         score += Math.log(peak + 1e-9);
     }
     return score;
@@ -107,7 +107,7 @@ export function segments(samples, silent = false) {
     const levels = [];
     for (let start = 0; start + hop <= samples.length; start += hop) { levels.push(dB(rmsOf(samples, start, start + hop))); }
     // the floor is the recording's noise around its notes (between them it's digitally silent)
-    const sorted = levels.filter((level) => level > -150).toSorted((a, b) => a - b);
+    const sorted = levels.filter((level) => level > -150).toSorted((level1, level2) => level1 - level2);
     const floor = sorted[Math.floor(sorted.length * 0.2)];
     const peak = sorted[Math.floor(sorted.length * 0.995)];
     const threshold = Math.min(Math.max(floor + 15, peak - 40), silent ? peak - 20 : Infinity);
@@ -139,7 +139,10 @@ export function f0Of(samples, start, end, {window, lowest, highest} = PITCHES) {
     const diff = new Float64Array(maxLag + 1);
     for (let lag = 1; lag <= maxLag; lag++) {
         let sum = 0;
-        for (let ix = mid - window / 2; ix < mid + window / 2; ix++) { const d = samples[ix] - samples[ix + lag]; sum += d * d; }
+        for (let ix = mid - window / 2; ix < mid + window / 2; ix++) {
+            const difference = samples[ix] - samples[ix + lag];
+            sum += difference * difference;
+        }
         diff[lag] = sum;
     }
     let running = 0, lag0 = 0;
@@ -153,9 +156,9 @@ export function f0Of(samples, start, end, {window, lowest, highest} = PITCHES) {
     const size = 32768, binHz = SR / size;
     const mag = spectrum(samples, Math.max(start, mid - size / 2), size);
     let sumF = 0, sumW = 0;
-    for (let n = 1; n <= 4; n++) {
-        const {amplitude, frequency} = peakNear(mag, binHz, n * f0, n * f0 * 0.02);
-        sumF += amplitude * frequency / n; sumW += amplitude;
+    for (let number = 1; number <= 4; number++) {
+        const {amplitude, frequency} = peakNear(mag, binHz, number * f0, number * f0 * 0.02);
+        sumF += amplitude * frequency / number; sumW += amplitude;
     }
     return sumF / sumW;
 }
@@ -191,7 +194,7 @@ export function runNotes(folder, path) {
         while (exact - expected > 6) { exact -= 12; }
         while (expected - exact > 6) { exact += 12; }
         return {...stretch, 'f0': noteFrequency(exact), 'note': expected, 'cents': 100 * (exact - expected)};
-    }).filter(({cents}) => Math.abs(cents) < 50).sort((x, y) => x.start - y.start);
+    }).filter(({cents}) => Math.abs(cents) < 50).sort((note1, note2) => note1.start - note2.start);
     return {name, run, samples, notes};
 }
 
@@ -210,14 +213,15 @@ const PRINTS = {
         const {notes} = runOf(name, stringsOf(folder));
         const {found, floor, peak} = segments(readWav(path), readingOf(folder).silent);
         return [name.replace('.wav', '').padEnd(26), `${found.length}/${notes.length} ${found.length === notes.length ? 'ok' : 'MISMATCH'}`,
-            `floor ${floor.toFixed(0)} peak ${peak.toFixed(0)}`, found.map(({start, end}) => `${seconds(start)}+${seconds(end - start)}`).join(' ')];
+            `floor ${floor.toFixed(0)} peak ${peak.toFixed(0)}`,
+            found.map(({start, end}) => `${seconds(start)}+${seconds(end - start)}`).join(' ')];
     },
     'notes': (folder, path) => {
         const name = basename(path);
         const {notes} = runOf(name, stringsOf(folder));
         const found = findNotes(readWav(path), notes);
         return [name.replace(/(?:\.mono)?\.wav$/, ''), `${found.length}/${notes.length}:`,
-            found.map((f) => `${f.note}@${seconds(f.start)}s+${f.seconds.toFixed(1)}`).join(' ')];
+            found.map((take) => `${take.note}@${seconds(take.start)}s+${take.seconds.toFixed(1)}`).join(' ')];
     }
 };
 export function main([folder, print, ...paths], context) {

@@ -29,11 +29,11 @@ const RATE = Math.LN10 / 10;
 //
 
 // A note's partials' frequencies, up to 16 kHz
-export function partialFrequencies({note, tuning, cents, B}) {
+export function partialFrequencies({note, tuning, cents, 'B': inharmonicity}) {
     const f0 = noteFrequency(note + tuning / 100, cents);
     const frequencies = [];
-    for (let n = 1; n <= 250; n++) {
-        const frequency = n * f0 * Math.sqrt(1 + B * n * n);
+    for (let number = 1; number <= 250; number++) {
+        const frequency = number * f0 * Math.sqrt(1 + inharmonicity * number * number);
         if (frequency > 16000) { break; }
         frequencies.push(frequency);
     }
@@ -102,18 +102,18 @@ const DETUNE = 0.8;
 export function noteTones({partials, ...note}, lead, seconds) {
     const samples = new Float32Array(lead + Math.round(seconds * SR));
     const frequencies = partialFrequencies(note);
-    for (const partial of partials.filter(([n]) => n <= frequencies.length)) {
-        const [n, , first, , second] = partial;
+    for (const partial of partials.filter(([number]) => number <= frequencies.length)) {
+        const [number, , first, , second] = partial;
         const [prompt, after] = soundsOf(partial);
         for (const [amplitude, fade, cents] of [[prompt, first, -DETUNE / 2], [after, second, DETUNE / 2]]) {
-            const turn = 2 * Math.PI * frequencies[n - 1] * 2 ** (cents / 1200) / SR;
+            const turn = 2 * Math.PI * frequencies[number - 1] * 2 ** (cents / 1200) / SR;
             const shrink = 10 ** (fade / 20 / SR);
             const re = Math.cos(turn) * shrink, im = Math.sin(turn) * shrink;
-            let x = 0, y = amplitude;
+            let across = 0, value = amplitude;
             for (let ix = lead; ix < samples.length; ix++) {
-                samples[ix] += y;
-                const next = x * re - y * im;
-                y = x * im + y * re; x = next;
+                samples[ix] += value;
+                const next = across * re - value * im;
+                value = across * im + value * re; across = next;
             }
         }
     }
@@ -143,7 +143,7 @@ export function notePoints(row, recording) {
         const points = tones.map(({between}, frame) => (
             [recorded[frame].time, levels[frame], isMost ? 0 : between[ix] + floor, 10 ** ((levels[frame] - loudest) / 30)]
         ));
-        return {'x': row.note - 60, size, isMost, points};
+        return {'position': row.note - 60, size, isMost, points};
     });
 }
 
@@ -154,10 +154,10 @@ export function notePoints(row, recording) {
 
 // A knock's band's power (its fit's - its level at middle C, its slope, and its fade) in a note's frames - a function of the frame's
 // index, in order (the frames are evenly spaced, so each is the one before it, faded)
-function bandPowers({start, slope, fade}, x, size, time) {
+function bandPowers({start, slope, fade}, position, size, time) {
     const rate = -fade * RATE;
     const shrink = Math.exp(-rate * HOP / SR);
-    let value = power(start + slope * x) * powerGain(rate, size / SR) * Math.exp(-rate * time) / shrink;
+    let value = power(start + slope * position) * powerGain(rate, size / SR) * Math.exp(-rate * time) / shrink;
     return () => { value *= shrink; return value; };
 }
 
@@ -173,8 +173,8 @@ const SLOPE = 0.2;
 function fitCost(fit, notes, most) {
     const signed = [];
     let total = 0;
-    for (const {x, size, isMost, own, points, rest} of notes) {
-        const next = bandPowers(fit, x, size, points[0][0]);
+    for (const {position, size, isMost, own, points, rest} of notes) {
+        const next = bandPowers(fit, position, size, points[0][0]);
         let sum = 0, sumSigned = 0, weights = 0;
         points.forEach(([, measured, , weight], ix) => {
             const over = level(rest[ix] + own * next()) - measured;
@@ -200,7 +200,7 @@ function fitBand(notes, loudest) {
         if (cost < best.cost) { best = {...fit, cost}; }
     };
     for (const fade of FADES) { for (let down = -12; down <= 40; down += 4) { attempt({'start': loudest - down, 'slope': SLOPE, fade}); } }
-    const middle = mean(notes.filter(({isMost}) => !isMost).map(({x}) => x));
+    const middle = mean(notes.filter(({isMost}) => !isMost).map(({position}) => position));
     for (const [up, faster] of STEPS) {
         for (let round = 0, before = Infinity; round < 6 && best.cost < before - 0.002; round++) {
             before = best.cost;
@@ -223,19 +223,19 @@ const SWEEPS = 5;
 export function fitKnock(notes) {
     const bands = KNOCK_BANDS.map((unused, ix) => notes.map((points) => points[ix]).filter((points) => points !== null));
     const measured = bands.map((points) => points.filter(({isMost}) => !isMost));
-    const loudest = measured.map((points) => mean(points.map((note) => note.points[0][1] - SLOPE * note.x)));
+    const loudest = measured.map((points) => mean(points.map((note) => note.points[0][1] - SLOPE * note.position)));
 
     const fits = KNOCK_BANDS.map(() => null);
     for (let sweep = 0; sweep < SWEEPS; sweep++) {
         for (const ix of KNOCK_BANDS.keys()) {
             if (measured[ix].length < NOTES_LEAST) { continue; }
-            fits[ix] = fitBand(bands[ix].map(({x, size, isMost, points}) => {
+            fits[ix] = fitBand(bands[ix].map(({position, size, isMost, points}) => {
                 const spill = bandSpill(size)[ix];
                 const others = [...fits.entries()].filter(([other, fit]) => fit !== null && other !== ix && spill[other] > 1e-7).map(
-                    ([other, fit]) => [spill[other], bandPowers(fit, x, size, points[0][0])]
+                    ([other, fit]) => [spill[other], bandPowers(fit, position, size, points[0][0])]
                 );
                 const rest = points.map(([, , base]) => others.reduce((sum, [share, next]) => sum + share * next(), base));
-                return {x, size, isMost, points, rest, 'own': spill[ix]};
+                return {position, size, isMost, points, rest, 'own': spill[ix]};
             }), loudest[ix]);
         }
     }

@@ -13,8 +13,8 @@ simplifying code, or preparing a release:
 Local Makefile overrides:
 
 - `GHPAGES_SRC` - `build/site/`
-- `LINT_ARGS` - `tools/` is linted, too
-- `COVER_ARGS` - `tools/` and `measure/` are covered, too (`measure/` isn't linted)
+- `LINT_ARGS` - `tools/` and `measure/` are linted, too
+- `COVER_ARGS` - `tools/` and `measure/` are covered, too
 - `commit` and `gh-pages` also depend on `site`
 
 Package-specific targets:
