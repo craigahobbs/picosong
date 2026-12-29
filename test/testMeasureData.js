@@ -244,16 +244,17 @@ test('referenceLevel, modelKnocks', () => {
 
 
 test('brightenNotes', () => {
-    // Every note's ff is 4 dB louder than its mf, and its second partial 6 dB, but for a misread note (D2), far quieter than
-    // its mf, and the beeps from A5, a fundamental alone - they're brightened as the others are, a partial that no other
-    // note has as it is
+    // Every note's ff is 4 dB louder than its mf, and its second partial 6 dB, but for a misread note (D2), which the model
+    // has at mf and not at ff, and the beeps from A5, a fundamental alone - they're brightened as the others are, a partial
+    // that no other note has as it is
     const notes = Array.from({'length': 47}, () => (
         [0, 0, [1, -20, -1, 1, -1, 2, -30, -1, 1, -1], [1, -16, -1, 1, -1, 2, -24, -1, 1, -1], [1, -30, 2, -40]]
     ));
     notes[0] = [0, 0, [1, -20, -2, 1, -1, 2, -30, -2, 1, -1, 7, -50, -2, 1, -1], [9, -45, -1, 1, -1], [1, -30, 7, -55, 9, -50]];
     for (let ix = 43; ix < 47; ix++) { notes[ix][3] = [1, -5, -1, 1, -1]; }
     const lines = [];
-    brightenNotes(notes, (...values) => lines.push(values.join(' ')));
+    const model = {'notes': [{'note': 38, 'dyn': 'mf'}, {'note': 39, 'dyn': 'mf'}, {'note': 39, 'dyn': 'ff'}, {'note': 40, 'dyn': 'ff'}]};
+    brightenNotes(notes, model, (...values) => lines.push(values.join(' ')));
     assert.deepEqual(lines, ['misread ff 38']);
     assert.deepEqual(notes[0].slice(3), [[1, -16, -2, 1, -1, 2, -24, -2, 1, -1, 7, -50, -2, 1, -1], [1, -30, 7, -55]]);
     assert.deepEqual(notes[43][3], [1, -16, -1, 1, -1, 2, -24, -1, 1, -1]);

@@ -283,9 +283,12 @@ The library, `lib/`:
 - `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/uprightBass.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
-  played on in the first position, and tuned to equal temperament. The guitar's ff recordings of C3, G3, A#3, and D#4
-  are misread (far quieter than their mf - G3's strongest partial was its seventeenth, a ting, and its knock was made as
-  loud as the note), so their ff partials are their mf partials, brightened as the ff notes near them are
+  played on in the first position, and tuned to equal temperament. A weak take - a note's recording whose strongest
+  partial is more than 12 dB below its neighbors' at its dynamic, a misread note or a softer pluck - is left out of a
+  plucked instrument's model (`modelRows`, in `measure/gmodel.js`), and its note is between the notes around it: a note
+  is played as loud as its neighbors, so a weak take's knock, and its recording's noise, were far too loud. The
+  guitar's ff recordings of C3, G3, A#3, and D#4 are such (G3's strongest partial was its seventeenth, a ting), and
+  their ff partials are their mf partials, brightened as the ff notes near them are
   (`measure/guitar/glib.js`). A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a

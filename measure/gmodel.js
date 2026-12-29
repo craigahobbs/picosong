@@ -36,8 +36,20 @@ export function stringOf(note, strings) {
 // measured as noise)
 const FF_KNOCKS = {'ebass': 6};
 
+// A weak take - a misread note, or a pluck that's softer than its dynamic's - is far quieter than its neighbors': its
+// strongest partial is more than WEAK dB below the median of its dynamic's other notes' within WEAK_NEAR semitones (two, at
+// least)
+const WEAK = 12;
+const WEAK_NEAR = 5;
+const strongest = (row) => Math.max(...row.partials.map(([, level]) => level));
+function isWeak(row, rows) {
+    const near = rows.filter((other) => other !== row && other.dyn === row.dyn && Math.abs(other.note - row.note) <= WEAK_NEAR);
+    return near.length >= 2 && strongest(row) < median(near.map(strongest)) - WEAK;
+}
+
 // A model's rows, of an instrument's measured notes - a note's row at each dynamic (on its string, in the first position),
-// with its knock, if it fades
+// with its knock, if it fades. A weak take is left out - its note is between the notes around it (see noteTable): a note is
+// played as loud as its neighbors, so a weak take's knock, and its recording's noise, were far too loud.
 export function modelRows(raw, folder) {
     const strings = stringsOf(folder);
     const notes = [];
@@ -49,7 +61,7 @@ export function modelRows(raw, folder) {
             notes.push({...row, 'B': Math.max(row.B, 1e-6), 'knock': row.knock !== null && row.knock.decay < -40 ? row.knock : null});
         }
     }
-    return notes;
+    return notes.filter((row) => !isWeak(row, notes));
 }
 
 export function build(raw, folder, log) {

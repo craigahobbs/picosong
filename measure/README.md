@@ -14,7 +14,8 @@ instruments is in the script's tables, by folder. The steps before an instrument
 
 - The plucked instruments - `convert.js <folder>` converts the recordings, `pluckedAnalyze.js <folder>` measures them
   into `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it), and
-  `gmodel.js <folder> build` fits `model.json`. A model's knock is fitted to its recordings' a tenth of a second in, and
+  `gmodel.js <folder> build` fits `model.json` - of each note's take on its string, but for the weak takes (far quieter
+  than their neighbors'), whose notes are between the notes around them. A model's knock is fitted to its recordings' a tenth of a second in, and
   its level is then moved until the model's own notes, synthesized, measure as their recordings do there (as a note
   starts, its partials' start is measured as a knock itself). `gmodel.js <folder> score` and `listen` compare the model with the
   recordings. `runs.js <folder> notes` prints the notes that are found in the recordings of runs, and `pizz/filter.js`

@@ -32,16 +32,19 @@ function brightened(partials, others) {
 // those notes' ff partials are their mf partials, brightened as the ff notes from C5 to G#5 are.
 //
 // A few ff recordings are misread - far quieter than their notes' mf recordings (a loud pluck is never quieter), and
-// mostly their high partials: G3's strongest partial is its seventeenth, a ting at the note's start, and the note is
-// made as loud as its mf, its knock with it. Those notes' ff partials are their mf partials, brightened as the good ff
-// notes within a fifth of them are.
+// mostly their high partials: G3's strongest partial is its seventeenth, a ting at the note's start. They're weak takes,
+// which the model leaves out (see ../gmodel.js's modelRows) - a note that the model has at mf, and not at ff. Those notes'
+// ff partials are their mf partials, brightened as the good ff notes within a fifth of them are.
 const BEEP = 81, BRIGHT = [72, 80];
-const MISREAD = 10;
-const powerOf = (partials) => 10 * Math.log10(partials.reduce((sum, value, ix) => sum + (ix % 5 === 1 ? 10 ** (value / 10) : 0), 0));
-export function brightenNotes(notes, log) {
+export function brightenNotes(notes, model, log) {
     const between = (from, to) => notes.slice(Math.max(from, LOW) - LOW, to - LOW + 1);
     for (const note of between(BEEP, HIGH)) { note[3] = brightened(note[2], between(...BRIGHT)); }
-    const misread = between(LOW, BEEP - 1).filter(([, , mf, ff]) => powerOf(ff) < powerOf(mf) - MISREAD);
+    const taken = (dyn) => model.notes.filter((row) => row.dyn === dyn).map((row) => row.note);
+    const [mfTaken, ffTaken] = [taken('mf'), taken('ff')];
+    const misread = between(LOW, BEEP - 1).filter((note) => {
+        const number = notes.indexOf(note) + LOW;
+        return mfTaken.includes(number) && !ffTaken.includes(number);
+    });
     for (const note of misread) {
         const number = notes.indexOf(note) + LOW;
         const near = between(number - 7, Math.min(number + 7, BEEP - 1)).filter((other) => !misread.includes(other));
@@ -67,7 +70,8 @@ tuned to equal temperament (the recordings' guitar was tuned a little flat).
   E2's, and the notes above the measured ones are the highest's. The ff recordings from A5 up are nearly pure tones (a
   fundamental, and little else), so those notes' ff partials are their mf partials, brightened as the ff notes from C5
   to G#5 are brighter than their mf notes. So are the ff partials of the notes whose ff recordings are misread (C3,
-  G3, A#3, and D#4 - far quieter than their mf recordings), brightened as the ff notes near them are.
+  G3, A#3, and D#4 - far quieter than the ff notes around them), brightened as the ff notes near them are. A note
+  whose recording is a weak take (far quieter than the notes around it, at its dynamic) is between the notes around it.
 - "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
   third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
 - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
@@ -78,7 +82,7 @@ export function main(args, context) {
     const model = JSON.parse(readFileSync(`${root}/guitar/model.json`, 'utf-8'));
     const notes = compactNotes((note, position) => tableAt(model, note, position), LOW, HIGH, FLOOR);
     evenNotes(notes, LOW, log);
-    brightenNotes(notes, log);
+    brightenNotes(notes, model, log);
     const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': modelKnocks(model), notes};
     writePlucked('guitar', DOC, data, {...rest, log});
 }

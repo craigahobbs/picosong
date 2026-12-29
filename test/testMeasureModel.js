@@ -4,7 +4,7 @@
 // The struck and plucked instruments' models (measure/gmodel.js, measure/piano/) - built from the kept measurements, and
 // from recordings whose notes are known
 
-import {DYNS, buildModel, knockCalibration, main as modelMain, stringOf, synthesize, tableAt} from '../measure/gmodel.js';
+import {DYNS, buildModel, knockCalibration, main as modelMain, modelRows, stringOf, synthesize, tableAt} from '../measure/gmodel.js';
 import {
     KNOCK_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, measureNoteKnock, measurePluck
 } from '../measure/pluckedNote.js';
@@ -52,6 +52,31 @@ const levelAt = (samples, frequency, seconds) => (
 test('stringOf', () => {
     const strings = {'A': 45, 'E': 40, 'D': 50};
     assert.deepEqual([40, 44, 45, 49, 60, 30].map((note) => stringOf(note, strings)), ['E', 'E', 'A', 'A', 'D', 'E']);
+});
+
+
+test('modelRows', () => {
+    const partials = (level) => [[1, level, -5, 0, -5], [2, level - 10, -5, 0, -5]];
+    const names = (rows) => rows.map(({note, dyn, string}) => `${dyn}.${note}.${string}`);
+
+    // A note's row is its string's (the highest string that has it), or its lowest fret's
+    const guitar = modelRows([
+        noteRow(60, 'mf', partials(-20), {'string': 'sulG', 'fret': 5}), noteRow(60, 'mf', partials(-20), {'string': 'sulB', 'fret': 1}),
+        noteRow(61, 'mf', partials(-20), {'string': 'sulD', 'fret': 11}), noteRow(61, 'mf', partials(-20), {'string': 'sulG', 'fret': 6})
+    ], 'guitar');
+    assert.deepEqual(names(guitar), ['mf.60.sulB', 'mf.61.sulG']);
+
+    // A weak take - more than 12 dB below the median of its dynamic's notes within 5 semitones (two, at least) - is left out
+    const rows = modelRows([
+        ...[60, 61, 62, 63].map((note) => noteRow(note, 'mf', partials(-20))),
+        noteRow(64, 'mf', partials(-33)), noteRow(65, 'mf', partials(-31)), noteRow(80, 'mf', partials(-60)),
+        noteRow(60, 'ff', partials(-50), {'knock': flatKnock(-60, -10), 'B': 0}), noteRow(61, 'ff', partials(-10), {'knock': null})
+    ], 'harp');
+    assert.deepEqual(names(rows), ['mf.60.E', 'mf.61.E', 'mf.62.E', 'mf.63.E', 'mf.65.E', 'mf.80.E', 'ff.60.E', 'ff.61.E']);
+
+    // A knock that doesn't fade isn't a knock, and a string's inharmonicity is more than zero
+    assert.deepEqual(rows.map(({knock}) => knock?.decay ?? null), [-200, -200, -200, -200, -200, -200, null, null]);
+    assert.deepEqual(rows.slice(-2).map((row) => row.B), [1e-6, 1e-4]);
 });
 
 
