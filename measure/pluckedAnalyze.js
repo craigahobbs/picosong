@@ -68,7 +68,7 @@ function measureTakes(directory, spec, log) {
 // Measure every note of every run (see runs.js) - a pizzicato's short notes are found by their onsets, the guitar's and
 // the bass's by their pitches. A take that's mostly not its note (see pluckedNote.js's partialsShare) is misread - another
 // of its run's notes, or noise - and is left out.
-const SHARE_LEAST = 0.5;
+export const SHARE_LEAST = 0.5;
 function measureRuns(directory, folder, log) {
     const strings = stringsOf(folder);
     const rows = [];

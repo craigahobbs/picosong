@@ -1,9 +1,9 @@
 // Resynthesize analyzed notes from their partials' measurements, next to the originals, for listening and comparing.
 // usage: node resynth.js Piano.mf.C4 [...]  -> out/<name>.compare.wav (original, then resynthesis)
 
-import {SR, findOnset, pitchNumber} from '../dsp.js';
+import {SR, pitchNumber} from '../dsp.js';
+import {analyzeNote, pluckOnset} from '../pluckedNote.js';
 import {runScript, scriptContext} from '../script.js';
-import {analyzeNote} from '../pluckedNote.js';
 import {listenNote} from '../gmodel.js';
 import {mkdirSync} from 'node:fs';
 import {readWav} from '../wav.js';
@@ -54,7 +54,7 @@ export function main(names, context) {
     for (const name of names) {
         const samples = readWav(`${root}/piano/ref/${name}.wav`);
         const analysis = analyzeNote(samples, pitchNumber(name.split('.')[2]));
-        const onset = findOnset(samples);
+        const onset = pluckOnset(samples);
         const seconds = 5;
         // (a recording that's shorter is as long as the synthesized note)
         const original = new Float32Array(seconds * SR);

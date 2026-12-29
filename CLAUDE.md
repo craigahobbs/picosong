@@ -297,7 +297,13 @@ The library, `lib/`:
   middle) by its fade's - 6 dB at most (`START_MOST`). And a run's take that's mostly not its note - less than half of
   its spectrum's peaks' power is at its partials (`partialsShare`), another note of its run or noise - is misread,
   and is left out (`measure/pluckedAnalyze.js`). Each of the three is measurably nearer the recordings (the ear
-  model's distance between a recording and its synthesized note). A measured note starts at its loudest, so a note's
+  model's distance between a recording and its synthesized note). The piano's highest notes are tuned sharp - its
+  octaves are stretched, the top one by as much as half a semitone - and have too few partials to fit a tuning to, so
+  such a note is measured at its own fundamental, and its note is the one that it's sharp of (the mf recordings from
+  G7 are each named a note high; measured at their names' frequencies, the top octave's partials were missed, and
+  were 20 to 40 dB too quiet). Four of its recordings are another's under a second name (the ff "Bb0" and "B0" are
+  one take of C1, the pp "C1" is the pp "B0", and the mf "Gb7" is the ff "Gb7") and aren't used, and the softest C8,
+  a thump, isn't measured (`measure/piano/model.js`). A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,

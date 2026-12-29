@@ -21,7 +21,9 @@ instruments is in the script's tables, by folder. The steps before an instrument
   its level is then moved until the model's own notes, synthesized, measure as their recordings do there (as a note
   starts, its partials' start is measured as a knock itself). `gmodel.js <folder> score` and `listen` compare the model with the
   recordings. `runs.js <folder> notes` prints the notes that are found in the recordings of runs, and `pizz/filter.js`
-  leaves out the pizzicato's bad plucks.
+  leaves out the pizzicato's bad plucks. The piano's steps are its own script's: `piano/model.js measure` measures its
+  recordings into `raw.json` - a high note at its own fundamental (its tuning can't be fitted, and it's tuned sharp),
+  and not the recordings that are another's under a second name - and `piano/model.js build` fits `model.json`.
 - The held instruments - `runs.js <folder> pitches` (or `segments`) prints a run's notes, and `heldSurvey.js <folder>`
   measures them into `notes.json` (`winds/all.sh` does both, for the winds and the brass). `heldTakes.js <folder>`
   measures recordings that are each one note (the harmonica's, the whistle's, and the pan flute's), and

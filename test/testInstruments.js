@@ -161,10 +161,11 @@ test('pluckedInstrument, data', () => {
     assert.equal(pizzicatoData.notes.length, 84 - 36 + 1);
     assert.equal(sitarData.notes.length, 1);
 
-    // Each note has its tuning, its inharmonicity, and its partials
+    // Each note has its tuning, its inharmonicity, and its partials (a piano's octaves are stretched - the Steinway's highest
+    // notes are half a semitone sharp)
     for (const {data} of Object.values(pluckedInstruments)) {
         for (const [cents, inharmonicity, mf, ff, pp] of data.notes) {
-            assert.equal(Math.abs(cents) < 50, true);
+            assert.equal(Math.abs(cents) < 60, true);
             assert.equal(inharmonicity > 0 && inharmonicity < 0.1, true);
             assert.equal(mf.length % 5, 0);
             assert.equal(ff.length % 5, 0);

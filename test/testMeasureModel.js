@@ -9,7 +9,7 @@ import {
     KNOCK_BANDS, knockLater, knockLaterSeconds, knockLevel, measureKnock, measureNoteKnock, measurePluck, pluckOnset
 } from '../measure/pluckedNote.js';
 import {SR, dB, findOnset, mean, noteFrequency, noteName, peakNear, peakOf, spectrum} from '../measure/dsp.js';
-import {addNoise, measureFolder, pluckedRecording, silence} from './measureUtil.js';
+import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './measureUtil.js';
 import {components, main as resynthMain, resynthesize} from '../measure/piano/resynth.js';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {joinSamples, readWav, writeFloatWav} from '../measure/wav.js';
@@ -80,10 +80,15 @@ test('modelRows', () => {
 });
 
 
-for (const name of ['banjo', 'bass', 'ebass', 'eguitar', 'guitar', 'harp', 'harpsi', 'pizz/cello', 'pizz/viola', 'pizz/violin']) {
+const MODELS = ['banjo', 'bass', 'ebass', 'eguitar', 'guitar', 'harp', 'harpsi', 'piano', 'pizz/cello', 'pizz/viola', 'pizz/violin'];
+for (const name of MODELS) {
     test(`the model of the ${name}`, (context) => {
         const folder = measureFolder(context, [`${name}/raw.json`]);
-        modelMain([name, 'build'], folder);
+        if (name === 'piano') {
+            pianoMain(['build'], folder);
+        } else {
+            modelMain([name, 'build'], folder);
+        }
         assert.deepEqual(readJSON(join(folder.root, name, 'model.json')), readJSON(join(measureRoot, name, 'model.json')));
         assert.deepEqual(folder.lines.map((line) => line.split(' ', 2).join(' ')), ['pp knock', 'mf knock', 'ff knock']);
     });
@@ -367,15 +372,36 @@ test('measureNote', () => {
     assert.equal(measureNote(pluckedRecording(noteFrequency(40), 3), 'mf', 40).row.knock, null);
     assert.equal(measureNote(addNoise(pluckedRecording(noteFrequency(60), 3), -30), 'mf', 60).row.knock, null);
     assert.equal(measureNote(silence(2), 'mf', 60).row, null);
+
+    // A high note has too few partials to fit its tuning to - it's where its fundamental is (a piano's highest notes are
+    // tuned sharp), and a recording that's flat of its name is the note below
+    const high = pluckedRecording(noteFrequency(105.45), 3, {'count': 2});
+    for (const named of [105, 106]) {
+        const sharp = measureNote(high, 'mf', named);
+        assertNear(sharp.measured, 105.45, 0.01);
+        assert.equal(sharp.row.note, 105);
+        assertNear(sharp.row.cents, 45, 1);
+        assert.deepEqual(sharp.row.partials.map(([number, level]) => [number, Math.round(level)]), [[1, -20], [2, -23]]);
+    }
+
+    // A recording that's mostly not its note isn't measured - a thump, with a little of its note
+    const thump = addNoise(silence(3), -30, -20, 0.05);
+    addTone(thump, noteFrequency(108.5), -75, -10, 0.05);
+    assert.equal(measureNote(thump, 'pp', 108).row, null);
 });
 
 
 test('the piano\'s model', (context) => {
     const folder = pianoFolder(context);
     const {root, lines} = folder;
-    pianoMain(['build'], folder);
+    // (a recording that's another's, under a second name, isn't used)
+    writeFloatWav(join(root, 'piano/ref/Piano.pp.C1.wav'), pluckedRecording(noteFrequency(23), 3));
+    pianoMain(['measure'], folder);
     assert.match(lines[0], /^skip Piano\.ff\.B7\.wav \d+\.\d\d$/);
+    assert.equal(lines[1], 'rows 10');
+    pianoMain(['build'], folder);
     const {notes, knocks} = readJSON(join(root, 'piano/model.json'));
+    assert.equal(readJSON(join(root, 'piano/raw.json')).length, notes.length);
     assert.deepEqual(notes.map(({note, dyn}) => `${note} ${dyn}`).sort(), [
         '22 ff', '40 ff', '40 mf', '40 pp', '60 ff', '60 mf', '60 pp', '72 ff', '72 mf', '72 pp'
     ]);
