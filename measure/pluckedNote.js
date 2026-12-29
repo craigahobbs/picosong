@@ -75,6 +75,18 @@ export function fitPitch(samples, pitch, start) {
 const PLUCK_LEAST = 0.25;
 export const pluckOnset = (samples) => findOnset(samples, PLUCK_LEAST);
 
+// A line fitted to weighted points (at more than one time) - its intercept, its slope, and its weighted RMS residual
+const FIT_WEIGHT = 30;
+function weightedLineFit(xs, ys, ws) {
+    let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let i = 0; i < xs.length; i++) { sw += ws[i]; sx += ws[i] * xs[i]; sy += ws[i] * ys[i]; sxx += ws[i] * xs[i] * xs[i]; sxy += ws[i] * xs[i] * ys[i]; }
+    const slope = (sw * sxy - sx * sy) / (sw * sxx - sx * sx);
+    const intercept = (sy - slope * sx) / sw;
+    let res = 0;
+    for (let i = 0; i < xs.length; i++) { res += ws[i] * (ys[i] - intercept - slope * xs[i]) ** 2; }
+    return [intercept, slope, Math.sqrt(res / sw)];
+}
+
 // Measure a note's partials - its tuning and its inharmonicity are fitted to them, unless they're known ("fixed")
 const START_MOST = 6;
 export function analyzeNote(samples, note, fixed = null) {
@@ -166,20 +178,25 @@ export function analyzeNote(samples, note, fixed = null) {
             result.push({n, frequency, 'level': peakLevel, 'level0': peakLevel, 'slope1': -200, 'knee': 0, 'slope2': -200, 'end': times[ixEnd] ?? 0});
             return;
         }
-        // Single line, and the best two-line fit (by its knee)
-        const [i0, s0, r0] = lineFit(xs, ys);
+        // Single line, and the best two-line fit (by its knee). A frame's weight is its level's - a tenth for each FIT_WEIGHT
+        // dB below the partial's peak: a partial is heard while it's loud, and a fit that weighs its long, quiet end as much
+        // misses a quick fall at its start.
+        const ws = ys.map((y) => 10 ** ((y - peakLevel) / FIT_WEIGHT));
+        const [i0, s0, r0] = weightedLineFit(xs, ys, ws);
         let best = {'level0': i0, 'slope1': s0, 'knee': xs[xs.length - 1], 'slope2': s0, 'rms': r0};
         for (let k = 3; k < xs.length - 3; k += Math.max(1, Math.floor(xs.length / 60))) {
-            const [a1, b1, r1] = lineFit(xs.slice(0, k + 1), ys.slice(0, k + 1));
+            const ws1 = ws.slice(0, k + 1);
+            const [a1, b1, r1] = weightedLineFit(xs.slice(0, k + 1), ys.slice(0, k + 1), ws1);
             const kneeLevel = a1 + b1 * xs[k];
             // The second line starts at the knee level
-            const xs2 = xs.slice(k).map((x) => x - xs[k]), ys2 = ys.slice(k).map((y) => y - kneeLevel);
+            const xs2 = xs.slice(k).map((x) => x - xs[k]), ys2 = ys.slice(k).map((y) => y - kneeLevel), ws2 = ws.slice(k);
             let sxy = 0, sxx = 0;
-            for (let i = 0; i < xs2.length; i++) { sxy += xs2[i] * ys2[i]; sxx += xs2[i] * xs2[i]; }
+            for (let i = 0; i < xs2.length; i++) { sxy += ws2[i] * xs2[i] * ys2[i]; sxx += ws2[i] * xs2[i] * xs2[i]; }
             const b2 = sxy / sxx;
             let r2 = 0;
-            for (let i = 0; i < xs2.length; i++) { r2 += (ys2[i] - b2 * xs2[i]) ** 2; }
-            const rms = Math.sqrt((r1 * r1 * (k + 1) + r2) / (xs.length + 1));
+            for (let i = 0; i < xs2.length; i++) { r2 += ws2[i] * (ys2[i] - b2 * xs2[i]) ** 2; }
+            const sum1 = ws1.reduce((a, b) => a + b);
+            const rms = Math.sqrt((r1 * r1 * sum1 + r2) / (sum1 + ws2.reduce((a, b) => a + b)));
             if (rms < best.rms - 0.05 && b2 > b1) {
                 best = {'level0': a1, 'slope1': b1, 'knee': xs[k], 'slope2': b2, rms};
             }

@@ -294,7 +294,9 @@ The library, `lib/`:
   a quarter of its peak's (`pluckOnset`, in `measure/pluckedNote.js`): a recording's gate opens, and a finger touches
   the string, as much as half a second before a quiet note's pluck, and what's measured from there is the noise before
   the note. A partial that fades from its first frame started above the frame's level (its level at the frame's
-  middle) by its fade's - 6 dB at most (`START_MOST`). And a run's take that's mostly not its note - less than half of
+  middle) by its fade's - 6 dB at most (`START_MOST`). A partial's two fades are fitted to its level through the note
+  with each moment weighted by its level (a tenth for each 30 dB below its peak, `FIT_WEIGHT`) - a partial is heard
+  while it's loud, and a fit that weighs its long, quiet end as much misses a quick fall at its start. And a run's take that's mostly not its note - less than half of
   its spectrum's peaks' power is at its partials (`partialsShare`), another note of its run or noise - is misread,
   and is left out (`measure/pluckedAnalyze.js`). Each of the three is measurably nearer the recordings (the ear
   model's distance between a recording and its synthesized note). The piano's highest notes are tuned sharp - its

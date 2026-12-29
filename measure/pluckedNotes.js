@@ -27,16 +27,25 @@ export function compactNotes(tableOf, low, high, floor) {
 
 
 // The shifts (dB) that even out the notes' loudness - each note's (its mf partials' A-weighted energy over their first
-// half second) is moved to a smooth curve of the notes' loudness (a running median, then a running mean)
+// half second - each partial's two sounds', its prompt sound and its aftersound, as the library synthesizes them: they
+// start together, nearly in tune) is moved to a smooth curve of the notes' loudness (a running median, then a running mean)
 export function loudnessShifts(notes, low) {
+    const rateOf = (fade) => -fade * Math.LN10 / 20;
+    // (the integral of two fading sounds' product over the half second)
+    const together = (rateA, rateB) => (1 - Math.exp(-(rateA + rateB) * 0.5)) / (rateA + rateB);
     const loudness = notes.map(([cents, B, mf], ix) => {
         const f0 = 440 * 2 ** ((ix + low - 69) / 12 + cents / 1200);
         let energy = 0;
         for (let k = 0; k < mf.length; k += 5) {
-            const [n, level, s1] = mf.slice(k, k + 5);
-            const rate = Math.max(-s1, 0.5) * Math.LN10 / 20;
+            const [n, level, s1, knee, s2] = mf.slice(k, k + 5);
+            const [first, second] = [Math.min(s1, -0.5), Math.min(s2, -0.3)];
+            const amplitude = 10 ** (level / 20);
+            const after = knee > 0 && second > first ? Math.min(amplitude, 10 ** ((level + (first - second) * knee) / 20)) : 0;
+            const [prompt, rate1, rate2] = [amplitude - after, rateOf(first), rateOf(second)];
             const f = n * f0 * Math.sqrt(1 + B * n * n);
-            energy += (10 ** (level / 20) * aWeight(f)) ** 2 * (1 - Math.exp(-2 * rate * 0.5)) / (2 * rate);
+            energy += aWeight(f) ** 2 * (
+                prompt * prompt * together(rate1, rate1) + 2 * prompt * after * together(rate1, rate2) + after * after * together(rate2, rate2)
+            );
         }
         return 10 * Math.log10(energy);
     });

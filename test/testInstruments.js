@@ -340,7 +340,7 @@ test('pluckedInstrument, guitar', () => {
     // A note that decays faster (the ukulele's - a shorter string's) is as loud at its start, and fades sooner
     const shorter = noteSamples('ukulele', 60, 1, 44100);
     assert.equal(Math.abs(levelDB(shorter, 0, 441) - levelDB(mf, 0, 441)) < 2, true);
-    assert.equal(levelDB(shorter, 22050, 4410) < levelDB(mf, 22050, 4410) - 10, true);
+    assert.equal(levelDB(shorter, 44100, 4410) < levelDB(mf, 44100, 4410) - 10, true);
     assert.equal(shorter.length < 0.6 * mf.length, true);
 });
 

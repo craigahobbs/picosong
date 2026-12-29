@@ -14,8 +14,8 @@ instruments is in the script's tables, by folder. The steps before an instrument
 
 - The plucked instruments - `convert.js <folder>` converts the recordings (`rate.js pizz/viola 96000` writes the
   viola's pizzicato recordings, which are 96 kHz audio in 44.1 kHz files, at their own speed - `dl/` to `ref/`),
-  `pluckedAnalyze.js <folder>` measures them - each from its pluck, and a run's take that's mostly not its note is
-  left out - into `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it), and
+  `pluckedAnalyze.js <folder>` measures them - each from its pluck, each partial's two fades fitted to its level
+  weighted by its loudness, and a run's take that's mostly not its note is left out - into `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it), and
   `gmodel.js <folder> build` fits `model.json` - of each note's take on its string, but for the weak takes (far quieter
   than their neighbors'), whose notes are between the notes around them. A model's knock is fitted to its recordings' a tenth of a second in, and
   its level is then moved until the model's own notes, synthesized, measure as their recordings do there (as a note

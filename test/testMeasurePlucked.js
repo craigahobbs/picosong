@@ -136,6 +136,22 @@ test('analyzeNote, two fades', () => {
     assertNear(second.slope1, -10, 1);
     assertNear(second.slope2, -10, 1);
 
+    // A partial's fades are fitted to its level by its loudness - a quick fall at its start is its first fade, and its bend
+    // isn't its long, quiet end's (it falls 60 dB per second for three tenths of a second, then 10 dB per second for two
+    // seconds, and then 2 dB per second - fitted with every moment weighed the same, it starts 10 dB too low, and bends
+    // after 1.8 seconds)
+    const bent = addNoise(silence(9), -120);
+    for (let ix = 2205; ix < bent.length; ix++) {
+        const time = (ix - 2205) / 44100;
+        const level = -10 - 60 * Math.min(time, 0.3) - 10 * Math.min(Math.max(time - 0.3, 0), 2) - 2 * Math.max(time - 2.3, 0);
+        bent[ix] += 10 ** (level / 20) * Math.sin(2 * Math.PI * 440 * time);
+    }
+    const [loud] = analyzeNote(bent, 69).partials;
+    assertNear(loud.level0, -10, 1.5);
+    assertNear(loud.slope1, -55, 10);
+    assertNear(loud.knee, 0.4, 0.1);
+    assert.ok(loud.slope2 > -8 && loud.slope2 < -2);
+
     // A partial that fades from its first frame started above the frame's level - its level at the frame's middle - by its
     // fade's, 6 dB at most
     const fading = (fade) => analyzeNote(addTone(addNoise(silence(2), -120), 440, -10, fade, 0.05), 69).partials[0];
