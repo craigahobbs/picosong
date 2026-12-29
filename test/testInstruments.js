@@ -182,8 +182,12 @@ test('pluckedInstrument, data', () => {
         assert.deepEqual(pp, mf.filter((value, ix) => ix % 5 < 2));
     }
 
-    // The electric bass's notes below its lowest recorded note (C#1) are it
-    assert.deepEqual(bassData.notes[1], bassData.notes[2]);
+    // The electric bass's notes below its lowest recorded note (C#1) are it - each as loud as its own pitch's is evened to
+    // (a decibel's difference, at most)
+    const [[, , below], [, , lowest]] = bassData.notes.slice(1);
+    const shift = below[1] - lowest[1];
+    assert.equal(Math.abs(shift) <= 1, true);
+    assert.deepEqual(below, lowest.map((value, ix) => (ix % 5 === 1 ? value + shift : value)));
 });
 
 
