@@ -4,40 +4,40 @@
 // The measuring pipelines' data (measure/) - each script that writes an instrument's data writes, from the measurements that
 // are kept, the data that's in the instrument's module, byte for byte
 
+import {argv, env, execPath} from 'node:process';
 import {
     atNote, between, dynamicDifference, encodeTake, harmonicCount, oneDynamicTable, recordedTable, takeRow
-} from '../measure/heldData.js';
-import {brightenNotes, main as guitarMain} from '../measure/guitar/glib.js';
-import {main as celloMain, levelsEven, raiseFundamentals} from '../measure/cello/cdata.js';
-import {changedModules, measureFolder} from './measureUtil.js';
-import {compactNotes, evenNotes, folderKnocks, loudnessShifts, referenceLevel} from '../measure/pluckedNotes.js';
-import {main as harmonicaMain, lowered} from '../measure/harmonica/hdata.js';
-import {instrumentsRoot, measureRoot, runScript, scriptContext} from '../measure/script.js';
-import {limitTap, main as malletsMain} from '../measure/mallets/mlib.js';
-import {linesText, objectText, spliceData, valueText, wrapText} from '../measure/splice.js';
-import process, {argv, env, execPath} from 'node:process';
+} from '../../measure/heldData.js';
+import {brightenNotes, main as guitarMain} from '../../measure/guitar/glib.js';
+import {main as celloMain, levelsEven, raiseFundamentals} from '../../measure/cello/cdata.js';
+import {changedModules, measureFolder} from './util.js';
+import {compactNotes, evenNotes, folderKnocks, loudnessShifts, referenceLevel} from '../../measure/pluckedNotes.js';
+import {main as harmonicaMain, lowered} from '../../measure/harmonica/hdata.js';
+import {instrumentsRoot, measureRoot, runScript, scriptContext} from '../../measure/script.js';
+import {limitTap, main as malletsMain} from '../../measure/mallets/mlib.js';
+import {linesText, objectText, spliceData, valueText, wrapText} from '../../measure/splice.js';
 import {readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {main as altoMain} from '../measure/sax/sdata.js';
+import {main as altoMain} from '../../measure/sax/sdata.js';
 import {strict as assert} from 'node:assert';
-import {main as banjoMain} from '../measure/banjo/blib.js';
-import {main as bassMain} from '../measure/bass/glib.js';
-import {main as drumsMain} from '../measure/latin/dlib.js';
-import {main as electricGuitarMain} from '../measure/eguitar/glib2.js';
+import {main as banjoMain} from '../../measure/banjo/blib.js';
+import {main as bassMain} from '../../measure/bass/glib.js';
+import {main as drumsMain} from '../../measure/latin/dlib.js';
+import {main as electricGuitarMain} from '../../measure/eguitar/glib2.js';
 import {execFileSync} from 'node:child_process';
-import {hitData} from '../measure/hitData.js';
+import {hitData} from '../../measure/hitData.js';
 import {join} from 'node:path';
-import {main as mutedTrumpetMain} from '../measure/mutedTrumpet/mdata.js';
-import {main as panFluteMain} from '../measure/panFlute/pdata.js';
-import {main as pianoMain} from '../measure/piano/glib.js';
-import {main as pipeOrganMain} from '../measure/porgan/pdata.js';
-import {main as pizzicatoMain} from '../measure/pizz/pdata.js';
-import {main as sitarMain} from '../measure/sitar/sdata.js';
-import {main as steelDrumMain} from '../measure/steelDrum/pdata.js';
+import {main as mutedTrumpetMain} from '../../measure/mutedTrumpet/mdata.js';
+import {main as panFluteMain} from '../../measure/panFlute/pdata.js';
+import {main as pianoMain} from '../../measure/piano/glib.js';
+import {main as pipeOrganMain} from '../../measure/porgan/pdata.js';
+import {main as pizzicatoMain} from '../../measure/pizz/pdata.js';
+import {main as sitarMain} from '../../measure/sitar/sdata.js';
+import {main as steelDrumMain} from '../../measure/steelDrum/pdata.js';
 import test from 'node:test';
-import {main as violaMain} from '../measure/viola/cdata.js';
-import {main as violinMain} from '../measure/violin/cdata.js';
-import {main as whistleMain} from '../measure/whistle/wdata.js';
-import {main as windsMain} from '../measure/winds/wdata.js';
+import {main as violaMain} from '../../measure/viola/cdata.js';
+import {main as violinMain} from '../../measure/violin/cdata.js';
+import {main as whistleMain} from '../../measure/whistle/wdata.js';
+import {main as windsMain} from '../../measure/winds/wdata.js';
 
 
 //
@@ -116,10 +116,10 @@ test('the data of a wind that\'s named', (context) => {
 //
 
 
-test('scriptContext', () => {
-    assert.deepEqual(scriptContext(), {
-        'root': measureRoot, 'lib': instrumentsRoot, env, 'log': console.log, 'exit': process.exit
-    });
+test('scriptContext', async () => {
+    const {run, ...context} = scriptContext();
+    assert.deepEqual(context, {'root': measureRoot, 'lib': instrumentsRoot, env, 'log': console.log, 'fetch': globalThis.fetch});
+    assert.deepEqual(await run(execPath, ['--eval', 'process.stdout.write("printed")']), {'stdout': 'printed', 'stderr': ''});
     assert.deepEqual(scriptContext({'root': 'folder', 'env': {}}), {...scriptContext(), 'root': 'folder', 'env': {}});
     assert.ok(readFileSync(join(measureRoot, 'README.md'), 'utf-8').startsWith('# measure\n'));
     assert.ok(readFileSync(join(instrumentsRoot, 'piano.js'), 'utf-8').includes('// <generated pianoData>'));

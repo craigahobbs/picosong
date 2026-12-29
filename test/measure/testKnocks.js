@@ -4,19 +4,19 @@
 // The plucked instruments' fades and knocks (measure/fades.js, measure/knocks.js), and their notes' score
 // (measure/pluckedScore.js) - of notes whose fades and knocks are known
 
-import {FIT_WEIGHT, fitFades, levelAt, powerGain, withFades} from '../measure/fades.js';
+import {FIT_WEIGHT, fitFades, levelAt, powerGain, withFades} from '../../measure/fades.js';
 import {
     KNOCK_BANDS, PLAYED, bandFrames, bandSpill, fitKnock, main as knocksMain, madeKnock, notePoints, noteTones, partialFrequencies
-} from '../measure/knocks.js';
-import {SR, dB, mean, noteFrequency, peakNear, peakOf, spectrum} from '../measure/dsp.js';
-import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './measureUtil.js';
-import {joinSamples, readWav, writeFloatWav} from '../measure/wav.js';
+} from '../../measure/knocks.js';
+import {SR, dB, mean, noteFrequency, peakNear, peakOf, spectrum} from '../../measure/dsp.js';
+import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './util.js';
+import {joinSamples, readWav, writeFloatWav} from '../../measure/wav.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {noteDistance, main as scoreMain} from '../measure/pluckedScore.js';
+import {noteDistance, main as scoreMain} from '../../measure/pluckedScore.js';
 import {strict as assert} from 'node:assert';
-import {instrumentData} from '../measure/lib.js';
+import {instrumentData} from '../../measure/lib.js';
 import {join} from 'node:path';
-import {pluckedInstrument} from '../lib/instruments/plucked.js';
+import {pluckedInstrument} from '../../lib/instruments/plucked.js';
 import test from 'node:test';
 
 

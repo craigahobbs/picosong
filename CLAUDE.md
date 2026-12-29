@@ -242,7 +242,7 @@ The library, `lib/`:
   measured as the harmonica's are; a note below C5 is C5's). Its pp and ff are its mf with each harmonic's level, and
   its noise, moved by the measured flute's difference between the dynamics.
 - `lib/instruments/panFlute.js` - the pan flute's measurements (generated - timohanes' pan pipe on Freesound, which is CC0:
-  a diatonic pan pipe's long tones, G4 to C6, at one dynamic, as mf - their MP3 previews, `measure/panFlute/fetch.sh` -
+  a diatonic pan pipe's long tones, G4 to C6, at one dynamic, as mf - their MP3 previews, `measure/fetch.js` -
   measured as the whistle's are, by `measure/panFlute/pdata.js`; a note below G4 is G4's, and above C6 is C6's). A pan
   pipe is stopped, so its odd harmonics are its strongest. Its pp and ff are moved by the measured flute's difference
   between the dynamics, as the whistle's are. Its recordings have vibrato - its player's breath's: 4.45 Hz, 8 cents, its
@@ -272,7 +272,7 @@ The library, `lib/`:
   that a song loads only its own (generated - `measure/mallets/mlib.js` writes them all: the Versilian Community Sample
   Library's marimba, xylophone, vibraphone, glockenspiel, tubular bells, Tanzanian kalimba, and timpani, which are CC0,
   a music box's single notes, D5 to G7, on Freesound, CC0 too, at one dynamic - its MP3 previews - and a celesta's, one
-  octave, A4 to G#5, on Freesound, CC0, at one dynamic - its MP3 previews, too: `measure/mallets/celesta/fetch.sh`). Most of the
+  octave, A4 to G#5, on Freesound, CC0, at one dynamic - its MP3 previews, too). Most of the
   recordings are named an octave below their sound; a tubular bell's note is its strike note, an octave below its
   partial; a kalimba's and a music box's tones are its tine's or its tooth's own (the others ring in sympathy); and a
   timpano's note is its principal tone (the five drums are tuned between notes - each is retuned). The celesta's takes
@@ -385,8 +385,10 @@ an offline context, whose rendering waits for each resume, and `mockStreamWindow
 and `util.js` (the song, album, and artwork fixtures). The test
 files are covered too - a test helper that's never called fails the gate.
 
-The measuring pipelines' tests are `test/testMeasure*.js`, with `measureUtil.js` (a temporary measuring folder, and
-synthesized recordings). `testMeasureData.js` and `testMeasurePluckedModel.js` run each pipeline that writes an
+The tools' tests are in `test/tools/`, and the measuring pipelines' in `test/measure/`, with its `util.js` (a temporary
+measuring folder, and synthesized recordings). All of the project's code is JavaScript and tested, the pipelines' that
+download, run other programs, and render in Chrome, too: a script's context has the functions that fetch and that run a
+program (`measure/script.js`), and a test gives its own. `testData.js` and `testPluckedModel.js` run each pipeline that writes an
 instrument's data, in a temporary folder, and check that it writes the module again byte for byte - so a module that's
 edited between its markers fails them. The recordings aren't kept, so the others measure synthesized ones, whose
 pitches, levels, and fades are known. A test never writes to `measure/` or `lib/`.

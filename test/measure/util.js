@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 
 
 /** The project's directory */
-export const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+export const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 
 /** The recordings' sample rate */

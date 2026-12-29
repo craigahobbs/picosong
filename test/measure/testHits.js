@@ -4,25 +4,25 @@
 // The drums', the percussion's, and the mallets' measuring (measure/drums/, measure/mallets/, measure/hitfix/, and
 // measure/hit*.js) - synthesized hits, whose tones and noises are known, are measured as the real ones were
 
-import {BANDS, analyzeHit, fitTwo, subtractTone, toneWindow} from '../measure/drums/analyze.js';
-import {SOUNDS, main as mixMain} from '../measure/drums/mix.js';
-import {SR, dB, mean, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../measure/dsp.js';
-import {addNoise, addTone, measureFolder, silence} from './measureUtil.js';
-import {centroid, frameLevels, main as hitSurveyMain} from '../measure/hitSurvey.js';
-import {main as checkMain, lastingNoise} from '../measure/hitfix/check.js';
-import {main as compareMain, fallText} from '../measure/mallets/compare.js';
-import {ghostTones, main as ghostsMain} from '../measure/hitfix/ghosts.js';
-import {hitLevel, main as normalizeMain} from '../measure/hitNormalize.js';
-import {joinSamples, readFloats, readWav, writeFloatWav, writeFloats} from '../measure/wav.js';
-import {measuredHitSamples, measuredSamples} from '../measure/lib.js';
+import {BANDS, analyzeHit, fitTwo, subtractTone, toneWindow} from '../../measure/drums/analyze.js';
+import {SOUNDS, main as mixMain} from '../../measure/drums/mix.js';
+import {SR, dB, mean, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../../measure/dsp.js';
+import {addNoise, addTone, measureFolder, silence} from './util.js';
+import {centroid, frameLevels, main as hitSurveyMain} from '../../measure/hitSurvey.js';
+import {main as checkMain, lastingNoise} from '../../measure/hitfix/check.js';
+import {main as compareMain, fallText} from '../../measure/mallets/compare.js';
+import {ghostTones, main as ghostsMain} from '../../measure/hitfix/ghosts.js';
+import {hitLevel, main as normalizeMain} from '../../measure/hitNormalize.js';
+import {joinSamples, readFloats, readWav, writeFloatWav, writeFloats} from '../../measure/wav.js';
+import {measuredHitSamples, measuredSamples} from '../../measure/lib.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {namedNote, main as surveyMain} from '../measure/mallets/survey.js';
-import {padHit, main as percussionMain} from '../measure/percussion.js';
-import {pairedHits, synthHit, main as synthMain} from '../measure/drums/synth.js';
-import {main as runMain, tonesText} from '../measure/drums/run.js';
+import {namedNote, main as surveyMain} from '../../measure/mallets/survey.js';
+import {padHit, main as percussionMain} from '../../measure/percussion.js';
+import {pairedHits, synthHit, main as synthMain} from '../../measure/drums/synth.js';
+import {main as runMain, tonesText} from '../../measure/drums/run.js';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
-import {main as malletsMain} from '../measure/mallets/analyze.js';
+import {main as malletsMain} from '../../measure/mallets/analyze.js';
 import test from 'node:test';
 
 

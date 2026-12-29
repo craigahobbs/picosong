@@ -1,4 +1,4 @@
-// The pan flute's vibrato, measured from its recordings (notes.json - see ../heldTakes.js, and dl/ - fetch.sh's): each note's
+// The pan flute's vibrato, measured from its recordings (notes.json - see ../heldTakes.js, and dl/ - ../fetch.js's): each note's
 // rate, the total level's modulation at it (dB, peak), and the fundamental's and the other harmonics' (dB, peak - the
 // "pulse" of lib/instruments/panFlute.js's vibrato), over the note's middle - and their medians
 // usage: node vib.js

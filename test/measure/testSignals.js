@@ -3,18 +3,18 @@
 
 // The measuring pipelines' signal processing (measure/) - checked against signals whose measurements are known
 
-import {BANDS, MOMENTS, auditorySpectrum, background, distance, momentsOf, profile, spectraOf} from '../measure/ear.js';
+import {BANDS, MOMENTS, auditorySpectrum, background, distance, momentsOf, profile, spectraOf} from '../../measure/ear.js';
 import {
     SR, aWeight, dB, fft, findHit, findOnset, lineFit, mean, median, noteFrequency, noteName, noteNumber, peakNear, peakOf, pitchNumber,
     powerSpectrum, rmsOf, spectrum
-} from '../measure/dsp.js';
-import {addNoise, addTone, measureFolder, sampleRate, silence, testRandom} from './measureUtil.js';
-import {harmonicsText, main as protoMain, tineNote} from '../measure/epiano/proto.js';
-import {joinSamples, readChannels, readFloats, readMono, readWav, writeFloatWav, writeFloats, writeWav} from '../measure/wav.js';
-import {junkLevel, main as lookMain} from '../measure/epiano/look.js';
+} from '../../measure/dsp.js';
+import {addNoise, addTone, measureFolder, sampleRate, silence, testRandom} from './util.js';
+import {harmonicsText, main as protoMain, tineNote} from '../../measure/epiano/proto.js';
+import {joinSamples, readChannels, readFloats, readMono, readWav, writeFloatWav, writeFloats, writeWav} from '../../measure/wav.js';
+import {junkLevel, main as lookMain} from '../../measure/epiano/look.js';
 import {Buffer} from 'node:buffer';
 import {strict as assert} from 'node:assert';
-import {grainStats} from '../measure/guiro/grain.js';
+import {grainStats} from '../../measure/guiro/grain.js';
 import {join} from 'node:path';
 import test from 'node:test';
 import {writeFileSync} from 'node:fs';

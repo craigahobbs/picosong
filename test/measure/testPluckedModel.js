@@ -1,12 +1,12 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {changedModules, measureFolder} from './measureUtil.js';
-import {main, simplifyModel} from '../measure/pluckedModel.js';
+import {changedModules, measureFolder} from './util.js';
+import {main, simplifyModel} from '../../measure/pluckedModel.js';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
-import {pluckedData} from '../lib/instruments/plucked.js';
+import {pluckedData} from '../../lib/instruments/plucked.js';
 import test from 'node:test';
 
 

@@ -4,23 +4,23 @@
 // The held instruments' measuring (measure/held*.js, measure/porgan/, and the vibratos) - synthesized recordings, whose
 // harmonics, attacks, and vibratos are known, are measured as the real ones were
 
-import {HOP, analyzeNote, bandCenter, keptNote, loudnessVibrato, modulation, modulationAt, track} from '../measure/heldNote.js';
-import {SR, dB, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../measure/dsp.js';
-import {addNoise, addTone, heldRecording, measureFolder, silence} from './measureUtil.js';
-import {main as compareMain, sustainBands} from '../measure/porgan/compare.js';
-import {joinSamples, readWav, writeFloatWav} from '../measure/wav.js';
+import {HOP, analyzeNote, bandCenter, keptNote, loudnessVibrato, modulation, modulationAt, track} from '../../measure/heldNote.js';
+import {SR, dB, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../../measure/dsp.js';
+import {addNoise, addTone, heldRecording, measureFolder, silence} from './util.js';
+import {main as compareMain, sustainBands} from '../../measure/porgan/compare.js';
+import {joinSamples, readWav, writeFloatWav} from '../../measure/wav.js';
 import {mkdirSync, readFileSync} from 'node:fs';
-import {takeLine, takeSpan, main as takesMain} from '../measure/heldTakes.js';
+import {takeLine, takeSpan, main as takesMain} from '../../measure/heldTakes.js';
 import {strict as assert} from 'node:assert';
-import {main as checkMain} from '../measure/heldCheck.js';
-import {main as harmonicaVibMain} from '../measure/harmonica/vib.js';
+import {main as checkMain} from '../../measure/heldCheck.js';
+import {main as harmonicaVibMain} from '../../measure/harmonica/vib.js';
 import {join} from 'node:path';
-import {main as listenMain} from '../measure/heldListen.js';
-import {measuredSamples} from '../measure/lib.js';
-import {main as organTakesMain} from '../measure/porgan/takes.js';
-import {main as panFluteVibMain} from '../measure/panFlute/vib.js';
-import {main as surveyMain} from '../measure/heldSurvey.js';
-import {synthHeld} from '../measure/heldSynth.js';
+import {main as listenMain} from '../../measure/heldListen.js';
+import {measuredSamples} from '../../measure/lib.js';
+import {main as organTakesMain} from '../../measure/porgan/takes.js';
+import {main as panFluteVibMain} from '../../measure/panFlute/vib.js';
+import {main as surveyMain} from '../../measure/heldSurvey.js';
+import {synthHeld} from '../../measure/heldSynth.js';
 import test from 'node:test';
 
 

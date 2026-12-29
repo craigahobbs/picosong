@@ -1,8 +1,8 @@
 # measure
 
 The pipelines that generate the measured instruments' data in `lib/instruments/` - not part of the library or the
-application. They're tested (`test/testMeasure*.js`, with 100% coverage), but not linted. Each folder downloads its
-recordings (`urls.txt`, with `fetchall.py`, or its own script) into a `dl/` folder that isn't kept here, converts them to
+application. They're tested (`test/measure/`, with 100% coverage), but not linted. Each folder downloads its
+recordings (`urls.txt`, or its page - `fetch.js`) into a `dl/` folder that isn't kept here, converts them to
 44.1 kHz mono float WAVs, measures them, and writes its instrument's data. The intermediate measurements (`*.json`) are
 kept, so that the data can be written again without the recordings.
 
@@ -12,10 +12,10 @@ changing a pipeline, run it, and check what changed in its module.
 A script that measures more than one instrument is here, and is given the instrument's folder. What differs between the
 instruments is in the script's tables, by folder. The steps before an instrument's data are:
 
-- The plucked instruments - `fetchall.py <folder>` downloads the recordings that the folder's `urls.txt` lists into
+- The plucked instruments - `fetch.js <folder>` downloads the recordings that the folder's `urls.txt` lists into
   its `dl/`, and they're converted into its `ref/`: by `convert.js <folder>` (the electric guitar's, the electric
-  bass's, the harp's, and the harpsichord's), or by `afconvert.sh <folder>` (the others' - macOS's afconvert, which
-  reads Iowa's AIFFs). The viola's pizzicato recordings are 96 kHz audio in 44.1 kHz files: `afconvert.sh pizz/viola
+  bass's, the harp's, and the harpsichord's), or by `afconvert.js <folder>` (the others' - macOS's afconvert, which
+  reads Iowa's AIFFs). The viola's pizzicato recordings are 96 kHz audio in 44.1 kHz files: `afconvert.js pizz/viola
   dl` converts them in `dl/`, and `rate.js pizz/viola 96000` writes them at their own speed. From an empty folder,
   these steps give each instrument's kept measurements again, byte for byte (the piano has no pp or mf A0, nor an mf
   Bb0 - Iowa has none). `pluckedAnalyze.js <folder>` then measures them - each from its pluck, each partial's two
@@ -26,16 +26,16 @@ instruments is in the script's tables, by folder. The steps before an instrument
   around them - and `knocks.js <folder>` fits `knocks.json`, the knock, to the recordings: each third-octave band's
   level, slope, and fade, so that the model's notes measure as their recordings do between their partials (the
   recordings that are at one dynamic have their other dynamics' knocks from the electric guitar's, so it's fitted
-  first). `plucked.sh` does all of these, for every plucked instrument, and writes their data - about a minute (`plucked.sh
-  knocks` from the knocks' fit, and `plucked.sh write` only the data). `pluckedScore.js <folder>` compares the library's
+  first). `plucked.js` does all of these, for every plucked instrument, and writes their data - about a minute
+  (`plucked.js knocks` from the knocks' fit, and `plucked.js write` only the data). `pluckedScore.js <folder>` compares the library's
   notes with their recordings, by the ear model's distance - what judges a change - and `pluckedScore.js <folder> listen
   mf.60` writes the two, to hear. `runs.js <folder> notes` prints the notes that are found in the recordings of runs. The
   piano's recordings are measured by its own script, `piano/measure.js` - a high note at its own fundamental (its
   tuning can't be fitted, and it's tuned sharp), and not the recordings that are another's under a second name.
 - The held instruments - `runs.js <folder> pitches` (or `segments`) prints a run's notes, and `heldSurvey.js <folder>`
-  measures them into `notes.json` (`winds/all.sh` does both, for the winds and the brass). `heldTakes.js <folder>`
-  measures recordings that are each one note (the harmonica's, the whistle's, and the pan flute's), and
-  `porgan/takes.js` the pipe organ's. `heldCheck.js` and `heldListen.js` compare a recorded note with its synthesized one.
+  measures them into `notes.json` (`winds/all.js` does both, for the winds and the brass, from their download).
+  `heldTakes.js <folder>` measures recordings that are each one note (the harmonica's, the whistle's, and the pan
+  flute's), and `porgan/takes.js` the pipe organ's. `heldCheck.js` and `heldListen.js` compare a recorded note with its synthesized one.
 - The hits - `drums/mix.js` and `drums/run.js` measure the drum kit into `measured.json`, and `hitSurvey.js` and
   `percussion.js` the percussion (`perc` and `latin`). `hitNormalize.js` levels them (`shifts.json`), and
   `drums/synth.js` compares the kit's synthesized hits with their recordings. `mallets/analyze.js` measures the mallets.
@@ -43,8 +43,8 @@ instruments is in the script's tables, by folder. The steps before an instrument
 The scripts share `dsp.js` (the signal processing), `wav.js`, `ear.js` (the ear model), `pluckedNote.js`, `fades.js`,
 `heldNote.js`, and `drums/analyze.js` (the measuring of a note, and of a hit), and `pluckedNotes.js`, `heldData.js`,
 and `hitData.js` (the data's rows). A script's work is its `main` function, which is given its arguments and its
-context (its folders, its environment, and how it prints), so that a test can run it in a folder of its own - see
-`script.js`.
+context (its folders, its environment, and how it prints, downloads, and runs another program), so that a test can run
+it in a folder of its own, with no network and no other program - see `script.js`.
 
 An instrument's module (`lib/instruments/piano.js`) is written by hand, but for its data - a function between the
 markers `// <generated pianoData>` and `// </generated pianoData>`, which its pipeline replaces (`splice.js`'s
@@ -60,10 +60,9 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
   is loaded, so the module has only what's recorded
 - `cello/`, `viola/` (the string section's violas), `violin/` (`cdata.js`), `sax/` (`sdata.js`), `winds/`
   (`wdata.js` - the winds and the brass), `harmonica/` (`hdata.js`), `whistle/` (`wdata.js`), `panFlute/` (`pdata.js` -
-  its recordings are fetched by `fetch.sh`, and its vibrato measured by `vib.js`), `mutedTrumpet/` (`mdata.js`),
+  its vibrato is measured by `vib.js`), `mutedTrumpet/` (`mdata.js`),
   `porgan/` (`pdata.js`) - the held instruments (harmonics, attacks, waver, and noise)
-- `drums/`, `perc/`, `latin/` (`latin/dlib.js` writes the drum kit - all three's hits), `mallets/` (`mlib.js` - the celesta's
-  recordings are fetched by `mallets/celesta/fetch.sh`) - the
+- `drums/`, `perc/`, `latin/` (`latin/dlib.js` writes the drum kit - all three's hits), `mallets/` (`mlib.js`) - the
   hits (tones and noise bands); `hitfix/` - their checks (`check.js` - a hit's lasting noise against its recording's,
   `ghosts.js` - a tone too near a louder one); `guiro/` and
   `timbale/` - their recordings' URLs (`percussion.js latin` measures them), and the guiro's grain check (`grain.js` - its
@@ -71,10 +70,10 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
 - `epiano/` - the electric piano's prototypes (it's computed)
 - `steelDrum/` - the steel drum's data, computed (`pdata.js` writes `lib/instruments/steelDrum.js`)
 - `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.js`), rendered in headless Chrome
-  (`render.sh`, `timing.sh` - a stream's first block, served by `server.js` with the builds to compare laid out beside
-  it), and compared (`aweight.js` - the A-weighted loudness against the old sound, `pops.js` - clicks, `rough.js` -
-  flutter); `setgain.py` and `drumgain.py` (here) set a gain in `lib/synth.js`, and `partTimes.js` times each built-in
-  song's parts
+  (`render.js <build>` - with each stream's times, its first block's too; an older build is given its checkout),
+  and compared (`aweight.js` - the A-weighted loudness against the old sound, `pops.js` - clicks, `rough.js` -
+  flutter); `setgain.js` (here) scales an instrument's or a drum's gain in `lib/synth.js`, and `partTimes.js` times each
+  built-in song's parts
 
 The recordings are the University of Iowa Electronic Music Studios' Musical Instrument Samples (unrestricted), and the
 Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Edition's, and Sassaby's timbales, a music box, Macsat-Rd's celesta, and timohanes' pan pipe on Freesound (CC0). Only measurements of them are in `lib/instruments/`.

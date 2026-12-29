@@ -4,16 +4,16 @@
 // The struck and plucked instruments' models (measure/gmodel.js, measure/piano/) - built from the kept measurements, and
 // from recordings whose notes are known
 
-import {DYNS, buildModel, main as modelMain, modelRows, stringOf, tableAt} from '../measure/gmodel.js';
-import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './measureUtil.js';
-import {measureNote, main as pianoMain} from '../measure/piano/measure.js';
+import {DYNS, buildModel, main as modelMain, modelRows, stringOf, tableAt} from '../../measure/gmodel.js';
+import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './util.js';
+import {measureNote, main as pianoMain} from '../../measure/piano/measure.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {noteFrequency, noteName} from '../measure/dsp.js';
+import {noteFrequency, noteName} from '../../measure/dsp.js';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
-import {measureRoot} from '../measure/script.js';
+import {measureRoot} from '../../measure/script.js';
 import test from 'node:test';
-import {writeFloatWav} from '../measure/wav.js';
+import {writeFloatWav} from '../../measure/wav.js';
 
 
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf-8'));

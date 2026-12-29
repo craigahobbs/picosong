@@ -4,25 +4,25 @@
 // The plucked instruments' measuring (measure/) - synthesized recordings, whose notes, partials, and fades are known, are
 // measured as the real ones were
 
-import {NOTE_FILES, main as analyzeMain} from '../measure/pluckedAnalyze.js';
-import {STRINGS, f0Of, findNotes, noteScores, runNotes, runOf, main as runsMain, segments, stringsOf} from '../measure/runs.js';
-import {addNoise, addTone, heldRecording, measureFolder, pluckedRecording, silence} from './measureUtil.js';
+import {NOTE_FILES, main as analyzeMain} from '../../measure/pluckedAnalyze.js';
+import {STRINGS, f0Of, findNotes, noteScores, runNotes, runOf, main as runsMain, segments, stringsOf} from '../../measure/runs.js';
+import {addNoise, addTone, heldRecording, measureFolder, pluckedRecording, silence} from './util.js';
 import {
     analyzeNote, cutoffOf, fitPitch, highPass, keptPartials, measurePluck, noteRecordings, partialsShare, pluckOnset, truePitch
-} from '../measure/pluckedNote.js';
-import {main as convertMain, lowestPeak, numberedName} from '../measure/convert.js';
-import {dynamicShift, main as dynamicsMain} from '../measure/dynamics.js';
+} from '../../measure/pluckedNote.js';
+import {main as convertMain, lowestPeak, numberedName} from '../../measure/convert.js';
+import {dynamicShift, main as dynamicsMain} from '../../measure/dynamics.js';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {main as filterMain, keepPlucks} from '../measure/pizz/filter.js';
-import {findOnset, noteFrequency, spectrum} from '../measure/dsp.js';
-import {joinSamples, readWav, writeFloatWav, writeWav} from '../measure/wav.js';
-import {main as rateMain, resampled} from '../measure/rate.js';
+import {main as filterMain, keepPlucks} from '../../measure/pizz/filter.js';
+import {findOnset, noteFrequency, spectrum} from '../../measure/dsp.js';
+import {joinSamples, readWav, writeFloatWav, writeWav} from '../../measure/wav.js';
+import {main as rateMain, resampled} from '../../measure/rate.js';
 import {strict as assert} from 'node:assert';
-import {main as banjoSurveyMain} from '../measure/banjo/survey.js';
-import {findOnsetNotes} from '../measure/pizz/onsets.js';
+import {main as banjoSurveyMain} from '../../measure/banjo/survey.js';
+import {findOnsetNotes} from '../../measure/pizz/onsets.js';
 import {join} from 'node:path';
-import {measureRoot} from '../measure/script.js';
-import {main as sitarMain} from '../measure/sitar/analyze.js';
+import {measureRoot} from '../../measure/script.js';
+import {main as sitarMain} from '../../measure/sitar/analyze.js';
 import test from 'node:test';
 
 
@@ -35,7 +35,7 @@ function assertNear(value, expected, tolerance, what = '') {
 }
 
 
-// Assert that the partials of a plucked recording (see measureUtil.js's pluckedRecording) are what it was made with
+// Assert that the partials of a plucked recording (see util.js's pluckedRecording) are what it was made with
 function assertPartials(partials, tolerance = 1) {
     const [numbers, levels, fades] = [0, 1, 2].map((ix) => partials.slice(0, 5).map((partial) => partial[ix]));
     assert.deepEqual(numbers, [1, 2, 3, 4, 5]);

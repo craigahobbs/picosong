@@ -4,26 +4,28 @@
 // The renders' tools (measure/render/), the parts' times (measure/partTimes.js), and the measuring scripts' library
 // (measure/lib.js)
 
-import {addNoise, addTone, measureFolder, projectRoot, silence} from './measureUtil.js';
-import {main as aweightMain, levelsOf} from '../measure/render/aweight.js';
-import {main as calSongsMain, calibrationSong, soloSong} from '../measure/render/calSongs.js';
-import {findPops, main as popsMain} from '../measure/render/pops.js';
-import {instrumentData, measuredHitSamples, measuredSamples} from '../measure/lib.js';
-import {mkdirSync, readFileSync, symlinkSync, writeFileSync} from 'node:fs';
-import {pitchNumbers, instruments as songInstruments} from '../lib/music.js';
-import {main as roughMain, roughness} from '../measure/render/rough.js';
-import {SR} from '../measure/dsp.js';
+import {addNoise, addTone, measureFolder, projectRoot, silence} from './util.js';
+import {main as aweightMain, levelsOf} from '../../measure/render/aweight.js';
+import {main as calSongsMain, calibrationSong, soloSong} from '../../measure/render/calSongs.js';
+import {existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync} from 'node:fs';
+import {findPops, main as popsMain} from '../../measure/render/pops.js';
+import {instrumentData, measuredHitSamples, measuredSamples} from '../../measure/lib.js';
+import {pitchNumbers, instruments as songInstruments} from '../../lib/music.js';
+import {main as roughMain, roughness} from '../../measure/render/rough.js';
+import {SR} from '../../measure/dsp.js';
 import {strict as assert} from 'node:assert';
-import {instrumentGet} from '../lib/instruments/index.js';
+import {instrumentGet} from '../../lib/instruments/index.js';
 import {join} from 'node:path';
 import {once} from 'node:events';
-import {originalsText} from './util.js';
-import {parseSongMarkdown} from '../lib/songMarkdownParser.js';
-import {main as partTimesMain} from '../measure/partTimes.js';
-import {main as serverMain} from '../measure/render/server.js';
+import {originalsText} from '../util.js';
+import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
+import {main as partTimesMain} from '../../measure/partTimes.js';
+import {main as renderMain} from '../../measure/render/render.js';
+import {renderPage} from '../../measure/render/page/render.js';
+import {renderServer} from '../../measure/render/server.js';
 import test from 'node:test';
-import {validateSong} from '../lib/model.js';
-import {writeFloatWav} from '../measure/wav.js';
+import {validateSong} from '../../lib/model.js';
+import {writeFloatWav} from '../../measure/wav.js';
 
 
 // Assert that a value is within a tolerance of what it should be
@@ -149,48 +151,141 @@ test('render/rough', (context) => {
 
 
 test('render/server', async (context) => {
-    const folder = measureFolder(context);
-    for (const name of ['page', 'out']) {
-        mkdirSync(join(folder.root, 'render', name), {'recursive': true});
-    }
-    writeFileSync(join(folder.root, 'render/page/index.html'), '<p>Hello</p>');
-    writeFileSync(join(folder.root, 'render/page/data.bin'), 'data');
-    const codes = [];
-    const server = serverMain(['0'], {...folder, 'exit': (code) => codes.push(code)});
+    const {root} = measureFolder(context);
+    const [page, out] = ['page', 'out'].map((name) => join(root, name));
+    [join(page, 'sub'), out].forEach((path) => mkdirSync(path, {'recursive': true}));
+    writeFileSync(join(page, 'index.html'), '<p>Hello</p>');
+    writeFileSync(join(page, 'sub/data.bin'), 'data');
+    const {server, finished} = renderServer({page}, out);
+    context.after(() => server.close());
     await once(server, 'listening');
-    const url = `http://localhost:${server.address().port}`;
     const get = async (path, options) => {
-        const response = await fetch(`${url}${path}`, options);
+        const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, options);
         return [response.status, response.headers.get('Content-Type'), await response.text()];
     };
     assert.deepEqual(await get('/page/index.html'), [200, 'text/html', '<p>Hello</p>']);
-    assert.deepEqual(await get('/page/data.bin'), [200, 'application/octet-stream', 'data']);
+    assert.deepEqual(await get('/page/sub/data.bin'), [200, 'application/octet-stream', 'data']);
     assert.deepEqual(await get('/page/none.html'), [404, null, 'Not found']);
+    assert.deepEqual(await get('/other/index.html'), [404, null, 'Not found']);
 
-    // A post saves a file, or ends the server
-    const [status] = await get('/save/song.wav', {'method': 'POST', 'body': 'samples'});
-    assert.equal(status, 200);
-    assert.equal(readFileSync(join(folder.root, 'render/out/song.wav'), 'utf-8'), 'samples');
-    assert.deepEqual([folder.lines, codes], [[], []]);
-    const closed = once(server, 'close');
+    // A post saves a file, or it's the page's end
+    assert.deepEqual(await get('/save/song.wav', {'method': 'POST', 'body': 'samples'}), [200, null, 'ok']);
+    assert.equal(readFileSync(join(out, 'song.wav'), 'utf-8'), 'samples');
     await get('/done', {'method': 'POST', 'body': 'finished'});
-    await closed;
-    assert.deepEqual([folder.lines, codes], [['finished'], [0]]);
+    assert.equal(await finished, 'finished');
 });
 
 
-test('render/server, timeout', async (context) => {
+// A program that's Chrome - "visit" is what its page does, given its URL - until it's killed
+const mockChrome = (visit, calls) => (file, args, options) => {
+    const {promise, resolve, reject} = Promise.withResolvers();
+    calls.push({file, args, options});
+    promise.child = {'kill': () => reject(new Error('killed'))};
+    visit(args.at(-1), resolve);
+    return promise;
+};
+
+
+test('render/render', async (context) => {
+    // Chrome opens the page, which has the page's files and the build's library, and posts what it's done
     const folder = measureFolder(context);
-    const codes = [];
-    context.mock.timers.enable({'apis': ['setTimeout']});
-    const server = serverMain(['0'], {...folder, 'exit': (code) => codes.push(code)});
-    await once(server, 'listening');
-    const closed = once(server, 'close');
-    context.mock.timers.tick(279999);
-    assert.deepEqual(codes, []);
-    context.mock.timers.tick(1);
-    await closed;
-    assert.deepEqual([folder.lines, codes], [['timeout'], [1]]);
+    const {root, lines} = folder;
+    mkdirSync(join(root, 'render'));
+    symlinkSync(join(projectRoot, 'measure/render/page'), join(root, 'render/page'));
+    const calls = [];
+    const texts = [];
+    await renderMain(['new'], {...folder, 'run': mockChrome(async (url) => {
+        for (const path of [url, '/page/render.js', '/lib/index.js', '/node_modules/bare-script/package.json']) {
+            const response = await fetch(new URL(path, url));
+            texts.push([response.status, await response.text()]);
+        }
+        await fetch(new URL('/done', url), {'method': 'POST', 'body': 'The songs'});
+    }, calls)});
+    assert.deepEqual(lines, ['The songs']);
+    assert.deepEqual(texts.map(([status]) => status), [200, 200, 200, 200]);
+    assert.equal(texts[2][1], readFileSync(join(projectRoot, 'lib/index.js'), 'utf-8'));
+    const [{file, args, options}] = calls;
+    assert.match(file, /Google Chrome$/);
+    assert.match(args.at(-1), /^http:\/\/127\.0\.0\.1:\d+\/page\/render\.html\?build=new$/);
+    assert.deepEqual(options, {'timeout': 280000});
+
+    // Its profile is removed
+    assert.equal(existsSync(args.find((arg) => arg.startsWith('--user-data-dir=')).split('=')[1]), false);
+
+    // Another build's library is its checkout's - and Chrome may end before its page does
+    const checkout = join(root, 'checkout');
+    mkdirSync(join(checkout, 'lib'), {'recursive': true});
+    writeFileSync(join(checkout, 'lib/index.js'), 'the old library');
+    lines.length = 0;
+    await renderMain(['pub', checkout], {...folder, 'run': mockChrome(async (url, end) => {
+        assert.equal(await (await fetch(new URL('/lib/index.js', url))).text(), 'the old library');
+        end();
+    }, calls)});
+    assert.deepEqual(lines, ['Chrome ended']);
+
+    // One that can't be run is an error
+    await assert.rejects(renderMain(['new'], {...folder, 'run': () => (
+        Object.assign(Promise.reject(new Error('no Chrome')), {'child': {'kill': () => null}})
+    )}), new Error('no Chrome'));
+});
+
+
+// A page's window - its clock goes on by its waits, and by ten milliseconds for each block of a song - and what it posts
+function mockWindow(songs, tasks) {
+    let now = 0, observed = null;
+    const posts = [];
+    const window = {
+        'location': {'href': 'http://127.0.0.1/page/render.html?build=new'},
+        'performance': {'now': () => now},
+        'setTimeout': (callback, milliseconds) => {
+            now += milliseconds;
+            queueMicrotask(callback);
+        },
+        'fetch': (path, options = null) => {
+            if (options !== null) { posts.push([path, options.body]); }
+            return Promise.resolve({'json': () => Promise.resolve(songs)});
+        },
+        'PerformanceObserver': function PerformanceObserver(callback) {
+            observed = callback;
+            this.observe = (options) => assert.deepEqual(options, {'type': 'longtask', 'buffered': true});
+        }
+    };
+    const library = {
+        'sampleRate': 10,
+        'toWav': (channels, rate) => ({channels, rate}),
+        async *stream(blocks) {
+            for (const block of blocks) {
+                now += 10;
+                observed({'getEntries': () => tasks.map((duration) => ({duration}))});
+                yield block.map((samples) => Float32Array.from(samples));
+            }
+        }
+    };
+    return {window, library, posts};
+}
+
+
+test('render/page/render', async () => {
+    // Each song's WAV is its blocks, joined, and its times and its peak are said at the end
+    const {window, library, posts} = mockWindow({
+        'One': [[[0.1, 0.2], [0, 0]], [[0.3], [-0.5]]], 'Two': [[[0.25], [0.25]]]
+    }, [60, 80]);
+    await renderPage(library, window);
+    assert.deepEqual(posts.map(([path]) => path), ['/save/carnation-new-One-stream.wav', '/save/carnation-new-Two-stream.wav', '/done']);
+    assert.deepEqual(posts[0][1], {'channels': [[0.1, 0.2, 0.3], [0, 0, -0.5]].map((samples) => Float32Array.from(samples)), 'rate': 10});
+    assert.deepEqual(posts[2][1].split('\n'), [
+        'One                      first block 10 ms, streamed 20 ms, long tasks 4 worst 80 total 280 ms, 0.3 s, peak 0.50',
+        'Two                      first block 10 ms, streamed 10 ms, long tasks 2 worst 80 total 140 ms, 0.1 s, peak 0.25'
+    ]);
+});
+
+
+test('render/page/render, an error', async () => {
+    // A song that can't be rendered is said, and the page ends
+    const {window, posts} = mockWindow({'One': []}, []);
+    await renderPage({'stream': () => { throw new Error('no song'); }}, window);
+    assert.equal(posts.length, 1);
+    assert.match(posts[0][1], /^ERROR Error: no song\n/);
 });
 
 

@@ -1,4 +1,4 @@
-// The loudness, A-weighted and flat, of the new sound's renders of songs (out/ - see render.sh), against the old sound's
+// The loudness, A-weighted and flat, of the new sound's renders of songs (out/ - see render.js), against the old sound's
 // usage: node aweight.js <song> ...
 import {SR, aWeight, spectrum} from '../dsp.js';
 import {runScript, scriptContext} from '../script.js';
