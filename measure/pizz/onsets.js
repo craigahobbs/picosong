@@ -1,15 +1,14 @@
 // Find a run's short plucked notes by their onsets - each is a rise of the level (5 ms frames) at least 20 dB above its
 // last 150 ms's quietest, within 30 dB of the run's loudest, at least 150 ms after the last; its note is the expected
 // note whose first five harmonics are strongest just after it. A note found at more than one onset keeps its loudest.
-import {SR, dB, spectrum} from '../dsp.js';
+import {SR, dB, noteFrequency, rmsOf, spectrum} from '../dsp.js';
+import {noteScores} from '../runs.js';
 
 export function findOnsetNotes(samples, expected) {
     const hop = Math.round(0.005 * SR);
     const levels = [];
     for (let start = 0; start + hop <= samples.length; start += hop) {
-        let power = 0;
-        for (let ix = start; ix < start + hop; ix++) { power += samples[ix] * samples[ix]; }
-        levels.push(dB(Math.sqrt(power / hop) + 1e-9));
+        levels.push(dB(rmsOf(samples, start, start + hop) + 1e-9));
     }
     const loudest = Math.max(...levels);
     const onsets = [];
@@ -23,23 +22,10 @@ export function findOnsetNotes(samples, expected) {
             onsets.push({ix, 'start': first * hop, peak});
         }
     }
-    const lowest = 440 * 2 ** ((Math.min(...expected) - 69) / 12);
-    const size = lowest < 100 ? 16384 : 8192;
-    const binHz = SR / size;
+    const size = noteFrequency(Math.min(...expected)) < 100 ? 16384 : 8192;
     // each onset's score for each expected note (its harmonics' log magnitude, less the onset's best note's)
     const scores = onsets.map((onset) => {
-        const mag = spectrum(samples, onset.start + Math.round(0.02 * SR), size);
-        const raw = expected.map((note) => {
-            const f0 = 440 * 2 ** ((note - 69) / 12);
-            let score = 0;
-            for (let n = 1; n <= 5; n++) {
-                const bin = n * f0 / binHz;
-                let peak = 0;
-                for (let b = Math.floor(bin - 1); b <= Math.ceil(bin + 1); b++) { peak = Math.max(peak, mag[b] ?? 0); }
-                score += Math.log(peak + 1e-9);
-            }
-            return score;
-        });
+        const raw = noteScores(spectrum(samples, onset.start + Math.round(0.02 * SR), size), SR / size, expected);
         const top = Math.max(...raw);
         return raw.map((score) => score - top);
     });

@@ -70,8 +70,7 @@ export function voicingValue(control, position) {
 
 /**
  * The voicing page - an experimental, voiced instrument's controls, heard as they're moved: its notes, and a song with
- * one of its voices played by it - beside the measured instrument it may some day replace. Not one of the application's
- * tabs, and not in the skill or the documentation.
+ * one of its voices played by it - beside the measured instrument it may some day replace.
  *
  * @property {Object} instrument - The voiced instrument (see voicingInstruments)
  * @property {?Object} structure - Its structure - null until it's fetched (or if it can't be)
@@ -122,12 +121,17 @@ export class Voicing {
      */
     async open(name) {
         this.stop();
-        this.instrument = voicingInstruments.find((instrument) => instrument.name === name);
+        const instrument = voicingInstruments.find((voicingInstrument) => voicingInstrument.name === name);
+        this.instrument = instrument;
         const url = (file) => new URL(`../data/${file}`, import.meta.url).href;
         const [structure, voicing] = await Promise.all([
-            this.app.fetchJSON(url(`${this.instrument.file}.json`)),
-            this.app.fetchJSON(url(`${this.instrument.file}-voicing.json`))
+            this.app.fetchJSON(url(`${instrument.file}.json`)),
+            this.app.fetchJSON(url(`${instrument.file}-voicing.json`))
         ]);
+        if (this.instrument !== instrument) {
+            // another instrument was opened since
+            return;
+        }
         this.structure = structure !== null && voicing !== null ? structure : null;
         this.voicing = this.structure !== null ? voicing : null;
         this.fileVoicing = this.voicing;
@@ -246,19 +250,12 @@ export class Voicing {
     }
 
     /**
-     * The songs that a voice can be chosen from - the host's library's songs, and its originals' (those that have voices -
-     * not only drums)
+     * The songs that a voice can be chosen from - the host's songs that have voices (not only drums)
      *
      * @type {Object[]}
      */
     get songs() {
-        const {library, originals} = this.app;
-        return [
-            ...library.songs.map(({song, album}) => ({song, 'label': `${song.title} - ${album.title}`})),
-            ...originals.flatMap(({album}) => album.songs.map(
-                (song) => ({song, 'label': `${song.title} - ${album.title} (Jukebox Originals)`})
-            ))
-        ].filter(({song}) => Object.keys(song.voices).length > 0);
+        return this.app.songs.filter((song) => Object.keys(song.voices).length > 0);
     }
 
     /**
@@ -272,16 +269,24 @@ export class Voicing {
     chooseSong(ixSong, voiceName = null) {
         this.stop();
         this.ixSong = ixSong;
-        const {voices} = this.songs[ixSong].song;
+        const {voices} = this.songs[ixSong];
         const names = Object.keys(voices);
         this.voiceName = voiceName ?? names.find((name) => voices[name].instrument === this.instrument.measured) ?? names[0];
-        this.audios = {'measured': null, 'modeled': null};
+        this.clearAudios();
         this.range = this.songRange();
+    }
+
+    // Forget the song's audio - a side's rendering that isn't done is stopped
+    clearAudios() {
+        for (const audio of Object.values(this.audios)) {
+            audio?.stop();
+        }
+        this.audios = {'measured': null, 'modeled': null};
     }
 
     // The song as a side plays it - the modeled side's copy has its voice's instrument renamed
     sideSong(side) {
-        const {song} = this.songs[this.ixSong];
+        const song = this.songs[this.ixSong];
         if (side === 'measured') {
             return song;
         }
@@ -312,20 +317,10 @@ export class Voicing {
     }
 
     /**
-     * The time of the song that's playing, in seconds - null if none is
-     *
-     * @type {?number}
-     */
-    get time() {
-        return this.playback !== null ? this.playback.time : null;
-    }
-
-    /**
      * Play the chosen song, from its start, on the side that's chosen
      */
     play() {
         this.stop();
-        this.app.player.pause();
         this.app.output.hold('voicing');
         this.startPlayback(this.side, 0);
     }
@@ -486,6 +481,7 @@ export class Voicing {
     onSong(ixSong) {
         if (ixSong === null) {
             this.stop();
+            this.clearAudios();
             this.ixSong = null;
         } else {
             this.chooseSong(ixSong);
@@ -535,8 +531,8 @@ export class Voicing {
         ];
         if (this.structure === null) {
             return [...heading, {'html': 'p', 'attr': {'class': 'notice'}, 'elem': {
-                'text': `The ${this.instrument.name}'s structure and voicing (data/bars/${this.instrument.file}.json and ` +
-                    `${this.instrument.file}-voicing.json) can't be fetched.`
+                'text': `The ${this.instrument.name}'s structure and voicing (measure/bars/data/${this.instrument.file}.json ` +
+                    `and ${this.instrument.file}-voicing.json) can't be fetched.`
             }}];
         }
         const {low, high} = instrumentsByName[this.instrument.name];
@@ -615,7 +611,7 @@ export class Voicing {
     // The song's elements - its choice, its voice's, and its playing
     songElements() {
         const {songs} = this;
-        const song = this.ixSong !== null ? songs[this.ixSong].song : null;
+        const song = this.ixSong !== null ? songs[this.ixSong] : null;
         const {range} = this;
         return [
             {'html': 'h3', 'attr': {'class': 'heading'}, 'elem': {'text': 'In a song'}},
@@ -623,8 +619,8 @@ export class Voicing {
                 {'html': 'label', 'attr': {'for': 'plunk-voicing-song'}, 'elem': {'text': 'Song'}},
                 {'html': 'select', 'attr': {'id': 'plunk-voicing-song', 'class': 'input input-grow'}, 'elem': [
                     {'html': 'option', 'attr': {'value': '', 'selected': song === null ? '' : null}, 'elem': {'text': 'Choose a song'}},
-                    ...songs.map(({label}, ix) => ({
-                        'html': 'option', 'attr': {'value': String(ix), 'selected': ix === this.ixSong ? '' : null}, 'elem': {'text': label}
+                    ...songs.map(({title}, ix) => ({
+                        'html': 'option', 'attr': {'value': String(ix), 'selected': ix === this.ixSong ? '' : null}, 'elem': {'text': title}
                     }))
                 ], 'on': {'change': (event) => this.onSong(event.target.value === '' ? null : Number(event.target.value))}}
             ]},

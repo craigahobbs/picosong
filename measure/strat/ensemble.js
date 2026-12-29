@@ -8,6 +8,8 @@
 //     has a smaller's realizations, and more)
 // meanDescription(descriptions) -> a description (describe.js) of the ensemble's means
 // struck(description) -> whether a note struck the frets
+// strikeRegime(strikes, spans) -> when it did: at its attack only (all before 0.1 s), late (after 0.1 s, none after 1 s), or
+//     throughout - its strikes in spans of time, and the spans' starts (s)
 
 // Each gesture's constant's jitter: its realizations are uniform within +- this (relative, or absolute)
 export const GESTURE_JITTER = {
@@ -38,9 +40,6 @@ export function realizations(inst, count, seed = 1) {
     for (let rx = 0; rx < count; rx++) {
         const overrides = {};
         for (const [name, jitter] of Object.entries(GESTURE_JITTER)) {
-            if (!inst.has(name)) {
-                continue;
-            }
             const value = inst.value(name);
             const move = (v) => {
                 const u = 2 * random() - 1;
@@ -54,6 +53,11 @@ export function realizations(inst, count, seed = 1) {
 }
 
 export const struck = (description) => description.strikes !== null && description.strikes.some((count) => count > 0);
+
+export function strikeRegime(strikes, spans) {
+    const after = (time) => strikes.some((count, sx) => spans[sx] >= time && count >= 0.5);
+    return after(1) ? 'throughout' : after(0.1) ? 'late' : 'attack';
+}
 
 // The mean of numbers that aren't null (null, if all are)
 function mean(values) {

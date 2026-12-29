@@ -5,11 +5,12 @@
 // lower notes) or its double octave (the higher). The octave rings nearly as loud as the note, and fades faster; a harder
 // strike brings out the upper modes. A little of the neighboring notes' areas rings with it (a fifth above, and an octave
 // below), and the stick's rubber tip thumps - a short, dull noise.
-import {writeFileSync} from 'node:fs';
-import {spliceData} from '../splice.js';
+// usage: node pdata.js
+import {linesText, spliceData} from '../splice.js';
+import {runScript, scriptContext} from '../script.js';
+import {round} from '../hitData.js';
 
 const NOTES = [48, 55, 62, 69, 76, 83, 90];
-const r = (x, d = 1) => Math.round(x * 10 ** d) / 10 ** d;
 
 // A note's tones at a dynamic (0 - pp, 1 - mf, 2 - ff): [ratio, level (dB), first fade, knee, second fade] - a higher note
 // fades faster
@@ -45,40 +46,30 @@ function energy(ts) {
         return sum + 10 ** (level / 10) * (1 - Math.exp(-2 * rate * 0.5)) / (2 * rate);
     }, 0);
 }
-const hits = [];
-for (const dynamic of [0, 1, 2]) {
-    for (const note of NOTES) {
-        const ts = tones(note, dynamic);
-        const scale = -20 - 10 * Math.log10(energy(ts) / energy(tones(69, 1)));
-        hits.push([
-            note, dynamic,
-            ts.flatMap(([ratio, level, f1, knee, f2]) => [ratio, r(level + scale), r(f1), knee, r(f2)]),
-            thump(dynamic).flatMap(([band, level, rise, f1, knee, f2]) => [band, r(level + scale), rise, f1, knee, f2])
-        ]);
+
+const DOC = `The steel drum's data - computed, not measured (no free steel pan is recorded; see measure/steelDrum/pdata.js), in the
+mallets' form (see the marimba's (lib/instruments/marimba.js)), from which the library synthesizes its
+notes. A lead pan's note is a tuned area of its hammered steel: its modes are tuned to the note, its octave, and its
+twelfth (the lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading
+faster, and a harder strike brings out the upper modes. A little of the neighboring notes' areas rings with it, and the
+stick's rubber tip thumps.`;
+
+
+export function main(args, context) {
+    const {lib, log} = scriptContext(context);
+    const hits = [];
+    for (const dynamic of [0, 1, 2]) {
+        for (const note of NOTES) {
+            const ts = tones(note, dynamic);
+            const scale = -20 - 10 * Math.log10(energy(ts) / energy(tones(69, 1)));
+            hits.push([
+                note, dynamic,
+                ts.flatMap(([ratio, level, f1, knee, f2]) => [ratio, round(level + scale), round(f1), knee, round(f2)]),
+                thump(dynamic).flatMap(([band, level, rise, f1, knee, f2]) => [band, round(level + scale), rise, f1, knee, f2])
+            ]);
+        }
     }
+    const bytes = spliceData('steelDrum', {'name': 'steelDrumData', 'doc': DOC, 'type': 'Object[]', 'text': linesText(hits.map((hit) => JSON.stringify(hit)))}, lib);
+    log('hits', hits.length, 'bytes', bytes);
 }
-
-const text = `// Licensed under the MIT License
-// https://github.com/craigahobbs/picosong/blob/main/LICENSE
-
-/** @module lib/steelDrumData */
-
-/* eslint-disable max-len */
-
-
-/**
- * The steel drum's data - computed, not measured (no free steel pan is recorded; see measure/steelDrum/pdata.js), in the
- * mallets' form (see the marimba's (lib/instruments/marimba.js)), from which the library synthesizes its
- * notes. A lead pan's note is a tuned area of its hammered steel: its modes are tuned to the note, its octave, and its
- * twelfth (the lower notes) or its double octave (the higher) - the octave nearly as loud as the note, and fading
- * faster, and a harder strike brings out the upper modes. A little of the neighboring notes' areas rings with it, and the
- * stick's rubber tip thumps.
- *
- * @type {Object[]}
- */
-export const steelDrumData = [
-${hits.map((hit) => `    ${JSON.stringify(hit)}`).join(',\n')}
-];
-`;
-spliceData('steelDrum', text);
-console.log('hits', hits.length, 'bytes', text.length);
+runScript(import.meta, main);

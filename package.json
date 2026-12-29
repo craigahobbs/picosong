@@ -1,7 +1,7 @@
 {
     "type": "module",
     "name": "picosong",
-    "version": "1.0.3",
+    "version": "1.0.6",
     "description": "Songs written as text, played in the browser: sixty-some instruments, most synthesized from measurements of real ones, and a skill that teaches AI models to write the songs",
     "keywords": [
         "music",
@@ -40,10 +40,7 @@
         "bare-script": "~5.3"
     },
     "devDependencies": {
-        "@eslint/js": "~10.0",
-        "c8": "~12.0",
-        "eslint": "~10.14",
-        "globals": "~17.14",
-        "jsdoc": "~4.0"
+        "jsdoc": "~4.0",
+        "simple-esm-lint": "~1.0"
     }
 }

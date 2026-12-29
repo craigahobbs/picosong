@@ -3,18 +3,27 @@
 
 import {MockOfflineAudioContext, mockStreamWindow} from './audioMock.js';
 import {renderLength, renderSampleRate, renderSeconds, renderSong, renderStream} from '../lib/render.js';
+import test, {mock} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {instrumentGet} from '../lib/instruments/index.js';
 import {renderTapName} from '../lib/renderTap.js';
 import {songSteps} from '../lib/steps.js';
 import {synthTail} from '../lib/synth.js';
-import test from 'node:test';
 import {testSong} from './util.js';
 
 
 // Get the times at which a mock audio context's tones start, in order, rounded to milliseconds
 function toneStarts(context) {
     return [...new Set(context.tones.map((tone) => Math.round(tone.start * 1000) / 1000))].sort((time1, time2) => time1 - time2);
+}
+
+
+// Is a promise pending, once the tasks that are ready have run?
+async function isPending(promise) {
+    const pending = Symbol('pending');
+    return await Promise.race([promise, new Promise((resolve) => {
+        setTimeout(resolve, 0, pending);
+    })]) === pending;
 }
 
 
@@ -104,12 +113,9 @@ test('renderSong, no suspend', async () => {
     window.OfflineAudioContext = class extends window.OfflineAudioContext {
         suspend = undefined;
     };
-    const render = renderStream(song, window, () => null);
+    const render = renderStream(song, window, mock.fn());
     render.stop();
-    render.promise.then(() => assert.fail('rendered'));
-    await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-    });
+    assert.equal(await isPending(render.promise), true);
     assert.deepEqual(toneStarts(MockOfflineAudioContext.contexts.at(-1)), []);
 });
 
@@ -239,28 +245,25 @@ test('renderStream, stopped', async () => {
     // after it's stopped aren't the song's.
     const song = testSong('Song');
     song.form = Array.from({'length': 10}, () => ({'section': 'verse'}));
-    const blocks = [];
+    const onBlock = mock.fn();
     const window = mockStreamWindow([1000]);
-    const render = renderStream(song, window, (samples) => blocks.push(samples));
+    const render = renderStream(song, window, onBlock);
     render.stop();
-    render.promise.then(() => assert.fail('rendered'));
-    await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-    });
+    assert.equal(await isPending(render.promise), true);
     const [context] = window.taps.map((tap) => tap.context);
     assert.deepEqual(context.resumes, []);
     window.taps[0].port.onmessage({'data': new Float32Array(10)});
-    assert.deepEqual(blocks, []);
+    assert.equal(onBlock.mock.callCount(), 0);
 
     // A song shorter than its first part that's stopped is rendered - its blocks aren't
     const shortSong = testSong('Short');
     shortSong.bpm = 120;
     shortSong.form = [{'section': 'verse'}];
-    const shortBlocks = [];
-    const short = renderStream(shortSong, mockStreamWindow([10]), (samples) => shortBlocks.push(samples));
+    const onShortBlock = mock.fn();
+    const short = renderStream(shortSong, mockStreamWindow([10]), onShortBlock);
     short.stop();
     await short.promise;
-    assert.deepEqual(shortBlocks, []);
+    assert.equal(onShortBlock.mock.callCount(), 0);
 });
 
 
@@ -284,6 +287,6 @@ test('renderStream, no audio worklets', async () => {
         constructor() {
             throw new Error('No audio');
         }
-    }}, () => null);
+    }}, mock.fn());
     await assert.rejects(failed.promise, {'message': 'No audio'});
 });

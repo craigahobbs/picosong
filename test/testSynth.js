@@ -229,8 +229,8 @@ test('Synth.playNote, piano', () => {
     assert.equal(envelope.gain.value, 0);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.68 * 0.4, 10.001],
-        ['target', 0.68 * 0.4, 10.001, 1],
+        ['linear', 0.49 * 0.4, 10.001],
+        ['target', 0.49 * 0.4, 10.001, 1],
         ['target', 0, 10.5, 0.15 / 6]
     ]);
 
@@ -522,7 +522,7 @@ test('Synth.playNote, buffers', () => {
     assert.equal(sources[0].buffer, buffers[0]);
     assert.equal(sources[0].loop, false);
     assert.deepEqual(sources[0].connections, [gains[0]]);
-    assert.deepEqual(gains[0].gain.events[1], ['linear', 0.09 * 0.5, 10.01]);
+    assert.deepEqual(gains[0].gain.events[1], ['linear', 0.16 * 0.5, 10.01]);
     assert.deepEqual(filters, []);
     assert.deepEqual(gains[0].connections, [output]);
 
@@ -552,7 +552,7 @@ test('Synth.playNote, buffers', () => {
         ['highpass', 90], ['lowpass', 3200], ['peaking', 700], ['peaking', 2500]
     ]);
     assert.deepEqual([filters[2].gain.value, filters[2].Q.value, filters[3].gain.value, filters[3].Q.value], [-6, 1, 9, 1]);
-    assert.deepEqual(gains[4].gain.events[1], ['linear', 0.37, 10.002]);
+    assert.deepEqual(gains[4].gain.events[1], ['linear', 0.31, 10.002]);
     assert.deepEqual(gains[4].connections, [gains[5]]);
     assert.deepEqual(gains[7].connections, [gains[5]]);
     assert.deepEqual(gains[5].connections, [shapers[0]]);

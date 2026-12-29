@@ -9,7 +9,7 @@
 // the string where all of the poles hold it
 
 import {magnetPulls, noteModes} from '../../lib/instruments/stringModel.js';
-import {symmetricEigen} from './beam.js';
+import {symmetricEigen} from '../eigen.js';
 
 export function magnetSplit(inst, ix, fret, partials = [1, 2, 3], options = {}) {
     const {poles = null, ...modeOptions} = options;
@@ -22,7 +22,7 @@ export function magnetSplit(inst, ix, fret, partials = [1, 2, 3], options = {}) 
     const shapes = pulls.map((pull) => zModes.map((mode) => Math.sin(mode.k * pull.x)));
     const matrix = zModes.map((mi, i) => zModes.map((mj, j) => (i === j ? mi.omega ** 2 : 0) +
         pulls.reduce((sum, pull, px) => sum + pull.stiffness / mass * shapes[px][i] * shapes[px][j], 0)));
-    const {values} = symmetricEigen(matrix);
+    const {values} = symmetricEigen(matrix, false);
     return partials.map((n) => {
         const mode = zModes[n - 1];
         const nearest = [...values].reduce((a, b) => (Math.abs(b - mode.omega ** 2) < Math.abs(a - mode.omega ** 2) ? b : a));

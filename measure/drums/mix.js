@@ -1,19 +1,11 @@
-// Mix each hit's mics to mono - the close mics and the overheads (their channels averaged), at the mix's levels
-import {readFileSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs';
-import {writeWav} from '../dsp.js';
+// Mix each hit's mics to mono - the close mics and the overheads (their channels averaged), at the mix's levels -> mix/, a
+// .f32 to measure and a WAV to listen to
+// usage: node mix.js
+import {dB, peakOf} from '../dsp.js';
+import {mkdirSync, readdirSync} from 'node:fs';
+import {readMono, writeFloats, writeWav} from '../wav.js';
+import {runScript, scriptContext} from '../script.js';
 
-export function readChannels(path) {
-    const data = readFileSync(path);
-    let offset = 12, channels = 1;
-    while (data.toString('latin1', offset, offset + 4) !== 'data') {
-        if (data.toString('latin1', offset, offset + 4) === 'fmt ') { channels = data.readUInt16LE(offset + 10); }
-        offset += 8 + data.readUInt32LE(offset + 4);
-    }
-    const length = data.readUInt32LE(offset + 4) / 4 / channels;
-    const out = Array.from({length: channels}, () => new Float32Array(length));
-    for (let i = 0; i < length; i++) { for (let c = 0; c < channels; c++) { out[c][i] = data.readFloatLE(offset + 8 + 4 * (i * channels + c)); } }
-    return out;
-}
 
 // The sounds - their folders and their mics' levels
 export const SOUNDS = {
@@ -31,25 +23,27 @@ export const SOUNDS = {
     'rideBell': ['ride_22__bl', {'cl': 0.4, 'oh': 1}]
 };
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    mkdirSync('mix', {'recursive': true});
-    const files = readdirSync('wav');
-    for (const [name, [folder, mics]] of Object.entries(SOUNDS)) {
-        const layers = [...new Set(files.filter((f) => f.startsWith(folder + '__')).map((f) => Number(f.match(/_vl(\d+)_/)[1])))].sort((a, b) => a - b);
+
+export function main(args, context) {
+    const {root, log} = scriptContext(context);
+    const folder = `${root}/drums`;
+    mkdirSync(`${folder}/mix`, {'recursive': true});
+    const files = readdirSync(`${folder}/wav`);
+    for (const [name, [sound, mics]] of Object.entries(SOUNDS)) {
+        const layers = [...new Set(files.filter((f) => f.startsWith(`${sound}__`)).map((f) => Number(f.match(/_vl(\d+)_/)[1])))].sort((a, b) => a - b);
         const peaks = [];
-        for (const vl of layers) {
-            let mix = null;
-            for (const [mic, level] of Object.entries(mics)) {
-                const file = files.find((f) => f.startsWith(`${folder}__${mic}__`) && f.includes(`_vl${vl}_`));
-                const channels = readChannels(`wav/${file}`);
-                mix ??= new Float32Array(channels[0].length);
-                for (const ch of channels) { for (let i = 0; i < Math.min(mix.length, ch.length); i++) { mix[i] += level * ch[i] / channels.length; } }
-            }
-            let peak = 0; for (const v of mix) { peak = Math.max(peak, Math.abs(v)); }
-            peaks.push(`${vl}:${(20 * Math.log10(peak)).toFixed(0)}`);
-            writeFileSync(`mix/${name}.${vl}.f32`, Buffer.from(mix.buffer));
-            writeWav(`mix/${name}.${vl}.wav`, mix.map((v) => v * 0.5 / Math.max(peak, 1e-9)));
+        for (const layer of layers) {
+            const recorded = Object.entries(mics).map(([mic, level]) => {
+                const file = files.find((f) => f.startsWith(`${sound}__${mic}__`) && f.includes(`_vl${layer}_`));
+                return [readMono(`${folder}/wav/${file}`), level];
+            });
+            const mix = recorded[0][0].map((unused, ix) => recorded.reduce((sum, [samples, level]) => sum + level * (samples[ix] ?? 0), 0));
+            const peak = peakOf(mix);
+            peaks.push(`${layer}:${dB(peak).toFixed(0)}`);
+            writeFloats(`${folder}/mix/${name}.${layer}.f32`, mix);
+            writeWav(`${folder}/mix/${name}.${layer}.wav`, mix.map((value) => value * 0.5 / Math.max(peak, 1e-9)));
         }
-        console.log(name.padEnd(11), peaks.join(' '));
+        log(name.padEnd(11), peaks.join(' '));
     }
 }
+runScript(import.meta, main);

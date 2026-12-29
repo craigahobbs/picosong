@@ -114,8 +114,7 @@ export function describe(samples, modes) {
     // directions, a few cents apart - and their beating moves a frequency's estimate.)
     const fit = z.filter((m) => m.n <= 30 && m.frequency <= MAX_F);
     const xs = fit.map((m) => m.n * m.n), ys = fit.map((m) => (m.frequency / (m.n * z[0].frequency)) ** 2);
-    const slope = fit.length > 3 ? lineFit(xs, ys) : null;
-    const B = slope === null ? null : slope / (1 - slope);
+    const slope = lineFit(xs, ys), B = slope / (1 - slope);
     // The ear's spectra: each span's bands, dB (re 1 V^2)
     const ear = EAR_SPANS.map(([from, to, n]) => {
         const sum = new Float64Array(auditorySpectrum(samples, 0, 256).length);

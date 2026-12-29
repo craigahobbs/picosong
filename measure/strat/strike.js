@@ -41,8 +41,7 @@ function fundamentalAt(u, sampleRate, centre, window, fLow, fHigh) {
     let best = lagLow;
     for (let lag = lagLow; lag <= lagHigh; lag++) { if (norm[lag] < norm[best]) { best = lag; } }
     const [a, b, c] = [norm[best - 1], norm[best], norm[best + 1]];
-    const shift = a - 2 * b + c > 0 ? 0.5 * (a - c) / (a - 2 * b + c) : 0;
-    return sampleRate / (best + shift);
+    return sampleRate / (best + 0.5 * (a - c) / (a - 2 * b + c));
 }
 
 export function glide(u, sampleRate, guess, times) {

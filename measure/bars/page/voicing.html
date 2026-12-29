@@ -75,9 +75,7 @@
             const app = {
                 window,
                 output,
-                'player': {'pause': () => null},
-                'library': {'songs': []},
-                'originals': [],
+                'songs': [],
                 async fetchJSON(url) {
                     try {
                         const response = await fetch(url);
@@ -102,7 +100,7 @@
             // The songs - the tests' album
             const originalsResponse = await fetch(new URL('../../../test/data/jukebox-originals.md', import.meta.url));
             if (originalsResponse.ok) {
-                app.originals = [{'album': parseSongMarkdown(await originalsResponse.text(), {'validate': false}).album}];
+                app.songs = parseSongMarkdown(await originalsResponse.text(), {'validate': false}).album.songs;
             }
 
             // The page

@@ -1,33 +1,44 @@
-// For each built-in song: each 8-second part's scheduling time (ms, the main thread blocked) - its worst and its total
+// For each built-in song: each 8-second part's scheduling time (ms, the main thread blocked) - its first part's, its worst,
+// and its total
+// usage: node partTimes.js [<another checkout of picosong>]
+import {runScript, scriptContext} from './script.js';
 import {readFileSync} from 'node:fs';
-const root = process.argv[2] ?? new URL('..', import.meta.url).pathname;
-const {MockAudioContext} = await import(`${root}/test/audioMock.js`);
-const {Synth} = await import(`${root}/lib/synth.js`);
-const {songSteps, stepMs} = await import(`${root}/lib/steps.js`);
-const {pitchNumbers} = await import(`${root}/lib/music.js`);
-const album = JSON.parse(readFileSync(`${root}/static/data/originals.json`, 'utf8'));
-let grandWorst = 0, grandTotal = 0;
-for (const song of album.songs) {
-    const context = new MockAudioContext({sampleRate: 44100});
-    const synth = new Synth(context, null);
-    const steps = songSteps(song), stepSeconds = stepMs(song) / 1000;
-    const parts = [];
-    let ix = 0;
-    for (let end = 2; ix < steps.length; end = (Math.floor(end / 8) + 1) * 8) {
-        const t0 = performance.now();
-        while (ix < steps.length && 0.05 + ix * stepSeconds < end + 1) {
-            for (const e of steps[ix]) {
-                const start = 0.05 + ix * stepSeconds + e.offset / 1000;
-                if (e.instrument !== null) { synth.playNote(pitchNumbers[e.sound], e.instrument, start, e.steps * stepSeconds, e.volume, e.pan); }
-                else { synth.playSound(e.sound, start, e.volume, e.pan); }
+
+const LEAD = 0.05;
+
+
+export async function main([checkout = new URL('..', import.meta.url).pathname.slice(0, -1)], context) {
+    const {log} = scriptContext(context);
+    const [{MockAudioContext}, {Synth}, {songSteps, stepMs}, {pitchNumbers}, {parseSongMarkdown}] = await Promise.all(
+        ['test/audioMock.js', 'lib/synth.js', 'lib/steps.js', 'lib/music.js', 'lib/songMarkdownParser.js'].map((path) => import(`${checkout}/${path}`))
+    );
+    const {songs} = parseSongMarkdown(readFileSync(`${checkout}/test/data/jukebox-originals.md`, 'utf-8')).album;
+    let allWorst = 0, allTotal = 0;
+    for (const song of songs) {
+        const synth = new Synth(new MockAudioContext({'sampleRate': 44100}), null);
+        const steps = songSteps(song), stepSeconds = stepMs(song) / 1000;
+        const parts = [];
+        let ix = 0;
+        for (let end = 2; ix < steps.length; end = (Math.floor(end / 8) + 1) * 8) {
+            const started = performance.now();
+            for (; ix < steps.length && LEAD + ix * stepSeconds < end + 1; ix++) {
+                for (const {sound, instrument, offset, 'steps': length, volume, pan} of steps[ix]) {
+                    const start = LEAD + ix * stepSeconds + offset / 1000;
+                    if (instrument === null) {
+                        synth.playSound(sound, start, volume, pan);
+                    } else {
+                        synth.playNote(pitchNumbers[sound], instrument, start, length * stepSeconds, volume, pan);
+                    }
+                }
             }
-            ix += 1;
+            parts.push(performance.now() - started);
         }
-        parts.push(performance.now() - t0);
+        const worst = Math.max(...parts), total = parts.reduce((a, b) => a + b, 0);
+        allWorst = Math.max(allWorst, worst);
+        allTotal += total;
+        const instruments = [...new Set(Object.values(song.voices).map(({instrument}) => instrument))].join(',');
+        log(`${song.title.padEnd(28)} first ${parts[0].toFixed(0).padStart(5)} worst ${worst.toFixed(0).padStart(5)} total ${total.toFixed(0).padStart(6)} ms  ${instruments}`);
     }
-    const worst = Math.max(...parts), total = parts.reduce((a, b) => a + b, 0);
-    grandWorst = Math.max(grandWorst, worst); grandTotal += total;
-    const instruments = [...new Set(Object.values(song.voices ?? {}).map((v) => v.instrument))].join(',');
-    console.log(`${song.title.padEnd(28)} first ${parts[0].toFixed(0).padStart(5)} worst ${worst.toFixed(0).padStart(5)} total ${total.toFixed(0).padStart(6)} ms  ${instruments}`);
+    log(`ALL worst ${allWorst.toFixed(0)} total ${allTotal.toFixed(0)} ms`);
 }
-console.log(`ALL worst ${grandWorst.toFixed(0)} total ${grandTotal.toFixed(0)} ms`);
+await runScript(import.meta, main);

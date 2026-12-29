@@ -1,5 +1,6 @@
 import sys, os, urllib.parse, urllib.request, concurrent.futures
 d = sys.argv[1]
+os.makedirs(os.path.join(d, 'dl'), exist_ok=True)
 urls = [u.strip() for u in open(os.path.join(d, 'urls.txt')) if u.strip()]
 def get(u):
     f = os.path.join(d, 'dl', urllib.parse.unquote(u.rsplit('/', 1)[1]))

@@ -5,14 +5,16 @@ Notes for coding agents working in this repository.
 ## javascript-build
 
 This is a [javascript-build](https://github.com/craigahobbs/javascript-build#readme) package. Read the javascript-build
-skill before running tests, lint, coverage, or changing the Makefile:
+skill before running tests, lint, or coverage, changing the Makefile, adding or upgrading a dependency, optimizing or
+simplifying code, or preparing a release:
 [`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) if that file exists, otherwise
 [the raw source](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md).
 
 Local Makefile overrides:
 
 - `GHPAGES_SRC` - `build/site/`
-- `ESLINT_ARGS` - `tools/` is linted, too
+- `LINT_ARGS` - `tools/` is linted, too
+- `COVER_ARGS` - `tools/` and `measure/` are covered, too (`measure/` isn't linted)
 - `commit` and `gh-pages` also depend on `site`
 
 Package-specific targets:
@@ -25,6 +27,15 @@ Package-specific targets:
   the instruments, and the drums - so change the skill's file, not the guide - and the models (`model/model.json`) are
   `songTypes`, shown by the Schema Markdown documentation viewer (`schemaDocMain`). The song format's documentation was
   Plunk's "Song format" tab, which links to the guide now.
+
+## Responsible Maintenance
+
+This project follows [Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/): 100% unit test
+coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build skill says how
+each is carried out here. After a meaningful code change, run its profile-guided optimization loop and then its
+simplification loop. The library's own checks of a change that isn't meant to change the sound take precedence here:
+the hash of every instrument's notes (see "Code architecture"), and a render's comparison (see "Playback" - renders
+aren't identical sample for sample).
 
 ## What picosong is
 
@@ -149,8 +160,13 @@ The library, `lib/`:
   measured guitar, brighter, fading faster (a shorter string's), and its pairs of strings detuned (a note's two sounds,
   `detune`); the ukulele is the measured guitar, a little brighter, fading faster. The mandolin, the ukulele, the
   acoustic guitar, and the honky-tonk piano have a softer attack (the measured partials start together, and a bright
-  note's first milliseconds would click). The synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`),
-  as much of it as is played.
+  note's first milliseconds would click). A knock's level is a line in the note number (its level at middle C, and its
+  rise per semitone), fitted to its recordings' knocks a tenth of a second in, and then moved so that the model's own
+  notes measure as their recordings do there (`knockMove`, in `measure/gmodel.js`) - as a note starts, a synthesized
+  note's partials, which start together, are measured as a knock themselves, so a knock isn't matched there, and it
+  isn't corrected by hand. A note is as long as its sounds are - until the last of its partials' two sounds (its
+  prompt sound and its aftersound) has faded to 60 dB below its strongest partial, eight seconds at most. The
+  synthesizer keeps a note's buffer for each dynamic (`Synth.noteBuffer`), as much of it as is played.
 - An instrument that's recorded every few notes (or at one dynamic) keeps its model, not its every note's measurements:
   the electric bass (`bass`), the harp, and the harpsichord are their recorded notes, and each note's measurements are computed
   when the instrument is loaded (`pluckedData` - a note between two recorded notes is between them;
@@ -279,16 +295,39 @@ The library, `lib/`:
 - `lib/instruments/piano.js`, `lib/instruments/guitar.js`, `lib/instruments/uprightBass.js` - the piano's, the guitar's, and the double bass's
   measurements (generated - the University of Iowa's recordings of a Steinway model B, of a guitar, and of a double bass
   plucked, measured; only the measurements are here). A guitar's or a bass's note is measured on the string that it's
-  played on in the first position, and tuned to equal temperament. The guitar's ff recordings of C3, G3, A#3, and D#4
-  are misread (far quieter than their mf - G3's strongest partial was its seventeenth, a ting, and its knock was made as
-  loud as the note), so their ff partials are their mf partials, brightened as the ff notes near them are
-  (`measure/guitar/glib.js`). A measured note starts at its loudest, so a note's
+  played on in the first position, and tuned to equal temperament. A weak take - a note's recording whose strongest
+  partial is more than 12 dB below its neighbors' at its dynamic, a misread note or a softer pluck - is left out of a
+  plucked instrument's model (`modelRows`, in `measure/gmodel.js`), and its note is between the notes around it: a note
+  is played as loud as its neighbors, so a weak take's knock, and its recording's noise, were far too loud. The
+  guitar's ff recordings of C3, G3, A#3, and D#4 are such (G3's strongest partial was its seventeenth, a ting), and
+  their ff partials are their mf partials, brightened as the ff notes near them are
+  (`measure/guitar/glib.js`). A plucked note's recording is measured from its pluck - where its level first rises to
+  a quarter of its peak's (`pluckOnset`, in `measure/pluckedNote.js`): a recording's gate opens, and a finger touches
+  the string, as much as half a second before a quiet note's pluck, and what's measured from there is the noise before
+  the note. A partial that fades from its first frame started above the frame's level (its level at the frame's
+  middle) by its fade's - 6 dB at most (`START_MOST`). A partial's two fades are fitted to its level through the note
+  with each moment weighted by its level (a tenth for each 30 dB below its peak, `FIT_WEIGHT`) - a partial is heard
+  while it's loud, and a fit that weighs its long, quiet end as much misses a quick fall at its start. And a run's take that's mostly not its note - less than half of
+  its spectrum's peaks' power is at its partials (`partialsShare`), another note of its run or noise - is misread,
+  and is left out (`measure/pluckedAnalyze.js`). Each of the three is measurably nearer the recordings (the ear
+  model's distance between a recording and its synthesized note). The piano's highest notes are tuned sharp - its
+  octaves are stretched, the top one by as much as half a semitone - and have too few partials to fit a tuning to, so
+  such a note is measured at its own fundamental, and its note is the one that it's sharp of (the mf recordings from
+  G7 are each named a note high; measured at their names' frequencies, the top octave's partials were missed, and
+  were 20 to 40 dB too quiet). Four of its recordings are another's under a second name (the ff "Bb0" and "B0" are
+  one take of C1, the pp "C1" is the pp "B0", and the mf "Gb7" is the ff "Gb7") and aren't used, and the softest C8,
+  a thump, isn't measured (`measure/piano/model.js`). A measured note starts at its loudest, so a note's
   envelope is silent before its first event (a source may start a sample before its start time's - it would click).
 - `lib/instruments/pizzicato.js` - the pizzicato strings' measurements (generated - the University of Iowa's recordings of a
   cello, a viola, and a violin plucked, measured as the double bass's are: the cello's below G3, the viola's below G4,
-  and the violin's from G4, as the string section's). A pizzicato note is short, so a run's notes are found by their
+  and the violin's from G4, as the string section's). The viola's pizzicato files are 96 kHz audio in files that say
+  44.1 kHz - they play more than an octave low - so they're written at their own speed first (`measure/rate.js`). The takes above C6, the library's highest
+  note, aren't used (few are kept, at the top of a violin's E string). A pizzicato note is short, so a run's notes are found by their
   onsets, aligned in order to the run's notes by pitch, and a misread note (cut short by a false onset, or far quieter
-  than its neighbors) is left out - a note that's missing is between the notes around it. Its knocks are the cello's.
+  than its neighbors) is left out - a note that's missing is between the notes around it. Each instrument's knock is its
+  own (the data's `knocks` are the cello's, the viola's, and the violin's - the module plays a note with its
+  instrument's), fitted to the plucks that the library plays of it (`measure/pizz/<name>/raw.json`) - the cello's knock,
+  on a violin's note, was far too loud.
 - `lib/instruments/sitar.js` - the sitar's measurements (generated - a Freesound recording, CC0, of a sitar's main string, Ma,
   open - F3 - with some of its sympathetic strings ringing; its MP3 preview, measured as the banjo's notes are). A
   sitar's melody is played on its main string, over its jawari, so its data is one note, and each of its notes is it,
@@ -297,10 +336,9 @@ The library, `lib/`:
 - `lib/instruments/banjo.js` - the banjo's measurements (generated - itsclipping's guitar banjo, which is CC0: an SX six-string
   banjo - a banjo's head and body, with a guitar's neck - each note from D#2 to B4, at one dynamic, as mf; its pp and ff
   are its mf with each partial moved by the measured electric guitar's difference between the dynamics; the notes above
-  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange. Its knock is
-  16 dB below what's measured (the recording's attack is its head's thump as much as its pick's - as noise, it was
-  louder than the note, a door knocked on), and its damped notes (B3 to G4 fade four times as fast as the notes
-  around them) fade as its typical note does (`measure/banjo/blib.js`).
+  B4 are B4's). It's darker than the old synthesized banjo - a real banjo's tone is in its midrange. Its damped
+  notes (B3 to G4 fade four times as fast as the notes around them) fade as its typical note does
+  (`measure/banjo/blib.js`).
 - `lib/instruments/harpsichord.js` - the harpsichord's measurements (generated - the Versilian Community Sample Library's
   harpsichord, which is CC0: each note from F1 to F6, one register; its files are named an octave low). A harpsichord's
   pluck is the same however its key is pressed, so its pp and ff are its mf. It's darker than the old synthesized one.
@@ -314,8 +352,7 @@ The library, `lib/`:
   with its tone open and brighter still (its `tilt`), fading faster (its `decay`) - no free slapped bass is recorded.
 - `lib/instruments/electricGuitar.js` - the electric guitar's measurements (generated - Karoryfer Samples' Black And Green
   Guitars, which is CC0: its Gretsch Anniversary, a hollow-body electric guitar played clean, each note from E2 to D6 -
-  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). Its pick's knock is 20 dB below what's
-  measured (as loud as the note at ff - as noise, each note clapped - `measure/eguitar/glib2.js`). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
+  its p, mf, and f takes as pp, mf, and ff; only the measurements are here). The muted guitar (`lib/instruments/mutedGuitar.js`) is the electric guitar
   palm-muted: its partials fade fifteen times as fast (its `decay`), and it's darker (its `tilt`). The overdriven and
   the distortion guitars are the electric guitar through an amplifier (`Synth.amp`, `synthAmps` - fitted to recordings
   of a real distorted guitar's notes): its notes are distorted together, as a chord is by a real amplifier. The steel
@@ -348,6 +385,20 @@ Tests use `node --test`, and are in `test/`, with `audioMock.js` (Web Audio cont
 an offline context, whose rendering waits for each resume, and `mockStreamWindow`, with a render tap that posts blocks)
 and `util.js` (the song, album, and artwork fixtures). The test
 files are covered too - a test helper that's never called fails the gate.
+
+The measuring pipelines' tests are `test/testMeasure*.js`, with `measureUtil.js` (a temporary measuring folder, and
+synthesized recordings). `testMeasureData.js` and `testMeasurePluckedModel.js` run each pipeline that writes an
+instrument's data, in a temporary folder, and check that it writes the module again byte for byte - so a module that's
+edited between its markers fails them. The recordings aren't kept, so the others measure synthesized ones, whose
+pitches, levels, and fades are known. A test never writes to `measure/` or `lib/`.
+
+The physical models (the `physical-models` branch) are research: the glockenspiel's and the celesta's bars
+(`measure/bars/`) and an electric guitar (`measure/strat/`), each simulated from its parts. **Before working on the guitar,
+read `measure/strat/PLAN.md`** - what success is, why the work stalled, and the steps in order; `node takes.js` there
+measures how near the goal is. The goal is achievable: a gap in the published research is this project's to work out, not
+a reason to stop. Their tests are `testMeasureBars*.js` and `testMeasureStrat*.js`: what makes an instrument's data is
+tested in full (its module is written again byte for byte), and a research script on a small case, its main answer checked.
+A test of the guitar's scripts sets `STRAT_CACHE` before it loads one that has a cache (`pool.js` reads it once).
 
 ## Conventions
 

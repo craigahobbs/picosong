@@ -1,13 +1,8 @@
 // Measure a drum hit - its tones (spectral peaks that ring: each a decaying sinusoid, with two fades) and its noise (each
 // third-octave band's level - less the tones' - with its rise and its two fades)
-import {SR, dB, findOnset, spectrum} from '../dsp.js';
-import {readFileSync} from 'node:fs';
+import {SR, dB, findHit, findOnset, median, spectrum} from '../dsp.js';
 
-export const BANDS = Array.from({"length": 31}, (unused, ix) => 25 * 2 ** (ix / 3));
-
-export function readMix(name, vl) {
-    return new Float32Array(readFileSync(`mix/${name}.${vl}.f32`).buffer.slice(0));
-}
+export const BANDS = Array.from({'length': 31}, (unused, ix) => 25 * 2 ** (ix / 3));
 
 // The amplitude of a frequency in a Hann window of samples centered at "center"
 function toneAmplitude(samples, frequency, center, size) {
@@ -104,59 +99,57 @@ export function subtractTone(samples, frequency, seconds) {
 }
 
 
-export function analyzeHit(samples, {maxTones = 12, prominence = 10, weighted = false, subtract = false, maxFrequency = 10000} = {}) {
-    const onset = findOnset(samples);
-    // Refine the onset - the first sample above a tenth of the peak, less a millisecond
-    let peak = 0;
-    for (const v of samples) { peak = Math.max(peak, Math.abs(v)); }
-    let at = onset;
-    while (at < samples.length && Math.abs(samples[at]) < 0.1 * peak) { at++; }
-    const start = Math.max(0, at - Math.round(0.001 * SR));
+export function analyzeHit(samples, {maxTones = 12, prominence = 10, weighted = false, subtract = false, maxFrequency = 10000}) {
+    // The hit starts a millisecond before the first sample, after the onset, that's above a tenth of the peak
+    const start = findHit(samples, findOnset(samples), 0.001);
     const hit = samples.subarray(start);
     const seconds = hit.length / SR;
 
     // The tones - prominent peaks of the spectrum just after the hit
-    const {toneFits} = findTones(hit, hit, 0.002, maxTones, prominence, weighted, [], maxFrequency, subtract);
+    const toneFits = findTones(hit, 0.002, maxTones, prominence, weighted, [], maxFrequency, subtract);
     return analyzeNoise(hit, toneFits, {weighted, subtract, maxTones, prominence, seconds, maxFrequency});
 }
 
 
 // The window that measures a tone's level over time - four of its periods, or more
-const toneWindow = (frequency) => Math.min(8192, Math.max(1024, 2 ** Math.ceil(Math.log2(4 * SR / frequency))));
+export const toneWindow = (frequency) => Math.min(8192, Math.max(1024, 2 ** Math.ceil(Math.log2(4 * SR / frequency))));
 
 
 // The prominent peaks of a spectrum of samples at a time (seconds), less those within 3% of a known tone's frequency, and
-// their fits - each tone's level over time in "fitSamples". With "resolve", a peak within one and a half bins of its window
+// their fits - each tone's level over time. With "resolve", a peak within one and a half bins of its window
 // of a louder one is left out, too - its fit would measure the louder one, within 15 dB (a window's sidelobe, or a mode
 // that can't be measured apart from its neighbor, whose fit has them both).
-function findTones(samples, fitSamples, at, maxTones, prominence, weighted, known, maxFrequency, resolve = false) {
+function findTones(hit, at, maxTones, prominence, weighted, known, maxFrequency, resolve = false) {
     const size = 8192, pad = 2;
-    const mag = spectrum(samples, Math.round(at * SR), size, pad);
+    const mag = spectrum(hit, Math.round(at * SR), size, pad);
     const binHz = SR / (size * pad);
     const level = Array.from(mag, (v) => dB(v));
-    const tones = [];
+    const peaks = [];
     for (let k = 3; k < level.length - 3; k++) {
         const f = k * binHz;
         if (f < 20 || f > maxFrequency) { continue; }
         if (!(level[k] >= level[k - 1] && level[k] >= level[k + 1] && level[k] >= level[k - 2] && level[k] >= level[k + 2])) { continue; }
-        const lo = Math.max(1, Math.floor(k * 2 ** (-1 / 6))), hi = Math.min(level.length - 1, Math.ceil(k * 2 ** (1 / 6)));
-        const around = level.slice(lo, hi + 1).sort((x, y) => x - y);
-        const background = around[Math.floor(around.length / 2)];
-        if (level[k] - background < prominence) { continue; }
         const a = level[k - 1], b = level[k], c = level[k + 1];
-        const delta = 0.5 * (a - c) / (a - 2 * b + c || 1);
-        tones.push({'frequency': (k + delta) * binHz, 'level': b});
+        const delta = 0.5 * (a - c) / (a - 2 * b + c);
+        peaks.push({k, 'frequency': (k + delta) * binHz, 'level': b});
     }
-    tones.sort((x, y) => y.level - x.level);
+    const isProminent = ({k}) => {
+        const lo = Math.max(1, Math.floor(k * 2 ** (-1 / 6))), hi = Math.min(level.length - 1, Math.ceil(k * 2 ** (1 / 6)));
+        return !(level[k] - median(level.slice(lo, hi + 1)) < prominence);
+    };
+
+    // The loudest first - so a peak's prominence is measured only if it's loud enough to be kept
+    peaks.sort((x, y) => y.level - x.level);
     const kept = [];
-    for (const t of tones) {
-        if (kept.length >= maxTones) { break; }
-        if (t.level < tones[0].level - 40) { break; }
+    let top = null;
+    for (const t of peaks) {
+        if (kept.length >= maxTones || (top !== null && t.level < top - 40)) { break; }
+        if (!isProminent(t)) { continue; }
+        top ??= t.level;
         if ([...kept, ...known].some((k) => Math.abs(k.frequency / t.frequency - 1) < 0.03)) { continue; }
         if (resolve && [...kept, ...known].some((k) => Math.abs(k.frequency - t.frequency) < 1.5 * SR / toneWindow(t.frequency))) { continue; }
         kept.push(t);
     }
-    const hit = fitSamples;
 
     // Each tone's level over time, and its fit
     const toneFits = kept.map(({frequency}) => {
@@ -172,7 +165,7 @@ function findTones(samples, fitSamples, at, maxTones, prominence, weighted, know
         const fit = fitTwo(ts, ls, weighted);
         return [frequency, ...fit];
     });
-    return {kept, toneFits};
+    return toneFits;
 }
 
 
@@ -191,11 +184,18 @@ function analyzeNoise(hit, firstToneFits, {weighted, subtract, maxTones, promine
         // subtracted, too
         const top = Math.max(...toneFits.map(([, level]) => level));
         const known = toneFits.map(([frequency]) => ({frequency}));
-        const more = findTones(residual, residual, 0.15, maxTones, prominence, weighted, known, maxFrequency, true).toneFits
+        const more = findTones(residual, 0.15, maxTones, prominence, weighted, known, maxFrequency, true)
             .filter(([, level]) => level > top - 60);
         for (const [frequency] of more) { residual = subtractTone(residual, frequency, toneWindow(frequency) / SR); }
         toneFits = [...toneFits, ...more];
     }
+    // (the bands that have the same window share its spectra)
+    const spectra = new Map();
+    const spectrumAt = (from, win) => {
+        const key = `${win} ${from}`;
+        if (!spectra.has(key)) { spectra.set(key, spectrum(residual, from, win)); }
+        return spectra.get(key);
+    };
     const bandFits = BANDS.map((center) => {
         const win = Math.min(8192, Math.max(256, 2 ** Math.ceil(Math.log2(4 * SR / center))));
         const hop = win / 4;
@@ -203,7 +203,7 @@ function analyzeNoise(hit, firstToneFits, {weighted, subtract, maxTones, promine
         let sw2 = 0;
         for (let k = 0; k < win; k++) { sw2 += (0.5 - 0.5 * Math.cos(2 * Math.PI * k / win)) ** 2; }
         const bandPower = (from) => {
-            const m = spectrum(residual, from, win);
+            const m = spectrumAt(from, win);
             let p = 0;
             for (let k = Math.max(1, binLo); k <= Math.min(binHi, m.length - 1); k++) { p += (m[k] * win / 4) ** 2; }
             return 2 * p / (win * sw2);

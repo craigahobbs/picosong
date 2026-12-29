@@ -6,24 +6,28 @@
 
 import {readFileSync, writeFileSync} from 'node:fs';
 import {bands, glide, readWav16} from '../../strike.js';
+import {runScript, scriptContext} from '../../../script.js';
 
-const HERE = new URL('.', import.meta.url).pathname;
-const path = `${HERE}../issanchou2018-frets.json`;
-const bench = JSON.parse(readFileSync(path, 'utf8'));
-const m = bench.measured;
-const analyze = (file) => {
-    const {samples, rate} = readWav16(`${HERE}../../cache/issanchou2018/${file}.wav`);
-    const u = samples.slice(20000);
-    const g = glide(u, rate, m.guess, m.glideTimes);
-    return {
-        'reference': +g.reference.toFixed(3),
-        'glide': g.relative.map((x) => +x.toFixed(4)),
-        'bands': bands(u, rate, m.bandSpan[0], m.bandSpan[1], m.bandCentres).map((x) => +x.toFixed(2))
+export function main(args, context) {
+    const {root, log} = scriptContext(context);
+    const path = `${root}/strat/benchmarks/issanchou2018-frets.json`;
+    const bench = JSON.parse(readFileSync(path, 'utf8'));
+    const m = bench.measured;
+    const analyze = (file) => {
+        const {samples, rate} = readWav16(`${root}/strat/cache/issanchou2018/${file}.wav`);
+        const u = samples.slice(20000);
+        const g = glide(u, rate, m.guess, m.glideTimes);
+        return {
+            'reference': +g.reference.toFixed(3),
+            'glide': g.relative.map((x) => +x.toFixed(4)),
+            'bands': bands(u, rate, m.bandSpan[0], m.bandSpan[1], m.bandCentres).map((x) => +x.toFixed(2))
+        };
     };
-};
-const analysis = Object.fromEntries(m.cases.map((c) => [c.name, analyze(c.file)]));
-m.analysis = analysis;
-// Issanchou's own simulations, described the same way (not compared - the model class's reference, for the report)
-m.analysisSimulated = Object.fromEntries(m.cases.map((c) => [c.name, analyze(c.simulated)]));
-writeFileSync(path, JSON.stringify(bench, null, 4) + '\n');
-console.log(JSON.stringify(analysis));
+    const analysis = Object.fromEntries(m.cases.map((c) => [c.name, analyze(c.file)]));
+    m.analysis = analysis;
+    // Issanchou's own simulations, described the same way (not compared - the model class's reference, for the report)
+    m.analysisSimulated = Object.fromEntries(m.cases.map((c) => [c.name, analyze(c.simulated)]));
+    writeFileSync(path, JSON.stringify(bench, null, 4) + '\n');
+    log(JSON.stringify(analysis));
+}
+runScript(import.meta, main);

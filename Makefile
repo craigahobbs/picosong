@@ -13,7 +13,6 @@ endef
 WGET_CMD = if command -v wget >/dev/null 2>&1; then wget -q -c $(1); else curl -f -Os $(1); fi
 $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/Makefile.base))
 $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/jsdoc.json))
-$(eval $(call WGET, https://craigahobbs.github.io/javascript-build/eslint.config.js))
 
 
 # Set gh-pages source
@@ -24,12 +23,13 @@ GHPAGES_SRC := build/site/
 include Makefile.base
 
 
-# The tools are linted, too
-ESLINT_ARGS := $(ESLINT_ARGS) tools/
+# The tools are linted and covered, too, and the measuring pipelines are covered
+LINT_ARGS := $(LINT_ARGS) tools/
+COVER_ARGS := $(COVER_ARGS) --test-coverage-include='tools/**' --test-coverage-include='measure/**'
 
 
 clean:
-	rm -rf Makefile.base jsdoc.json eslint.config.js
+	rm -rf Makefile.base jsdoc.json
 
 
 help:

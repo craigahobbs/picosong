@@ -53,7 +53,7 @@ export function noteDistance(a, b, thr) {
     const erb = 24.7 * (4.37 * a.f1 / 1000 + 1);
     const hz = (cents) => a.f1 * (2 ** (cents / 1200) - 1);
     out.glide = Math.max(...a.glide.map((g, k) => Math.abs(hz(b.glide[k]) - hz(g)))) / erb / thr.glide.value;
-    out.inharmonicity = a.B === null || b.B === null ? null : Math.abs(b.B - a.B) / inharmonicityThreshold(thr, a.f1);
+    out.inharmonicity = Math.abs(b.B - a.B) / inharmonicityThreshold(thr, a.f1);
     // The partials both have, and the louder's weight (their power at 0.1 s), those within the dynamic range of the
     // strongest
     const byN = new Map(b.partials.map((p) => [p.n, p]));

@@ -7,6 +7,7 @@
 import {Instrument, instrumentPath, readSpec} from '../instrument.js';
 import {readFileSync} from 'node:fs';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
+import {runScript, scriptContext} from '../../script.js';
 
 export function presetPath(name) {
     return new URL(`../instruments/presets/${name}.json`, import.meta.url).pathname;
@@ -25,9 +26,11 @@ export function readPreset(name) {
     return {preset, 'instrument': new Instrument(spec, {...preset.overrides, pluckPosition, releaseTime, releaseAngle})};
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const {preset, instrument} = readPreset(process.argv[2] ?? 'egfxset');
-    console.log(preset.label);
+export function main([name = 'egfxset'], context) {
+    const {log} = scriptContext(context);
+    const {preset, instrument} = readPreset(name);
+    log(preset.label);
     const note = renderNote(instrument, 2, 5, null, {'force': 1.5, 'seconds': 1});
-    console.log(`G3 fret 5 at 1.5 N: ${note.samples.length} samples, peak ${Math.max(...note.samples.map(Math.abs)).toExponential(2)} V`);
+    log(`G3 fret 5 at 1.5 N: ${note.samples.length} samples, peak ${Math.max(...note.samples.map(Math.abs)).toExponential(2)} V`);
 }
+runScript(import.meta, main);

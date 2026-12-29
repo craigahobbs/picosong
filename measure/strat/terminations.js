@@ -14,10 +14,10 @@
 // usage: node terminations.js           -> the tables, printed, and checked against the instrument file's
 //        node terminations.js --write   -> written into instruments/strat.json (bridgeTable, nutTable)
 
-import {instrumentPath, readInstrument} from './instrument.js';
+import {runScript, scriptContext} from '../script.js';
+import {readInstrument} from './instrument.js';
 import {readFileSync, writeFileSync} from 'node:fs';
 
-const HERE = new URL('.', import.meta.url).pathname;
 
 // The third-octave bands' centres (Hz), 1 - 10 kHz
 const CENTRES = [1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000];
@@ -29,7 +29,7 @@ function curveAt(points, frequency) {
         kx += 1;
     }
     const [f0, g0] = points[kx - 1], [f1, g1] = points[kx];
-    const tt = f1 === f0 ? 0 : (Math.log(frequency) - Math.log(f0)) / (Math.log(f1) - Math.log(f0));
+    const tt = (Math.log(frequency) - Math.log(f0)) / (Math.log(f1) - Math.log(f0));
     return Math.exp(Math.log(g0) + Math.max(0, Math.min(1, tt)) * (Math.log(g1) - Math.log(g0)));
 }
 
@@ -61,26 +61,29 @@ const INPUTS = {
     }
 };
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const path = instrumentPath('strat');
+export function main(args, context) {
+    const {root, log} = scriptContext(context);
+    const path = `${root}/strat/instruments/strat.json`;
     const inst = readInstrument(path);
     const spec = JSON.parse(readFileSync(path, 'utf8'));
     let same = true;
     for (const [name, input] of Object.entries(INPUTS)) {
-        const {points} = JSON.parse(readFileSync(`${HERE}inputs/${input.file}.json`, 'utf8'));
+        const {points} = JSON.parse(readFileSync(`${root}/strat/inputs/${input.file}.json`, 'utf8'));
         const {rows, low, high} = bandTable(points);
-        console.log(`${name} (${input.file}):`);
-        console.log('| band (Hz) | G (s/kg) | the band\'s least | greatest |');
-        console.log('|---|---|---|---|');
-        rows.forEach(([centre, g], kx) => console.log(`| ${centre} | ${g.toExponential(1)} | ${low[kx][1].toExponential(1)} | ${high[kx][1].toExponential(1)} |`));
+        log(`${name} (${input.file}):`);
+        log('| band (Hz) | G (s/kg) | the band\'s least | greatest |');
+        log('|---|---|---|---|');
+        rows.forEach(([centre, g], kx) => log(`| ${centre} | ${g.toExponential(1)} | ${low[kx][1].toExponential(1)} | ${high[kx][1].toExponential(1)} |`));
         const constant = {'value': rows, 'unit': 's/kg', 'status': 'measured', 'kind': 'construction', 'source': input.source, 'measurement': input.measurement};
         same = same && inst.has(name) && JSON.stringify(inst.value(name)) === JSON.stringify(rows);
         spec.parts[input.part].constants[name] = constant;
     }
-    if (process.argv[2] === '--write') {
+    if (args.includes('--write')) {
         writeFileSync(path, `${JSON.stringify(spec, null, 4)}\n`);
-        console.log('-> instruments/strat.json');
+        log('-> instruments/strat.json');
     } else {
-        console.log(same ? 'the instrument file\'s tables are these' : 'the instrument file\'s tables differ - run with --write');
+        log(same ? 'the instrument file\'s tables are these' : 'the instrument file\'s tables differ - run with --write');
     }
 }
+
+runScript(import.meta, main);

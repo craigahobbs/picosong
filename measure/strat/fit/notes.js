@@ -23,7 +23,7 @@ export const selectionOf = (config) => config.toLowerCase().replace('-', '+');
 const r = (x, digits) => (x === null ? null : +x.toFixed(digits));
 export function compact(description) {
     return {
-        'f1': r(description.f1, 4), 'glide': description.glide.map((g) => r(g, 3)), 'B': description.B === null ? null : +description.B.toPrecision(6),
+        'f1': r(description.f1, 4), 'glide': description.glide.map((g) => r(g, 3)), 'B': +description.B.toPrecision(6),
         'partials': description.partials.map((p) => ({'n': p.n, 'f': r(p.f, 3), 'levels': p.levels.map((l) => r(l, 2)), 'decay1': r(p.decay1, 3), 'decay2': r(p.decay2, 3)})),
         'level': r(description.level, 2), 'ear': description.ear.map((bands) => bands.map((l) => r(l, 2)))
     };
@@ -40,14 +40,13 @@ export function instrumentOf(spec, overrides) {
     return instruments.get(key);
 }
 
-// A model's note, described: {description, margin} - gesture: {force, angle, pluckAt, releaseTime} (each the
-// instrument's own where it's undefined)
-export function modelNote(spec, overrides, ix, fret, config, gesture = {}) {
+// A model's note, described: {description, margin} - gesture: {force, angle, pluckAt, releaseTime} (the force always; each
+// of the others the instrument's own where there's none)
+export function modelNote(spec, overrides, ix, fret, config, gesture) {
     const inst = instrumentOf(spec, {...overrides, 'pickupSelection': selectionOf(config)});
     const obstacles = fretObstacles(inst, ix, fret);
-    const options = Object.fromEntries(Object.entries(gesture).filter(([, value]) => value !== undefined && value !== null));
-    const note = renderNote(inst, ix, fret, options.force === undefined ? 'pp' : null,
-        {...options, 'seconds': RENDER_SECONDS, 'refuse': false, 'swingAt': obstacles.map((ob) => ob.x)});
+    const note = renderNote(inst, ix, fret, null,
+        {...gesture, 'seconds': RENDER_SECONDS, 'refuse': false, 'swingAt': obstacles.map((ob) => ob.x)});
     const margin = obstacles.length ? Math.max(...obstacles.map((ob, jx) => note.swing[jx] - ob.gap)) : -Infinity;
     return {'description': compact(describe(editNote(note.samples), note.modes)), 'margin': obstacles.length ? +margin.toExponential(4) : null};
 }

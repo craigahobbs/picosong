@@ -10,10 +10,11 @@
 // - "violation" - set against a third-party recording, or chosen because it made a comparison come out better: it must
 //   be replaced
 //
-// No constant may be calibrated against a third-party recording - recordings only score a finished model (score.js,
-// and compare.js for diagnosis), and nothing from a scoring run is fed back into a constant.
+// No constant may be calibrated against a third-party recording - recordings only score a finished model (score.js), and
+// nothing from a scoring run is fed back into a constant.
 //
 // usage: node constants.js - prints the constants' table (Markdown)
+import {runScript, scriptContext} from '../script.js';
 import {readFileSync} from 'node:fs';
 
 const G = 'glockenspielModel';
@@ -94,13 +95,6 @@ export const CONSTANTS = {
         'source': "The mallet's speed at pp, mf, and ff - estimated: no source measures a glockenspiel player's. Unchanged since round 1."
     },
 
-    // Felt - the supports
-    'supportFelt': {
-        'value': {'modulus': 0.6e6, 'gamma': 0.96, 'tau': 10e-6, 'breadth': 0.01, 'thickness': 0.003},
-        'unit': 'Pa, -, s, m, m', 'status': 'estimated', 'instruments': [G, C],
-        'source': "Wool felt, by Stulov's hereditary law, linearized (small motions): its complex modulus E(w) = Ed [1 - gamma / (1 + i w tau)], Ed = Es / (1 - gamma) - its static modulus Es 0.6 MPa (measured, felt pads of piano hammers' felt), gamma 0.96, and tau 10 us (D. Kartofelev and A. Stulov, \"Wave propagation and dispersion in microstructured wool felt\", Wave Motion 57, 23-33, 2015, eq. 12 - gamma and tau are the authors' chosen 'realistic values', not measured). Its loss factor follows - 0.15 at 100 Hz, 1.4 at 1 to 10 kHz - large for a small motion, and unvalidated there. Estimated, because it's hammer felt (a support's felt is softer - industrial felts F7 and F13 compress 10% at 41 and 21 kPa, McMaster-Carr), because gamma and tau were chosen, and because no small-motion measurement of felt was found. The strip's breadth along the bar (1 cm) and its thickness (3 mm) are estimated - a rail's or a pad's (Pavill and Shepherd: 'thin mounting rails covered in felt'; Yamaha: a celesta's bars 'screwed onto a felt pad'). The bar's weight on it is derived (its stress, a few kPa, compresses it about 1% - within its linear range). Replaces round 2's felt constant, which was calibrated against the glockenspiel's recordings."
-    },
-
     // The celesta
     'celestaBar': {
         'value': (note) => ({'width': 0.025, 'thickness': 0.002 + 0.0005 * (note - 48) / 60}), 'unit': 'm',
@@ -115,7 +109,7 @@ export const CONSTANTS = {
     'celestaBox': {
         'value': {'width': 2, 'length': 1, 'walls': 0.0065, 'wood': {'EL': 9e9, 'ER': 6e9, 'GLR': 0.6e9, 'nuLR': 0.07, 'rho': 680, 'loss': 0.015}},
         'unit': "bar's widths, bar's lengths, m, Pa, kg/m3, -", 'status': 'estimated', 'instruments': [C],
-        'source': "The resonator's box - inside, as wide as two of its bar (Yamaha, US patent 7750221: each chamber 'nearly two times the width' of its bar) and as long as its bar (estimated), its depth whatever its volume needs (derived - see resonatorBox); its walls 6.5 mm birch plywood (Schiedmayer, DE patent 10357326: 6.5 mm birch plywood sides - published), whose stiffness along and across its face grain, shear modulus, Poisson's ratio, density, and loss factor are birch plywood's typical values (estimated - a plywood's figures depend on its plies, and no source gives this one's). The walls' losses are derived from them (wallLosses, in instrument.js: the air's thermal boundary layer, and each wall's vibration as a plate) - they're small beside the slot's radiation."
+        'source': "The resonator's box - inside, as wide as two of its bar (Yamaha, US patent 7750221: each chamber 'nearly two times the width' of its bar) and as long as its bar (estimated), its depth whatever its volume needs (derived - see resonatorBox); its walls 6.5 mm birch plywood (Schiedmayer, DE patent 10357326: 6.5 mm birch plywood sides - published), whose stiffness along and across its face grain, shear modulus, Poisson's ratio, density, and loss factor are birch plywood's typical values (estimated - a plywood's figures depend on its plies, and no source gives this one's). The walls' losses are derived from them (wallLosses, in parts.js: the air's thermal boundary layer, and each wall's vibration as a plate) - they're small beside the slot's radiation."
     },
     'celestaHammer': {
         'value': (note) => {
@@ -162,43 +156,64 @@ export const CONSTANTS = {
 // above the vibraphone's highest measured), so using one would be carrying a measurement across those differences - a
 // prediction, as round 3's material constants were, not a measurement of our instrument's sound. (Scored as a second
 // source, not chosen: ring and ringOctave from the vibraphone's two notes, upperDamping from the laboratory bar's modes.)
-const voicingFile = (instrument) => JSON.parse(readFileSync(new URL(`data/${instrument}-voicing.json`, import.meta.url), 'utf-8'));
-const voicings = {[G]: voicingFile('glockenspiel'), [C]: voicingFile('celesta')};
-const control = (instrument, name, unit, status, source) => ({'value': voicings[instrument][name], unit, status, 'instruments': [instrument], source});
 const NONE_G = 'No glockenspiel measurement is published (see above).';
 const NONE_C = 'No celesta measurement is published (see above).';
-Object.assign(CONSTANTS, {
-    'glockenspiel.ring': control(G, 'ring', 's', 'derived', `${NONE_G} Physics: the fundamental's ring time (60 dB) at the middle note, the bar's own - the steel's loss (steelLoss, with the bar's own Zener loss - thermoelasticLoss) and its radiation's (radiation) - from a log-linear fit across the range (structure.js). It leaves out the felt support's loss, which nothing derives.`),
-    'glockenspiel.ringOctave': control(G, 'ringOctave', 'x per octave', 'derived', `${NONE_G} Physics: the same fit's change of the ring time per octave.`),
-    'glockenspiel.upperDamping': control(G, 'upperDamping', 'exponent', 'derived', `${NONE_G} Physics: a fit, through the origin, of log(fade ratio) on log(frequency ratio) over the bending modes 2 to 5 at the middle note - their steel and radiation losses.`),
-    'glockenspiel.hardness': control(G, 'hardness', 'ms', 'estimated', `${NONE_G} (Bork's measured mallet spectra - Fletcher and Rossing, fig. 19.12, a glockenspiel's mallet among them - are plotted only, and their values couldn't be read.) Physics of estimated parts: the middle note's Hertz contact time at mf - the mallet's (glockenspielMalletHead, malletShaft, malletGrip, hand, glockenspielSpeeds); the other notes' and dynamics' contacts are scaled with it.`),
-    'glockenspiel.balance': control(G, 'balance', 'dB', 'derived', `${NONE_G} Physics: 0 - the upper tones as the bar radiates them.`),
-    'glockenspiel.balanceOctave': control(G, 'balanceOctave', 'dB per octave', 'derived', `${NONE_G} Physics: 0.`),
-    'glockenspiel.noise': control(G, 'noise', 'dB', 'derived', `${NONE_G} Physics: 0 - the strike's noise as it's radiated (the mallet's head's acceleration, and the bar's recoil).`),
-    'glockenspiel.noiseLength': control(G, 'noiseLength', 'ms', 'estimated', `${NONE_G} Physics of estimated parts: the noise's energy-weighted duration - the contact (see hardness), or a band's own ringing - as a 60 dB fade.`),
-    'celesta.ring': control(C, 'ring', 's', 'derived', `${NONE_C} Physics: the fundamental's ring time (60 dB) at the middle note, the bar's own, without its resonator - the steel's loss and its radiation's, from a log-linear fit across the range (structure.js). It leaves out the felt support's loss, which nothing derives.`),
-    'celesta.ringOctave': control(C, 'ringOctave', 'x per octave', 'derived', `${NONE_C} Physics: the same fit's change of the ring time per octave.`),
-    'celesta.upperDamping': control(C, 'upperDamping', 'exponent', 'derived', `${NONE_C} Physics: a fit, through the origin, of log(fade ratio) on log(frequency ratio) over the bending modes 2 to 5 at the middle note.`),
-    'celesta.hardness': control(C, 'hardness', 'ms', 'estimated', `${NONE_C} (Yamaha's guide says only that its hammers are birch, tipped with felt.) Physics of estimated parts: the middle note's contact time at mf - the hammer's (celestaHammer, hammerFelt - a piano's hammer's felt - hammerSpeeds).`),
-    'celesta.balance': control(C, 'balance', 'dB', 'derived', `${NONE_C} Physics: 0 - the upper tones as the bar radiates them.`),
-    'celesta.balanceOctave': control(C, 'balanceOctave', 'dB per octave', 'derived', `${NONE_C} Physics: 0.`),
-    'celesta.noise': control(C, 'noise', 'dB', 'derived', `${NONE_C} Physics: 0 - the strike's noise as it's radiated.`),
-    'celesta.noiseLength': control(C, 'noiseLength', 'ms', 'estimated', `${NONE_C} Physics of estimated parts: the noise's energy-weighted duration - the contact, or a band's own ringing.`),
-    'celesta.resonatorStrength': control(C, 'resonatorStrength', 'x', 'estimated', `${NONE_C} (Yamaha's guide and its patent US 7,750,221 describe the boxes - Helmholtz resonators - without a measurement; Bork's half-wave tube's +3 dB in the far field is a marimba's tube.) Physics of estimated parts: 1 - the coupling that the boundary element method computes for the resonator's mouth 5 mm under the bar (celestaResonator, celestaBox).`),
-    'celesta.resonatorTuning': control(C, 'resonatorTuning', 'cents', 'estimated', `${NONE_C} A maker's practice for tubes: +40 - a resonator tuned a little sharp, louder and shorter (Stevens, Malletech; celestaResonator).`)
-});
+export const CONTROLS = {
+    'glockenspiel': {
+        'ring': {'unit': 's', 'status': 'derived', 'source': `${NONE_G} Physics: the fundamental's ring time (60 dB) at the middle note, the bar's own - the steel's loss (steelLoss, with the bar's own Zener loss - thermoelasticLoss) and its radiation's (radiation) - from a log-linear fit across the range (structure.js). It leaves out the felt support's loss, which nothing derives.`},
+        'ringOctave': {'unit': 'x per octave', 'status': 'derived', 'source': `${NONE_G} Physics: the same fit's change of the ring time per octave.`},
+        'upperDamping': {'unit': 'exponent', 'status': 'derived', 'source': `${NONE_G} Physics: a fit, through the origin, of log(fade ratio) on log(frequency ratio) over the bending modes 2 to 5 at the middle note - their steel and radiation losses.`},
+        'hardness': {'unit': 'ms', 'status': 'estimated', 'source': `${NONE_G} (Bork's measured mallet spectra - Fletcher and Rossing, fig. 19.12, a glockenspiel's mallet among them - are plotted only, and their values couldn't be read.) Physics of estimated parts: the middle note's Hertz contact time at mf - the mallet's (glockenspielMalletHead, malletShaft, malletGrip, hand, glockenspielSpeeds); the other notes' and dynamics' contacts are scaled with it.`},
+        'balance': {'unit': 'dB', 'status': 'derived', 'source': `${NONE_G} Physics: 0 - the upper tones as the bar radiates them.`},
+        'balanceOctave': {'unit': 'dB per octave', 'status': 'derived', 'source': `${NONE_G} Physics: 0.`},
+        'noise': {'unit': 'dB', 'status': 'derived', 'source': `${NONE_G} Physics: 0 - the strike's noise as it's radiated (the mallet's head's acceleration, and the bar's recoil).`},
+        'noiseLength': {'unit': 'ms', 'status': 'estimated', 'source': `${NONE_G} Physics of estimated parts: the noise's energy-weighted duration - the contact (see hardness), or a band's own ringing - as a 60 dB fade.`}
+    },
+    'celesta': {
+        'ring': {'unit': 's', 'status': 'derived', 'source': `${NONE_C} Physics: the fundamental's ring time (60 dB) at the middle note, the bar's own, without its resonator - the steel's loss and its radiation's, from a log-linear fit across the range (structure.js). It leaves out the felt support's loss, which nothing derives.`},
+        'ringOctave': {'unit': 'x per octave', 'status': 'derived', 'source': `${NONE_C} Physics: the same fit's change of the ring time per octave.`},
+        'upperDamping': {'unit': 'exponent', 'status': 'derived', 'source': `${NONE_C} Physics: a fit, through the origin, of log(fade ratio) on log(frequency ratio) over the bending modes 2 to 5 at the middle note.`},
+        'hardness': {'unit': 'ms', 'status': 'estimated', 'source': `${NONE_C} (Yamaha's guide says only that its hammers are birch, tipped with felt.) Physics of estimated parts: the middle note's contact time at mf - the hammer's (celestaHammer, hammerFelt - a piano's hammer's felt - hammerSpeeds).`},
+        'balance': {'unit': 'dB', 'status': 'derived', 'source': `${NONE_C} Physics: 0 - the upper tones as the bar radiates them.`},
+        'balanceOctave': {'unit': 'dB per octave', 'status': 'derived', 'source': `${NONE_C} Physics: 0.`},
+        'noise': {'unit': 'dB', 'status': 'derived', 'source': `${NONE_C} Physics: 0 - the strike's noise as it's radiated.`},
+        'noiseLength': {'unit': 'ms', 'status': 'estimated', 'source': `${NONE_C} Physics of estimated parts: the noise's energy-weighted duration - the contact, or a band's own ringing.`},
+        'resonatorStrength': {'unit': 'x', 'status': 'estimated', 'source': `${NONE_C} (Yamaha's guide and its patent US 7,750,221 describe the boxes - Helmholtz resonators - without a measurement; Bork's half-wave tube's +3 dB in the far field is a marimba's tube.) Physics of estimated parts: 1 - the coupling that the boundary element method computes for the resonator's mouth 5 mm under the bar (celestaResonator, celestaBox).`},
+        'resonatorTuning': {'unit': 'cents', 'status': 'estimated', 'source': `${NONE_C} A maker's practice for tubes: +40 - a resonator tuned a little sharp, louder and shorter (Stevens, Malletech; celestaResonator).`}
+    }
+};
 
 
 /** A constant's value */
 export const value = (name) => CONSTANTS[name].value;
 
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const one = (x) => (typeof x === 'function' ? 'per note (see its source)' : Array.isArray(x) ? x.join(', ') : typeof x === 'number' ? Number(x.toPrecision(4)) : x);
-    const format = (v) => (typeof v === 'object' && v !== null && !Array.isArray(v) ? Object.entries(v).map(([k, x]) => `${k} ${one(x)}`).join(', ') : one(v));
-    console.log('| constant | value | unit | status | instruments | source |');
-    console.log('| --- | --- | --- | --- | --- | --- |');
-    for (const [name, c] of Object.entries(CONSTANTS)) {
-        console.log(`| ${name} | ${format(c.value)} | ${c.unit} | ${c.status} | ${c.instruments.join(', ')} | ${c.source} |`);
+// A value's text - a function's is each note's, a number is rounded, and an object's parts are each named
+function valueText(part) {
+    if (typeof part === 'function') {
+        return 'per note (see its source)';
+    } else if (Array.isArray(part)) {
+        return part.join(', ');
+    } else if (typeof part === 'object') {
+        return Object.entries(part).map(([name, x]) => `${name} ${typeof x === 'object' ? `(${valueText(x)})` : valueText(x)}`).join(', ');
+    }
+    return typeof part === 'number' ? Number(part.toPrecision(4)) : part;
+}
+
+
+export function main(args, context) {
+    const {root, log} = scriptContext(context);
+    const rows = Object.entries(CONSTANTS);
+    for (const [instrument, controls] of Object.entries(CONTROLS)) {
+        const voicing = JSON.parse(readFileSync(`${root}/bars/data/${instrument}-voicing.json`, 'utf-8'));
+        for (const [name, control] of Object.entries(controls)) {
+            rows.push([`${instrument}.${name}`, {'value': voicing[name], ...control, 'instruments': [`${instrument}Model`]}]);
+        }
+    }
+    log('| constant | value | unit | status | instruments | source |');
+    log('| --- | --- | --- | --- | --- | --- |');
+    for (const [name, constant] of rows) {
+        log(`| ${name} | ${valueText(constant.value)} | ${constant.unit} | ${constant.status} | ${constant.instruments.join(', ')} | ${constant.source} |`);
     }
 }
+runScript(import.meta, main);

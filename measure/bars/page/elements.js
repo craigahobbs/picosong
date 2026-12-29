@@ -4,15 +4,11 @@
 // The element model renderer - the Plunk application's, which the voicing page was a view of
 
 
-// The SVG namespace
-const svgNamespace = 'http://www.w3.org/2000/svg';
-
-
 /**
- * An element model - what's rendered. It's an HTML element (its "html" tag), an SVG element (its "svg" tag), or text
- * (its "text"). An element has its attributes ("attr" - an attribute whose value is null isn't set), its event
- * handlers ("on" - by event type), and its children ("elem" - an element model, or an array of them). A null element
- * model renders nothing, and an array of element models renders each.
+ * An element model - what's rendered. It's an HTML element (its "html" tag), or text (its "text"). An element has its
+ * attributes ("attr" - an attribute whose value is null isn't set), its event handlers ("on" - by event type), and its
+ * children ("elem" - an element model, or an array of them). A null element model renders nothing, and an array of
+ * element models renders each.
  *
  * @typedef {?(Object|Array)} ElementModel
  */
@@ -38,7 +34,7 @@ function createNodes(document, elements) {
     } else if ('text' in elements) {
         return [document.createTextNode(elements.text)];
     }
-    const node = 'svg' in elements ? document.createElementNS(svgNamespace, elements.svg) : document.createElement(elements.html);
+    const node = document.createElement(elements.html);
     for (const [name, value] of Object.entries(elements.attr ?? {})) {
         if (value !== null) {
             node.setAttribute(name, value);
@@ -68,17 +64,3 @@ export function buttonElements(text, className, onClick) {
         'on': {'click': onClick}
     };
 }
-
-
-/**
- * Create a link element model
- *
- * @param {string} text - The link's text
- * @param {string} className - The link's class name
- * @param {string} href - The link's URL
- * @returns {Object}
- */
-export function linkElements(text, className, href) {
-    return {'html': 'a', 'attr': {'class': className, href}, 'elem': {'text': text}};
-}
-

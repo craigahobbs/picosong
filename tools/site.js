@@ -15,13 +15,9 @@ import {argv} from 'node:process';
 import {songTypes} from '../lib/model.js';
 
 
-// The skill's lines
-const skillLines = readFileSync(new URL('../SKILL.md', import.meta.url), 'utf-8').trimEnd().split('\n');
-
-
 // Get the lines of a section of the skill - its heading's line, and its lines up to the next heading of its level or
 // above (a line of a code block isn't a heading) - or, of its introduction only, up to its first subsection's heading
-function sectionLines(heading, isIntroduction) {
+function sectionLines(skillLines, heading, isIntroduction) {
     const level = isIntroduction ? 6 : heading.indexOf(' ');
     const lines = [];
     let isSection = false;
@@ -50,9 +46,9 @@ function sectionLines(heading, isIntroduction) {
 
 // Get a section's lines as a section of the guide - its heading the guide's, and its code blocks (they're Song Markdown,
 // and the skill's have no language) highlighted as Markdown
-function guideLines(heading, {guideHeading = heading, isIntroduction = false} = {}) {
+function guideLines(skillLines, heading, {guideHeading = heading, isIntroduction = false} = {}) {
     let isCode = false;
-    return sectionLines(heading, isIntroduction).map((line, ixLine) => {
+    return sectionLines(skillLines, heading, isIntroduction).map((line, ixLine) => {
         if (line.startsWith('```')) {
             isCode = !isCode;
             return isCode && line === '```' ? '``` markdown' : line;
@@ -62,50 +58,71 @@ function guideLines(heading, {guideHeading = heading, isIntroduction = false} = 
 }
 
 
-// Song Markdown's guide
 const modelURL = (typeName) => `../model/#var.vName='${typeName}'`;
-const guide = [
-    '# Song Markdown',
-    '',
-    '[picosong](https://github.com/craigahobbs/picosong#readme) plays songs that are written in Song Markdown - a song\'s',
-    'chords bar by bar, the parts that its instruments and its drums play, and its arrangement, as a songwriter thinks of',
-    'it. It\'s what an AI model writes with the [song-writing skill](../SKILL.md), and what the library reads',
-    '(`parseSongMarkdown`) and writes (`songMarkdownString`, `albumMarkdownString`).',
-    '',
-    `Song Markdown is a text of the song model ([Song](${modelURL('Song')}) - see [the models](#the-models) below) - a`,
-    'song\'s JSON is another, of the same song.',
-    '',
-    ...guideLines('# The song file', {'guideHeading': '## The song file', 'isIntroduction': true}),
-    '',
-    ...guideLines('## How a song plays'),
-    '',
-    ...guideLines('## An example song'),
-    '',
-    ...guideLines('## An album'),
-    '',
-    ...guideLines('## The artwork'),
-    '',
-    ...guideLines('## The instruments'),
-    '',
-    ...guideLines('## The drums'),
-    '',
-    '## The models',
-    '',
-    'A song file is read as a song model, and an album file as an album model - a JSON song file is one:',
-    '',
-    `- [Song](${modelURL('Song')}) - a song`,
-    `- [Album](${modelURL('Album')}) - an album of songs`,
-    `- [Artwork](${modelURL('Artwork')}) - a song's or an album's artwork`,
-    '- [All of the models\' types](../model/)'
-];
 
 
-// Write the files
-const [directory = null] = argv.slice(2);
-if (directory === null) {
-    throw new Error('usage: node tools/site.js <directory>');
+/**
+ * Get Song Markdown's guide
+ *
+ * @param {string} skillText - The text of the skill's file
+ * @returns {string}
+ */
+export function guideText(skillText) {
+    const skillLines = skillText.trimEnd().split('\n');
+    const lines = [
+        '# Song Markdown',
+        '',
+        '[picosong](https://github.com/craigahobbs/picosong#readme) plays songs that are written in Song Markdown - a song\'s',
+        'chords bar by bar, the parts that its instruments and its drums play, and its arrangement, as a songwriter thinks of',
+        'it. It\'s what an AI model writes with the [song-writing skill](../SKILL.md), and what the library reads',
+        '(`parseSongMarkdown`) and writes (`songMarkdownString`, `albumMarkdownString`).',
+        '',
+        `Song Markdown is a text of the song model ([Song](${modelURL('Song')}) - see [the models](#the-models) below) - a`,
+        'song\'s JSON is another, of the same song.',
+        '',
+        ...guideLines(skillLines, '# The song file', {'guideHeading': '## The song file', 'isIntroduction': true}),
+        '',
+        ...guideLines(skillLines, '## How a song plays'),
+        '',
+        ...guideLines(skillLines, '## An example song'),
+        '',
+        ...guideLines(skillLines, '## An album'),
+        '',
+        ...guideLines(skillLines, '## The artwork'),
+        '',
+        ...guideLines(skillLines, '## The instruments'),
+        '',
+        ...guideLines(skillLines, '## The drums'),
+        '',
+        '## The models',
+        '',
+        'A song file is read as a song model, and an album file as an album model - a JSON song file is one:',
+        '',
+        `- [Song](${modelURL('Song')}) - a song`,
+        `- [Album](${modelURL('Album')}) - an album of songs`,
+        `- [Artwork](${modelURL('Artwork')}) - a song's or an album's artwork`,
+        '- [All of the models\' types](../model/)'
+    ];
+    return `${lines.join('\n')}\n`;
 }
-mkdirSync(`${directory}/song-markdown`, {'recursive': true});
-mkdirSync(`${directory}/model`, {'recursive': true});
-writeFileSync(`${directory}/song-markdown/README.md`, `${guide.join('\n')}\n`);
-writeFileSync(`${directory}/model/model.json`, `${JSON.stringify(songTypes)}\n`);
+
+
+/**
+ * Write the site's files
+ *
+ * @param {string[]} args - The command line's arguments
+ */
+export function main([directory = null]) {
+    if (directory === null) {
+        throw new Error('usage: node tools/site.js <directory>');
+    }
+    mkdirSync(`${directory}/song-markdown`, {'recursive': true});
+    mkdirSync(`${directory}/model`, {'recursive': true});
+    writeFileSync(`${directory}/song-markdown/README.md`, guideText(readFileSync(new URL('../SKILL.md', import.meta.url), 'utf-8')));
+    writeFileSync(`${directory}/model/model.json`, `${JSON.stringify(songTypes)}\n`);
+}
+
+
+if (import.meta.main) {
+    main(argv.slice(2));
+}

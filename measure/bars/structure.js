@@ -1,5 +1,5 @@
 // A voiced bar instrument's structure - the physics that its voicing doesn't change, computed once by the research
-// solvers (bar.js's beam and contact, bem.js's radiation, instrument.js's resonator walls) and written to
+// solvers (bar.js's beam and contact, bem.js's radiation, parts.js's mallets and resonator walls) and written to
 // measure/bars/data/<instrument>.json, which the voicing page (measure/bars/page/voicing.js) and the instrument's pipeline
 // (voice.js) read. For each note: its bar's bending modes (each one's frequency ratio, its shape at the strike, and its
 // radiated power at a modal velocity of 1), its strike at pp, mf, and ff (its contact time, and its force's pulse - its
@@ -7,22 +7,24 @@
 // mallet's head moving, and the bar's recoil), and a resonated instrument's resonator (the boundary element method's
 // impedances between the bar's fundamental and the resonator's air plug, the plug's masses, and its losses).
 //
-// It also gives the voicing's starting values - physics' (measure/bars/voiced.js names the controls): the ring, from the
+// It also prints the voicing's starting values - physics' (measure/bars/voiced.js names the controls): the ring, from the
 // steel's loss and the radiation's (no support's loss - nothing derives it); the upper tones' damping, fitted to the
 // same; the hardness, the contact's; the tone balance and the noise, 0 (as the bar radiates them); the noise's length,
 // the contact's and its bands'; and the resonator's strength, 1 (its mouth at its published distance), and its tuning, a
-// little sharp (a maker's practice - see constants.js). The voicing file is written only if there's none (or with
-// --start) - a control whose sound is published is set from its measurement instead (constants.js says which).
+// little sharp (a maker's practice - see constants.js). A control whose sound is published is set from its measurement
+// instead (constants.js says which).
 //
-// The solvers are research tools - this script runs them (minutes, the radiation cached in bem.json), and the
-// instrument's pipeline doesn't need them.
+// The radiation's solves are kept in bem.json, as the only slow step (minutes) - the instruments' pipeline doesn't need
+// them.
 //
-// usage: node structure.js <glockenspiel|celesta> [--start]
-import {CONSTANTS, value} from './constants.js';
-import {bemPower, cachedImpedances, saveCache} from './bem.js';
+// usage: node structure.js
+import {bemSolver} from './bem.js';
 import {bendingModes, hertzConstant, strike, tunedLength} from './bar.js';
-import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
-import {rigidMallet, shaftMallet, sphereResistance, thermoelasticLoss, wallLosses} from './instrument.js';
+import {rigidMallet, shaftMallet, sphereResistance, thermoelasticLoss, wallLosses} from './parts.js';
+import {runScript, scriptContext} from '../script.js';
+import {noteFrequency} from '../dsp.js';
+import {value} from './constants.js';
+import {writeFileSync} from 'node:fs';
 
 const ELEMENTS = 50;
 const TONE_MAX = 19000;
@@ -30,7 +32,6 @@ const SHAPE_POINTS = 32;
 const BAND_POINTS = 6;
 const DB_PER_NEPER = 20 * Math.log10(Math.E);
 const bandCenter = (band) => 25 * 2 ** (band / 3);
-const noteFrequency = (note) => 440 * 2 ** ((note - 69) / 12);
 const panelSize = (frequency, c0) => Math.min(0.004, c0 / frequency / 6);
 const p6 = (x) => Number(x.toPrecision(6));
 const range = (low, high) => Array.from({'length': high - low + 1}, (_, i) => low + i);
@@ -56,7 +57,7 @@ function steelLoss(frequency, thickness) {
 const SPECS = {
     'glockenspiel': () => {
         const head = value('glockenspielMalletHead');
-        const mallet = shaftMallet(air, head, value('malletShaft'), {'law': 'hertz', 'K': hertzConstant(head, steel)}, value('malletGrip'), value('hand'));
+        const mallet = shaftMallet(head, value('malletShaft'), {'law': 'hertz', 'K': hertzConstant(head, steel)}, value('malletGrip'), value('hand'));
         return {
             'notes': range(79, 108), 'section': () => value('glockenspielBar'), 'strikeAt': value('glockenspielStrike'),
             'speeds': value('glockenspielSpeeds'), 'mallet': () => mallet, 'head': () => head, 'resonator': null
@@ -64,8 +65,7 @@ const SPECS = {
     },
     'celesta': () => ({
         'notes': range(48, 108), 'section': value('celestaBar'), 'strikeAt': value('celestaStrike'), 'speeds': value('hammerSpeeds'),
-        // the hammer is caught after its first contact - the action's check catches it
-        'mallet': (note) => rigidMallet(value('celestaHammer')(note), {'law': 'felt', ...value('hammerFelt')(note)}, true),
+        'mallet': (note) => rigidMallet(value('celestaHammer')(note), {'law': 'felt', ...value('hammerFelt')(note)}),
         'head': (note) => value('celestaHammer')(note),
         'resonator': {...value('celestaResonator'), 'box': value('celestaBox'), 'tuning': 40}
     })
@@ -75,7 +75,7 @@ const SPECS = {
 // A resonator's terms at its bar's fundamental - its box (closed, wooden, its slot under the bar) by the boundary element
 // method: the bar's and the slot's impedances (each [re, im]), the plug's own mass (its neck's and its inner end's), and
 // its losses (its neck's viscous boundary layer, and its walls' - at its starting tuning)
-function resonatorTerms(res, bar, mode) {
+function resonatorTerms(solver, res, bar, mode) {
     const omega = 2 * Math.PI * mode.frequency;
     const tuned = 2 ** (res.tuning / 1200);
     const mouth = res.mouth(bar);
@@ -92,26 +92,26 @@ function resonatorTerms(res, bar, mode) {
         const {outer} = boxOf(volume);
         const geometry = {'length': bar.length, 'width': bar.width, 'depth': bar.thickness, 'plane': null, mouth,
             'box': {'length': outer.length, 'width': outer.width, 'depth': outer.depth, 'top': -bar.thickness / 2 - res.gap, 'panel': coarse}};
-        return cachedImpedances(geometry, mode.frequency, size, {'x': 1, 'y': 1}, [{'bar': mode.shape, 'mouth': 0}, {'bar': () => 0, 'mouth': 1}]);
+        return solver.impedances(geometry, mode.frequency, size, 1, [{'bar': mode.shape, 'mouth': 0}, {'bar': () => 0, 'mouth': 1}]);
     };
-    const inner = cachedImpedances({'length': bar.length, 'width': bar.width, 'depth': bar.thickness, 'plane': -100, mouth},
-        mode.frequency, size, {'x': 1, 'y': 1}, [{'bar': () => 0, 'mouth': 1}]);
+    const inner = solver.impedances({'length': bar.length, 'width': bar.width, 'depth': bar.thickness, 'plane': -100, mouth},
+        mode.frequency, size, 1, [{'bar': () => 0, 'mouth': 1}]);
     const plugMass = air.rho0 * area * res.neck - inner[0][0][1] / omega;
     const volumeFor = (z) => air.rho0 * air.c0 ** 2 * area * area / ((omega * tuned) ** 2 * (plugMass - z[1][1][1] / omega));
     // the box's depth depends on its volume, which depends a little on the box's outside - solved twice
     const volume = volumeFor(solve(volumeFor(solve(air.rho0 * air.c0 ** 2 * area * area / (omega * omega * 3 * plugMass)))));
     const z = solve(volume);
-    const losses = wallLosses(air, {'wood': res.box.wood, 'thickness': walls}, boxOf(volume).inner, area, volume, mode.frequency * tuned);
+    const wall = wallLosses(air, {'wood': res.box.wood, 'thickness': walls}, boxOf(volume).inner, area, volume, mode.frequency * tuned);
     const viscous = 2 * (mouth.length + mouth.width) * res.neck * Math.sqrt(omega * air.rho0 * air.mu / 2);
     return {
         'z00': z[0][0].map(p6), 'z01': z[0][1].map(p6), 'z11': z[1][1].map(p6), 'plugMass': p6(plugMass), 'viscous': p6(viscous),
-        'wall': p6(losses.thermal + losses.panels), 'tuned': p6(tuned), 'volume': p6(volume)
+        'wall': p6(wall), 'tuned': p6(tuned), 'volume': p6(volume)
     };
 }
 
 
 // A note's structure, and its physics' fades (the steel's and the radiation's - for the starting voicing)
-function noteStructure(spec, note) {
+function noteStructure(solver, spec, note) {
     const frequency = noteFrequency(note);
     const bar = {...steel, ...spec.section(note), 'length': 0};
     bar.length = tunedLength(bar, frequency, ELEMENTS);
@@ -122,22 +122,22 @@ function noteStructure(spec, note) {
 
     // the modes - each one's radiated power, and its fade (the steel's loss and the radiation's)
     const modes = elastic.map((mode) => {
-        const radiation = bemPower(geometry, mode.shape, mode.frequency, panelSize(mode.frequency, air.c0));
+        const radiation = solver.power(geometry, mode.shape, mode.frequency, panelSize(mode.frequency, air.c0));
         const loss = steelLoss(mode.frequency, bar.thickness) + radiation / (Math.PI * mode.frequency);
         return {mode, radiation, 'fade': -DB_PER_NEPER * Math.PI * mode.frequency * loss};
     });
 
     // the strike at each dynamic - its contact, and its force's pulse
     const mallet = spec.mallet(note);
+    const lossy = free.map((mode) => ({...mode, 'loss': steelLoss(Math.max(mode.frequency, 1), bar.thickness)}));
     const strikes = spec.speeds.map((speed) => {
-        const contact = strike(free, at, mallet.strike(speed), free.map((mode) => steelLoss(Math.max(mode.frequency, 1), bar.thickness)), mallet.loss);
-        const {force, dt} = contact;
+        const {force, dt, contact} = strike(lossy, at, mallet(speed));
         const impulse = force.reduce((sum, f) => sum + f * dt, 0);
         const shape = Array.from({'length': SHAPE_POINTS}, (_, k) => {
             const [from, to] = [Math.floor(k * force.length / SHAPE_POINTS), Math.floor((k + 1) * force.length / SHAPE_POINTS)];
             return force.slice(from, Math.max(to, from + 1)).reduce((sum, f) => sum + f, 0) * dt / impulse;
         });
-        return {'contact': contact.contact, 'pulse': {'impulse': p6(impulse), 'shape': shape.map(p6)}};
+        return {contact, 'pulse': {'impulse': p6(impulse), 'shape': shape.map(p6)}};
     });
 
     // the noise's radiation - each band's, per unit of the force's spectrum squared: the head (a sphere, moving with the
@@ -150,7 +150,7 @@ function noteStructure(spec, note) {
     const solved = [12, 15, 18, 21, 24, 27, 29].map((band) => {
         const f = bandCenter(band);
         return [band, ...[translate, rock].map((shape, ix) => {
-            const [[zz]] = cachedImpedances(geometry, f, panelSize(f, air.c0), {'x': ix === 0 ? 1 : -1, 'y': 1}, [{'bar': shape}]);
+            const [[zz]] = solver.impedances(geometry, f, panelSize(f, air.c0), ix === 0 ? 1 : -1, [{'bar': shape, 'mouth': 0}]);
             return Math.log(zz[0] / 2);
         })];
     });
@@ -179,7 +179,7 @@ function noteStructure(spec, note) {
         'contacts': strikes.map((s) => p6(s.contact)), 'pulses': strikes.map((s) => s.pulse), noise
     };
     if (spec.resonator) {
-        structure.resonator = resonatorTerms(spec.resonator, bar, elastic[0]);
+        structure.resonator = resonatorTerms(solver, spec.resonator, bar, elastic[0]);
     }
     return {structure, 'fades': modes.map(({mode, fade}) => [mode.frequency / frequency, fade])};
 }
@@ -237,33 +237,20 @@ function startingVoicing(name, spec, notes, middle) {
 }
 
 
-const [name, start] = process.argv.slice(2);
-if (!(name in SPECS)) {
-    throw new Error('usage: node structure.js <glockenspiel|celesta> [--start]');
+export function main(args, context) {
+    const {root, log} = scriptContext(context);
+    const solver = bemSolver(`${root}/bars/bem.json`);
+    for (const [name, specOf] of Object.entries(SPECS)) {
+        const spec = specOf();
+        const notes = spec.notes.map((note) => noteStructure(solver, spec, note));
+        const middle = Math.round((spec.notes[0] + spec.notes.at(-1)) / 2);
+        const structure = {
+            'instrument': name, middle, 'resonator': spec.resonator !== null, 'toneScale': p6(2 * air.rho0 * air.c0 / (4 * Math.PI)),
+            'notes': notes.map((note) => note.structure)
+        };
+        writeFileSync(`${root}/bars/data/${name}.json`, `${JSON.stringify(structure)}\n`);
+        log(name, 'starting voicing (physics):', JSON.stringify(startingVoicing(name, spec, notes, middle)));
+    }
+    solver.save();
 }
-const started = Date.now();
-const spec = SPECS[name]();
-const notes = spec.notes.map((note) => {
-    const result = noteStructure(spec, note);
-    saveCache();
-    return result;
-});
-const middle = Math.round((spec.notes[0] + spec.notes.at(-1)) / 2);
-const directory = new URL('data/', import.meta.url);
-mkdirSync(directory, {'recursive': true});
-const structure = {
-    'instrument': name, middle, 'resonator': spec.resonator !== null, 'toneScale': p6(2 * air.rho0 * air.c0 / (4 * Math.PI)),
-    'notes': notes.map((n) => n.structure)
-};
-writeFileSync(new URL(`${name}.json`, directory), `${JSON.stringify(structure)}\n`);
-const voicing = startingVoicing(name, spec, notes, middle);
-const voicingURL = new URL(`${name}-voicing.json`, directory);
-if (start === '--start' || !existsSync(voicingURL)) {
-    writeFileSync(voicingURL, `${JSON.stringify(voicing, null, 4)}\n`);
-    console.log('wrote the starting voicing');
-}
-console.log(name, 'starting voicing (physics):', JSON.stringify(voicing));
-console.log(name, 'notes', notes.length, 'seconds', Math.round((Date.now() - started) / 1000));
-if (CONSTANTS.steelLoss.status === 'violation') {
-    console.log('note: constants.js lists a violation');
-}
+runScript(import.meta, main);

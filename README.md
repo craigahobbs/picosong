@@ -2,6 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/picosong)](https://www.npmjs.com/package/picosong)
 [![GitHub](https://img.shields.io/github/license/craigahobbs/picosong)](https://github.com/craigahobbs/picosong/blob/main/LICENSE)
+[![Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/badge.svg)](https://craigahobbs.github.io/responsible-maintenance/)
 
 **Songs written as text, played in the browser: sixty-some instruments, most synthesized from measurements of real ones,
 and a skill that teaches AI models to write the songs.**
@@ -43,7 +44,7 @@ A song, written in Song Markdown, parsed, and played at a click - a page of thre
 ```json
 {
     "dependencies": {
-        "picosong": "^1.0.3"
+        "picosong": "^1.0.6"
     }
 }
 ```

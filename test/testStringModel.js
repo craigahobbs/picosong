@@ -612,6 +612,13 @@ test('renderNote, frets', () => {
     assert.equal(struck.contacts.reduce((sum, count) => sum + count, 0) > 0, true);
     assert.equal(struck.obstacles.length, data.values.fretCount);
     assert.deepEqual(renderNote(frets, 5, 0, 'ff', {'seconds': 0.3, 'contactAlways': true}).samples, struck.samples);
+
+    // Only until the first contact - or, of a soft pluck, until the string can reach no fret
+    const first = renderNote(frets, 5, 0, 'ff', {'seconds': 0.3, 'untilContact': true});
+    assert.equal(first.contacts.some((count) => count > 0), true);
+    assert.equal(first.samples.at(-1), 0);
+    const soft = {'force': 0.05, 'seconds': 0.3};
+    assert.deepEqual(renderNote(frets, 5, 0, null, {...soft, 'untilContact': true}).contacts, renderNote(frets, 5, 0, null, soft).contacts);
     const fretless = switched({'frets': false});
     assert.notDeepEqual(struck.samples, renderNote(fretless, 5, 0, 'ff', {'seconds': 0.3}).samples);
     assert.equal(renderNote(fretless, 5, 0, 'ff', {'seconds': 0.01}).contacts, null);

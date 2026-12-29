@@ -10,21 +10,20 @@
 
 import {fretObstacles, renderNote} from '../../lib/instruments/stringModel.js';
 import {magnetSplit} from './magnet.js';
-import {instrumentPath, readInstrument} from './instrument.js';
+import {readInstrument} from './instrument.js';
 import {noteDistance, readThresholds} from './audibility.js';
 import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {describe} from './describe.js';
 import {REGIME_A_FORCE} from './worker.js';
+import {runScript, scriptContext} from '../script.js';
 import {fft} from '../dsp.js';
 
-const HERE = new URL('.', import.meta.url).pathname;
 const REGIMES = {
     'a': {'notes': [[0, 0], [0, 7], [1, 0], [1, 5], [2, 0], [2, 12]], 'dynamics': ['a'], 'on': []},
     'c': {'notes': [[5, 0], [5, 5], [2, 0], [0, 0], [0, 7]], 'dynamics': ['mf', 'ff'], 'on': ['frets']}
 };
 const NAMES = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
 const thr = readThresholds();
-const base = readInstrument(instrumentPath('strat'));
 
 // The spectral centroid over the first half second (Hz - the energy's mean frequency)
 function brightness(samples) {
@@ -70,86 +69,91 @@ function measure(inst, ix, fret, dynamic) {
 }
 const POLES = [['bridge', 'pickupPosition'], ['middle', 'pickupPositionMiddle'], ['neck', 'pickupPositionNeck']];
 const UNITS = {'brightness': 'Hz', 'level': 'dB', 'inharmonicity': '', 'glide': 'cents', 'contacts': '', 'highDecay': 'dB/s', 'beat': 'Hz'};
-// A string's kind (an expectation's "most": the change is largest on the wound strings, or from one pickup's poles)
-const isWound = (ix) => base.value('wound')[ix];
 
-const wanted = process.argv.slice(2);
-const files = readdirSync(`${HERE}instruments/experiments`).filter((file) => file.endsWith('.json')).sort();
-const describeNotes = (r) => `${r.notes.map(([ix, fret]) => `${NAMES[ix]} fret ${fret}`).join(', ')}; ${r.dynamics.map((d) => (d === 'a' ? `${REGIME_A_FORCE} N` : d)).join(', ')}`;
-const lines = ['# Construction experiments', '',
-    'Each changes one thing of the instrument (instruments/experiments/), its expected direction written first - for each regime it\'s run in; its notes against the instrument\'s.', '',
-    ...Object.entries(REGIMES).map(([regime, r]) => `- regime (${regime}): ${describeNotes(r)}${r.on.length ? ` - the ${r.on.join(', ')} on` : ''}`), ''];
-// The instrument's notes, each measured once (an experiment's parts on - its "on" - and its run's notes)
-const baseline = new Map();
-const variantOf = (inst, regime, on = []) => (REGIMES[regime].on.length || on.length ? inst.with({'on': [...REGIMES[regime].on, ...on]}) : inst);
-const baselineOf = (regime, on, ix, fret, dynamic) => {
-    const key = `${regime} ${on.join(',')} ${ix} ${fret} ${dynamic}`;
-    if (!baseline.has(key)) { baseline.set(key, measure(variantOf(base, regime, on), ix, fret, dynamic)); }
-    return baseline.get(key);
-};
-for (const file of files) {
-    const ex = JSON.parse(readFileSync(`${HERE}instruments/experiments/${file}`, 'utf8'));
-    if (wanted.length && !wanted.includes(ex.name)) { continue; }
-    lines.push(`## ${ex.name} - ${ex.change}`, '');
-    for (const run of [...ex.runs].sort((a, b) => a.regime.localeCompare(b.regime))) {
-    const {dynamics} = REGIMES[run.regime];
-    const notes = run.notes ?? REGIMES[run.regime].notes;
-    const on = ex.on ?? [];
-    const variant = variantOf(base.with({'overrides': ex.overrides, 'unvalidated': 'mark'}), run.regime, on);
-    let worst = {'units': 0};
-    const changes = run.expected.map(() => []);
-    for (const [ix, fret] of notes) {
-        for (const dynamic of dynamics) {
-            const a = baselineOf(run.regime, on, ix, fret, dynamic), b = measure(variant, ix, fret, dynamic);
-            const dist = noteDistance(a.d, b.d, thr);
-            const label = dynamic === 'a' ? '' : ` ${dynamic}`;
-            for (const [attribute, units] of Object.entries(dist)) {
-                if (typeof units === 'number' && units > worst.units) { worst = {units, attribute, 'note': `${NAMES[ix]} fret ${fret}${label}`}; }
+export function main(wanted, context) {
+    const {root, log} = scriptContext(context);
+    const base = readInstrument(`${root}/strat/instruments/strat.json`);
+    // A string's kind (an expectation's "most": the change is largest on the wound strings, or from one pickup's poles)
+    const isWound = (ix) => base.value('wound')[ix];
+    const files = readdirSync(`${root}/strat/instruments/experiments`).filter((file) => file.endsWith('.json')).sort();
+    const describeNotes = (r) => `${r.notes.map(([ix, fret]) => `${NAMES[ix]} fret ${fret}`).join(', ')}; ${r.dynamics.map((d) => (d === 'a' ? `${REGIME_A_FORCE} N` : d)).join(', ')}`;
+    const lines = ['# Construction experiments', '',
+        'Each changes one thing of the instrument (instruments/experiments/), its expected direction written first - for each regime it\'s run in; its notes against the instrument\'s.', '',
+        ...Object.entries(REGIMES).map(([regime, r]) => `- regime (${regime}): ${describeNotes(r)}${r.on.length ? ` - the ${r.on.join(', ')} on` : ''}`), ''];
+    // The instrument's notes, each measured once (an experiment's parts on - its "on" - and its run's notes)
+    const baseline = new Map();
+    const variantOf = (inst, regime, on = []) => (REGIMES[regime].on.length || on.length ? inst.with({'on': [...REGIMES[regime].on, ...on]}) : inst);
+    const baselineOf = (regime, on, ix, fret, dynamic) => {
+        const key = `${regime} ${on.join(',')} ${ix} ${fret} ${dynamic}`;
+        if (!baseline.has(key)) { baseline.set(key, measure(variantOf(base, regime, on), ix, fret, dynamic)); }
+        return baseline.get(key);
+    };
+    for (const file of files) {
+        const ex = JSON.parse(readFileSync(`${root}/strat/instruments/experiments/${file}`, 'utf8'));
+        if (wanted.length && !wanted.includes(ex.name)) { continue; }
+        lines.push(`## ${ex.name} - ${ex.change}`, '');
+        for (const run of [...ex.runs].sort((a, b) => a.regime.localeCompare(b.regime))) {
+        const {dynamics} = REGIMES[run.regime];
+        const notes = run.notes ?? REGIMES[run.regime].notes;
+        const on = ex.on ?? [];
+        const variant = variantOf(base.with({'overrides': ex.overrides, 'unvalidated': 'mark'}), run.regime, on);
+        let worst = {'units': 0};
+        const changes = run.expected.map(() => []);
+        for (const [ix, fret] of notes) {
+            for (const dynamic of dynamics) {
+                const a = baselineOf(run.regime, on, ix, fret, dynamic), b = measure(variant, ix, fret, dynamic);
+                const dist = noteDistance(a.d, b.d, thr);
+                const label = dynamic === 'a' ? '' : ` ${dynamic}`;
+                for (const [attribute, units] of Object.entries(dist)) {
+                    if (typeof units === 'number' && units > worst.units) { worst = {units, attribute, 'note': `${NAMES[ix]} fret ${fret}${label}`}; }
+                }
+                run.expected.forEach((e, ex2) => {
+                    if ((e.notes === 'open' && fret !== 0) || (e.notes === 'fretted' && fret === 0)) { return; }
+                    const [x, y] = [a.quantities[e.quantity], b.quantities[e.quantity]];
+                    changes[ex2].push({'note': `${NAMES[ix]} ${fret}${label}`, 'from': x, 'to': y, 'change': e.quantity === 'level' ? y - x : (y - x) / Math.abs(x || 1),
+                        'units': typeof dist[e.quantity] === 'number' ? dist[e.quantity] : null, ix,
+                        ...(e.quantity === 'beat' ? {'shares': Object.fromEntries(POLES.map(([name]) => [name, b.quantities.beatShares[name] - a.quantities.beatShares[name]]))} : {})});
+                });
             }
-            run.expected.forEach((e, ex2) => {
-                if ((e.notes === 'open' && fret !== 0) || (e.notes === 'fretted' && fret === 0)) { return; }
-                const [x, y] = [a.quantities[e.quantity], b.quantities[e.quantity]];
-                changes[ex2].push({'note': `${NAMES[ix]} ${fret}${label}`, 'from': x, 'to': y, 'change': e.quantity === 'level' ? y - x : (y - x) / Math.abs(x || 1),
-                    'units': typeof dist[e.quantity] === 'number' ? dist[e.quantity] : null, ix,
-                    ...(e.quantity === 'beat' ? {'shares': Object.fromEntries(POLES.map(([name]) => [name, b.quantities.beatShares[name] - a.quantities.beatShares[name]]))} : {})});
-            });
+        }
+        const marked = variant.marked.length ? [`Unvalidated: ${variant.markedText()} - outside the instrument file's validated ranges, so marked.`, ''] : [];
+        const own = run.notes ? [`Its notes: ${notes.map(([ix, fret]) => `${NAMES[ix]} fret ${fret}`).join(', ')}${on.length ? ` - the ${on.join(', ')} on, before and after` : ''}.`, ''] : [];
+        lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', ...own, ...(run.restated ? [`Restated: ${run.restated}`, ''] : []), ...marked, `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
+        lines.push('| expected | why | went that way | the notes (before -> after) |', '|---|---|---|---|');
+        run.expected.forEach((e, ex2) => {
+            const list = changes[ex2];
+            const sign = (c) => (Math.abs(c.change) < 1e-9 ? 0 : Math.sign(c.change));
+            // Unchanged: within its threshold - hearing's, where the description has one (the level's, the glide's, ...);
+            // otherwise 1%
+            const within = (c) => (c.units !== null ? c.units < 1 : Math.abs(c.change) < 0.01);
+            const want = e.direction === 'up' ? 1 : -1;
+            const agree = list.filter((c) => (e.direction === 'unchanged' ? within(c) : sign(c) === want)).length;
+            const flat = e.direction === 'unchanged' ? 0 : list.filter((c) => sign(c) === 0).length;
+            const fmt = (v) => (e.quantity === 'inharmonicity' ? v.toExponential(2) : e.quantity === 'contacts' ? String(v) : e.quantity === 'beat' ? v.toFixed(3) : v.toFixed(1));
+            const which = e.notes ? ` (${e.notes} notes)` : '';
+            // "Most": the change (its amount - the beat's in Hz) largest on the wound strings' notes (their mean against the
+            // plain strings'), or from one pickup's poles (its share's change against each other pickup's, note by note)
+            const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+            const amount = (c) => c.to - c.from;
+            let most = '';
+            if (e.most === 'wound') {
+                const wound = mean(list.filter((c) => isWound(c.ix)).map(amount)), plain = mean(list.filter((c) => !isWound(c.ix)).map(amount));
+                const ratio = mean(list.filter((c) => isWound(c.ix)).map((c) => c.change)), plainRatio = mean(list.filter((c) => !isWound(c.ix)).map((c) => c.change));
+                most = `; most on the wound strings: ${wound > plain ? 'yes' : 'no'} - their mean ${fmt(wound)} Hz (${(ratio * 100).toFixed(0)}%), the plain strings' ${fmt(plain)} Hz (${(plainRatio * 100).toFixed(0)}%)`;
+            } else if (e.most) {
+                const largest = list.filter((c) => Object.entries(c.shares).every(([name, share]) => name === e.most || c.shares[e.most] >= share)).length;
+                most = `; most from the ${e.most} pickup's poles on ${largest} of ${list.length} - the shares' mean changes ${POLES.map(([name]) => `${name} ${fmt(mean(list.map((c) => c.shares[name])))} Hz`).join(', ')}`;
+            }
+            const what = e.most ? `, most ${e.most === 'wound' ? 'on the wound strings' : `from the ${e.most} pickup`}` : '';
+            lines.push(`| ${e.quantity} ${e.direction}${what}${which} | ${e.why} | ${agree} of ${list.length}${flat ? ` (${flat} unchanged)` : ''}${most} | ${list.map((c) => `${c.note}: ${fmt(c.from)} -> ${fmt(c.to)}${UNITS[e.quantity] ? ` ${UNITS[e.quantity]}` : ''}`).join('; ')} |`);
+        });
+        lines.push('');
+        // What was learned of it, after it was run - each change against its expectation, explained
+        if (run.found) { lines.push(`Found: ${run.found}`, ''); }
+        log(lines.slice(-run.expected.length - 8).join('\n'));
         }
     }
-    const marked = variant.marked.length ? [`Unvalidated: ${variant.markedText()} - outside the instrument file's validated ranges, so marked.`, ''] : [];
-    const own = run.notes || on.length ? [`Its notes: ${run.notes ? notes.map(([ix, fret]) => `${NAMES[ix]} fret ${fret}`).join(', ') : 'the regime\'s'}${on.length ? ` - the ${on.join(', ')} on, before and after` : ''}.`, ''] : [];
-    lines.push(`### Regime (${run.regime})${run.written ? ` - expected written ${run.written}` : ''}`, '', ...own, ...(run.restated ? [`Restated: ${run.restated}`, ''] : []), ...marked, `Audible: the largest change ${worst.units.toFixed(1)} thresholds (${worst.attribute}, ${worst.note}).`, '');
-    lines.push('| expected | why | went that way | the notes (before -> after) |', '|---|---|---|---|');
-    run.expected.forEach((e, ex2) => {
-        const list = changes[ex2];
-        const sign = (c) => (Math.abs(c.change) < 1e-9 ? 0 : Math.sign(c.change));
-        // Unchanged: within its threshold - hearing's, where the description has one (the level's, the glide's, ...);
-        // otherwise 1%
-        const within = (c) => (c.units !== null ? c.units < 1 : Math.abs(c.change) < (e.quantity === 'level' ? thr.level.value : 0.01));
-        const want = e.direction === 'up' ? 1 : -1;
-        const agree = list.filter((c) => (e.direction === 'unchanged' ? within(c) : sign(c) === want)).length;
-        const flat = e.direction === 'unchanged' ? 0 : list.filter((c) => sign(c) === 0).length;
-        const fmt = (v) => (e.quantity === 'inharmonicity' ? v.toExponential(2) : e.quantity === 'contacts' ? String(v) : e.quantity === 'beat' ? v.toFixed(3) : v.toFixed(1));
-        const which = e.notes ? ` (${e.notes} notes)` : '';
-        // "Most": the change (its amount - the beat's in Hz) largest on the wound strings' notes (their mean against the
-        // plain strings'), or from one pickup's poles (its share's change against each other pickup's, note by note)
-        const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
-        const amount = (c) => c.to - c.from;
-        let most = '';
-        if (e.most === 'wound') {
-            const wound = mean(list.filter((c) => isWound(c.ix)).map(amount)), plain = mean(list.filter((c) => !isWound(c.ix)).map(amount));
-            const ratio = mean(list.filter((c) => isWound(c.ix)).map((c) => c.change)), plainRatio = mean(list.filter((c) => !isWound(c.ix)).map((c) => c.change));
-            most = `; most on the wound strings: ${wound > plain ? 'yes' : 'no'} - their mean ${fmt(wound)} Hz (${(ratio * 100).toFixed(0)}%), the plain strings' ${fmt(plain)} Hz (${(plainRatio * 100).toFixed(0)}%)`;
-        } else if (e.most) {
-            const largest = list.filter((c) => Object.entries(c.shares).every(([name, share]) => name === e.most || c.shares[e.most] >= share)).length;
-            most = `; most from the ${e.most} pickup's poles on ${largest} of ${list.length} - the shares' mean changes ${POLES.map(([name]) => `${name} ${fmt(mean(list.map((c) => c.shares[name])))} Hz`).join(', ')}`;
-        }
-        const what = e.most ? `, most ${e.most === 'wound' ? 'on the wound strings' : `from the ${e.most} pickup`}` : '';
-        lines.push(`| ${e.quantity} ${e.direction}${what}${which} | ${e.why} | ${agree} of ${list.length}${flat ? ` (${flat} unchanged)` : ''}${most} | ${list.map((c) => `${c.note}: ${fmt(c.from)} -> ${fmt(c.to)}${UNITS[e.quantity] ? ` ${UNITS[e.quantity]}` : ''}`).join('; ')} |`);
-    });
-    lines.push('');
-    // What was learned of it, after it was run - each change against its expectation, explained
-    if (run.found) { lines.push(`Found: ${run.found}`, ''); }
-    console.log(lines.slice(-run.expected.length - 8).join('\n'));
-    }
+    if (!wanted.length) { writeFileSync(`${root}/strat/experiments.md`, lines.join('\n') + '\n'); }
 }
-if (!wanted.length) { writeFileSync(`${HERE}experiments.md`, lines.join('\n') + '\n'); }
+
+runScript(import.meta, main);

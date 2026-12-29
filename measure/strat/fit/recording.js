@@ -27,8 +27,8 @@ function read24(path) {
     return {rate, 'samples': out};
 }
 
-// A rate's conversion to SR - a Kaiser-windowed sinc (cutoff 20 kHz, 64 taps), set A's (retired/setA.js), its kernel
-// tabulated for each of the conversion's fractional phases (48 to 44.1 kHz is 160 / 147 - 147 phases)
+// A rate's conversion to SR - a Kaiser-windowed sinc (cutoff 20 kHz, 64 taps), its kernel tabulated
+// for each of the conversion's fractional phases (48 to 44.1 kHz is 160 / 147 - 147 phases)
 function gcd(a, b) { return b ? gcd(b, a % b) : a; }
 export function resample(samples, from, to) {
     const g = gcd(from, to), up = to / g, down = from / g, cutoff = 20000 / from, half = 32, beta = 8;
@@ -83,10 +83,11 @@ export function recordingNote(path, cache) {
 // The spec's notes - each {config, string (1 - 6), ix (the model's string, 0 the highest), fret, file, set}
 export function recordingNotes(spec) {
     const {split} = spec;
+    const inOrder = ({fitting, heldOut}) => [...fitting, ...heldOut].sort((a, b) => a - b);
     const notes = [];
     for (const config of [...split.pickupSettings.fitting, ...split.pickupSettings.heldOut].sort()) {
-        for (let string = 1; string <= 6; string++) {
-            for (let fret = 0; fret <= 22; fret++) {
+        for (const string of inOrder(split.strings)) {
+            for (const fret of inOrder(split.frets)) {
                 const fitting = split.pickupSettings.fitting.includes(config) && split.strings.fitting.includes(string) &&
                     split.frets.fitting.includes(fret);
                 notes.push({config, string, 'ix': string - 1, fret, 'file': `${config}/${string}-${fret}.wav`, 'set': fitting ? 'fitting' : 'heldOut'});

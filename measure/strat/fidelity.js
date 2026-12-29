@@ -6,14 +6,14 @@
 //
 // usage: node fidelity.js [seconds]
 
-import {inharmonicityThreshold, noteDistance, readThresholds} from './audibility.js';
+import {noteDistance, readThresholds} from './audibility.js';
 import {instrumentPath, readInstrument} from './instrument.js';
 import {contactLimitOf, modelSampleRate, renderNote, stringModelFingering} from '../../lib/instruments/stringModel.js';
 import {describe} from './describe.js';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
 
 const DYNAMICS = {'pp': 0, 'mf': 1, 'ff': 2};
-const seconds = Number(process.argv[2] ?? 2);
+const [seconds = 2] = process.argv.slice(2).map(Number);
 const inst = readInstrument(instrumentPath('strat'));
 const thr = readThresholds();
 const ATTRIBUTES = ['pitch', 'glide', 'inharmonicity', 'decay', 'decayLate', 'level', 'spectrum', 'onset'];
@@ -34,7 +34,6 @@ for (const [dyn, dynamic] of Object.entries(DYNAMICS)) {
         }
         const a = describe(exact.samples, exact.modes), b = describe(Float64Array.from(played), exact.modes);
         const d = noteDistance(a, b, thr);
-        d.inharmonicity = a.B === null ? null : Math.abs(b.B - a.B) / inharmonicityThreshold(thr, a.f1);
         rows.push({note, dyn, d});
     }
 }

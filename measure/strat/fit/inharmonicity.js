@@ -7,7 +7,6 @@ export function measuredB(samples, f1) {
     const size = 32768, pad = 2, start = Math.round(0.15 * SR), bin = SR / (size * pad);
     const mag = spectrum(samples, start, size, pad);
     const first = peakNear(mag, bin, f1, 0.03 * f1);
-    if (!first) { return null; }
     const found = [[1, first.frequency]];
     let B = 0;
     for (let n = 2; n <= 30 && n * first.frequency < 8000; n++) {

@@ -43,7 +43,6 @@ export function combLoss(a, b, thr) {
     const residuals = [];
     for (const time of [0, 1]) {
         const both = a.partials.filter((p) => byN.has(p.n) && p.n <= COMB_MAX_N && p.f <= COMB_MAX_F);
-        if (both.length < 5) { continue; }
         const strongA = Math.max(...both.map((p) => p.levels[time])), strongB = Math.max(...both.map((p) => byN.get(p.n).levels[time]));
         const xs = [], es = [];
         for (const p of both) {
@@ -57,7 +56,7 @@ export function combLoss(a, b, thr) {
     return meanSquare(residuals);
 }
 
-// A least-squares polynomial of a degree through points -> its function
+// A least-squares polynomial of a degree through points (more of them, each at its own x, than the degree) -> its function
 function polyFit(xs, ys, degree) {
     const mean = xs.reduce((s, x) => s + x, 0) / xs.length;
     const size = degree + 1, A = Array.from({'length': size}, () => new Float64Array(size + 1));
@@ -73,10 +72,10 @@ function polyFit(xs, ys, degree) {
         for (let r = c + 1; r < size; r++) { if (Math.abs(A[r][c]) > Math.abs(A[pivot][c])) { pivot = r; } }
         [A[c], A[pivot]] = [A[pivot], A[c]];
         for (let r = 0; r < size; r++) {
-            if (r !== c && A[c][c] !== 0) { const f = A[r][c] / A[c][c]; for (let k = c; k <= size; k++) { A[r][k] -= f * A[c][k]; } }
+            if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= size; k++) { A[r][k] -= f * A[c][k]; } }
         }
     }
-    const coefficients = A.map((row, k) => (row[k] === 0 ? 0 : row[size] / row[k]));
+    const coefficients = A.map((row, k) => row[size] / row[k]);
     return (x) => coefficients.reduce((sum, c, k) => sum + c * (x - mean) ** k, 0);
 }
 
@@ -84,9 +83,4 @@ function polyFit(xs, ys, degree) {
 export function decayLoss(a, b, thr) {
     const d = noteDistance(a, b, thr);
     return meanSquare([d.decay, d.decayLate].filter((v) => v !== null));
-}
-
-// The glide: the measure's own
-export function glideLoss(a, b, thr) {
-    return noteDistance(a, b, thr).glide ** 2;
 }

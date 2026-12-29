@@ -46,7 +46,6 @@ export function notePool(spec) {
     const pump = () => { while (idle.length && queue.length) { idle.pop().postMessage(queue.shift()); } };
     for (const worker of workers) {
         worker.on('message', ({id, result}) => { waiting.get(id)(result); waiting.delete(id); idle.push(worker); pump(); });
-        worker.on('error', (error) => { throw error; });
     }
     return {
         engine,

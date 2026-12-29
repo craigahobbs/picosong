@@ -21,17 +21,19 @@
 //   node score.js references <recordings folder> - measures the references' profiles into references.json (the
 //     recordings: 44.1 kHz mono float WAVs - vcsl_<file>, bells.plastic.<dynamic>.<range>.wav, bells.brass.<range>.wav,
 //     macsat_Celesta_<note>.wav, pj_Celesta_<name>.wav)
-//   node score.js <glockenspiel|celesta> <round> [notes] - scores a round's data (see ROUNDS) against the references;
-//     "notes" lists every note's distances
+//   node score.js <glockenspiel|celesta> <measured|r5> [notes] - scores a round's data (see ROUNDS) against the
+//     references; "notes" lists every note's distances
+//   node score.js <glockenspiel|celesta> real - the references' distances from each other (the real instruments')
 import {MOMENTS, auditorySpectrum} from '../ear.js';
-import {SR, fft, readWav} from '../dsp.js';
+import {SR, fft} from '../dsp.js';
 import {readFileSync, writeFileSync} from 'node:fs';
+import {runScript, scriptContext} from '../script.js';
 import {barsData} from './voiced.js';
+import {readWav} from '../wav.js';
 import {struckInstrument} from '../../lib/instruments/hits.js';
 
-const REFERENCES = new URL('references.json', import.meta.url);
 const GROUPS = {'attack': [0, 1], 'balance': [2, 3], 'decay': [4, 5, 6]};
-const median = (xs) => (xs.length ? xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)] : NaN);
+const median = (xs) => xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)];
 const noteOf = (frequency) => 69 + 12 * Math.log2(frequency / 440);
 
 
@@ -95,7 +97,7 @@ function fundamental(samples) {
     const re = new Float64Array(size);
     const im = new Float64Array(size);
     const start = Math.round(0.05 * SR);
-    for (let ix = 0; ix < size; ix++) { re[ix] = (samples[start + ix] ?? 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * ix / size)); }
+    for (let ix = 0; ix < size; ix++) { re[ix] = samples[start + ix] * (0.5 - 0.5 * Math.cos(2 * Math.PI * ix / size)); }
     {
         fft(re, im);
         const mag = Array.from({'length': size / 2}, (unused, ix) => Math.hypot(re[ix], im[ix]));
@@ -154,10 +156,10 @@ function runOnsets(samples) {
 
 
 // Measure the references' profiles
-async function references(folder) {
-    const measured = JSON.parse(readFileSync(new URL('../mallets/measured.json', import.meta.url), 'utf-8'));
+function references(folder, {root, log}) {
+    const measured = JSON.parse(readFileSync(`${root}/mallets/measured.json`, 'utf-8'));
     const takes = [];
-    const add = async (source, instrument, dynamic, samples, note = null) => {
+    const add = (source, instrument, dynamic, samples, note = null) => {
         // (a named take that sounds more than half a semitone from its name is scored as the note that it sounds)
         const frequency = fundamental(samples);
         const named = note ?? Math.round(noteOf(frequency));
@@ -167,11 +169,11 @@ async function references(folder) {
 
     // the measured instruments' takes - their notes as the measured instruments have them
     for (const {file, note, dynamic} of measured.glockenspiel) {
-        await add('vcsl', 'glockenspiel', dynamic, fromOnset(highPass(readWav(`${folder}/vcsl_${file}`), CUTOFF.glockenspiel)), note);
+        add('vcsl', 'glockenspiel', dynamic, fromOnset(highPass(readWav(`${folder}/vcsl_${file}`), CUTOFF.glockenspiel)), note);
     }
     for (const {file, note, dynamic} of measured.celesta) {
         const name = file.replace(/^Celesta_/, '').replace(/_\.wav$/, '');
-        await add('macsat', 'celesta', dynamic, fromOnset(highPass(readWav(`${folder}/macsat_Celesta_${name}.wav`), CUTOFF.celesta)), note);
+        add('macsat', 'celesta', dynamic, fromOnset(highPass(readWav(`${folder}/macsat_Celesta_${name}.wav`), CUTOFF.celesta)), note);
     }
 
     // Iowa's runs - each note found by its onset, and named by its pitch
@@ -183,7 +185,7 @@ async function references(folder) {
                 for (const [ix, onset] of onsets.entries()) {
                     const end = ix + 1 < onsets.length ? onsets[ix + 1] : samples.length;
                     if (end - onset < 0.5 * SR) { continue; }
-                    await add(`iowa-${mallet}`, 'glockenspiel', dynamicName ? ixDynamic : 2, fromOnset(samples, onset, end));
+                    add(`iowa-${mallet}`, 'glockenspiel', dynamicName ? ixDynamic : 2, fromOnset(samples, onset, end));
                     // (a misread take - below the run's range, or a note that's already had - is left out)
                     const added = takes.at(-1);
                     if (added.note < 72 || takes.some((take) => take !== added && take.source === added.source && take.note === added.note && take.dynamic === added.dynamic)) {
@@ -199,97 +201,70 @@ async function references(folder) {
     const pitchClasses = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11};
     for (const name of ['A#3', 'A#4', 'C#4', 'F#4', 'F#5', 'F#6', 'F3', 'F4', 'F5', 'G#3', 'G#4']) {
         const [, pitchClass, octave] = name.match(/^([A-G]#?)(\d)$/);
-        await add('pjcohen', 'celesta', 1, fromOnset(highPass(readWav(`${folder}/pj_Celesta_${name}.wav`), CUTOFF.celesta)),
+        add('pjcohen', 'celesta', 1, fromOnset(highPass(readWav(`${folder}/pj_Celesta_${name}.wav`), CUTOFF.celesta)),
             12 * (Number(octave) + 1) + pitchClasses[pitchClass]);
     }
-    writeFileSync(REFERENCES, `${JSON.stringify(takes)}\n`);
+    writeFileSync(`${root}/bars/references.json`, `${JSON.stringify(takes)}\n`);
     for (const source of [...new Set(takes.map((take) => take.source))]) {
         const list = takes.filter((take) => take.source === source);
-        console.log(source.padEnd(13), list.length, 'takes, notes', list.map((take) => `${take.note}${take.cents >= 0 ? '+' : ''}${take.cents}`).join(' '));
+        log(source.padEnd(13), list.length, 'takes, notes', list.map((take) => `${take.note}${take.cents >= 0 ? '+' : ''}${take.cents}`).join(' '));
     }
 }
 
 
 // A round's data - each a struck instrument's hits (see lib/instruments/hits.js), and its rule
-export const ROUNDS = {
+const ROUNDS = {
     'glockenspiel': {
         'measured': {'rule': 'fitted', 'about': 'the measured glockenspiel - its data measured from the VCSL takes'},
-        'r1': {'rule': 'physics-only', 'about': 'round 1 - steel bar, published constants', 'detail': 'model-r1.json'},
-        'r2': {'rule': 'calibrated', 'about': 'round 2 - steel loss 3e-4, felt support set against the recordings', 'detail': 'model-r2.json'},
-        'r3': {'rule': 'physics-only', 'about': 'round 3 - felt from its material, BEM radiation', 'detail': 'model-r3.json'},
-        'r4': {'rule': 'physics-only', 'about': "round 4 - the voiced model's starting voicing (physics)", 'voicing': 'start'},
-        'r5': {'rule': 'physics-only', 'about': 'round 5 - each control from its source (constants.js): no glockenspiel sound is published, so physics', 'voicing': 'file'},
-        'r5-near': {'rule': 'published-sound (near match)', 'about': "round 5's second source, not chosen - a vibraphone's ring (Rossing) and a lab aluminium bar's upper modes (Soares)", 'voicing': 'near'}
+        'r5': {'rule': 'physics-only', 'about': 'round 5 - each control from its source (constants.js): no glockenspiel sound is published, so physics'}
     },
     'celesta': {
         'measured': {'rule': 'fitted', 'about': 'the measured celesta - its data measured from the Macsat takes (one octave)'},
-        'r3': {'rule': 'physics-only', 'about': 'round 3 - Stage 2, with the infinite-baffle resonator', 'detail': 'celesta-r3.json'},
-        'r4': {'rule': 'physics-only', 'about': "round 4 - the voiced model's starting voicing (physics)", 'voicing': 'start'},
-        'r5': {'rule': 'physics-only', 'about': 'round 5 - each control from its source (constants.js): no celesta sound is published, so physics', 'voicing': 'file'},
-        'r5-near': {'rule': 'published-sound (near match)', 'about': "round 5's second source, not chosen - a vibraphone's ring (Rossing) and a lab aluminium bar's upper modes (Soares)", 'voicing': 'near'}
+        'r5': {'rule': 'physics-only', 'about': 'round 5 - each control from its source (constants.js): no celesta sound is published, so physics'}
     }
 };
-const SCRATCH = process.env.BARS_ROUNDS ?? '';
 
 
 // A round's instrument
-export async function roundInstrument(instrument, roundName) {
-    const round = ROUNDS[instrument][roundName];
-    const seed = instrument === 'glockenspiel' ? 10 : 11;
+async function roundInstrument(instrument, roundName, root) {
     if (roundName === 'measured') {
         const module = await import(`../../lib/instruments/${instrument}.js`);
         return module[instrument];
     }
-    if (round.detail) {
-        // an earlier round's details (bdata.js's) - each hit's tones and noise, as its data was written
-        const detail = JSON.parse(readFileSync(`${SCRATCH}/${round.detail}`, 'utf-8'));
-        const data = detail.flatMap(({note, hits}) => hits.map((hit, dynamic) => {
-            const tones = hit.tones.map(([ratio, level, fade, knee = 0, fade2 = fade]) => [ratio, level, fade, knee, fade2]);
-            const top = Math.max(...tones.map(([, level]) => level), ...hit.noise.map(([, level]) => level));
-            const slope = (fade) => Math.min(Math.max(fade, -30000), -0.5);
-            return [note, dynamic,
-                tones.filter(([, level]) => level >= top - 60).flatMap(([ratio, level, fade, knee, fade2]) => [ratio, level, slope(fade), Math.max(knee, 0), slope(fade2)]),
-                hit.noise.filter(([, level]) => level >= top - 40).flatMap(([band, level, fade]) => [band, level, 0, slope(fade), 0, slope(fade)])];
-        }));
-        return struckInstrument({seed}, data);
-    }
-    const read = (file) => JSON.parse(readFileSync(new URL(`data/${file}`, import.meta.url), 'utf-8'));
-    const structure = read(`${instrument}.json`);
-    // (an earlier round's voicing, or a second source's, is a file of its own - BARS_ROUNDS)
-    const voicing = round.voicing === 'file' ? read(`${instrument}-voicing.json`) : JSON.parse(readFileSync(`${SCRATCH}/${instrument}-voicing-${round.voicing}.json`, 'utf-8'));
-    return struckInstrument({seed}, barsData(structure, voicing).data);
+    const read = (file) => JSON.parse(readFileSync(`${root}/bars/data/${file}`, 'utf-8'));
+    const {data} = barsData(read(`${instrument}.json`), read(`${instrument}-voicing.json`));
+    return struckInstrument({'seed': instrument === 'glockenspiel' ? 10 : 11}, data);
 }
 
 
 // Score a round against the references - and the references against each other (the real instruments' distances)
-async function score(instrument, roundName, listNotes) {
-    const takes = JSON.parse(readFileSync(REFERENCES, 'utf-8')).filter((take) => take.instrument === instrument);
-    const model = await roundInstrument(instrument, roundName);
+async function score(instrument, roundName, listNotes, {root, log}) {
+    const takes = JSON.parse(readFileSync(`${root}/bars/references.json`, 'utf-8')).filter((take) => take.instrument === instrument);
+    const model = await roundInstrument(instrument, roundName, root);
     const rows = [];
     for (const take of takes) {
         const samples = highPass(model.samples(take.note, take.dynamic, SR, {'seconds': 4}), CUTOFF[instrument]);
         rows.push({...take, ...distance(profile(samples), take.profile)});
     }
     const sources = [...new Set(takes.map((take) => take.source))];
-    console.log(`${instrument} ${roundName} (${ROUNDS[instrument][roundName].rule}) - ${ROUNDS[instrument][roundName].about}`);
+    log(`${instrument} ${roundName} (${ROUNDS[instrument][roundName].rule}) - ${ROUNDS[instrument][roundName].about}`);
     for (const source of sources) {
         const list = rows.filter((row) => row.source === source);
-        console.log(`  vs ${source.padEnd(13)} ${String(list.length).padStart(3)} takes - median distance (dB): ` +
+        log(`  vs ${source.padEnd(13)} ${String(list.length).padStart(3)} takes - median distance (dB): ` +
             ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${median(list.map((row) => row[key])).toFixed(1)}`).join('  '));
     }
     if (listNotes) {
         for (const row of rows) {
-            console.log(`    ${row.source.padEnd(13)} ${row.note} ${['pp', 'mf', 'ff'][row.dynamic]}  ` +
+            log(`    ${row.source.padEnd(13)} ${row.note} ${['pp', 'mf', 'ff'][row.dynamic]}  ` +
                 ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${row[key].toFixed(1)}`).join('  '));
         }
     }
-    return rows;
 }
 
 
 // The real instruments' distances - each pair of takes of the same note and dynamic from two sources
-function realDistances(instrument) {
-    const takes = JSON.parse(readFileSync(REFERENCES, 'utf-8')).filter((take) => take.instrument === instrument);
+function realDistances(instrument, {root, log}) {
+    const takes = JSON.parse(readFileSync(`${root}/bars/references.json`, 'utf-8')).filter((take) => take.instrument === instrument);
     const pairs = [];
     for (const [ixA, takeA] of takes.entries()) {
         for (const takeB of takes.slice(ixA + 1)) {
@@ -300,20 +275,20 @@ function realDistances(instrument) {
     }
     for (const sources of [...new Set(pairs.map((pair) => pair.sources))]) {
         const list = pairs.filter((pair) => pair.sources === sources);
-        console.log(`  real: ${sources.padEnd(28)} ${String(list.length).padStart(3)} pairs - median distance (dB): ` +
+        log(`  real: ${sources.padEnd(28)} ${String(list.length).padStart(3)} pairs - median distance (dB): ` +
             ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${median(list.map((pair) => pair[key])).toFixed(1)}`).join('  '));
     }
-    return pairs;
 }
 
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const [command, roundName, option] = process.argv.slice(2);
+export async function main([command, roundName, option], context) {
+    const {root, log} = scriptContext(context);
     if (command === 'references') {
-        await references(roundName);
+        references(roundName, {root, log});
     } else if (roundName === 'real') {
-        realDistances(command);
+        realDistances(command, {root, log});
     } else {
-        await score(command, roundName, option === 'notes');
+        await score(command, roundName, option === 'notes', {root, log});
     }
 }
+runScript(import.meta, main);

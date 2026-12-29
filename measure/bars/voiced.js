@@ -3,7 +3,7 @@
 
 // A voiced bar instrument's model - its controls, and its data from its structure and its voicing. It's the pipeline's
 // (voice.js, score.js) and the voicing page's (page/voicing.js), so that what's heard as a control is moved is what's
-// written. Its test is voiced.test.js (node --test measure/bars/voiced.test.js).
+// written. Its test is test/testMeasureBars.js.
 
 
 /**

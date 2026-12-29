@@ -19,11 +19,11 @@
 //
 // usage: node plainloss.js   -> the fit, printed
 
-import {instrumentPath, readInstrument} from './instrument.js';
+import {runScript, scriptContext} from '../script.js';
+import {readInstrument} from './instrument.js';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {zenerAngle} from '../../lib/instruments/stringModel.js';
 
-const HERE = new URL('.', import.meta.url).pathname;
 
 // The widening of the fit's interval, each way, for a constant that's another support's (a factor)
 const TRANSFER = 3;
@@ -82,19 +82,22 @@ export function fitPlainLoss(bench, value) {
     return {str, compliance, range, fits};
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const path = instrumentPath('strat');
+export function main(args, context) {
+    const {root, log} = scriptContext(context);
+    const path = `${root}/strat/instruments/strat.json`;
     const inst = readInstrument(path);
-    const bench = JSON.parse(readFileSync(`${HERE}benchmarks/zollner-wire.json`, 'utf8'));
+    const bench = JSON.parse(readFileSync(`${root}/strat/benchmarks/zollner-wire.json`, 'utf8'));
     const value = Object.assign((name) => inst.value(name), {'range': (name) => inst.spec.parts.plainLoss.constants[name].uncertainty.range});
     const fit = fitPlainLoss(bench, value);
     const {str} = fit;
-    console.log(`the wire: f0 ${str.f0.toFixed(1)} Hz, B ${str.inharmonicity.toExponential(3)}, T ${str.tension.toFixed(1)} N, L ${str.length.toFixed(3)} m`);
-    console.log(`its supports' compliance (eta / k, both ends): ${fit.compliance.toExponential(3)} m/N (range ${fit.range.map((x) => x.toExponential(2)).join(' - ')}) - at the friction angle's range's ends ${fit.fits.slice(1).map((f) => f.compliance.toExponential(2)).join(', ')}`);
-    console.log('| f (Hz) | measured (1/s) | air | bending (its angle) | supports | the model |');
-    console.log('|---|---|---|---|---|---|');
+    log(`the wire: f0 ${str.f0.toFixed(1)} Hz, B ${str.inharmonicity.toExponential(3)}, T ${str.tension.toFixed(1)} N, L ${str.length.toFixed(3)} m`);
+    log(`its supports' compliance (eta / k, both ends): ${fit.compliance.toExponential(3)} m/N (range ${fit.range.map((x) => x.toExponential(2)).join(' - ')}) - at the friction angle's range's ends ${fit.fits.slice(1).map((f) => f.compliance.toExponential(2)).join(', ')}`);
+    log('| f (Hz) | measured (1/s) | air | bending (its angle) | supports | the model |');
+    log('|---|---|---|---|---|---|');
     for (const [frequency, t30] of bench.measured.points) {
         const r = wireRates(str, value, frequency, value('plainLossAngle'), fit.compliance);
-        console.log(`| ${frequency.toFixed(0)} | ${(3 * Math.LN10 / 2 / t30).toFixed(3)} | ${r.air.toFixed(3)} | ${r.bending.toFixed(3)} (${r.angle.toExponential(2)}) | ${r.supports.toFixed(3)} | ${(r.air + r.bending + r.supports).toFixed(3)} |`);
+        log(`| ${frequency.toFixed(0)} | ${(3 * Math.LN10 / 2 / t30).toFixed(3)} | ${r.air.toFixed(3)} | ${r.bending.toFixed(3)} (${r.angle.toExponential(2)}) | ${r.supports.toFixed(3)} | ${(r.air + r.bending + r.supports).toFixed(3)} |`);
     }
 }
+
+runScript(import.meta, main);

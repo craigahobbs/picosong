@@ -1,6 +1,7 @@
 {
     "name": "fleischer2001-srv-neck",
     "regime": "a",
+    "experimental": "neckBeam",
     "kind": "neckBeam",
     "paper": "Fleischer, Schwingungen von E-Gitarren (2001), section 4.3, Figs. 27 - 28: Instrument Nr. 3, a Fender Stratocaster SRV",
     "about": "The neck's modes from its construction, like for like: Fleischer's Stratocaster SRV, held on a player's lap (its body on the right thigh, a hand on the neck near the nut - Fig. 26), its operating deflection shapes measured with a laser vibrometer at 80 points between the bridge and the nut (four lines of 20, along the neck), excited by a shaker at the 7th fret: the bending modes at 64 Hz, 193 / 200 Hz (with torsion), and 458 Hz (438 / 465 Hz beside it). The beam is free; the lap and the hand are left out (Le Carrou, Pate & Chomette 2019: a hand moves the neck's modes' frequencies and shapes by under 2.5%). Each mode is judged as a string sees it - the conductance at a point, which sets a coupled partial's decay: its frequency by the conductance the model's mode has at the measured frequency, relative to its peak (a dead spot moved off its note); its shape by the conductance's ratio at each measured point where the shape is at least 0.3 of its largest (the shape's unknown scale the log-mean's), each in decay thresholds as if the coupling dominated the decay. The torsion's companion (245 / 258 Hz) isn't modeled (the neck's torsion modes stay measured).",

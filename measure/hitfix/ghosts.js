@@ -1,16 +1,37 @@
-// Ghost tones - a tone within one and a half bins of its fit window of a louder tone, and within 10 dB of
-// it: its fit measured the louder one's. node ghosts.js
-const {instrumentData} = await import('../lib.js');
-const malletData = {};
-for (const name of ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox']) { malletData[name] = instrumentData(name); }
-const drumData = instrumentData('drums');
-const SR = 44100;
-const lobe = (f) => 1.5 * SR / Math.min(8192, Math.max(1024, 2 ** Math.ceil(Math.log2(4 * SR / f))));
-const ghosts = (tones) => {   // tones: [[frequency, level]...]
-    const out = [];
-    for (const [f, l] of tones) for (const [g, m] of tones) if (g !== f && m >= l && m - l < 10 && Math.abs(g - f) < lobe(f)) { out.push(`${f.toFixed(0)}~${g.toFixed(0)}`); break; }
-    return out;
-};
-const report = (name, hits) => { const bad = hits.filter(([, t]) => ghosts(t).length); console.log(name.padEnd(12), `${bad.length}/${hits.length} hits`, bad.slice(0, 4).map(([k, t]) => `${k}: ${ghosts(t).join(',')}`).join('  ')); };
-for (const [name, hits] of Object.entries(malletData)) report(name, hits.map(([note, d, tones]) => { const f = 440 * 2 ** ((note - 69) / 12); const t = []; for (let i = 0; i < tones.length; i += 5) t.push([tones[i] * f, tones[i + 1]]); return [`${note}/${d}`, t]; }));
-for (const [name, hits] of Object.entries(drumData)) report(name, hits.map((hit, d) => { const tones = hit[0]; const t = []; for (let i = 0; i < tones.length; i += 5) t.push([tones[i], tones[i + 1]]); return [`${d}`, t]; }));
+// Ghost tones - a tone within one and a half bins of its fit window of a louder tone, and within 10 dB of it: its fit
+// measured the louder one's
+// usage: node ghosts.js
+import {SR, noteFrequency} from '../dsp.js';
+import {runScript, scriptContext} from '../script.js';
+import {instrumentData} from '../lib.js';
+import {toneWindow} from '../drums/analyze.js';
+
+const MALLETS = ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox'];
+
+
+// The ghosts of a hit's tones in the data's form (each tone's frequency - times "scale" - and level are its first two of
+// five values)
+export function ghostTones(flat, scale = 1) {
+    const tones = Array.from({'length': flat.length / 5}, (unused, ix) => [flat[5 * ix] * scale, flat[5 * ix + 1]]);
+    return tones.flatMap(([frequency, level]) => {
+        const louder = tones.find(([other, otherLevel]) => (
+            other !== frequency && otherLevel >= level && otherLevel - level < 10 && Math.abs(other - frequency) < 1.5 * SR / toneWindow(frequency)
+        ));
+        return louder ? [`${frequency.toFixed(0)}~${louder[0].toFixed(0)}`] : [];
+    });
+}
+
+export function main(args, context) {
+    const {log} = scriptContext(context);
+    const report = (name, hits) => {
+        const bad = hits.filter(([, ghosts]) => ghosts.length);
+        log(name.padEnd(12), `${bad.length}/${hits.length} hits`, bad.slice(0, 4).map(([take, ghosts]) => `${take}: ${ghosts.join(',')}`).join('  '));
+    };
+    for (const name of MALLETS) {
+        report(name, instrumentData(name).map(([note, dynamic, tones]) => [`${note}/${dynamic}`, ghostTones(tones, noteFrequency(note))]));
+    }
+    for (const [name, hits] of Object.entries(instrumentData('drums'))) {
+        report(name, hits.map(([tones], dynamic) => [`${dynamic}`, ghostTones(tones)]));
+    }
+}
+runScript(import.meta, main);

@@ -1532,7 +1532,7 @@
                     ],
                     "unit": "N (each string - E4 first - at frets 0 to 21)",
                     "status": "derived",
-                    "source": "the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with the frets on for 8 s - the longest note that's played - less 10%, and checked at each dynamic's force within it (limits.js) - the playing instrument's limit: its notes are all plucked at that gesture"
+                    "source": "the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with the frets on for 8 s - the longest note that's played - less 10% (limits.js) - the playing instrument's limit: its notes are all plucked at that gesture"
                 },
                 "contactLimitGesture": {
                     "value": [

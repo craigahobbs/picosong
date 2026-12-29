@@ -107,9 +107,9 @@ export class Instrument {
             if (!constant.validated) { continue; }
             const value = this.value(name);
             const {range, ranges, basis} = constant.validated;
-            const checks = ranges ? value.map((v, index) => [v, index, ranges[index]]) :
+            const checks = ranges ? value.map((v, index) => [v, index, ranges[index] ?? []]) :
                 [value].flat().map((v, index) => [v, Array.isArray(value) ? index : null, range]);
-            for (const [v, index, [lo, hi] = []] of checks) {
+            for (const [v, index, [lo, hi]] of checks) {
                 if (v === null || lo === undefined || (v >= lo && v <= hi)) { continue; }
                 const where = index === null ? name : `${name}[${index}]`;
                 if (this.unvalidated === 'refuse') {

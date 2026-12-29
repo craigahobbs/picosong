@@ -6,7 +6,7 @@
 // player's (pp, mf, ff), or a regime's pluck: "a" - REGIME_A_FORCE (soft: clear of the frets, its stretch under a
 // threshold - README.md's regimes), "b" - the note's contact limit (the playing instrument's ff)
 
-import {existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from 'node:fs';
+import {mkdirSync, renameSync, writeFileSync} from 'node:fs';
 import {parentPort} from 'node:worker_threads';
 import {CACHE_ROOT} from './pool.js';
 import {Instrument} from './instrument.js';
@@ -28,10 +28,6 @@ export function regimePluck(inst, ix, fret, dynamic) {
 
 parentPort?.on('message', (job) => {
     const path = `${CACHE}${job.key}.json`;
-    if (existsSync(path)) {
-        parentPort.postMessage({'key': job.key, 'description': JSON.parse(readFileSync(path, 'utf8'))});
-        return;
-    }
     const inst = new Instrument(job.spec, job.overrides, job.off, job.on, job.unvalidated);
     const [dynamic, pluck] = regimePluck(inst, job.ix, job.fret, job.dynamic);
     // With the frets on (regime (c)), the contact is at its converged resolution

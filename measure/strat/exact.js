@@ -11,8 +11,7 @@
 // 6. Reciprocity - the pluck point and the pickup point swapped give the same output
 // 7. The stretched string's statics - a point force's deflection, with the tension that the deflection adds
 //    (a triangle: F = (T0 + dT) a (1/x + 1/(L - x)), dT = EA (a^2 / 2) (1/x + 1/(L - x)) / L)
-// 8. The energy audit - each loss mechanism's share of the energy that a note loses, per string
-//
+// (8 was the energy audit - it's audit.js)
 // 9. A string on a support with one resonance (a mass, a spring, and a damper): the coupled system's exact modes (the
 //    roots of tan(kL) = i Zc Y(omega)) against the joints' perturbation (Pate eq. 20: sigma = T G / L, and the shift),
 //    from weak coupling to strong - where the perturbation holds
@@ -34,12 +33,12 @@
 //     modes (the roots of k cos(kL) = sin(kL) (kappa (1 + coth(kappa L)) - i k), k and kappa the stiff string's
 //     wavenumbers at a complex frequency) against the engine's decay rate for the stopped end (stoppedEndRate)
 //
-// usage: node exact.js  -> its report (or exactCases(inst) from the workbench)
+// exactCases(instrument, limitsComputed, options) -> each case's name, whether it passes, and its detail (the workbench
+// reports them)
 
 import {circuitAnalog, circuitDigital, circuitResponse, modelSampleRate as SR, noteModes, renderNote, stringConstants} from '../../lib/instruments/stringModel.js';
-import {instrumentPath, readInstrument} from './instrument.js';
 import {benchmarkUnits, noteDistance, readThresholds} from './audibility.js';
-import {LIMIT_SECONDS, contactLimits, playedLimits} from './limits.js';
+import {LIMIT_SECONDS} from './limits.js';
 import {REGIME_A_FORCE} from './worker.js';
 import {glide} from './strike.js';
 import {describe} from './describe.js';
@@ -47,7 +46,7 @@ import {magnetSplit} from './magnet.js';
 import {dB} from '../dsp.js';
 
 // options.frets: the frets part's own cases too (10 - 12, and 18 - an experimental part's: the workbench's --frets)
-export function exactCases(instrument, log = () => {}, limitsComputed = null, options = {}) {
+export function exactCases(instrument, limitsComputed, options) {
 // The pickup's sensitivity to the string is a gain of the string's and its height's (its law is the unit tests') - the
 // cases compare the output with the string's motion at the pickup
 const inst = instrument.with({'off': ['pickupSensitivity', 'plectrum']});
@@ -57,7 +56,6 @@ const partValue = (name) => inst.value(name);
 const results = [];
 function check(name, pass, detail) {
     results.push({name, pass, detail});
-    log(`${pass ? 'PASS' : 'FAIL'}  ${name}\n      ${detail}`);
 }
 
 // A partial's precise frequency and amplitude: the Hann-windowed correlation at two times, the phase's advance
@@ -125,9 +123,7 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         const {samples} = render(inst, ix, 0, 'mf', bare);
         for (const n of [1, 4, 10, 20, 30]) {
             const f = n * f0 * Math.sqrt(1 + s.B * n * n);
-            if (f > 15000) { continue; }
             const p = partialAt(samples, 2000, f);
-            if (p.amplitude < 1e-7) { continue; }
             worst = Math.max(worst, Math.abs(1200 * Math.log2(p.frequency / f)));
         }
     }
@@ -265,36 +261,6 @@ const bare = {'noLoss': true, 'noShift': true, 'noTension': true, 'noNonlinear':
         `largest relative error ${worst.toExponential(2)}; ${lines.join('; ')}`);
 }
 
-// 8. The energy audit
-{
-    const names = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
-    log('\n8. The energy audit: each mechanism\'s share of the energy a note loses (open strings, mf, the centre guitar)');
-    log('   string   | whole note: air  internal  bridge  neck  stopped end | fundamental: air  internal  bridge  neck  stopped end | air\'s share, partials 2-5');
-    for (const fret of [0, 5]) {
-        for (let ix = 0; ix < 6; ix++) {
-            const {s, L, modes} = noteModes(inst, ix, fret);
-            const xp = partValue('pluckPosition'), F = partValue('pluckForce').mf, angle = partValue('releaseAngle') * Math.PI / 180;
-            const sums = {'air': 0, 'internal': 0, 'bridge': 0, 'neck': 0, 'stop': 0}, fund = {...sums}, low = {...sums};
-            for (const m of modes) {
-                const part = m.direction === 'z' ? Math.sin(angle) : Math.cos(angle);
-                const stat = F * part * Math.sin(m.k * xp) / (s.mu * L / 2 * m.omega ** 2);
-                const energy = 0.5 * s.mu * L / 2 * m.omega ** 2 * stat ** 2;
-                for (const name of Object.keys(sums)) {
-                    const share = energy * m.losses[name] / m.sigma;
-                    sums[name] += share;
-                    if (m.n === 1) { fund[name] += share; }
-                    if (m.n >= 2 && m.n <= 5) { low[name] += share; }
-                }
-            }
-            const pct = (o) => {
-                const total = Object.values(o).reduce((a, b) => a + b, 0);
-                return Object.keys(o).map((k) => `${(100 * o[k] / total).toFixed(0).padStart(3)}%`).join(' ');
-            };
-            const lowTotal = Object.values(low).reduce((a, b) => a + b, 0);
-            log(`   ${names[ix]} fret ${fret} |   ${pct(sums)} |   ${pct(fund)} |   ${(100 * low.air / lowTotal).toFixed(0)}%`);
-        }
-    }
-}
 // 9. The coupled string - exact against the perturbation
 {
     const lines = [];
@@ -422,7 +388,7 @@ if (options.frets) {
     const thr = readThresholds();
     check('10. an ideal string against a rigid point obstacle at its middle (Cabannes) - periodic at 4/3 of its frequency',
         Math.abs(cents(limit)) < 0.5,
-        `f / f0 ${r1.toFixed(5)} at 44.1 kHz (modes to 18 kHz), ${r2.toFixed(5)} at 88.2 kHz, ${r4.toFixed(5)} at 176.4 kHz - first order; the limit ${limit.toFixed(5)} (${cents(limit).toFixed(2)} cents from 4/3); at playback's resolution ${cents(r1) >= 0 ? '+' : ''}${cents(r1).toFixed(1)} cents (${(Math.abs(cents(r1)) / thr.pitch.value).toFixed(2)} pitch thresholds - an obstacle met at a single point, flush, is the hardest case)`);
+        `f / f0 ${r1.toFixed(5)} at 44.1 kHz (modes to 18 kHz), ${r2.toFixed(5)} at 88.2 kHz, ${r4.toFixed(5)} at 176.4 kHz - first order; the limit ${limit.toFixed(5)} (${cents(limit).toFixed(2)} cents from 4/3); at playback's resolution ${cents(r1).toFixed(1)} cents (${(Math.abs(cents(r1)) / thr.pitch.value).toFixed(2)} pitch thresholds - an obstacle met at a single point, flush, is the hardest case)`);
 }
 
 // 11. Energy through repeated contacts
@@ -451,7 +417,7 @@ if (options.frets) {
         const always = render(contactOn, ix, fret, dyn, {'seconds': 1.5, 'contactAlways': true});
         const identical = gated.samples.every((value, tx) => value === always.samples[tx]);
         same = same && identical;
-        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ${dyn}: ${gated.contacts.reduce((a, b) => a + b, 0)} contacts, ${identical ? 'identical' : 'different'}`);
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} ${dyn}: ${gated.contacts.reduce((a, b) => a + b, 0)} contacts, identical: ${identical}`);
     }
     check('12. the contact solved only where the string can reach gives exactly what it gives solved throughout', same, lines.join('; '));
 }
@@ -492,7 +458,7 @@ if (options.frets) {
     const lines = [];
     let worst = 0;
     // (the plucks the main model plays: regime (a)'s, and its strongest - each note's contact limit, regime (b))
-    const plucks = (ix, fret) => [['a', REGIME_A_FORCE], ['b', inst.has('contactLimit') ? inst.value('contactLimit')[ix][fret] : 7.5]];
+    const plucks = (ix, fret) => [['a', REGIME_A_FORCE], ['b', inst.value('contactLimit')[ix][fret]]];
     for (const [ix, fret] of [[5, 0], [2, 0], [1, 5], [0, 12]]) {
       for (const [regime, force] of plucks(ix, fret)) {
         const opts = {'seconds': 2, 'noNonlinear': true, force};
@@ -545,9 +511,9 @@ if (instrument.has('magnetStrength')) {
 if (instrument.has('contactLimit')) {
     const lines = [];
     let pass = JSON.stringify(limitsComputed) === JSON.stringify(instrument.value('contactLimit'));
-    lines.push(pass ? 'the stored limits are limits.js\'s' : 'the stored limits differ from limits.js\'s - run it with --write');
+    lines.push(`the stored limits are limits.js's: ${pass} (if not, run it with --write)`);
     const contactOn = instrument.with({'on': ['frets']});
-    const offGesture = instrument.has('contactLimitPlayed') ? {'angle': instrument.value('releaseAngle') + 1} : {};
+    const offGesture = {'angle': instrument.value('releaseAngle') + 1};
     for (const [ix, fret] of [[0, 0], [1, 7], [2, 12], [2, 16], [5, 5]]) {
         const limit = instrument.value('contactLimit')[ix][fret];
         const at = renderNote(contactOn, ix, fret, null, {'force': limit, 'seconds': LIMIT_SECONDS});
@@ -556,17 +522,17 @@ if (instrument.has('contactLimit')) {
         // (at a gesture that isn't the player's own - at the player's own, the limit is the played one, below)
         try { renderNote(instrument, ix, fret, null, {'force': limit * 1.01, 'seconds': 0.01, ...offGesture}); } catch { refused = true; }
         pass = pass && touches === 0 && refused;
-        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at ${limit} N: ${touches} contacts, ${refused ? 'above it refused' : 'above it NOT refused'}`);
+        lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at ${limit} N: ${touches} contacts, above it refused: ${refused}`);
     }
     // (the played limits - the player's own gesture's: the pipeline's, of the player's gesture; a note at its played limit
     // reaches no fret at that gesture, for as long as the longest note; a stronger one is refused, and so is one above
     // the range's limit at another gesture)
     if (instrument.has('contactLimitPlayed')) {
         const [angle, pluckAt] = instrument.value('contactLimitGesture');
-        const samePlayed = JSON.stringify(options.played?.limits) === JSON.stringify(instrument.value('contactLimitPlayed')) &&
+        const samePlayed = JSON.stringify(options.played.limits) === JSON.stringify(instrument.value('contactLimitPlayed')) &&
             angle === instrument.value('releaseAngle') && pluckAt === instrument.value('pluckPosition');
         pass = pass && samePlayed;
-        lines.push(samePlayed ? 'the stored played limits are limits.js\'s, at the player\'s gesture' : 'the stored played limits differ from limits.js\'s - run it with --write');
+        lines.push(`the stored played limits are limits.js's, at the player's gesture: ${samePlayed} (if not, run it with --write)`);
         for (const [ix, fret] of [[0, 0], [1, 7], [2, 12], [3, 17], [5, 5]]) {
             const limit = instrument.value('contactLimitPlayed')[ix][fret], range = instrument.value('contactLimit')[ix][fret];
             const touches = renderNote(contactOn, ix, fret, null, {'force': limit, 'seconds': 8}).contacts.reduce((sum, count) => sum + count, 0);
@@ -574,7 +540,7 @@ if (instrument.has('contactLimit')) {
             const ok = touches === 0 && limit >= range && !refuses(limit, {}) && refuses(limit * 1.01, {}) &&
                 (limit === range || refuses(Math.min(limit, range * 1.01), {'angle': angle + 1}));
             pass = pass && ok;
-            lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at its played limit, ${limit} N: ${touches} contacts${ok ? '' : ' - FAILS'}`);
+            lines.push(`${['E4', 'B3', 'G3', 'D3', 'A2', 'E2'][ix]} fret ${fret} at its played limit, ${limit} N: ${touches} contacts, and its limit holds: ${ok}`);
         }
     }
     check('14. the main model\'s boundary: the limits are the pipeline\'s, a note at its limit reaches no fret, and a stronger one is refused', pass, lines.join('; '));
@@ -601,12 +567,4 @@ if (instrument.has('contactLimit')) {
         `the worst ${worstGain.units.toFixed(2)} thresholds (${worstGain.note}) - the level's change from half the limit to the limit, against ${half.toFixed(2)} dB`);
 }
 return results;
-}
-
-if (process.argv[1] === new URL(import.meta.url).pathname) {
-    const strat = readInstrument(instrumentPath('strat'));
-    const recompute = process.argv.includes('--limits');
-    const results = exactCases(strat, console.log, await contactLimits(strat, {recompute}),
-        {'frets': process.argv.includes('--frets'), 'played': await playedLimits(strat, {recompute})});
-    console.log(`\n${results.filter((r) => r.pass).length} of ${results.length} exact cases pass`);
 }

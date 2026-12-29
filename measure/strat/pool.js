@@ -61,7 +61,7 @@ export function createPool({seconds}) {
         // another run going at once.
         'prune': () => {
             const folder = `${CACHE_ROOT}notes/`;
-            const stale = existsSync(folder) ? readdirSync(folder).filter((name) => !used.has(name)) : [];
+            const stale = readdirSync(folder).filter((name) => !used.has(name));
             for (const name of stale) { rmSync(`${folder}${name}`, {'force': true}); }
             return stale.length;
         },
