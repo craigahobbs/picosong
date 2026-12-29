@@ -22,7 +22,10 @@ export function frameLevels(samples) {
 // A moment's spectral centroid (Hz)
 export function centroid(samples, start, size) {
     let sum = 0, weights = 0;
-    spectrum(samples, start, size).forEach((magnitude, bin) => { sum += bin * SR / size * magnitude ** 2; weights += bin ? magnitude ** 2 : 0; });
+    spectrum(samples, start, size).forEach((magnitude, bin) => {
+        sum += bin * SR / size * magnitude ** 2;
+        weights += bin ? magnitude ** 2 : 0;
+    });
     return sum / weights;
 }
 
@@ -30,7 +33,7 @@ export function centroid(samples, start, size) {
 export function main([folder], context) {
     const {root, log} = scriptContext(context);
     mkdirSync(`${root}/${folder}/mono`, {'recursive': true});
-    for (const file of readdirSync(`${root}/${folder}/dl`).filter((f) => f.endsWith('.wav')).sort()) {
+    for (const file of readdirSync(`${root}/${folder}/dl`).filter((name) => name.endsWith('.wav')).sort()) {
         const name = file.replace('.wav', '');
         const samples = readMono(`${root}/${folder}/dl/${file}`);
         writeFloats(`${root}/${folder}/mono/${name}.f32`, samples);
@@ -40,7 +43,8 @@ export function main([folder], context) {
         const loud = 10 * Math.log10(levels.slice(ixTop, ixTop + 5).reduce((sum, level) => sum + 10 ** (level / 10), 0) / 5);
         const last = levels.findLastIndex((level) => level > top - 50);
         const onsets = levels.filter((level, ix) => level > levels[ix - 1] + 10 && level > top - 25).length;
-        log(name.padEnd(36), 'loud', loud.toFixed(1).padStart(6), 'centroid', centroid(samples, Math.max(0, ixTop * FRAME - 512), 4096).toFixed(0).padStart(6),
+        const center = centroid(samples, Math.max(0, ixTop * FRAME - 512), 4096);
+        log(name.padEnd(36), 'loud', loud.toFixed(1).padStart(6), 'centroid', center.toFixed(0).padStart(6),
             'length', ((last - ixTop) * 0.01).toFixed(2).padStart(5), 'onsets', onsets);
     }
 }

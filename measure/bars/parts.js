@@ -45,20 +45,23 @@ export function wallLosses(air, walls, inner, area, volume, frequency) {
     const stiffness = air.rho0 * air.c0 ** 2 * area * area / volume;
     const thermal = stiffness * thermalLoss / omega;
     // each wall - two of each size, the top's less its slot (a small part - left in)
-    const {wood, thickness: h} = walls;
-    const plate = (a, b) => {
+    const {wood, thickness} = walls;
+    const plate = (sideA, sideB) => {
         // a is along the grain
-        const [L, W] = a >= b ? [a, b] : [b, a];
-        const d = (E) => E * h ** 3 / 12;
-        const [D1, D2] = [d(wood.EL) / (1 - wood.nuLR * wood.nuLR * wood.ER / wood.EL), d(wood.ER) / (1 - wood.nuLR * wood.nuLR * wood.ER / wood.EL)];
-        const D3 = D1 * wood.nuLR * wood.ER / wood.EL + 2 * wood.GLR * h ** 3 / 12;
-        const mass = wood.rho * h * L * W / 4;
+        const [longer, shorter] = sideA >= sideB ? [sideA, sideB] : [sideB, sideA];
+        const rigidity = (modulus) => modulus * thickness ** 3 / 12;
+        const [D1, D2] = [
+            rigidity(wood.EL) / (1 - wood.nuLR * wood.nuLR * wood.ER / wood.EL),
+            rigidity(wood.ER) / (1 - wood.nuLR * wood.nuLR * wood.ER / wood.EL)
+        ];
+        const D3 = D1 * wood.nuLR * wood.ER / wood.EL + 2 * wood.GLR * thickness ** 3 / 12;
+        const mass = wood.rho * thickness * longer * shorter / 4;
         let power = 0;
-        for (let m = 1; m <= 41; m += 2) {
-            for (let n = 1; n <= 41; n += 2) {
-                const [km, kn] = [m * Math.PI / L, n * Math.PI / W];
-                const wmn2 = (D1 * km ** 4 + 2 * D3 * km * km * kn * kn + D2 * kn ** 4) / (wood.rho * h);
-                const force = L * W * 4 / (Math.PI * Math.PI * m * n);
+        for (let waves = 1; waves <= 41; waves += 2) {
+            for (let crossWaves = 1; crossWaves <= 41; crossWaves += 2) {
+                const [km, kn] = [waves * Math.PI / longer, crossWaves * Math.PI / shorter];
+                const wmn2 = (D1 * km ** 4 + 2 * D3 * km * km * kn * kn + D2 * kn ** 4) / (wood.rho * thickness);
+                const force = longer * shorter * 4 / (Math.PI * Math.PI * waves * crossWaves);
                 power += force * force / mass * wood.loss * wmn2 / ((wmn2 - omega * omega) ** 2 + (wood.loss * wmn2) ** 2);
             }
         }
@@ -92,7 +95,9 @@ export function shaftMallet(head, shaft, contact, grip, hand) {
     return (speed) => {
         const velocities = swing(speed);
         return {
-            'modes': modes.map((mode, j) => ({'frequency': mode.frequency, 'at': mode.shape(tip), 'velocity': velocities[j] ?? 0, 'loss': loss(mode)})),
+            'modes': modes.map((mode, ix) => ({
+                'frequency': mode.frequency, 'at': mode.shape(tip), 'velocity': velocities[ix] ?? 0, 'loss': loss(mode)
+            })),
             contact
         };
     };

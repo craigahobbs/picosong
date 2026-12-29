@@ -21,12 +21,12 @@ const FLOOR_FROM = 2.2;
 const windows = new Map();
 function blackmanHarris(size) {
     if (!windows.has(size)) {
-        const w = new Float64Array(size);
-        for (let i = 0; i < size; i++) {
-            const x = 2 * Math.PI * (i + 0.5) / size;
-            w[i] = 0.35875 - 0.48829 * Math.cos(x) + 0.14128 * Math.cos(2 * x) - 0.01168 * Math.cos(3 * x);
+        const weights = new Float64Array(size);
+        for (let ix = 0; ix < size; ix++) {
+            const phase = 2 * Math.PI * (ix + 0.5) / size;
+            weights[ix] = 0.35875 - 0.48829 * Math.cos(phase) + 0.14128 * Math.cos(2 * phase) - 0.01168 * Math.cos(3 * phase);
         }
-        windows.set(size, w);
+        windows.set(size, weights);
     }
     return windows.get(size);
 }
@@ -37,28 +37,28 @@ function frameSize(f1) {
 }
 
 export function contactSign(samples, f1) {
-    const size = frameSize(f1), hop = size / 8, bin = SR / size, w = blackmanHarris(size);
+    const size = frameSize(f1), hop = size / 8, bin = SR / size, weights = blackmanHarris(size);
     const [lo, hi] = BAND;
     const width = Math.max(6, Math.round(f1 / bin));
     const frames = [];
     for (let start = 0; start + size <= samples.length; start += hop) {
         const re = new Float64Array(size), im = new Float64Array(size);
-        for (let i = 0; i < size; i++) { re[i] = samples[start + i] * w[i]; }
+        for (let ix = 0; ix < size; ix++) { re[ix] = samples[start + ix] * weights[ix]; }
         fft(re, im);
         const gaps = [];
         for (let k0 = Math.round(lo / bin); k0 + width <= Math.round(hi / bin); k0 += width) {
             const powers = [];
-            for (let k = k0; k < k0 + width; k++) { powers.push(re[k] * re[k] + im[k] * im[k]); }
-            powers.sort((a, b) => a - b);
+            for (let ixBin = k0; ixBin < k0 + width; ixBin++) { powers.push(re[ixBin] * re[ixBin] + im[ixBin] * im[ixBin]); }
+            powers.sort((one, other) => one - other);
             gaps.push(powers[Math.floor(width / 4)]);
         }
-        gaps.sort((a, b) => a - b);
+        gaps.sort((one, other) => one - other);
         // (per bin, re a full-scale sinusoid's peak: the window's sum is 0.35875 size)
         const scale = (0.35875 * size / 2) ** 2;
         const level = 10 * Math.log10(gaps[gaps.length >> 1] / scale + 1e-30);
         frames.push([(start + size / 2) / SR, level]);
     }
-    const late = frames.filter(([t]) => t >= FLOOR_FROM).map(([, level]) => level).sort((a, b) => a - b);
+    const late = frames.filter(([time]) => time >= FLOOR_FROM).map(([, level]) => level).sort((one, other) => one - other);
     const floor = late.length ? late[late.length >> 1] : Math.min(...frames.map(([, level]) => level));
     return {floor, frames};
 }

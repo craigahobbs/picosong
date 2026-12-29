@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.8 (2026-12-29)
+
+- [113ea49](https://github.com/craigahobbs/picosong/commit/113ea49) - the tuba's soft notes from C2 to B2 are their own - their recording had been read as one long note, so they were made from it, or from their neighbors - and the clarinet's F#6 at mf is its own, too: by the ear model's distance, the tuba's twelve notes are 4.6 dB nearer their recordings \(6.8 to 2.2 dB\), and the clarinet's is 7.6 dB nearer \(10.1 to 2.5 dB\)
+
+- [85f0305](https://github.com/craigahobbs/picosong/commit/85f0305) - all of the project's code is JavaScript that's tested - the measuring scripts that were shell and Python \(eleven, which no test ran, and which make cover doesn't see\) are JavaScript: measure/plucked.js \(every plucked instrument's data from its recordings\), fetch.js and afconvert.js \(each instrument's download and its conversion\), setgain.js \(an instrument's gain, or a drum's\), winds/all.js, and render/render.js, whose page's code is a tested module, too. The trombone's ff recordings are fetched \(their page's links are broken, and they were passed over\). The tools' tests are in test/tools/, and the measuring scripts' in test/measure/
+
+## 1.0.7 (2026-12-29)
+
+- [be3cf89](https://github.com/craigahobbs/picosong/commit/be3cf89) - the plucked instruments' measuring is simpler, and its results are the same - the A-weighting is the library's \(lib/instruments/util.js\), and the data's documentation of its knocks is written once
+
+- [d6ca868](https://github.com/craigahobbs/picosong/commit/d6ca868) - the knocks' fit is faster, and its results are the same - a fit that's already no better than the best one isn't finished, and a median is a typed array's sort: a knock's fit takes 19% less time
+
+- [931aed4](https://github.com/craigahobbs/picosong/commit/931aed4) - the plucked instruments' notes are nearer their recordings - each of a knock's bands \(a hammer's, or a pluck's noise\) has its own level, slope, and fade, fitted so that the library's notes measure as their recordings do between their partials \(measure/knocks.js - it was one shape with one fade, moved by its level a tenth of a second in\); a partial's two fades are fitted as they're played, two sounds that add, each measured through its frame's window \(measure/fades.js\); and a note is as loud as its mf note by the A-weighted energy of its start, its knock's too \(scaled by its strongest partial, the piano's softest top notes were as much as 16 dB too loud\) - by the ear model's distance, 0.30 dB a note nearer than 1.0.6 over 939 notes \(707 nearer, 232 farther\), and 1.18 dB nearer than 1.0.5; the instruments' gains are set so that their notes are as loud as they were. measure/plucked.sh measures and writes every plucked instrument in a minute, and measure/pluckedScore.js compares the library's notes with their recordings
+
+- [3edff08](https://github.com/craigahobbs/picosong/commit/3edff08) - a plucked note's tuning is fitted only if it isn't known - its largest spectrum was computed, and its fit thrown away, for every note that was measured at a known tuning: a recording's analysis takes 2% to 4% less time, and its results are the same
+
+- [4d3df57](https://github.com/craigahobbs/picosong/commit/4d3df57) - the plucked instruments' measuring is simpler, and its results are the same - one line fit \(lineFit, whose points may have weights\) for the three that there were, the shared helpers for a note's frequency, a median, and a peak, and without what nothing used: piano/analyze.js \(its analysis.json was read by nothing - piano/model.js measures the piano\) and the fields that only it read
+
+- [c5631f4](https://github.com/craigahobbs/picosong/commit/c5631f4) - the plucked instruments' measuring is faster, and its results are the same - a WAV's samples are read in a plain loop, a synthesized knock's fade is computed once for its bands, and the FFT reads each value once: a recording's analysis takes about 12% less time \(a single note's, 25%\), and a model's build 15%
+
+- [866eda0](https://github.com/craigahobbs/picosong/commit/866eda0) - the plucked instruments' recordings are listed - the guitar's, both basses', the electric guitar's, the harp's, the harpsichord's, the banjo's, and the piano's urls.txt - and afconvert.sh converts what fetchall.py downloads: from an empty folder, they give the kept measurements again, byte for byte \(piano/fetch1.sh, which fetched one recording that it was given, is gone\)
+
+- [777e6d5](https://github.com/craigahobbs/picosong/commit/777e6d5) - the runScript test runs its script without colors - in a terminal, the test runner asks its tests' processes for colors \(FORCE_COLOR\), the script's printed numbers were colored, and the test failed there \(it passed where there's no terminal\)
+
 ## 1.0.6 (2026-12-29)
 
 - [e959212](https://github.com/craigahobbs/picosong/commit/e959212) - a partial's two fades are fitted to its level weighted by its loudness \(a tenth for each 30 dB below its peak\) - a fit that weighs a partial's long, quiet end as much misses a quick fall at its start - and every plucked instrument is measured again: each is nearer its recordings by the ear model's distance \(the piano 10.58/5.50/4.72 to 9.74/4.86/4.23 at pp/mf/ff, the sitar 6.70 to 5.91, the other ten -0.16 a note over 871 notes\); the notes' loudness is evened by both of a partial's sounds, as they're synthesized \(it was its first fade's only\); and the plucked instruments' gains are set so that their notes are as loud as the published library's \(the pizzicato's, too - by the same measure\)

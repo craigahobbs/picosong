@@ -59,55 +59,62 @@ function shapes(xi, le, phi) {
  *     a free bar's two rigid-body modes have frequency 0
  */
 export function bendingModes(bar, elements, tip = null) {
-    const {length, width, thickness, E, rho, nu} = bar;
+    const {length, width, thickness, 'E': modulus, rho, nu} = bar;
     // its shear modulus - an isotropic material's, or its own ("G" - wood's is far below its Young's modulus)
-    const G = bar.G ?? E / (2 * (1 + nu));
+    const shearModulus = bar.G ?? modulus / (2 * (1 + nu));
     // a rectangle's section - or a round rod's (its "radius"): Cowper's shear coefficients for each
     const round = bar.radius !== undefined;
     const kappa = round ? 6 * (1 + nu) / (7 + 6 * nu) : 10 * (1 + nu) / (12 + 11 * nu);
     const area = round ? Math.PI * bar.radius ** 2 : width * thickness;
     const inertia = round ? Math.PI * bar.radius ** 4 / 4 : width * thickness ** 3 / 12;
     const le = length / elements;
-    const phi = 12 * E * inertia / (kappa * G * area * le * le);
-    const n = 2 * (elements + 1);
+    const phi = 12 * modulus * inertia / (kappa * shearModulus * area * le * le);
+    const size = 2 * (elements + 1);
 
     // The element's stiffness and mass - each the same, so integrated once
     const ke = Array.from({'length': 4}, () => new Float64Array(4));
     const me = Array.from({'length': 4}, () => new Float64Array(4));
     for (const [xi, weight] of GAUSS) {
-        const s = shapes(xi, le, phi);
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
-                ke[i][j] += weight * le * (E * inertia * s.dt[i] * s.dt[j] + kappa * G * area * (s.dw[i] - s.t[i]) * (s.dw[j] - s.t[j]));
-                me[i][j] += weight * le * (rho * area * s.w[i] * s.w[j] + rho * inertia * s.t[i] * s.t[j]);
+        const shape = shapes(xi, le, phi);
+        for (let row = 0; row < 4; row++) {
+            for (let column = 0; column < 4; column++) {
+                ke[row][column] += weight * le *
+                    (modulus * inertia * shape.dt[row] * shape.dt[column] +
+                        kappa * shearModulus * area * (shape.dw[row] - shape.t[row]) * (shape.dw[column] - shape.t[column]));
+                me[row][column] += weight * le *
+                    (rho * area * shape.w[row] * shape.w[column] + rho * inertia * shape.t[row] * shape.t[column]);
             }
         }
     }
-    const kg = Array.from({'length': n}, () => new Float64Array(n));
-    const mg = Array.from({'length': n}, () => new Float64Array(n));
-    for (let e = 0; e < elements; e++) {
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) {
-                kg[2 * e + i][2 * e + j] += ke[i][j];
-                mg[2 * e + i][2 * e + j] += me[i][j];
+    const kg = Array.from({'length': size}, () => new Float64Array(size));
+    const mg = Array.from({'length': size}, () => new Float64Array(size));
+    for (let element = 0; element < elements; element++) {
+        for (let row = 0; row < 4; row++) {
+            for (let column = 0; column < 4; column++) {
+                kg[2 * element + row][2 * element + column] += ke[row][column];
+                mg[2 * element + row][2 * element + column] += me[row][column];
             }
         }
     }
     if (tip !== null) {
-        const s = shapes(1, le, phi);
-        for (let i = 0; i < 4; i++) {
-            for (let j = 0; j < 4; j++) { mg[n - 4 + i][n - 4 + j] += tip.m * s.w[i] * s.w[j] + tip.J * s.t[i] * s.t[j]; }
+        const tipShape = shapes(1, le, phi);
+        for (let row = 0; row < 4; row++) {
+            for (let column = 0; column < 4; column++) {
+                mg[size - 4 + row][size - 4 + column] += tip.m * tipShape.w[row] * tipShape.w[column] +
+                    tip.J * tipShape.t[row] * tipShape.t[column];
+            }
         }
     }
 
     const {values, vectors} = generalizedEigen(kg, mg);
     return Array.from(values, (value, mx) => {
         // (a mode's sign is arbitrary - up at its first end)
-        const dof = vectors[mx][0] < 0 ? vectors[mx].map((x) => -x) : vectors[mx];
+        const dof = vectors[mx][0] < 0 ? vectors[mx].map((move) => -move) : vectors[mx];
         const shape = (at) => {
-            const e = Math.min(Math.max(Math.floor(at / le), 0), elements - 1);
-            const s = shapes(at / le - e, le, phi);
-            return s.w[0] * dof[2 * e] + s.w[1] * dof[2 * e + 1] + s.w[2] * dof[2 * e + 2] + s.w[3] * dof[2 * e + 3];
+            const element = Math.min(Math.max(Math.floor(at / le), 0), elements - 1);
+            const {'w': parts} = shapes(at / le - element, le, phi);
+            return parts[0] * dof[2 * element] + parts[1] * dof[2 * element + 1] + parts[2] * dof[2 * element + 2] +
+                parts[3] * dof[2 * element + 3];
         };
         const rigid = value < 1e-9 * values.at(-1);
         return {'frequency': rigid ? 0 : Math.sqrt(value) / (2 * Math.PI), shape};
@@ -147,13 +154,13 @@ export function strike(modes, at, mallet) {
     const used = modes.filter((mode) => mode.frequency < 2e5);
     const omega = used.map((mode) => 2 * Math.PI * mode.frequency);
     const phiAt = used.map((mode) => mode.shape(at));
-    const damp = used.map((mode, i) => omega[i] * mode.loss);
-    const q = new Float64Array(used.length);
+    const damp = used.map((mode, ix) => omega[ix] * mode.loss);
+    const barAt = new Float64Array(used.length);
     const qd = new Float64Array(used.length);
     const mOmega = mallet.modes.map((mode) => 2 * Math.PI * mode.frequency);
     const psi = mallet.modes.map((mode) => mode.at);
-    const mDamp = mallet.modes.map((mode, j) => mOmega[j] * mode.loss);
-    const p = new Float64Array(mallet.modes.length);
+    const mDamp = mallet.modes.map((mode, ix) => mOmega[ix] * mode.loss);
+    const malletAt = new Float64Array(mallet.modes.length);
     const pd = Float64Array.from(mallet.modes.map((mode) => mode.velocity));
     const {contact: law} = mallet;
     const dt = 1e-8;
@@ -163,27 +170,29 @@ export function strike(modes, at, mallet) {
     const force = [];
     let contact = 0;
     for (let step = 0; ; step++) {
-        let w = 0;
-        for (let i = 0; i < q.length; i++) { w += phiAt[i] * q[i]; }
-        let y = 0;
-        for (let j = 0; j < p.length; j++) { y += psi[j] * p[j]; }
-        const delta = y - w;
-        let f = 0;
+        let barMotion = 0;
+        for (let ix = 0; ix < barAt.length; ix++) { barMotion += phiAt[ix] * barAt[ix]; }
+        let malletMotion = 0;
+        for (let ix = 0; ix < malletAt.length; ix++) { malletMotion += psi[ix] * malletAt[ix]; }
+        const delta = malletMotion - barMotion;
+        let push;
         if (law.law === 'hertz') {
-            f = delta > 0 ? law.K * delta ** 1.5 : 0;
+            push = delta > 0 ? law.K * delta ** 1.5 : 0;
         } else {
             const power = delta > 0 ? delta ** law.p : 0;
             memory = memory * fade + power * (1 - fade);
-            f = delta > 0 ? Math.max(0, law.Q0 * (power - law.gamma * memory)) : 0;
+            push = delta > 0 ? Math.max(0, law.Q0 * (power - law.gamma * memory)) : 0;
         }
         // (the mallet and the bar touch at the start, with no force - the mallet moves into it at its first step)
-        if (f > 0) { contact += dt; } else if (contact > 0) { break; }
-        if (step % record === 0) { force.push(f); }
+        if (push > 0) { contact += dt; } else if (contact > 0) { break; }
+        if (step % record === 0) { force.push(push); }
         // symplectic Euler - the velocities, then the positions
-        for (let j = 0; j < p.length; j++) { pd[j] += (-psi[j] * f - mOmega[j] ** 2 * p[j] - mDamp[j] * pd[j]) * dt; }
-        for (let i = 0; i < q.length; i++) { qd[i] += (phiAt[i] * f - omega[i] ** 2 * q[i] - damp[i] * qd[i]) * dt; }
-        for (let j = 0; j < p.length; j++) { p[j] += pd[j] * dt; }
-        for (let i = 0; i < q.length; i++) { q[i] += qd[i] * dt; }
+        for (let ix = 0; ix < malletAt.length; ix++) {
+            pd[ix] += (-psi[ix] * push - mOmega[ix] ** 2 * malletAt[ix] - mDamp[ix] * pd[ix]) * dt;
+        }
+        for (let ix = 0; ix < barAt.length; ix++) { qd[ix] += (phiAt[ix] * push - omega[ix] ** 2 * barAt[ix] - damp[ix] * qd[ix]) * dt; }
+        for (let ix = 0; ix < malletAt.length; ix++) { malletAt[ix] += pd[ix] * dt; }
+        for (let ix = 0; ix < barAt.length; ix++) { barAt[ix] += qd[ix] * dt; }
     }
     return {force, 'dt': dt * record, contact};
 }

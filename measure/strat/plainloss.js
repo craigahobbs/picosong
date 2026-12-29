@@ -20,8 +20,8 @@
 // usage: node plainloss.js   -> the fit, printed
 
 import {runScript, scriptContext} from '../script.js';
+import {readFileSync} from 'node:fs';
 import {readInstrument} from './instrument.js';
-import {readFileSync, writeFileSync} from 'node:fs';
 import {zenerAngle} from '../../lib/instruments/stringModel.js';
 
 
@@ -32,11 +32,12 @@ const TRANSFER = 3;
 export function wireString(bench) {
     const {diameter, density, modulus} = bench.wire;
     const mu = density * Math.PI * diameter * diameter / 4, EI = modulus * Math.PI * diameter ** 4 / 64;
-    const points = bench.measured.points;
+    const {points} = bench.measured;
     // (f_n / n)^2 against n^2 (the vertices are the partials, in order) - least squares of a line
-    const xs = points.map((_, px) => (px + 1) ** 2), ys = points.map(([frequency], px) => (frequency / (px + 1)) ** 2);
-    const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
-    const slope = xs.reduce((sum, x, kx) => sum + (x - mx) * (ys[kx] - my), 0) / xs.reduce((sum, x) => sum + (x - mx) ** 2, 0);
+    const xs = points.map((unused, px) => (px + 1) ** 2), ys = points.map(([frequency], px) => (frequency / (px + 1)) ** 2);
+    const mx = xs.reduce((sum, value) => sum + value) / xs.length, my = ys.reduce((sum, value) => sum + value) / ys.length;
+    const slope = xs.reduce((sum, value, kx) => sum + (value - mx) * (ys[kx] - my), 0) /
+        xs.reduce((sum, value) => sum + (value - mx) ** 2, 0);
     const intercept = my - slope * mx;
     const f0 = Math.sqrt(intercept), inharmonicity = slope / intercept;
     const tension = Math.sqrt(Math.PI ** 3 * modulus * diameter ** 4 * f0 * f0 * mu / (16 * inharmonicity));
@@ -62,13 +63,13 @@ function fitCompliance(bench, str, value, friction) {
     const rows = bench.measured.points.map(([frequency, t30]) => {
         const sigma = 3 * Math.LN10 / 2 / t30;
         const {air, bending} = wireRates(str, value, frequency, friction, 0);
-        const x = str.tension * 2 * Math.PI * frequency / str.length / sigma, y = (sigma - air - bending) / sigma;
-        sxx += x * x;
-        sxy += x * y;
-        return [x, y];
+        const ratio = str.tension * 2 * Math.PI * frequency / str.length / sigma, share = (sigma - air - bending) / sigma;
+        sxx += ratio * ratio;
+        sxy += ratio * share;
+        return [ratio, share];
     });
     const compliance = sxy / sxx;
-    const residual = rows.reduce((sum, [x, y]) => sum + (y - x * compliance) ** 2, 0) / (rows.length - 1);
+    const residual = rows.reduce((sum, [ratio, share]) => sum + (share - ratio * compliance) ** 2, 0) / (rows.length - 1);
     return {compliance, 'sd': Math.sqrt(residual / sxx)};
 }
 
@@ -76,8 +77,8 @@ export function fitPlainLoss(bench, value) {
     const str = wireString(bench);
     const [low, high] = value.range('plainLossAngle');
     const fits = [value('plainLossAngle'), low, high].map((friction) => fitCompliance(bench, str, value, friction));
-    const ends = fits.flatMap(({compliance, sd}) => [compliance - 1.96 * sd, compliance + 1.96 * sd]);
-    const compliance = fits[0].compliance;
+    const ends = fits.flatMap((each) => [each.compliance - 1.96 * each.sd, each.compliance + 1.96 * each.sd]);
+    const [{compliance}] = fits;
     const range = [Math.max(Math.min(...ends), compliance / 10) / TRANSFER, Math.max(...ends) * TRANSFER];
     return {str, compliance, range, fits};
 }
@@ -87,16 +88,23 @@ export function main(args, context) {
     const path = `${root}/strat/instruments/strat.json`;
     const inst = readInstrument(path);
     const bench = JSON.parse(readFileSync(`${root}/strat/benchmarks/zollner-wire.json`, 'utf8'));
-    const value = Object.assign((name) => inst.value(name), {'range': (name) => inst.spec.parts.plainLoss.constants[name].uncertainty.range});
+    const value = Object.assign(
+        (name) => inst.value(name), {'range': (name) => inst.spec.parts.plainLoss.constants[name].uncertainty.range}
+    );
     const fit = fitPlainLoss(bench, value);
     const {str} = fit;
-    log(`the wire: f0 ${str.f0.toFixed(1)} Hz, B ${str.inharmonicity.toExponential(3)}, T ${str.tension.toFixed(1)} N, L ${str.length.toFixed(3)} m`);
-    log(`its supports' compliance (eta / k, both ends): ${fit.compliance.toExponential(3)} m/N (range ${fit.range.map((x) => x.toExponential(2)).join(' - ')}) - at the friction angle's range's ends ${fit.fits.slice(1).map((f) => f.compliance.toExponential(2)).join(', ')}`);
+    log(`the wire: f0 ${str.f0.toFixed(1)} Hz, B ${str.inharmonicity.toExponential(3)}, T ${str.tension.toFixed(1)} N, L ` +
+        `${str.length.toFixed(3)} m`);
+    log(`its supports' compliance (eta / k, both ends): ${fit.compliance.toExponential(3)} m/N (range ` +
+        `${fit.range.map((end) => end.toExponential(2)).join(' - ')}) - at the friction angle's range's ends ` +
+        `${fit.fits.slice(1).map((fitted) => fitted.compliance.toExponential(2)).join(', ')}`);
     log('| f (Hz) | measured (1/s) | air | bending (its angle) | supports | the model |');
     log('|---|---|---|---|---|---|');
     for (const [frequency, t30] of bench.measured.points) {
-        const r = wireRates(str, value, frequency, value('plainLossAngle'), fit.compliance);
-        log(`| ${frequency.toFixed(0)} | ${(3 * Math.LN10 / 2 / t30).toFixed(3)} | ${r.air.toFixed(3)} | ${r.bending.toFixed(3)} (${r.angle.toExponential(2)}) | ${r.supports.toFixed(3)} | ${(r.air + r.bending + r.supports).toFixed(3)} |`);
+        const rates = wireRates(str, value, frequency, value('plainLossAngle'), fit.compliance);
+        log(`| ${frequency.toFixed(0)} | ${(3 * Math.LN10 / 2 / t30).toFixed(3)} | ${rates.air.toFixed(3)} | ` +
+            `${rates.bending.toFixed(3)} (${rates.angle.toExponential(2)}) | ${rates.supports.toFixed(3)} | ` +
+            `${(rates.air + rates.bending + rates.supports).toFixed(3)} |`);
     }
 }
 

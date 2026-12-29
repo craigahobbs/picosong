@@ -11,7 +11,8 @@ import {readWav} from '../wav.js';
 export function main(args, context) {
     const {root, log} = scriptContext(context);
     const notes = JSON.parse(readFileSync(`${root}/harmonica/notes.json`, 'utf-8'));
-    for (const {name, harp, articulation, start, end, note} of notes.filter((n) => /Vib/.test(n.articulation) && n.kind === 'Sustains')) {
+    const vibratos = notes.filter((take) => /Vib/.test(take.articulation) && take.kind === 'Sustains');
+    for (const {name, harp, articulation, start, end, note} of vibratos) {
         const {rate, depth, harmonics} = loudnessVibrato(readWav(`${root}/harmonica/ref/${name}.wav`), start, end, note);
         log(`${harp} ${articulation}`.padEnd(22), noteName(note).padEnd(4), `rate ${rate.toFixed(2)} total ${depth.toFixed(1)} dB |`,
             harmonics.slice(0, 10).map((value) => `${Math.abs(value).toFixed(1)}${value < 0 ? '-' : '+'}`).join(' '));

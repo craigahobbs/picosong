@@ -1,15 +1,15 @@
 // Measure a plucked instrument's recorded notes (<folder>/ref/*.wav - mono float WAVs) - each one's pitch, inharmonicity,
-// partials' levels and fades, and its pluck's noise (see pluckedNote.js) -> <folder>/raw.json - or, for an instrument that's
-// recorded at one dynamic, or two, raw.mf.json (whose others are dynamics.js's)
+// and partials' levels and fades (see pluckedNote.js) -> <folder>/raw.json - or, for an instrument that's recorded at one
+// dynamic, or two, raw.mf.json (whose others are dynamics.js's)
 //
 // usage: node pluckedAnalyze.js <folder>
 
 import {SR, pitchNumber} from './dsp.js';
+import {cutoffOf, measurePluck} from './pluckedNote.js';
 import {findNotes, runOf, stringsOf} from './runs.js';
 import {readdirSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from './script.js';
 import {findOnsetNotes} from './pizz/onsets.js';
-import {measurePluck} from './pluckedNote.js';
 import {readWav} from './wav.js';
 
 
@@ -48,7 +48,7 @@ function noteTakes(directory, {noteOf, skip = [], longest = false}) {
         const {length} = readWav(`${directory}/${take.file}`);
         if (!byNote.has(take.note) || length > byNote.get(take.note).length) { byNote.set(take.note, {take, length}); }
     }
-    return [...byNote.values()].map(({take}) => take).sort((a, b) => a.note - b.note);
+    return [...byNote.values()].map(({take}) => take).sort((take1, take2) => take1.note - take2.note);
 }
 
 function measureTakes(directory, spec, log) {
@@ -57,10 +57,12 @@ function measureTakes(directory, spec, log) {
         const samples = readWav(`${directory}/${file}`);
         const measured = measurePluck(samples, note);
         if (measured === null) { log('skip', file); continue; }
-        rows.push({note, dyn, 'string': 'any', 'fret': 0, 'seconds': samples.length / SR, file, 'from': 0, 'to': samples.length, ...measured});
-        const {tuning, B, partials, knock} = measured;
-        log(file.padEnd(16), dyn, 'note', note, 'tuning', tuning, 'B', B.toExponential(1), 'partials', partials.length,
-            'knock', knock === null ? '-' : Math.round(knock.decay), 'levels', partials.slice(0, 8).map(([n, level, fade]) => `${n}:${Math.round(level)}/${Math.round(fade)}`).join(' '));
+        rows.push({
+            note, dyn, 'string': 'any', 'fret': 0, 'seconds': samples.length / SR, file, 'from': 0, 'to': samples.length, ...measured
+        });
+        const {tuning, 'B': inharmonicity, partials} = measured;
+        log(file.padEnd(16), dyn, 'note', note, 'tuning', tuning, 'B', inharmonicity.toExponential(1), 'partials', partials.length,
+            'levels', partials.slice(0, 8).map(([number, level, fade]) => `${number}:${Math.round(level)}/${Math.round(fade)}`).join(' '));
     }
     return rows;
 }
@@ -76,13 +78,16 @@ function measureRuns(directory, folder, log) {
         const run = runOf(file, strings);
         const samples = readWav(`${directory}/${file}`);
         const found = folder.startsWith('pizz/') ? findOnsetNotes(samples, run.notes).found
-            : findNotes(samples, run.notes).sort((a, b) => a.start - b.start);
+            : findNotes(samples, run.notes).sort((note1, note2) => note1.start - note2.start);
         for (const [ix, {note, start}] of found.entries()) {
             const from = Math.max(0, start - Math.round(0.05 * SR));
             const to = Math.min(found[ix + 1]?.start ?? samples.length, from + Math.round(12 * SR));
-            const measured = measurePluck(samples.subarray(from, to), note, folder === 'guitar' ? 50 : 20);
+            const measured = measurePluck(samples.subarray(from, to), note, cutoffOf(folder));
             if (measured === null || measured.share < SHARE_LEAST) { log('skip', file, note); continue; }
-            rows.push({note, 'dyn': run.dynamic, 'string': run.string, 'fret': note - run.open, 'seconds': (to - from) / SR, file, from, to, ...measured});
+            rows.push({
+                note, 'dyn': run.dynamic, 'string': run.string, 'fret': note - run.open, 'seconds': (to - from) / SR, file, from, to,
+                ...measured
+            });
         }
         log(file, `${found.length}/${run.notes.length}`);
     }

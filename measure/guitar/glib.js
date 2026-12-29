@@ -1,7 +1,7 @@
 // Write lib/instruments/guitar.js - the guitar's model (model.json - see ../gmodel.js) compacted for the library (see
 // ../pluckedNotes.js): every note D2-C6, and the ff partials of the notes whose ff recordings can't be used
 // usage: node glib.js
-import {compactNotes, evenNotes, modelKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, knocksDoc, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
 import {mean} from '../dsp.js';
 import {readFileSync} from 'node:fs';
@@ -15,12 +15,12 @@ const FLOOR = 50;
 // mean of its difference in those notes
 const partialNumbers = (partials) => partials.filter((value, ix) => ix % 5 === 0);
 function brightened(partials, others) {
-    const differences = new Map(partialNumbers(partials).map((n) => [n, []]));
+    const differences = new Map(partialNumbers(partials).map((number) => [number, []]));
     for (const [, , mf, ff] of others) {
         const ffNumbers = partialNumbers(ff);
-        partialNumbers(mf).forEach((n, ix) => {
-            const ixFf = ffNumbers.indexOf(n);
-            if (ixFf !== -1) { differences.get(n)?.push(ff[5 * ixFf + 1] - mf[5 * ix + 1]); }
+        partialNumbers(mf).forEach((number, ix) => {
+            const ixFf = ffNumbers.indexOf(number);
+            if (ixFf !== -1) { differences.get(number)?.push(ff[5 * ixFf + 1] - mf[5 * ix + 1]); }
         });
     }
     return partials.map((value, ix) => (
@@ -72,9 +72,7 @@ tuned to equal temperament (the recordings' guitar was tuned a little flat).
   to G#5 are brighter than their mf notes. So are the ff partials of the notes whose ff recordings are misread (C3,
   G3, A#3, and D#4 - far quieter than the ff notes around them), brightened as the ff notes near them are. A note
   whose recording is a weak take (far quieter than the notes around it, at its dynamic) is between the notes around it.
-- "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
-  third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
-- "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
+${knocksDoc("the pluck's noise")}`;
 
 
 export function main(args, context) {
@@ -83,7 +81,7 @@ export function main(args, context) {
     const notes = compactNotes((note, position) => tableAt(model, note, position), LOW, HIGH, FLOOR);
     evenNotes(notes, LOW, log);
     brightenNotes(notes, model, log);
-    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': modelKnocks(model), notes};
+    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': folderKnocks(root, 'guitar'), notes};
     writePlucked('guitar', DOC, data, {...rest, log});
 }
 runScript(import.meta, main);

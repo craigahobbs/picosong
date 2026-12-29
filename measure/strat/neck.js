@@ -43,53 +43,56 @@ const SHEAR_COEFFICIENT = 5 / 6;
 
 // A half-ellipse's area, its centroid's depth below its flat side, and its second moment about its centroid (semi-axes
 // a across, b deep)
-function halfEllipse(a, b) {
-    const area = Math.PI * a * b / 2;
-    const depth = 4 * b / (3 * Math.PI);
-    return {area, depth, 'I': Math.PI * a * b ** 3 / 8 - area * depth * depth};
+function halfEllipse(halfWidth, height) {
+    const area = Math.PI * halfWidth * height / 2;
+    const depth = 4 * height / (3 * Math.PI);
+    return {area, depth, 'I': Math.PI * halfWidth * height ** 3 / 8 - area * depth * depth};
 }
 
 
 // The neck's section at a position: its bending stiffness, its mass per length, and its loss (its two woods' loss
 // factors, weighted by their shares of its stiffness)
-export function neckSection(value, x) {
+export function neckSection(value, place) {
     const nut = nutPosition(value);
-    const fret = (n) => nut * 2 ** (-n / 12);
-    const along = (atNut, at12) => atNut + (at12 - atNut) * (nut - x) / (nut - fret(12));
+    const fret = (number) => nut * 2 ** (-number / 12);
+    const along = (atNut, at12) => atNut + (at12 - atNut) * (nut - place) / (nut - fret(12));
     const width = along(value('neckWidthNut'), value('neckWidth12'));
     const t1 = value('neckThickness1'), t12 = value('neckThickness12');
-    const thickness = t1 + (t12 - t1) * (fret(1) - x) / (fret(1) - fret(12));
+    const thickness = t1 + (t12 - t1) * (fret(1) - place) / (fret(1) - fret(12));
     const tb = value('fingerboardThickness');
     // The board above the back's flat side (y up from the flat side), the back below it
     const back = halfEllipse(width / 2, thickness - tb);
     const parts = [
-        {'E': value('boardModulus'), 'rho': value('boardDensity'), 'loss': value('boardLoss'), 'A': width * tb, 'y': tb / 2, 'I': width * tb ** 3 / 12},
+        {
+            'E': value('boardModulus'), 'rho': value('boardDensity'), 'loss': value('boardLoss'), 'A': width * tb, 'y': tb / 2,
+            'I': width * tb ** 3 / 12
+        },
         {'E': value('neckModulus'), 'rho': value('neckDensity'), 'loss': value('neckLoss'), 'A': back.area, 'y': -back.depth, 'I': back.I}
     ];
-    const neutral = parts.reduce((sum, p) => sum + p.E * p.A * p.y, 0) / parts.reduce((sum, p) => sum + p.E * p.A, 0);
-    const stiffness = parts.map((p) => p.E * (p.I + p.A * (p.y - neutral) ** 2));
-    const EI = stiffness.reduce((sum, s) => sum + s, 0);
-    const loss = parts.reduce((sum, p, k) => sum + p.loss * stiffness[k], 0) / EI;
-    const rhoA = parts.reduce((sum, p) => sum + p.rho * p.A, 0);
+    const neutral = parts.reduce((sum, part) => sum + part.E * part.A * part.y, 0) / parts.reduce((sum, part) => sum + part.E * part.A, 0);
+    const stiffness = parts.map((part) => part.E * (part.I + part.A * (part.y - neutral) ** 2));
+    const EI = stiffness.reduce((sum, each) => sum + each, 0);
+    const loss = parts.reduce((sum, part, ix) => sum + part.loss * stiffness[ix], 0) / EI;
+    const rhoA = parts.reduce((sum, part) => sum + part.rho * part.A, 0);
     // Its shear stiffness (each wood's shear modulus in the neck's ratio to its modulus, the section's shear
     // coefficient a rectangle's, 5/6) and its rotary inertia
     const shearRatio = value('neckShearModulus') / value('neckModulus');
-    const kGA = SHEAR_COEFFICIENT * parts.reduce((sum, p) => sum + shearRatio * p.E * p.A, 0);
-    const rhoI = parts.reduce((sum, p) => sum + p.rho * (p.I + p.A * (p.y - neutral) ** 2), 0);
+    const kGA = SHEAR_COEFFICIENT * parts.reduce((sum, part) => sum + shearRatio * part.E * part.A, 0);
+    const rhoI = parts.reduce((sum, part) => sum + part.rho * (part.I + part.A * (part.y - neutral) ** 2), 0);
     return {EI, rhoA, loss, kGA, rhoI, width, thickness};
 }
 
 // The nut's position: the strings' mean length (a string's saddle is its own, compensated)
 export function nutPosition(value) {
     const length = value('length');
-    return length.reduce((sum, l) => sum + l, 0) / length.length;
+    return length.reduce((sum, each) => sum + each, 0) / length.length;
 }
 
 
 // The whole guitar's beam, and its modes (beam.js's): {modes, mass, joint, nut, segments}
 export function guitarBeam(value, count = BENDING_NAMES.length + 1) {
     const nut = nutPosition(value);
-    const fret = (n) => nut * 2 ** (-n / 12);
+    const fret = (number) => nut * 2 ** (-number / 12);
     const joint = fret(value('neckJointFret'));
     const heelEnd = joint - value('heelLength');
     const tail = -value('bodyTail');
@@ -107,20 +110,22 @@ export function guitarBeam(value, count = BENDING_NAMES.length + 1) {
     const heelRhoA = neckSection(value, (heelEnd + joint) / 2).rhoA;
     const segments = [
         {
-            'from': tail, 'to': joint, 'part': 'body', 'EI': () => bodyEI, 'rhoA': (x) => bodyRhoA + (x >= heelEnd ? heelRhoA : 0),
+            'from': tail, 'to': joint, 'part': 'body', 'bending': () => bodyEI, 'rhoA': (place) => (
+                bodyRhoA + (place >= heelEnd ? heelRhoA : 0)
+            ),
             'kGA': () => bodyKGA, 'rhoI': () => bodyRhoI, 'loss': () => value('bodyLoss')
         },
         {
             'from': joint, 'to': nut, 'part': 'neck',
             'joint': {'stiffness': value('jointStiffness')},
-            'EI': (x) => neckSection(value, x).EI + (x >= rodFrom && x <= rodTo ? value('rodModulus') * rodI : 0),
-            'rhoA': (x) => neckSection(value, x).rhoA + (x >= rodFrom && x <= rodTo ? value('rodDensity') * rodArea : 0),
-            'kGA': (x) => neckSection(value, x).kGA, 'rhoI': (x) => neckSection(value, x).rhoI,
-            'loss': (x) => neckSection(value, x).loss
+            'bending': (place) => neckSection(value, place).EI + (place >= rodFrom && place <= rodTo ? value('rodModulus') * rodI : 0),
+            'rhoA': (place) => neckSection(value, place).rhoA + (place >= rodFrom && place <= rodTo ? value('rodDensity') * rodArea : 0),
+            'kGA': (place) => neckSection(value, place).kGA, 'rhoI': (place) => neckSection(value, place).rhoI,
+            'loss': (place) => neckSection(value, place).loss
         },
         {
             'from': nut, 'to': nut + value('headstockLength'), 'part': 'headstock',
-            'EI': () => value('neckModulus') * value('headstockWidth') * value('headstockThickness') ** 3 / 12,
+            'bending': () => value('neckModulus') * value('headstockWidth') * value('headstockThickness') ** 3 / 12,
             'rhoA': () => value('neckDensity') * value('headstockWidth') * value('headstockThickness'),
             'kGA': () => SHEAR_COEFFICIENT * value('neckShearModulus') * value('headstockWidth') * value('headstockThickness'),
             'rhoI': () => value('neckDensity') * value('headstockWidth') * value('headstockThickness') ** 3 / 12,
@@ -131,13 +136,15 @@ export function guitarBeam(value, count = BENDING_NAMES.length + 1) {
     // The point masses: the bridge (at the saddles), the pickguard (over the pickups - their positions' means), the
     // frets, and the tuners (evenly along the headstock, from 20% to 90% of its length)
     const masses = [[0, value('bridgeMass')]];
-    const pickups = ['pickupPosition', 'pickupPositionMiddle', 'pickupPositionNeck'].map((name) => value(name).reduce((s, p) => s + p, 0) / value(name).length);
+    const pickups = ['pickupPosition', 'pickupPositionMiddle', 'pickupPositionNeck'].map((name) => (
+        value(name).reduce((sum, each) => sum + each, 0) / value(name).length
+    ));
     for (const at of pickups) { masses.push([at, value('pickguardMass') / pickups.length]); }
-    for (let n = 1; n <= value('fretCount'); n++) {
-        masses.push([fret(n), value('fretDensity') * value('fretSection') * neckSection(value, fret(n)).width]);
+    for (let number = 1; number <= value('fretCount'); number++) {
+        masses.push([fret(number), value('fretDensity') * value('fretSection') * neckSection(value, fret(number)).width]);
     }
-    for (let k = 0; k < 6; k++) {
-        masses.push([nut + value('headstockLength') * (0.2 + 0.7 * k / 5), value('tunerMass')]);
+    for (let ix = 0; ix < 6; ix++) {
+        masses.push([nut + value('headstockLength') * (0.2 + 0.7 * ix / 5), value('tunerMass')]);
     }
 
     const result = beamModes({segments, masses, 'size': ELEMENT, count, 'jointLoss': value('jointLoss')});
@@ -151,13 +158,13 @@ export function neckBeamModes(value) {
     const {modes, nut} = guitarBeam(value, BENDING_NAMES.length);
     const to = nut + TABLE_BEYOND_NUT;
     const count = Math.round((to - TABLE_FROM) / TABLE_STEP) + 1;
-    const bending = modes.map((mode, k) => ({
-        'name': BENDING_NAMES[k],
+    const bending = modes.map((mode, ix) => ({
+        'name': BENDING_NAMES[ix],
         'frequency': Number(mode.frequency.toPrecision(6)),
         'damping': Number(mode.damping.toPrecision(4)),
         'table': {
             'from': TABLE_FROM, 'step': TABLE_STEP,
-            'values': Array.from({'length': count}, (_, kx) => Number(mode.phi(TABLE_FROM + kx * TABLE_STEP).toPrecision(5)))
+            'values': Array.from({'length': count}, (unused, kx) => Number(mode.phi(TABLE_FROM + kx * TABLE_STEP).toPrecision(5)))
         }
     }));
     return [...bending, ...value('neckTorsionModes')];

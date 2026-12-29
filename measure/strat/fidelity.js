@@ -6,14 +6,15 @@
 //
 // usage: node fidelity.js [seconds]
 
-import {noteDistance, readThresholds} from './audibility.js';
-import {instrumentPath, readInstrument} from './instrument.js';
 import {contactLimitOf, modelSampleRate, renderNote, stringModelFingering} from '../../lib/instruments/stringModel.js';
+import {instrumentPath, readInstrument} from './instrument.js';
+import {noteDistance, readThresholds} from './audibility.js';
+import {argv} from 'node:process';
 import {describe} from './describe.js';
 import {electricGuitarModel} from '../../lib/instruments/electricGuitarModel.js';
 
 const DYNAMICS = {'pp': 0, 'mf': 1, 'ff': 2};
-const [seconds = 2] = process.argv.slice(2).map(Number);
+const [seconds = 2] = argv.slice(2).map(Number);
 const inst = readInstrument(instrumentPath('strat'));
 const thr = readThresholds();
 const ATTRIBUTES = ['pitch', 'glide', 'inharmonicity', 'decay', 'decayLate', 'level', 'spectrum', 'onset'];
@@ -28,18 +29,22 @@ for (const [dyn, dynamic] of Object.entries(DYNAMICS)) {
         // gain, divided out with its level)
         const requested = inst.value('pluckForce')[dyn], force = Math.min(requested, contactLimitOf(inst, string, fret));
         const exact = renderNote(inst, string, fret, null, {force, seconds});
-        const played = electricGuitarModel.samples(note, dynamic, modelSampleRate, {seconds}).map((sample) => sample / (level * requested / force));
+        const played = electricGuitarModel
+            .samples(note, dynamic, modelSampleRate, {seconds})
+            .map((sample) => sample / (level * requested / force));
         if (played.every((sample, ix) => Math.abs(sample - exact.samples[ix]) <= 1e-6 * Math.abs(exact.samples[ix]) + 1e-12)) {
             identical += 1;
         }
-        const a = describe(exact.samples, exact.modes), b = describe(Float64Array.from(played), exact.modes);
-        const d = noteDistance(a, b, thr);
-        rows.push({note, dyn, d});
+        const reference = describe(exact.samples, exact.modes), copy = describe(Float64Array.from(played), exact.modes);
+        const distance = noteDistance(reference, copy, thr);
+        rows.push({note, dyn, 'd': distance});
     }
 }
 
-const worst = (key) => Math.max(...rows.map((r) => r.d[key] ?? 0));
-console.log(`${rows.length} notes (E2 - C#6, pp, mf, ff, ${seconds} s): ${identical} identical to the exact render (to float32's rounding)`);
+const worst = (key) => Math.max(...rows.map((row) => row.d[key] ?? 0));
+console.log(
+    `${rows.length} notes (E2 - C#6, pp, mf, ff, ${seconds} s): ${identical} identical to the exact render (to float32's rounding)`
+);
 console.log(`worst, in thresholds: ${ATTRIBUTES.map((key) => `${key} ${worst(key).toFixed(3)}`).join(', ')}`);
-const within = rows.filter((r) => ATTRIBUTES.every((key) => r.d[key] === null || r.d[key] < 1)).length;
+const within = rows.filter((row) => ATTRIBUTES.every((key) => row.d[key] === null || row.d[key] < 1)).length;
 console.log(`${within} of ${rows.length} within the threshold in every attribute`);

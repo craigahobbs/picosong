@@ -20,20 +20,24 @@ export function main([folder, ...paths], context) {
     const all = [];
     for (const path of paths) {
         const {name, run, samples, notes} = runNotes(folder, path);
-        for (const {start, end, f0, note} of notes.filter((n) => isInRange(folder, n.note, run))) {
-            all.push({'file': name, 'dynamic': run.dynamic, 'string': run.string, 'open': run.open, f0, ...keptNote(analyzeNote(samples, start, end, note))});
+        for (const {start, end, f0, note} of notes.filter((found) => isInRange(folder, found.note, run))) {
+            all.push({
+                'file': name, 'dynamic': run.dynamic, 'string': run.string, 'open': run.open, f0,
+                ...keptNote(analyzeNote(samples, start, end, note))
+            });
         }
     }
     writeFileSync(`${root}/${folder}/notes.json`, JSON.stringify(all));
 
     for (const dynamic of ['pp', 'mf', 'ff']) {
-        const picked = all.filter((a) => a.dynamic === dynamic);
+        const picked = all.filter((row) => row.dynamic === dynamic);
         if (picked.length === 0) { log(dynamic, 'no notes'); continue; }
-        const quantile = (key, fraction) => picked.map((a) => a[key]).toSorted((x, y) => x - y)[Math.floor(fraction * (picked.length - 1))].toFixed(2);
+        const sorted = (key) => picked.map((row) => row[key]).toSorted((value1, value2) => value1 - value2);
+        const quantile = (key, fraction) => sorted(key)[Math.floor(fraction * (picked.length - 1))].toFixed(2);
         const spread = (key) => [0.1, 0.5, 0.9].map((fraction) => quantile(key, fraction)).join(' ');
         log(dynamic, picked.length, 'notes;', 'attack q10/50/90', spread('attack'), '| level', spread('level'),
             '| pitch wander (cents rms)', quantile('devRms', 0.5), '| seconds', quantile('seconds', 0.5));
-        log('   notes', [...new Set(picked.map((a) => a.note))].sort((x, y) => x - y).map(noteName).join(' '));
+        log('   notes', [...new Set(picked.map((row) => row.note))].sort((note1, note2) => note1 - note2).map(noteName).join(' '));
     }
 }
 runScript(import.meta, main);

@@ -1,13 +1,14 @@
 // Write lib/instruments/pizzicato.js - the pizzicato strings' models (<name>/model.json - see ../gmodel.js) compacted for the
 // library (see ../pluckedNotes.js): every note C2-C6 - the cello's below G3, the viola's below G4, and the violin's from G4
 // (as the string section's) - its loudness evened out across the three instruments' joins, too. Each instrument's
-// knock is its own, fitted to the plucks that the library plays of it - its measured notes (<name>/raw.json) in its range
-// (the cello's, alone, was far too loud for the violin's notes, and the three's, fitted together, too quiet for the viola's).
+// knock is its own, fitted to the plucks that the library plays of it (see ../knocks.js - the cello's, alone, was far too
+// loud for the violin's notes, and the three's, fitted together, too quiet for the viola's).
 // usage: node pdata.js
-import {buildModel, modelRows, tableAt} from '../gmodel.js';
-import {compactNotes, evenNotes, modelKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
+import {PLAYED} from '../knocks.js';
 import {readFileSync} from 'node:fs';
+import {tableAt} from '../gmodel.js';
 
 const LOW = 36;
 const HIGH = 84;
@@ -26,28 +27,23 @@ tuned to equal temperament; a note that wasn't recorded is between the recorded 
   inharmonicity ("B" - a partial n is at n * f * sqrt(1 + B * n * n)), and its partials at mf and at ff - for each
   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
   second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do)
-- "knocks" - each instrument's pluck's noise (the cello's, the viola's, and the violin's), at pp, mf, and ff: its level
-  ([dB at middle C, dB per semitone higher]), its "shape" (each third-octave band's level, from 50 Hz, relative to its
-  300-1000 Hz level), and its "decay" (dB per second)
+- "knocks" - each instrument's pluck's noise (the cello's, the viola's, and the violin's), at pp, mf, and ff: each has
+  the "notes" that it's measured from (the lowest and the highest), and its third-octave bands' (from 50 Hz) "levels"
+  at middle C (dB), their "slopes" (dB per semitone higher), and their "fades" (dB per second)
 - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
 
 
 export function main(args, context) {
     const {root, log, ...rest} = scriptContext(context);
     const readJSON = (name, file) => JSON.parse(readFileSync(`${root}/pizz/${name}/${file}`, 'utf-8'));
-    const instrumentOf = (note) => (note < 55 ? 'cello' : note < 67 ? 'viola' : 'violin');
+    const instrumentOf = (note) => NAMES.find((name) => note <= PLAYED[`pizz/${name}`][1]);
     // The takes above the library's highest note aren't used - at the top of a violin's E string a pluck hardly rings, and
     // few of its takes are kept, so a note that's missing below them is its nearest note below
     const played = (model) => ({...model, 'notes': model.notes.filter(({note}) => note <= HIGH)});
     const models = Object.fromEntries(NAMES.map((name) => [name, played(readJSON(name, 'model.json'))]));
     const notes = compactNotes((note, position) => tableAt(models[instrumentOf(note)], note, position), LOW, HIGH, FLOOR);
     evenNotes(notes, LOW, log);
-    const knocks = NAMES.map((name) => {
-        const plucks = modelRows(readJSON(name, 'raw.json'), `pizz/${name}`).filter(({note}) => (
-            note >= LOW && note <= HIGH && instrumentOf(note) === name
-        ));
-        return modelKnocks(buildModel(plucks, log));
-    });
+    const knocks = NAMES.map((name) => folderKnocks(root, `pizz/${name}`));
     const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), knocks, notes};
     writePlucked('pizzicato', DOC, data, {...rest, log});
 }

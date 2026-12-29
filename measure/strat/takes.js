@@ -7,8 +7,9 @@
 // - the library's measured guitar against each take: what picosong plays today - the row to beat
 // - the modeled guitar against each take, its plucks at a real player's forces (FORCES)
 //
-// usage: node takes.js   -> takes/takes.json, and the rows printed (the recordings: python3 ../fetchall.py takes)
+// usage: node takes.js   -> takes/takes.json, and the rows printed (the recordings: node ../fetch.js strat/takes)
 
+import {Instrument, readSpec} from './instrument.js';
 import {compact, libraryNote, modelNote} from './fit/notes.js';
 import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {median, quantile} from './fit/search.js';
@@ -16,7 +17,6 @@ import {noteDistance, readThresholds} from './audibility.js';
 import {readdirSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
 import {CACHE_ROOT} from './pool.js';
-import {Instrument, readSpec} from './instrument.js';
 import {describe} from './describe.js';
 import {noteModes} from '../../lib/instruments/stringModel.js';
 import {recordingNote} from './fit/recording.js';
@@ -80,7 +80,9 @@ export async function main(args, context) {
     log(`${notes.size} notes at a dynamic - each cell the median / the 90th percentile, in thresholds`);
     log(`| | ${ATTRIBUTES.join(' | ')} |`);
     log(`|---|${ATTRIBUTES.map(() => '---').join('|')}|`);
-    for (const [name, row] of Object.entries(rows)) { log(`| ${name} | ${ATTRIBUTES.map((key) => row[key].map((x) => x.toFixed(2)).join(' / ')).join(' | ')} |`); }
+    for (const [name, row] of Object.entries(rows)) {
+        log(`| ${name} | ${ATTRIBUTES.map((key) => row[key].map((value) => value.toFixed(2)).join(' / ')).join(' | ')} |`);
+    }
 }
 
 await runScript(import.meta, main);

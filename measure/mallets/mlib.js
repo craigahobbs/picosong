@@ -22,11 +22,24 @@ const SOURCES = {
     'xylophone': ["The xylophone's", `a real xylophone's notes (${VCSL} - ${STEPS})`, ''],
     'vibraphone': ["The vibraphone's", `a real vibraphone's notes (${VCSL} - ${STEPS})`, ''],
     'glockenspiel': ["The glockenspiel's", `a real glockenspiel's notes (${VCSL} - ${STEPS})`, ''],
-    'bell': ["The bell's", `real tubular bells' notes (${VCSL} - ${STEPS})`, " - a tubular bell's note is its strike note, an octave below its partial that's nearest"],
-    'kalimba': ["The kalimba's", `a real Tanzanian kalimba's notes (${VCSL} - ${STEPS})`, " - a kalimba's tones are its tine's own, not the others' that ring with it"],
+    'bell': [
+        "The bell's", `real tubular bells' notes (${VCSL} - ${STEPS})`,
+        " - a tubular bell's note is its strike note, an octave below its partial that's nearest"
+    ],
+    'kalimba': [
+        "The kalimba's", `a real Tanzanian kalimba's notes (${VCSL} - ${STEPS})`,
+        " - a kalimba's tones are its tine's own, not the others' that ring with it"
+    ],
     'timpani': ["The timpani's", `real timpani's notes (${VCSL} - ${STEPS})`, " - a timpano's note is its principal tone"],
-    'musicBox': ["The music box's", "a real music box's single notes (on Freesound, in the public domain - CC0 - at one dynamic)", " - a music box's tones are its tooth's own, not the others' that ring with it"],
-    'celesta': ["The celesta's", "a real celesta's notes (Macsat-Rd's on Freesound, in the public domain - CC0 - one octave, A4 to G#5, at one dynamic)", " - a celesta's tones are its bar's own, not the notes' that ring on before it, and its notes are tuned to equal temperament"]
+    'musicBox': [
+        "The music box's", "a real music box's single notes (on Freesound, in the public domain - CC0 - at one dynamic)",
+        " - a music box's tones are its tooth's own, not the others' that ring with it"
+    ],
+    'celesta': [
+        "The celesta's",
+        "a real celesta's notes (Macsat-Rd's on Freesound, in the public domain - CC0 - one octave, A4 to G#5, at one dynamic)",
+        " - a celesta's tones are its bar's own, not the notes' that ring on before it, and its notes are tuned to equal temperament"
+    ]
 };
 
 // The instruments whose hits' tap is no louder than this (dB) below their lasting tones - a hit's tap (its noise bands, and
@@ -53,7 +66,7 @@ function write(measured, shifts, {lib, log}) {
     let bytes = 0;
     for (const [name, takes] of Object.entries(measured)) {
         const hits = new Map();
-        for (const {note, dynamic, ...hit} of takes.toSorted((a, b) => a.dynamic - b.dynamic || a.note - b.note)) {
+        for (const {note, dynamic, ...hit} of takes.toSorted((take1, take2) => take1.dynamic - take2.dynamic || take1.note - take2.note)) {
             const key = keyOf(name, note, dynamic);
             if (!hits.has(key)) { hits.set(key, [note, dynamic, ...hitData(limitTap(name, hit), shifts[key] ?? 0, 4, 40)]); }
         }
@@ -76,7 +89,9 @@ other.`
 export function halfSecondLevel(samples) {
     let energy = 0;
     for (let start = 0; start + 2048 <= samples.length; start += 1024) {
-        spectrum(samples, start, 2048).forEach((magnitude, bin) => { energy += (magnitude * aWeight(bin * SR / 2048)) ** 2; });
+        for (const [bin, magnitude] of spectrum(samples, start, 2048).entries()) {
+            energy += (magnitude * aWeight(bin * SR / 2048)) ** 2;
+        }
     }
     return 10 * Math.log10(energy + 1e-20);
 }

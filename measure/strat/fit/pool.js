@@ -1,11 +1,11 @@
 // The fit's workers: model notes rendered and described in parallel, each cached by what made it (cache/fit/notes/ -
 // the engine's files, the instrument's spec, and the job) - see notes.js.
 
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {Worker, isMainThread, parentPort, workerData} from 'node:worker_threads';
 import {CACHE_ROOT, poolSize} from '../pool.js';
-import {createHash} from 'node:crypto';
+import {Worker, isMainThread, parentPort, workerData} from 'node:worker_threads';
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {libraryNote, modelNote, recordedNote} from './notes.js';
+import {createHash} from 'node:crypto';
 
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const CACHE = `${CACHE_ROOT}fit/notes`;
@@ -15,7 +15,7 @@ if (!isMainThread) {
     let library = null;
     parentPort.on('message', async ({id, key, job}) => {
         const path = `${CACHE}/${key.slice(0, 2)}/${key}.json`;
-        let result = null;
+        let result;
         if (existsSync(path)) {
             result = JSON.parse(readFileSync(path, 'utf8'));
         } else {
@@ -39,7 +39,9 @@ if (!isMainThread) {
 // or a library instrument's ({kind: 'library', instrument, ix, fret, dynamic})
 export function notePool(spec) {
     const engine = sha(['../../../lib/instruments/stringModel.js', '../instrument.js', '../describe.js', 'notes.js', 'recording.js',
-        '../../dsp.js', '../../ear.js', '../neck.js', 'inharmonicity.js', 'contact.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n') + JSON.stringify(spec));
+        '../../dsp.js', '../../ear.js', '../neck.js', 'inharmonicity.js', 'contact.js'].map((file) => (
+            readFileSync(new URL(file, import.meta.url), 'utf8')
+        )).join('\n') + JSON.stringify(spec));
     const workers = Array.from({'length': poolSize()}, () => new Worker(new URL(import.meta.url), {'workerData': {spec}}));
     const idle = [...workers], queue = [], waiting = new Map();
     let next = 0, rendered = 0;

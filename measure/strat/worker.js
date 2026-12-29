@@ -6,12 +6,12 @@
 // player's (pp, mf, ff), or a regime's pluck: "a" - REGIME_A_FORCE (soft: clear of the frets, its stretch under a
 // threshold - README.md's regimes), "b" - the note's contact limit (the playing instrument's ff)
 
+import {contactResolution, renderNote} from '../../lib/instruments/stringModel.js';
 import {mkdirSync, renameSync, writeFileSync} from 'node:fs';
-import {parentPort} from 'node:worker_threads';
 import {CACHE_ROOT} from './pool.js';
 import {Instrument} from './instrument.js';
 import {describe} from './describe.js';
-import {contactResolution, renderNote} from '../../lib/instruments/stringModel.js';
+import {parentPort} from 'node:worker_threads';
 
 const CACHE = `${CACHE_ROOT}notes/`;
 mkdirSync(CACHE, {'recursive': true});
@@ -31,11 +31,14 @@ parentPort?.on('message', (job) => {
     const inst = new Instrument(job.spec, job.overrides, job.off, job.on, job.unvalidated);
     const [dynamic, pluck] = regimePluck(inst, job.ix, job.fret, job.dynamic);
     // With the frets on (regime (c)), the contact is at its converged resolution
-    const note = renderNote(inst, job.ix, job.fret, dynamic, {...pluck, 'seconds': job.seconds, 'contactEvery': Math.round(WINDOW * 44100), contactResolution});
+    const note = renderNote(
+        inst, job.ix, job.fret, dynamic,
+        {...pluck, 'seconds': job.seconds, 'contactEvery': Math.round(WINDOW * 44100), contactResolution}
+    );
     const description = describe(note.samples, note.modes);
     const timeline = note.contactTimeline;
-    description.strikes = timeline ? STRIKE_SPANS.slice(0, -1).map((from, k) =>
-        timeline.slice(Math.round(from / WINDOW), Math.round(STRIKE_SPANS[k + 1] / WINDOW)).reduce((sum, count) => sum + count, 0)) : null;
+    description.strikes = timeline ? STRIKE_SPANS.slice(0, -1).map((from, ix) =>
+        timeline.slice(Math.round(from / WINDOW), Math.round(STRIKE_SPANS[ix + 1] / WINDOW)).reduce((sum, count) => sum + count, 0)) : null;
     writeFileSync(`${path}.tmp`, JSON.stringify(description));
     renameSync(`${path}.tmp`, path);
     parentPort.postMessage({'key': job.key, description});

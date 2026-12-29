@@ -5,9 +5,9 @@
 // usage: node fit/preset.js [name] -> the preset's label, and a note of it rendered (a check that it plays)
 
 import {Instrument, instrumentPath, readSpec} from '../instrument.js';
+import {runScript, scriptContext} from '../../script.js';
 import {readFileSync} from 'node:fs';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
-import {runScript, scriptContext} from '../../script.js';
 
 export function presetPath(name) {
     return new URL(`../instruments/presets/${name}.json`, import.meta.url).pathname;
@@ -20,7 +20,9 @@ export function readPreset(name) {
     const spec = structuredClone(readSpec(instrumentPath(preset.base)));
     spec.name = preset.name;
     // (the strings' tuning - a constant that the base instrument doesn't state)
-    spec.parts.strings.constants.openFrequency ??= {'value': preset.overrides.openFrequency, 'unit': 'Hz', 'status': 'chosen', 'source': preset.label};
+    spec.parts.strings.constants.openFrequency ??= {
+        'value': preset.overrides.openFrequency, 'unit': 'Hz', 'status': 'chosen', 'source': preset.label
+    };
     for (const id of ['contactLimit', 'contactLimitPlayed', 'contactLimitGesture']) { delete spec.parts.frets.constants[id]; }
     const {pluckPosition, releaseTime, releaseAngle} = preset.player;
     return {preset, 'instrument': new Instrument(spec, {...preset.overrides, pluckPosition, releaseTime, releaseAngle})};

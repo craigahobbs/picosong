@@ -12,13 +12,13 @@ export function readThresholds() {
 
 // The inharmonicity threshold at a fundamental: a line in log B against log f0 through the published points
 export function inharmonicityThreshold(thr, f0) {
-    const points = thr.inharmonicity.points;
+    const {points} = thr.inharmonicity;
     const lf = Math.log(f0);
-    let k = 1;
-    while (k < points.length - 1 && points[k][0] < f0) { k += 1; }
-    const [f1, b1] = points[k - 1], [f2, b2] = points[k];
-    const t = (lf - Math.log(f1)) / (Math.log(f2) - Math.log(f1));
-    return Math.exp(Math.log(b1) + t * (Math.log(b2) - Math.log(b1)));
+    let ix = 1;
+    while (ix < points.length - 1 && points[ix][0] < f0) { ix += 1; }
+    const [f1, b1] = points[ix - 1], [f2, b2] = points[ix];
+    const share = (lf - Math.log(f1)) / (Math.log(f2) - Math.log(f1));
+    return Math.exp(Math.log(b1) + share * (Math.log(b2) - Math.log(b1)));
 }
 
 // A decay rate's change - the decay time's relative change, against its threshold (the larger of the shorter and the
@@ -46,38 +46,50 @@ function weighted(pairs) {
 }
 
 // Two descriptions' differences in thresholds - the reference a, the variant b
-export function noteDistance(a, b, thr) {
+export function noteDistance(one, other, thr) {
     const out = {};
-    out.pitch = Math.abs(1200 * Math.log2(b.f1 / a.f1)) / thr.pitch.value;
+    out.pitch = Math.abs(1200 * Math.log2(other.f1 / one.f1)) / thr.pitch.value;
     // The glide: its frequency deviation's change at each time, in Hz, re the ERB at the fundamental
-    const erb = 24.7 * (4.37 * a.f1 / 1000 + 1);
-    const hz = (cents) => a.f1 * (2 ** (cents / 1200) - 1);
-    out.glide = Math.max(...a.glide.map((g, k) => Math.abs(hz(b.glide[k]) - hz(g)))) / erb / thr.glide.value;
-    out.inharmonicity = Math.abs(b.B - a.B) / inharmonicityThreshold(thr, a.f1);
+    const erb = 24.7 * (4.37 * one.f1 / 1000 + 1);
+    const hz = (cents) => one.f1 * (2 ** (cents / 1200) - 1);
+    out.glide = Math.max(...one.glide.map((bend, ix) => Math.abs(hz(other.glide[ix]) - hz(bend)))) / erb / thr.glide.value;
+    out.inharmonicity = Math.abs(other.B - one.B) / inharmonicityThreshold(thr, one.f1);
     // The partials both have, and the louder's weight (their power at 0.1 s), those within the dynamic range of the
     // strongest
-    const byN = new Map(b.partials.map((p) => [p.n, p]));
-    const range = thr.partialLevel.range;
-    const strongest = (d, k) => Math.max(...d.partials.map((p) => p.levels[k]));
-    const both = a.partials.filter((p) => byN.has(p.n));
-    const audible = (k) => both.filter((p) => Math.max(p.levels[k], byN.get(p.n).levels[k]) > Math.max(strongest(a, k), strongest(b, k)) - range);
+    const byN = new Map(other.partials.map((partial) => [partial.n, partial]));
+    const {range} = thr.partialLevel;
+    const strongest = (description, moment) => Math.max(...description.partials.map((partial) => partial.levels[moment]));
+    const both = one.partials.filter((partial) => byN.has(partial.n));
+    const audible = (moment) => both.filter((partial) => (
+        Math.max(partial.levels[moment], byN.get(partial.n).levels[moment]) >
+            Math.max(strongest(one, moment), strongest(other, moment)) - range
+    ));
     // Decay: the louder partials' decay rates' change, weighted by their power
-    const decayOf = (field, k) => weighted(audible(k).filter((p) => p[field] !== null && byN.get(p.n)[field] !== null)
-        .map((p) => [decayUnits(rate(byN.get(p.n)[field]) / rate(p[field]), thr), 10 ** (Math.max(p.levels[k], byN.get(p.n).levels[k]) / 10)]));
+    const decayOf = (field, moment) => weighted(audible(moment).filter((partial) => (
+        partial[field] !== null && byN.get(partial.n)[field] !== null
+    ))
+        .map((partial) => [
+            decayUnits(rate(byN.get(partial.n)[field]) / rate(partial[field]), thr),
+            10 ** (Math.max(partial.levels[moment], byN.get(partial.n).levels[moment]) / 10)
+        ]));
     out.decay = decayOf('decay1', 1);
     out.decayLate = decayOf('decay2', 3);
-    out.level = Math.abs(b.level - a.level) / thr.level.value;
+    out.level = Math.abs(other.level - one.level) / thr.level.value;
     // The ear's spectra: each band's level change, less the moment's, within the range of the moment's loudest band - the
     // largest; the onset's (the first moment) apart from the rest's
-    const bandChange = (m) => {
-        const power = (bands) => 10 * Math.log10(bands.reduce((sum, v) => sum + 10 ** (v / 10), 0));
-        const total = power(b.ear[m]) - power(a.ear[m]);
-        const loud = Math.max(...a.ear[m], ...b.ear[m]);
+    const bandChange = (span) => {
+        const power = (bands) => 10 * Math.log10(bands.reduce((sum, level) => sum + 10 ** (level / 10), 0));
+        const total = power(other.ear[span]) - power(one.ear[span]);
+        const loud = Math.max(...one.ear[span], ...other.ear[span]);
         let largest = 0;
-        a.ear[m].forEach((v, k) => { if (Math.max(v, b.ear[m][k]) > loud - thr.partialLevel.range) { largest = Math.max(largest, Math.abs(b.ear[m][k] - v - total)); } });
+        one.ear[span].forEach((level, band) => {
+            if (Math.max(level, other.ear[span][band]) > loud - thr.partialLevel.range) {
+                largest = Math.max(largest, Math.abs(other.ear[span][band] - level - total));
+            }
+        });
         return largest;
     };
-    out.spectrum = Math.max(...a.ear.slice(1).map((_, k) => bandChange(k + 1))) / thr.partialLevel.value;
+    out.spectrum = Math.max(...one.ear.slice(1).map((unused, ix) => bandChange(ix + 1))) / thr.partialLevel.value;
     out.onset = bandChange(0) / thr.onset.value;
     return out;
 }

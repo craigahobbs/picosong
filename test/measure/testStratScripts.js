@@ -1,0 +1,195 @@
+// Licensed under the MIT License
+// https://github.com/craigahobbs/picosong/blob/main/LICENSE
+
+// The modeled electric guitar's scripts that write files (measure/strat/) - each run in a temporary folder, on a small case
+
+import {Instrument, instrumentPath, readInstrument} from '../../measure/strat/instrument.js';
+import {main as auditMain, lossShares} from '../../measure/strat/audit.js';
+import {cpSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {fitPluck, main as plectrumMain} from '../../measure/strat/plectrum.js';
+import {measureFolder, projectRoot} from './util.js';
+import test, {after} from 'node:test';
+import {strict as assert} from 'node:assert';
+import {join} from 'node:path';
+import {main as plainlossMain} from '../../measure/strat/plainloss.js';
+import process from 'node:process';
+import {renderNote} from '../../lib/instruments/stringModel.js';
+import {main as terminationsMain} from '../../measure/strat/terminations.js';
+import {writePcm24} from './stratFitUtil.js';
+
+
+// The scripts' caches, in a folder of their own - set before a script that has one is loaded
+process.env.STRAT_CACHE = measureFolder({after}).root;
+process.env.STRAT_WORKERS = '';
+const {'main': experimentsMain} = await import('../../measure/strat/experiments.js');
+const {contactLimits, contactLimitsStatus, 'main': limitsMain} = await import('../../measure/strat/limits.js');
+const {FORCES, 'main': takesMain, parseTake, placeOf} = await import('../../measure/strat/takes.js');
+
+
+// A folder's JSON file, read and written
+const readJSON = ({root}, path) => JSON.parse(readFileSync(join(root, 'strat', path), 'utf-8'));
+const writeJSON = ({root}, path, value) => writeFileSync(join(root, 'strat', path), `${JSON.stringify(value, null, 4)}\n`);
+
+
+test('audit', (context) => {
+    const folder = measureFolder(context, ['strat/instruments/strat.json']);
+    auditMain([], folder);
+    assert.equal(folder.lines.length, 14);
+    assert.match(folder.lines[2], /^\| E4 fret 0 \| 86%, 85%, 88% \| 0%, 0%, 0% \|/);
+    const shares = lossShares(readInstrument(instrumentPath('strat')), 5, 5, 1, 1);
+    assert.equal(Math.abs(shares.reduce((sum, share) => sum + share, 0) - 1) < 1e-9, true);
+});
+
+
+test('experiments', (context) => {
+    const names = ['action-raised', 'heavier-strings', 'nut-lossier', 'pickups-nearer'];
+    const files = names.map((name) => `strat/instruments/experiments/${name}.json`);
+    const folder = measureFolder(context, ['strat/instruments/strat.json', ...files]);
+
+    // Each experiment on a few of its notes - the pickups' two ways, so that the wound strings' beat grows more and less -
+    // but the nut's, which is quick
+    const smaller = {
+        'action-raised': {'a': [[[0, 0], [0, 7]]], 'c': [[[5, 0], [0, 20]]]},
+        'heavier-strings': {'a': [[[0, 0]]], 'c': []},
+        'pickups-nearer': {'a': [[[0, 0], [5, 0]], [[2, 0], [5, 0]]]}
+    };
+    for (const [name, notes] of Object.entries(smaller)) {
+        const path = `instruments/experiments/${name}.json`, experiment = readJSON(folder, path);
+        experiment.runs = experiment.runs.flatMap((run) => notes[run.regime].map((its) => ({...run, 'notes': its})));
+        writeJSON(folder, path, experiment);
+    }
+    experimentsMain([], folder);
+    const report = readFileSync(join(folder.root, 'strat/experiments.md'), 'utf-8');
+    for (const name of names) {
+        assert.equal(report.includes(`\n## ${name} - `), true, name);
+    }
+    assert.match(report, /; most on the wound strings: yes - /);
+    assert.match(report, /; most on the wound strings: no - /);
+    assert.match(report, /\| contacts down \| .* E2 0 ff: \d+ -> \d+/);
+    assert.match(report, /; most from the neck pickup's poles on 2 of 2 - /);
+
+    // An experiment by its name - its report is printed, not written
+    writeFileSync(join(folder.root, 'strat/experiments.md'), '');
+    folder.lines.length = 0;
+    experimentsMain(['nut-lossier'], folder);
+    assert.match(folder.lines.join('\n'), /Audible: the largest change/);
+    assert.equal(readFileSync(join(folder.root, 'strat/experiments.md'), 'utf-8'), '');
+});
+
+
+test('limits', async (context) => {
+    const folder = measureFolder(context, ['strat/instruments/strat.json']);
+    const committed = JSON.parse(readFileSync(join(projectRoot, 'measure/strat/limits.json'), 'utf-8')).limits;
+    const played = JSON.parse(readFileSync(join(projectRoot, 'measure/strat/limitsPlayed.json'), 'utf-8')).limits;
+
+    // The first string's first and last notes' limits, computed - they're the committed ones. (The cache's others are
+    // deleted.)
+    const small = {...folder, 'strings': [0], 'frets': [0, 21]};
+    mkdirSync(join(process.env.STRAT_CACHE, 'limits'));
+    writeFileSync(join(process.env.STRAT_CACHE, 'limits/old.json'), '');
+    await limitsMain([], small);
+    assert.deepEqual(readJSON(folder, 'limits.json').limits, [[committed[0][0], committed[0][21]]]);
+    assert.deepEqual(readJSON(folder, 'limitsPlayed.json').limits, [[played[0][0], played[0][21]]]);
+    assert.equal(existsSync(join(process.env.STRAT_CACHE, 'limits/old.json')), false);
+    assert.equal(folder.lines[0], 'the range\'s limits: computed again (no record)');
+    assert.equal(folder.lines.at(-1), 'the instrument file\'s limits differ - run with --write');
+
+    // Written into the instrument's file - computed again, from the cache
+    await limitsMain(['--write', '--limits'], small);
+    assert.equal(contactLimitsStatus(), 'computed again, on request');
+    const {contactLimit} = readJSON(folder, 'instruments/strat.json').parts.frets.constants;
+    assert.deepEqual(contactLimit.value, [[committed[0][0], committed[0][21]]]);
+
+    // The record's, and an input changed
+    folder.lines.length = 0;
+    await limitsMain([], small);
+    assert.equal(folder.lines[0], 'the range\'s limits: the record\'s (its inputs\' hash matches)');
+    assert.equal(folder.lines.at(-1), 'the instrument file\'s limits are these');
+    writeJSON(folder, 'limits.json', {'inputs': 'other', 'limits': []});
+    const options = {'folder': join(folder.root, 'strat/'), 'strings': [0], 'frets': [0]};
+    assert.deepEqual(await contactLimits(readInstrument(instrumentPath('strat')), options), [[committed[0][0]]]);
+    assert.equal(contactLimitsStatus(), 'computed again (an input changed)');
+});
+
+
+test('plainloss', (context) => {
+    const folder = measureFolder(context, ['strat/instruments/strat.json', 'strat/benchmarks/zollner-wire.json']);
+    plainlossMain([], folder);
+    assert.match(folder.lines[0], /^the wire: f0 155\.1 Hz/);
+    assert.match(folder.lines[1], /6\.721e-8 m\/N/);
+});
+
+
+test('plectrum', (context) => {
+    // The benchmark's setup is fitted already - its file's values are kept, to their digits
+    const benchmark = 'benchmarks/brauchler2020-plectrum.json', player = 'instruments/players/default.json';
+    const folder = measureFolder(context, ['strat/instruments/strat.json', `strat/${player}`, `strat/${benchmark}`]);
+    const constantsOf = ({setup}) => setup.parts.plectrum.constants;
+    const {pickAngle} = constantsOf(readJSON(folder, benchmark));
+    plectrumMain([], folder);
+    assert.match(folder.lines[0], /^angle -\d+\.\d\d degrees, .* 1 plucks\)$/);
+    assert.equal(constantsOf(readJSON(folder, benchmark)).pickAngle.value.toFixed(3), pickAngle.value.toFixed(3));
+
+    // A pluck's angle and depth, found from others
+    const {setup, measured} = readJSON(folder, benchmark);
+    const {cost, pluck, runs} = fitPluck(new Instrument(setup), measured, {'angle': -26, 'depth': 0.000045});
+    assert.equal(cost < 0.3 && runs > 1, true);
+    assert.equal(Math.abs(pluck.force - measured.force) < 0.01, true);
+
+    // A dynamic's depth - a harder pluck is deeper
+    const spec = readJSON(folder, player);
+    const {pluckForce} = spec.parts.player.constants;
+    pluckForce.value = {'pp': 1.5};
+    pluckForce.uncertainty.ranges = {'pp': [1]};
+    writeJSON(folder, player, spec);
+    plectrumMain(['--depths'], folder);
+    const {pickDepth} = readJSON(folder, player).parts.plectrum.constants;
+    assert.equal(pickDepth.uncertainty.ranges.pp[0] > 0 && pickDepth.uncertainty.ranges.pp[0] < pickDepth.value.pp, true);
+});
+
+
+test('takes', async (context) => {
+    assert.deepEqual(parseTake('twang_bb3_mf_rr2.wav'), {'file': 'twang_bb3_mf_rr2.wav', 'note': 46, 'dynamic': 'mf', 'take': 2});
+    assert.equal(parseTake('readme.txt'), null);
+    assert.deepEqual(placeOf([64, 59, 55, 50, 45, 40], 46), [4, 1]);
+
+    // A guitar that is the modeled one, plucked twice - the modeled guitar is as near to its takes as they're to each
+    // other, and the measured guitar isn't
+    const folder = measureFolder(context, ['strat/instruments/strat.json']);
+    const strat = readInstrument(instrumentPath('strat'));
+    [1, 1.02].forEach((scale, index) => {
+        const {samples} = renderNote(strat, 0, 0, null, {'force': scale * FORCES.mf, 'seconds': 3.2, 'refuse': false});
+        const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+        writePcm24(join(folder.root, `strat/takes/dl/twang_e5_mf_rr${index + 1}.wav`), samples.map((value) => 0.9 * value / peak), 44100);
+    });
+    writeFileSync(join(folder.root, 'strat/takes/dl/readme.txt'), '');
+    await takesMain([], folder);
+    const {notes, rows} = readJSON(folder, 'takes/takes.json');
+    assert.equal(notes, 1);
+    assert.equal(rows['take against take'].spectrum[0] < 1, true);
+    assert.equal(rows['the modeled guitar'].spectrum[0] < 1, true);
+    assert.equal(rows['the measured guitar'].spectrum[0] > 2, true);
+    assert.equal(folder.lines.length, 6);
+});
+
+
+test('terminations', (context) => {
+    const folder = measureFolder(context, ['strat/instruments/strat.json']);
+    mkdirSync(join(folder.root, 'strat/inputs'));
+    cpSync(join(projectRoot, 'measure/strat/inputs'), join(folder.root, 'strat/inputs'), {'recursive': true});
+    const path = join(folder.root, 'strat/instruments/strat.json'), text = readFileSync(path, 'utf-8');
+    terminationsMain([], folder);
+    assert.equal(folder.lines.at(-1), 'the instrument file\'s tables are these');
+
+    // Written again - the same values
+    const spec = JSON.parse(text);
+    spec.parts.nut.constants.nutTable.value = [];
+    writeJSON(folder, 'instruments/strat.json', spec);
+    folder.lines.length = 0;
+    terminationsMain([], folder);
+    assert.equal(folder.lines.at(-1), 'the instrument file\'s tables differ - run with --write');
+    terminationsMain(['--write'], folder);
+    assert.deepEqual(readJSON(folder, 'instruments/strat.json').parts.nut.constants.nutTable.value,
+        JSON.parse(text).parts.nut.constants.nutTable.value);
+    assert.equal(existsSync(path), true);
+});

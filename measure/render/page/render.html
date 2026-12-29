@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<script type="importmap">{"imports": {"bare-script/": "/node_modules/bare-script/"}}</script>
+<script type="module">
+import * as library from '/lib/index.js';
+import {renderPage} from './render.js';
+renderPage(library, window);
+</script>

@@ -13,19 +13,23 @@ import {symmetricEigen} from '../eigen.js';
 
 export function magnetSplit(inst, ix, fret, partials = [1, 2, 3], options = {}) {
     const {poles = null, ...modeOptions} = options;
-    const {s, L, modes} = noteModes(inst, ix, fret, {'noLoss': true, ...modeOptions});
+    const {'s': str, 'L': length, modes} = noteModes(inst, ix, fret, {'noLoss': true, ...modeOptions});
     const counted = poles === null ? null : poles.filter((name) => inst.has(name)).map((name) => inst.value(name)[ix]);
-    const pulls = magnetPulls(inst, ix, fret).map((pull) => (counted === null || counted.includes(pull.x) ? pull : {...pull, 'stiffness': 0}));
+    const pulls = magnetPulls(inst, ix, fret).map((pull) => (
+        counted === null || counted.includes(pull.x) ? pull : {...pull, 'stiffness': 0}
+    ));
     const zModes = modes.filter((mode) => mode.direction === 'z');
-    const mass = s.mu * L / 2;
+    const mass = str.mu * length / 2;
     // The modes' stiffness over their mass (each mode's own, omega^2, and the poles' springs between them)
     const shapes = pulls.map((pull) => zModes.map((mode) => Math.sin(mode.k * pull.x)));
-    const matrix = zModes.map((mi, i) => zModes.map((mj, j) => (i === j ? mi.omega ** 2 : 0) +
-        pulls.reduce((sum, pull, px) => sum + pull.stiffness / mass * shapes[px][i] * shapes[px][j], 0)));
+    const matrix = zModes.map((mi, row) => zModes.map((mj, column) => (row === column ? mi.omega ** 2 : 0) +
+        pulls.reduce((sum, pull, px) => sum + pull.stiffness / mass * shapes[px][row] * shapes[px][column], 0)));
     const {values} = symmetricEigen(matrix, false);
-    return partials.map((n) => {
-        const mode = zModes[n - 1];
-        const nearest = [...values].reduce((a, b) => (Math.abs(b - mode.omega ** 2) < Math.abs(a - mode.omega ** 2) ? b : a));
-        return {n, 'frequency': mode.frequency, 'shift': (Math.sqrt(nearest) - mode.omega) / (2 * Math.PI)};
+    return partials.map((number) => {
+        const mode = zModes[number - 1];
+        const nearest = [...values].reduce((best, other) => (
+            Math.abs(other - mode.omega ** 2) < Math.abs(best - mode.omega ** 2) ? other : best
+        ));
+        return {'n': number, 'frequency': mode.frequency, 'shift': (Math.sqrt(nearest) - mode.omega) / (2 * Math.PI)};
     });
 }

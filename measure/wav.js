@@ -2,6 +2,7 @@
 // downloaded), and raw 32-bit floats (".f32")
 import {SR, peakOf} from './dsp.js';
 import {readFileSync, writeFileSync} from 'node:fs';
+import {Buffer} from 'node:buffer';
 
 
 // A WAV file's bytes, its format, and where its samples are
@@ -9,7 +10,10 @@ function wavData(path) {
     const data = readFileSync(path);
     let offset = 12, channels = 1, bits = 16;
     while (data.toString('latin1', offset, offset + 4) !== 'data') {
-        if (data.toString('latin1', offset, offset + 4) === 'fmt ') { channels = data.readUInt16LE(offset + 10); bits = data.readUInt16LE(offset + 22); }
+        if (data.toString('latin1', offset, offset + 4) === 'fmt ') {
+            channels = data.readUInt16LE(offset + 10);
+            bits = data.readUInt16LE(offset + 22);
+        }
         offset += 8 + data.readUInt32LE(offset + 4);
     }
     return {data, channels, bits, 'start': offset + 8, 'length': Math.floor(data.readUInt32LE(offset + 4) / (bits / 8) / channels)};

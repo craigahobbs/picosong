@@ -27,10 +27,10 @@ function generator(seed) {
     let state = seed >>> 0;
     return () => {
         state = (state + 0x6D2B79F5) >>> 0;
-        let t = state;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        let mixed = state;
+        mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
+        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+        return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
     };
 }
 
@@ -41,11 +41,13 @@ export function realizations(inst, count, seed = 1) {
         const overrides = {};
         for (const [name, jitter] of Object.entries(GESTURE_JITTER)) {
             const value = inst.value(name);
-            const move = (v) => {
-                const u = 2 * random() - 1;
-                return jitter.relative ? v * (1 + jitter.relative * u) : v + jitter.absolute * u;
+            const move = (from) => {
+                const offset = 2 * random() - 1;
+                return jitter.relative ? from * (1 + jitter.relative * offset) : from + jitter.absolute * offset;
             };
-            overrides[name] = typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, v]) => [key, move(v)])) : move(value);
+            overrides[name] = typeof value === 'object'
+                ? Object.fromEntries(Object.entries(value).map(([key, field]) => [key, move(field)]))
+                : move(value);
         }
         out.push(inst.with({overrides}));
     }
@@ -61,26 +63,26 @@ export function strikeRegime(strikes, spans) {
 
 // The mean of numbers that aren't null (null, if all are)
 function mean(values) {
-    const known = values.filter((v) => v !== null && v !== undefined);
-    return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
+    const known = values.filter((value) => value !== null && value !== undefined);
+    return known.length ? known.reduce((sum, value) => sum + value, 0) / known.length : null;
 }
 
 export function meanDescription(descriptions) {
     const [first] = descriptions;
     const at = (pick) => mean(descriptions.map(pick));
     return {
-        'f1': at((d) => d.f1),
-        'glide': first.glide.map((_, k) => at((d) => d.glide[k])),
-        'B': at((d) => d.B),
-        'partials': first.partials.map((p, px) => ({
-            'n': p.n, 'f': p.f,
-            'levels': p.levels.map((_, k) => at((d) => d.partials[px].levels[k])),
-            'decay1': at((d) => d.partials[px].decay1),
-            'decay2': at((d) => d.partials[px].decay2)
+        'f1': at((description) => description.f1),
+        'glide': first.glide.map((unused, ix) => at((description) => description.glide[ix])),
+        'B': at((description) => description.B),
+        'partials': first.partials.map((partial, px) => ({
+            'n': partial.n, 'f': partial.f,
+            'levels': partial.levels.map((unused, ix) => at((description) => description.partials[px].levels[ix])),
+            'decay1': at((description) => description.partials[px].decay1),
+            'decay2': at((description) => description.partials[px].decay2)
         })),
-        'level': at((d) => d.level),
-        'ear': first.ear.map((span, sx) => span.map((_, bx) => at((d) => d.ear[sx][bx]))),
-        'strikes': first.strikes === null ? null : first.strikes.map((_, k) => at((d) => d.strikes[k])),
+        'level': at((description) => description.level),
+        'ear': first.ear.map((span, sx) => span.map((unused, bx) => at((description) => description.ear[sx][bx]))),
+        'strikes': first.strikes === null ? null : first.strikes.map((unused, ix) => at((description) => description.strikes[ix])),
         'realizations': descriptions.length
     };
 }

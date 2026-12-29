@@ -25,6 +25,9 @@ from the part's construction, a maker's specification, typical of its kind, or o
 - "name" - the instrument file's name
 - "values" - each constant's value, by name (SI units - the instrument file gives each one's unit)
 - "on" - each part's switch, by name`;
-    log('bytes', spliceData('electricGuitarModel', {'name': 'electricGuitarModelData', doc, 'type': 'Object', 'text': valueText(data)}, lib));
+    log(
+        'bytes',
+        spliceData('electricGuitarModel', {'name': 'electricGuitarModelData', doc, 'type': 'Object', 'text': valueText(data)}, lib)
+    );
 }
 runScript(import.meta, main);

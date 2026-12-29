@@ -16,8 +16,8 @@ forces) is its `setupUncertain`, whose ends the run reports. A part that the mod
 an experiment out - its error is the next job (rule 9).
 
 A benchmark whose measurement is a signal that the run must describe as it describes the model's (`issanchou2018-frets`:
-a string's displacement as it strikes frets) has a folder of its own: `fetch.sh` fetches the published signals into
-`../cache/` (checked by their SHA-256 - they aren't committed), and `measured.js` describes them (`../strike.js`)
+a string's displacement as it strikes frets) has a folder of its own: `node ../fetch.js strat/benchmarks/issanchou2018` fetches the published signals into
+its `dl/` (checked by their SHA-256, in its `urls.txt` - they aren't committed), and `measured.js` describes them (`../strike.js`)
 into the benchmark's `measured.analysis` - the run reads only that. Where the paper's own simulation is published, it's
 described too (`analysisSimulated`) - the model class's reference, which tells an error of the class from an error of
 the engine.

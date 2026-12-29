@@ -8,22 +8,22 @@ export function measuredB(samples, f1) {
     const mag = spectrum(samples, start, size, pad);
     const first = peakNear(mag, bin, f1, 0.03 * f1);
     const found = [[1, first.frequency]];
-    let B = 0;
-    for (let n = 2; n <= 30 && n * first.frequency < 8000; n++) {
-        const expected = n * first.frequency * Math.sqrt((1 + B * n * n) / (1 + B));
+    let inharmonicity = 0;
+    for (let number = 2; number <= 30 && number * first.frequency < 8000; number++) {
+        const expected = number * first.frequency * Math.sqrt((1 + inharmonicity * number * number) / (1 + inharmonicity));
         const peak = peakNear(mag, bin, expected, 0.25 * first.frequency);
         // (a partial within 50 dB of the fundamental's - a comb's notch is noise)
-        if (peak && peak.amplitude > first.amplitude * 10 ** (-50 / 20)) { found.push([n, peak.frequency]); }
-        if (found.length >= 4) { B = fitB(found); }
+        if (peak && peak.amplitude > first.amplitude * 10 ** (-50 / 20)) { found.push([number, peak.frequency]); }
+        if (found.length >= 4) { inharmonicity = fitB(found); }
     }
     return found.length >= 6 ? fitB(found) : null;
 }
 function fitB(found) {
     const [[, f1]] = found;
-    const xs = found.map(([n]) => n * n), ys = found.map(([n, f]) => (f / (n * f1)) ** 2);
-    const mx = xs.reduce((s, x) => s + x, 0) / xs.length, my = ys.reduce((s, y) => s + y, 0) / ys.length;
+    const xs = found.map(([number]) => number * number), ys = found.map(([number, frequency]) => (frequency / (number * f1)) ** 2);
+    const mx = xs.reduce((sum, value) => sum + value, 0) / xs.length, my = ys.reduce((sum, value) => sum + value, 0) / ys.length;
     let sxy = 0, sxx = 0;
-    xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; });
+    xs.forEach((value, ix) => { sxy += (value - mx) * (ys[ix] - my); sxx += (value - mx) ** 2; });
     const slope = sxy / sxx;
     return Math.max(0, slope / (1 - slope));
 }

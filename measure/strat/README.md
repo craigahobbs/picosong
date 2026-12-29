@@ -563,7 +563,7 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `fidelity.js` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
   agrees with the exact one) - each played note against the exact render of it, in hearing's units
 - `takes.js` - the goal's measure (`PLAN.md`): two plucks of a real note against each other, and the measured and the modeled
-  guitars against them -> `takes/takes.json` (the recordings aren't kept: `python3 ../fetchall.py takes` downloads them)
+  guitars against them -> `takes/takes.json` (the recordings aren't kept: `node ../fetch.js strat/takes` downloads them)
 - `benchmark.js` - the benchmarks' evaluators, one for each kind of experiment, and a case's verdict
 - `strike.js` - a signal benchmark's description: a recorded displacement (WAV), its fundamental traced over time
   (`glide`), and its analyzer band levels over a span (`bands`) - the same for the model's

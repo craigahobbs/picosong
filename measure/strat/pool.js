@@ -6,15 +6,16 @@
 // a regime's pluck (worker.js)
 
 import {existsSync, readFileSync, readdirSync, rmSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {cpus} from 'node:os';
 import {Worker} from 'node:worker_threads';
+import {cpus} from 'node:os';
+import {createHash} from 'node:crypto';
+import {env} from 'node:process';
 
 const HERE = new URL('.', import.meta.url).pathname;
 // The caches' folder (STRAT_CACHE - a cold run's, say), and the workers' count: every core, or STRAT_WORKERS (1 - one
 // core, on request). The notes and the contact limits (limits.js) are each rendered by this many workers.
-export const CACHE_ROOT = process.env.STRAT_CACHE ? `${process.env.STRAT_CACHE.replace(/\/$/, '')}/` : `${HERE}cache/`;
-export const poolSize = () => Number(process.env.STRAT_WORKERS) || cpus().length;
+export const CACHE_ROOT = env.STRAT_CACHE ? `${env.STRAT_CACHE.replace(/\/$/, '')}/` : `${HERE}cache/`;
+export const poolSize = () => Number(env.STRAT_WORKERS) || cpus().length;
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
 // The files that make a note's description - their hashes are its cache key's
@@ -47,11 +48,14 @@ export function createPool({seconds}) {
             const path = `${CACHE_ROOT}notes/${key}.json`;
             used.add(`${key}.json`);
             if (existsSync(path)) { cached += 1; return Promise.resolve(JSON.parse(readFileSync(path, 'utf8'))); }
-            if (waiting.has(key)) { return new Promise((resolve) => waiting.get(key).push(resolve)); }
+            if (waiting.has(key)) { return new Promise((resolve) => { waiting.get(key).push(resolve); }); }
             rendered += 1;
             return new Promise((resolve) => {
                 waiting.set(key, [resolve]);
-                queue.push({'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], 'on': [...variant.onParts], 'unvalidated': variant.unvalidated, ix, fret, dynamic, seconds, key});
+                queue.push({
+                    'spec': variant.spec, 'overrides': variant.overrides, 'off': [...variant.off], 'on': [...variant.onParts],
+                    'unvalidated': variant.unvalidated, ix, fret, dynamic, seconds, key
+                });
                 pump();
             });
         },

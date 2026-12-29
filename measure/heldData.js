@@ -39,14 +39,14 @@ const fewestHarmonics = (row) => Math.min(...row.map(([levels]) => levels.length
 //
 
 // A recorded note's measurements in the data's form
-function encodeNote(m) {
-    const first = m.noise.findIndex((v, ix) => v !== null || m.attackNoise[ix] !== null);
-    const noise = m.noise.slice(first).map((v) => (v === null ? -99 : Math.round(v + NOISE_BIAS)));
+function encodeNote(take) {
+    const first = take.noise.findIndex((value, ix) => value !== null || take.attackNoise[ix] !== null);
+    const noise = take.noise.slice(first).map((value) => (value === null ? -99 : Math.round(value + NOISE_BIAS)));
     return [
-        m.harmonics.map(([level]) => Math.round(level)),
-        m.harmonics.map(([, attack]) => Math.round(10 * Math.min(attack, 1.5 * m.attack) / Math.max(m.attack, 0.02))),
-        m.harmonics.map(([, , , fast]) => Math.round(Math.min(fast, 8))),
-        first, noise, m.attackNoise.slice(first).map((v, ix) => (v === null ? noise[ix] : Math.round(v + NOISE_BIAS)))
+        take.harmonics.map(([level]) => Math.round(level)),
+        take.harmonics.map(([, attack]) => Math.round(10 * Math.min(attack, 1.5 * take.attack) / Math.max(take.attack, 0.02))),
+        take.harmonics.map(([, , , fast]) => Math.round(Math.min(fast, 8))),
+        first, noise, take.attackNoise.slice(first).map((value, ix) => (value === null ? noise[ix] : Math.round(value + NOISE_BIAS)))
     ];
 }
 
@@ -64,25 +64,29 @@ function encodeNote(m) {
  */
 export function recordedTable(notes, low, high, log, openOf = null) {
     const pick = (note, dynamic) => {
-        const candidates = notes.filter((n) => n.dynamic === dynamic && n.note === note && n.seconds >= 0.7);
+        const candidates = notes.filter((take) => take.dynamic === dynamic && take.note === note && take.seconds >= 0.7);
         if (candidates.length === 0) { return null; }
-        const preferred = candidates.filter((n) => openOf === null || n.open === openOf(note));
+        const preferred = candidates.filter((candidate) => openOf === null || candidate.open === openOf(note));
         // (a note that isn't recorded on its string is the recorded one that's nearest its string's open note)
-        const pool = preferred.length > 0 ? preferred : [candidates.toSorted((a, b) => b.open - a.open)[0]];
-        return pool.toSorted((a, b) => Math.abs(a.cents) - Math.abs(b.cents))[0];
+        const pool = preferred.length > 0
+            ? preferred
+            : [candidates.toSorted((candidate1, candidate2) => candidate2.open - candidate1.open)[0]];
+        return pool.toSorted((candidate1, candidate2) => Math.abs(candidate1.cents) - Math.abs(candidate2.cents))[0];
     };
 
     // A note at another dynamic, adjusted to a dynamic - by the mean, over the notes recorded at both, of each harmonic's
     // level's difference
-    const adjusted = (m, to, from) => {
+    const adjusted = (take, to, from) => {
         const differences = [];
         for (let note = low; note <= high; note++) {
-            const [a, b] = [pick(note, to), pick(note, from)];
-            if (a === null || b === null) { continue; }
-            a.harmonics.slice(0, b.harmonics.length).forEach(([level], ix) => (differences[ix] ??= []).push(level - b.harmonics[ix][0]));
+            const [toTake, fromTake] = [pick(note, to), pick(note, from)];
+            if (toTake === null || fromTake === null) { continue; }
+            toTake.harmonics.slice(0, fromTake.harmonics.length).forEach(([level], ix) => {
+                (differences[ix] ??= []).push(level - fromTake.harmonics[ix][0]);
+            });
         }
         const deltas = differences.map(mean);
-        return {...m, 'harmonics': m.harmonics.map(([level, ...rest], ix) => [level + (deltas[ix] ?? deltas.at(-1) ?? 0), ...rest])};
+        return {...take, 'harmonics': take.harmonics.map(([level, ...rest], ix) => [level + (deltas[ix] ?? deltas.at(-1) ?? 0), ...rest])};
     };
 
     const report = [];
@@ -90,15 +94,17 @@ export function recordedTable(notes, low, high, log, openOf = null) {
     for (let note = low; note <= high; note++) {
         const row = DYNAMICS.map((dynamic, ixDynamic) => {
             let from = dynamic;
-            let m = pick(note, dynamic);
-            for (let away = 1; m === null && away < 4; away++) { m = pick(note - away, dynamic) ?? pick(note + away, dynamic); }
-            if (m === null) {
-                const others = DYNAMICS.toSorted((x, y) => Math.abs(DYNAMICS.indexOf(x) - ixDynamic) - Math.abs(DYNAMICS.indexOf(y) - ixDynamic));
+            let take = pick(note, dynamic);
+            for (let away = 1; take === null && away < 4; away++) { take = pick(note - away, dynamic) ?? pick(note + away, dynamic); }
+            if (take === null) {
+                const awayOf = (other) => Math.abs(DYNAMICS.indexOf(other) - ixDynamic);
+                const others = DYNAMICS.toSorted((dynamic1, dynamic2) => awayOf(dynamic1) - awayOf(dynamic2));
                 from = others.find((other) => pick(note, other) !== null);
-                m = adjusted(pick(note, from), dynamic, from);
+                take = adjusted(pick(note, from), dynamic, from);
             }
-            report.push(`${noteName(note)}.${dynamic}${m.note === note ? '' : `<${noteName(m.note)}`}${from === dynamic ? '' : `<${from}`}:${m.string}${m.cents >= 0 ? '+' : ''}${m.cents.toFixed(0)}`);
-            return encodeNote(m);
+            const takenFrom = `${take.note === note ? '' : `<${noteName(take.note)}`}${from === dynamic ? '' : `<${from}`}`;
+            report.push(`${noteName(note)}.${dynamic}${takenFrom}:${take.string}${take.cents >= 0 ? '+' : ''}${take.cents.toFixed(0)}`);
+            return encodeNote(take);
         });
         table.push(trimHarmonics(row, fewestHarmonics(row)));
     }
@@ -112,26 +118,28 @@ export function recordedTable(notes, low, high, log, openOf = null) {
 //
 
 // A recorded note's measurements, unrounded, with all the noise's bands (null for none)
-export function measureTake(m, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
-    const noise = m.noise.map((v) => (v === null ? null : v + noiseBias));
+export function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
+    const noise = take.noise.map((value) => (value === null ? null : value + noiseBias));
     return {
-        'levels': m.harmonics.map(([level]) => level),
-        'attacks': m.harmonics.map(([, attack]) => 10 * Math.min(attack, 1.5 * m.attack) / Math.max(m.attack, 0.02)),
-        'fasts': m.harmonics.map(([, , , fast]) => Math.min(fast, fastMax)),
-        noise, 'attackNoise': m.attackNoise.map((v, ix) => (v === null ? noise[ix] : v + noiseBias))
+        'levels': take.harmonics.map(([level]) => level),
+        'attacks': take.harmonics.map(([, attack]) => 10 * Math.min(attack, 1.5 * take.attack) / Math.max(take.attack, 0.02)),
+        'fasts': take.harmonics.map(([, , , fast]) => Math.min(fast, fastMax)),
+        noise, 'attackNoise': take.attackNoise.map((value, ix) => (value === null ? noise[ix] : value + noiseBias))
     };
 }
 
 // The measurements between two notes' - a harmonic or a band that one of them hasn't is the other's, or (a harmonic) fades
 // away
-export function between(a, b, fraction) {
-    const lerp = (x, y) => {
-        if (x === null) { return y; }
-        return y === null ? x : x + (y - x) * fraction;
+export function between(take1, take2, fraction) {
+    const lerp = (value1, value2) => {
+        if (value1 === null) { return value2; }
+        return value2 === null ? value1 : value1 + (value2 - value1) * fraction;
     };
-    const count = Math.max(a.levels.length, b.levels.length);
-    const harmonics = (key, missing) => Array.from({'length': count}, (unused, ix) => lerp(a[key][ix] ?? missing, b[key][ix] ?? missing));
-    const bands = (key) => Array.from({'length': BANDS}, (unused, ix) => lerp(a[key][ix], b[key][ix]));
+    const count = Math.max(take1.levels.length, take2.levels.length);
+    const harmonics = (key, missing) => (
+        Array.from({'length': count}, (unused, ix) => lerp(take1[key][ix] ?? missing, take2[key][ix] ?? missing))
+    );
+    const bands = (key) => Array.from({'length': BANDS}, (unused, ix) => lerp(take1[key][ix], take2[key][ix]));
     return {
         'levels': harmonics('levels', -99), 'attacks': harmonics('attacks', 10), 'fasts': harmonics('fasts', 0),
         'noise': bands('noise'), 'attackNoise': bands('attackNoise')
@@ -140,19 +148,21 @@ export function between(a, b, fraction) {
 
 // The recorded notes (in order) around a note, and its measurements - between theirs, by pitch
 export function atNote(recorded, note, options) {
-    const below = recorded.findLast((n) => n.note <= note) ?? recorded[0];
-    const above = recorded.find((n) => n.note >= note) ?? recorded.at(-1);
+    const below = recorded.findLast((take) => take.note <= note) ?? recorded[0];
+    const above = recorded.find((take) => take.note >= note) ?? recorded.at(-1);
     const fraction = above.note === below.note ? 0 : (note - below.note) / (above.note - below.note);
-    return {'m': between(measureTake(below, options), measureTake(above, options), fraction), below, above};
+    return {'take': between(measureTake(below, options), measureTake(above, options), fraction), below, above};
 }
 
 // The note's harmonics - those below 12 kHz, at most "most"
-export const harmonicCount = (note, most = 48, frequency = noteFrequency(note)) => Math.max(1, Math.min(most, Math.floor(12000 / frequency)));
+export const harmonicCount = (note, most = 48, frequency = noteFrequency(note)) => (
+    Math.max(1, Math.min(most, Math.floor(12000 / frequency)))
+);
 
 // Measurements in the data's form - the note's first harmonics (a level past a recorded note's harmonics is -99)
 export function encodeTake({levels, attacks, fasts, noise, attackNoise}, count) {
-    const first = noise.findIndex((v, ix) => v !== null || attackNoise[ix] !== null);
-    const band = (v) => (v === null ? -99 : Math.round(v));
+    const first = noise.findIndex((value, ix) => value !== null || attackNoise[ix] !== null);
+    const band = (value) => (value === null ? -99 : Math.round(value));
     return [
         levels.slice(0, count).map(Math.round), attacks.slice(0, count).map(Math.round), fasts.slice(0, count).map(Math.round),
         first, noise.slice(first).map(band), attackNoise.slice(first).map(band)
@@ -186,18 +196,18 @@ export const takeNames = (below, above) => `${noteName(below.note)}${below.note 
  * @returns {Array[]}
  */
 export function oneDynamicTable(notes, low, high, other, log) {
-    const recorded = notes.toSorted((a, b) => a.note - b.note);
+    const recorded = notes.toSorted((take1, take2) => take1.note - take2.note);
     const report = [];
     const table = [];
     for (let note = low; note <= high; note++) {
-        const {m, below, above} = atNote(recorded, note);
-        const count = Math.min(harmonicCount(note), m.levels.length);
+        const {take, below, above} = atNote(recorded, note);
+        const count = Math.min(harmonicCount(note), take.levels.length);
         table.push([0, 1, 2].map((dynamic) => {
             const {levels, noise} = dynamicDifference(other, note, dynamic);
-            const moved = (v) => (v === null ? null : v + noise);
+            const moved = (value) => (value === null ? null : value + noise);
             return encodeTake({
-                ...m, 'levels': m.levels.map((level, ix) => (level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1)))),
-                'noise': m.noise.map(moved), 'attackNoise': m.attackNoise.map(moved)
+                ...take, 'levels': take.levels.map((level, ix) => (level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1)))),
+                'noise': take.noise.map(moved), 'attackNoise': take.attackNoise.map(moved)
             }, count);
         }));
         report.push(`${noteName(note)}:${takeNames(below, above)}`);
@@ -214,7 +224,7 @@ export function dynamicDifference({low, notes}, note, dynamic) {
     for (let near = note - NEAR; near <= note + NEAR; near++) {
         const row = notes[Math.min(Math.max(near - low, 0), notes.length - 1)];
         const [levels, , , first, bands] = row[dynamic];
-        const [mfLevels, , , mfFirst, mfBands] = row[1];
+        const [, [mfLevels, , , mfFirst, mfBands]] = row;
         levels.forEach((level, ix) => {
             harmonics[ix] ??= [];
             if (level > -99 && mfLevels[ix] > -99) { harmonics[ix].push(level - mfLevels[ix]); }

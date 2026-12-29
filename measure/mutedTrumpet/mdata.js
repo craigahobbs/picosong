@@ -23,12 +23,14 @@ is the nearest's.
 
 export function main(args, context) {
     const {root, log, ...rest} = scriptContext(context);
-    const notes = JSON.parse(readFileSync(`${root}/mutedTrumpet/notes.json`, 'utf-8')).toSorted((a, b) => a.note - b.note);
+    const notes = JSON.parse(readFileSync(`${root}/mutedTrumpet/notes.json`, 'utf-8')).toSorted((note1, note2) => note1.note - note2.note);
     const [soft, loud] = ['_v1_', '_v3_'].map((take) => notes.filter(({name}) => name.includes(take)));
     const table = [];
     for (let note = LOW; note <= HIGH; note++) {
-        const [pp, ff] = [soft, loud].map((takes) => atNote(takes, note).m);
-        table.push(takeRow([pp, between(pp, ff, 0.5), ff].map((m) => encodeTake(m, Math.min(harmonicCount(note), m.levels.length)))));
+        const [pp, ff] = [soft, loud].map((takes) => atNote(takes, note).take);
+        table.push(takeRow([pp, between(pp, ff, 0.5), ff].map(
+            (take) => encodeTake(take, Math.min(harmonicCount(note), take.levels.length))
+        )));
     }
     log(`${noteName(LOW)}-${noteName(HIGH)} from`, soft.map(({note}) => noteName(note)).join(' '));
     writeHeld('mutedTrumpet', DOC, LOW, table, {...rest, log});

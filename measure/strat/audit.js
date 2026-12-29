@@ -14,13 +14,13 @@ const LOSSES = ['air', 'internal', 'bridge', 'neck', 'stop'];
 // A note's losses' shares (of 1, in the order of LOSSES) of the energy that its partials from one to another lose - the
 // mf pluck's
 export function lossShares(inst, ix, fret, from, to) {
-    const {s, L, modes} = noteModes(inst, ix, fret);
+    const {'s': str, 'L': length, modes} = noteModes(inst, ix, fret);
     const at = inst.value('pluckPosition'), force = inst.value('pluckForce').mf, angle = inst.value('releaseAngle') * Math.PI / 180;
     const sums = LOSSES.map(() => 0);
-    for (const mode of modes.filter(({n}) => n >= from && n <= to)) {
+    for (const mode of modes.filter(({'n': number}) => number >= from && number <= to)) {
         const part = mode.direction === 'z' ? Math.sin(angle) : Math.cos(angle);
-        const deflection = force * part * Math.sin(mode.k * at) / (s.mu * L / 2 * mode.omega ** 2);
-        const energy = 0.5 * s.mu * L / 2 * mode.omega ** 2 * deflection ** 2;
+        const deflection = force * part * Math.sin(mode.k * at) / (str.mu * length / 2 * mode.omega ** 2);
+        const energy = 0.5 * str.mu * length / 2 * mode.omega ** 2 * deflection ** 2;
         LOSSES.forEach((name, lx) => { sums[lx] += energy * mode.losses[name] / mode.sigma; });
     }
     const total = sums.reduce((sum, share) => sum + share, 0);
@@ -35,7 +35,8 @@ export function main(args, context) {
     for (const fret of [0, 5]) {
         NAMES.forEach((name, ix) => {
             const shares = [[1, Infinity], [1, 1], [2, 5]].map(([from, to]) => lossShares(inst, ix, fret, from, to));
-            log(`| ${name} fret ${fret} | ${LOSSES.map((loss, lx) => shares.map((list) => `${(100 * list[lx]).toFixed(0)}%`).join(', ')).join(' | ')} |`);
+            log(`| ${name} fret ${fret} | ` +
+                `${LOSSES.map((loss, lx) => shares.map((list) => `${(100 * list[lx]).toFixed(0)}%`).join(', ')).join(' | ')} |`);
         });
     }
 }

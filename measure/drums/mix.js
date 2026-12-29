@@ -30,11 +30,12 @@ export function main(args, context) {
     mkdirSync(`${folder}/mix`, {'recursive': true});
     const files = readdirSync(`${folder}/wav`);
     for (const [name, [sound, mics]] of Object.entries(SOUNDS)) {
-        const layers = [...new Set(files.filter((f) => f.startsWith(`${sound}__`)).map((f) => Number(f.match(/_vl(\d+)_/)[1])))].sort((a, b) => a - b);
+        const layersOf = files.filter((entry) => entry.startsWith(`${sound}__`)).map((entry) => Number(entry.match(/_vl(\d+)_/)[1]));
+        const layers = [...new Set(layersOf)].sort((layer1, layer2) => layer1 - layer2);
         const peaks = [];
         for (const layer of layers) {
             const recorded = Object.entries(mics).map(([mic, level]) => {
-                const file = files.find((f) => f.startsWith(`${sound}__${mic}__`) && f.includes(`_vl${layer}_`));
+                const file = files.find((entry) => entry.startsWith(`${sound}__${mic}__`) && entry.includes(`_vl${layer}_`));
                 return [readMono(`${folder}/wav/${file}`), level];
             });
             const mix = recorded[0][0].map((unused, ix) => recorded.reduce((sum, [samples, level]) => sum + level * (samples[ix] ?? 0), 0));

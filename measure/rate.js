@@ -15,7 +15,7 @@ import {SR} from './dsp.js';
 // Blackman window, WIDTH of the slower rate's samples to a side - at the lower rate's half)
 const WIDTH = 64;
 export function resampled(samples, from, to) {
-    const divisor = (a, b) => (b ? divisor(b, a % b) : a);
+    const divisor = (value1, value2) => (value2 ? divisor(value2, value1 % value2) : value1);
     const [up, down] = [to / divisor(from, to), from / divisor(from, to)];
     const cutoff = Math.min(1, up / down);
     const reach = Math.ceil(WIDTH / cutoff);
@@ -24,11 +24,12 @@ export function resampled(samples, from, to) {
     const phases = Array.from({'length': up}, (unused, phase) => {
         const weights = new Float64Array(2 * reach + 1);
         let sum = 0;
-        for (let k = -reach; k <= reach; k++) {
-            const x = (k - phase / up) * cutoff;
-            const window = Math.abs(x) < WIDTH ? 0.42 + 0.5 * Math.cos(Math.PI * x / WIDTH) + 0.08 * Math.cos(2 * Math.PI * x / WIDTH) : 0;
-            weights[k + reach] = (x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)) * window;
-            sum += weights[k + reach];
+        for (let offset = -reach; offset <= reach; offset++) {
+            const position = (offset - phase / up) * cutoff;
+            const turn = Math.PI * position / WIDTH;
+            const window = Math.abs(position) < WIDTH ? 0.42 + 0.5 * Math.cos(turn) + 0.08 * Math.cos(2 * turn) : 0;
+            weights[offset + reach] = (position === 0 ? 1 : Math.sin(Math.PI * position) / (Math.PI * position)) * window;
+            sum += weights[offset + reach];
         }
         return weights.map((weight) => weight / sum);
     });
@@ -37,7 +38,9 @@ export function resampled(samples, from, to) {
         const at = Math.floor(ix * down / up);
         const weights = phases[(ix * down) % up];
         let value = 0;
-        for (let k = Math.max(-reach, -at); k <= Math.min(reach, samples.length - 1 - at); k++) { value += weights[k + reach] * samples[at + k]; }
+        for (let offset = Math.max(-reach, -at); offset <= Math.min(reach, samples.length - 1 - at); offset++) {
+            value += weights[offset + reach] * samples[at + offset];
+        }
         out[ix] = value;
     }
     return out;

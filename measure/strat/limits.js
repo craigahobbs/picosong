@@ -27,13 +27,13 @@
 //        node limits.js --write   -> written into instruments/strat.json (the frets part's constants)
 //        node limits.js --limits  -> computed again, whether or not the records' inputs match
 
-import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
-import {Worker, isMainThread, parentPort} from 'node:worker_threads';
-import {Instrument, readInstrument} from './instrument.js';
-import {createHash} from 'node:crypto';
 import {CACHE_ROOT, poolSize} from './pool.js';
-import {renderNote} from '../../lib/instruments/stringModel.js';
+import {Instrument, readInstrument} from './instrument.js';
+import {Worker, isMainThread, parentPort} from 'node:worker_threads';
+import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
+import {createHash} from 'node:crypto';
+import {renderNote} from '../../lib/instruments/stringModel.js';
 
 const HERE = new URL('.', import.meta.url).pathname;
 const CACHE = `${CACHE_ROOT}limits/`;
@@ -44,7 +44,7 @@ export const LIMIT_SECONDS = 5;
 const STEPS = 8;
 export const LIMIT_MARGIN = 0.9;
 // Every string (E4 first) and fret
-const STRINGS = [0, 1, 2, 3, 4, 5], FRETS = Array.from({'length': 22}, (_, fret) => fret);
+const STRINGS = [0, 1, 2, 3, 4, 5], FRETS = Array.from({'length': 22}, (unused, fret) => fret);
 const METHODS = {
     'range': {'record': 'limits.json', 'seconds': LIMIT_SECONDS, 'bracket': [0.1, 4]},
     // (the longest note that's played - lib/instruments/util.js's noteSecondsMax; the bracket's top, less the margin, is
@@ -61,7 +61,7 @@ function gestures(inst, method) {
     const angle = inst.spec.parts.player.constants.releaseAngle, position = inst.spec.parts.player.constants.pluckPosition;
     const angles = [angle.uncertainty.range[1], angle.value, angle.uncertainty.range[0]];
     const positions = [position.uncertainty.range[0], position.value, position.uncertainty.range[1]];
-    return angles.flatMap((a) => positions.map((x) => ({'angle': a, 'pluckAt': x})));
+    return angles.flatMap((degrees) => positions.map((pluckAt) => ({'angle': degrees, pluckAt})));
 }
 
 // Whether a pluck of a force strikes a fret at any of the gesture's points
@@ -162,7 +162,10 @@ export async function contactLimits(inst, {recompute = false, method = 'range', 
 
 // The played limits (the "played" method), and the gesture they're of
 export async function playedLimits(inst, options = {}) {
-    return {'limits': await contactLimits(inst, {...options, 'method': 'played'}), 'gesture': [inst.value('releaseAngle'), inst.value('pluckPosition')]};
+    return {
+        'limits': await contactLimits(inst, {...options, 'method': 'played'}),
+        'gesture': [inst.value('releaseAngle'), inst.value('pluckPosition')]
+    };
 }
 
 // How the last contactLimits call of a method got its limits (the record's, or computed)
@@ -178,33 +181,41 @@ export async function main(args, context) {
     const played = await playedLimits(inst, options);
     const names = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
     log(`the range's limits: ${limitsStatus.range}`);
-    limits.forEach((row, ix) => log(`${names[ix]}: ${row.map((x) => x.toFixed(2)).join(' ')}`));
+    limits.forEach((row, ix) => log(`${names[ix]}: ${row.map((value) => value.toFixed(2)).join(' ')}`));
     log(`the played limits (${played.gesture[0]} degrees, ${played.gesture[1]} m): ${limitsStatus.played}`);
-    played.limits.forEach((row, ix) => log(`${names[ix]}: ${row.map((x) => x.toFixed(2)).join(' ')}`));
-    const ratios = played.limits.flatMap((row, ix) => row.map((x, fret) => x / limits[ix][fret])).sort((a, b) => a - b);
-    log(`the played limits re the range's: ${ratios[0].toFixed(2)} - ${ratios.at(-1).toFixed(2)}, median ${ratios[ratios.length >> 1].toFixed(2)}`);
+    played.limits.forEach((row, ix) => log(`${names[ix]}: ${row.map((value) => value.toFixed(2)).join(' ')}`));
+    const ratios = played.limits.flatMap((row, ix) => row.map((value, fret) => value / limits[ix][fret])).sort((one, other) => one - other);
+    log(`the played limits re the range's: ${ratios[0].toFixed(2)} - ${ratios.at(-1).toFixed(2)}, median ` +
+        `${ratios[ratios.length >> 1].toFixed(2)}`);
     const forces = inst.value('pluckForce');
     log(`notes whose dynamic's force is within the limit, of ${limits.flat().length}: ${Object.entries(forces).map(([dyn, force]) =>
-        `${dyn} (${force} N) ${limits.flat().filter((x) => x >= force).length} -> ${played.limits.flat().filter((x) => x >= force).length}`).join(', ')}`);
+        `${dyn} (${force} N) ${limits.flat().filter((value) => value >= force).length} -> ` +
+        `${played.limits.flat().filter((value) => value >= force).length}`).join(', ')}`);
     if (args.includes('--write')) {
         const spec = JSON.parse(readFileSync(path, 'utf8'));
         spec.parts.frets.constants.contactLimit = {
             'value': limits,
             'unit': 'N (each string - E4 first - at frets 0 to 21)',
             'status': 'derived',
-            'source': `the largest pluck that strikes no fret, rendered with the frets on for ${LIMIT_SECONDS} s at the player's angle's and position's range's ends and centre, less ${Math.round((1 - LIMIT_MARGIN) * 100)}% (limits.js) - with the frets part off, a stronger pluck is refused`
+            'source': `the largest pluck that strikes no fret, rendered with the frets on for ${LIMIT_SECONDS} s at the ` +
+            `player's angle's and position's range's ends and centre, less ${Math.round((1 - LIMIT_MARGIN) * 100)}% (limits.js) ` +
+            `- with the frets part off, a stronger pluck is refused`
         };
         spec.parts.frets.constants.contactLimitPlayed = {
             'value': played.limits,
             'unit': 'N (each string - E4 first - at frets 0 to 21)',
             'status': 'derived',
-            'source': `the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with the frets on for ${METHODS.played.seconds} s - the longest note that's played - less ${Math.round((1 - LIMIT_MARGIN) * 100)}% (limits.js) - the playing instrument's limit: its notes are all plucked at that gesture`
+            'source': `the largest pluck that strikes no fret at the player's own gesture (contactLimitGesture), rendered with ` +
+            `the frets on for ${METHODS.played.seconds} s - the longest note that's played - less ` +
+            `${Math.round((1 - LIMIT_MARGIN) * 100)}% (limits.js) - the playing instrument's limit: its notes are all plucked ` +
+            `at that gesture`
         };
         spec.parts.frets.constants.contactLimitGesture = {
             'value': played.gesture,
             'unit': 'degrees (the release angle), m (the pluck\'s position)',
             'status': 'derived',
-            'source': 'the player\'s release angle and pluck position when contactLimitPlayed was computed (limits.js) - a pluck at another gesture has the range\'s limit (contactLimit)'
+            'source': 'the player\'s release angle and pluck position when contactLimitPlayed was computed (limits.js) - a ' +
+            'pluck at another gesture has the range\'s limit (contactLimit)'
         };
         writeFileSync(path, `${JSON.stringify(spec, null, 4)}\n`);
         log('-> instruments/strat.json');

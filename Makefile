@@ -23,8 +23,8 @@ GHPAGES_SRC := build/site/
 include Makefile.base
 
 
-# The tools are linted and covered, too, and the measuring pipelines are covered
-LINT_ARGS := $(LINT_ARGS) tools/
+# The tools and the measuring pipelines are linted and covered, too
+LINT_ARGS := $(LINT_ARGS) tools/ measure/
 COVER_ARGS := $(COVER_ARGS) --test-coverage-include='tools/**' --test-coverage-include='measure/**'
 
 

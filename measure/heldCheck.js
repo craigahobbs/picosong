@@ -25,7 +25,10 @@ export function main([folder, ...picks], context) {
         const padded = joinSamples([new Float32Array(SR / 2), synth, new Float32Array(SR / 2)]);
         const measured = keptNote(analyzeNote(padded, SR / 2, SR / 2 + synth.length, note));
 
-        log(`== ${noteName(note)} ${basename(path)} level ${recorded.level.toFixed(1)} vs ${measured.level.toFixed(1)} attack ${recorded.attack.toFixed(2)} vs ${measured.attack.toFixed(2)}`);
+        log(
+            `== ${noteName(note)} ${basename(path)} level ${recorded.level.toFixed(1)} vs ${measured.level.toFixed(1)}`,
+            `attack ${recorded.attack.toFixed(2)} vs ${measured.attack.toFixed(2)}`
+        );
         const cells = (values) => values.map((value) => (value === null ? '-' : value.toFixed(0)).padStart(4)).join('');
         for (const [name, valuesOf] of [
             ['levels ', (kept) => kept.harmonics.slice(0, 16).map(([level]) => level)],

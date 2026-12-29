@@ -1,8 +1,9 @@
 // Write lib/instruments/banjo.js - the banjo's model (model.json - see ../gmodel.js) compacted for the library (see
 // ../pluckedNotes.js): every note C3-D6, its damped notes' fades as its other notes'
 // usage: node blib.js
-import {compactNotes, evenNotes, modelKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, knocksDoc, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
+import {levelAt} from '../fades.js';
 import {median} from '../dsp.js';
 import {readFileSync} from 'node:fs';
 import {tableAt} from '../gmodel.js';
@@ -17,10 +18,12 @@ const FLOOR = 45;
 // instrument's "decay" is)
 const MEASURED_HIGH = 71;
 const DAMPED_RATIO = 1.25;
+const FADE_SECONDS = 0.3;
 const loudestFade = ([, , flat]) => {
     const partials = [];
-    for (let k = 0; k < flat.length; k += 5) { partials.push(flat.slice(k, k + 5)); }
-    return median(partials.sort((p, q) => q[1] - p[1]).slice(0, 3).map((p) => p[2]));
+    for (let start = 0; start < flat.length; start += 5) { partials.push(flat.slice(start, start + 5)); }
+    const loudest = partials.sort((partial1, partial2) => partial2[1] - partial1[1]).slice(0, 3);
+    return median(loudest.map((partial) => (levelAt(partial, FADE_SECONDS) - partial[1]) / FADE_SECONDS));
 };
 function evenFades(notes, log) {
     const measuredFades = notes.slice(0, MEASURED_HIGH - LOW + 1).map(loudestFade);
@@ -33,10 +36,10 @@ function evenFades(notes, log) {
             const scale = typicalFade / fade;
             damped.push(ix + LOW);
             for (const flat of [note[2], note[3]]) {
-                for (let j = 0; j < flat.length; j += 5) {
-                    flat[j + 2] = Math.round(flat[j + 2] * scale * 10) / 10;
-                    flat[j + 3] = Math.round(flat[j + 3] / scale * 100) / 100;
-                    flat[j + 4] = Math.round(flat[j + 4] * scale * 10) / 10;
+                for (let start = 0; start < flat.length; start += 5) {
+                    flat[start + 2] = Math.round(flat[start + 2] * scale * 10) / 10;
+                    flat[start + 3] = Math.round(flat[start + 3] / scale * 100) / 100;
+                    flat[start + 4] = Math.round(flat[start + 4] * scale * 10) / 10;
                 }
             }
         }
@@ -56,9 +59,7 @@ between the dynamics (see lib/instruments/electricGuitar.js).
   partial, its number, its level at the note's start (dB), its first fade (dB per second), the knee (seconds) where its
   second fade (dB per second) starts - and its partials' levels at pp (they fade as mf's do). The notes above B4 are
   B4's.
-- "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
-  third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
-- "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
+${knocksDoc("the pluck's noise")}`;
 
 
 export function main(args, context) {
@@ -67,7 +68,7 @@ export function main(args, context) {
     const notes = compactNotes((note, position) => tableAt(model, note, position), LOW, HIGH, FLOOR);
     evenFades(notes, log);
     evenNotes(notes, LOW, log);
-    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': modelKnocks(model), notes};
+    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': folderKnocks(root, 'banjo'), notes};
     writePlucked('banjo', DOC, data, {...rest, log});
 }
 runScript(import.meta, main);

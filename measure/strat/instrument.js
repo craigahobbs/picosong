@@ -42,7 +42,10 @@ export function resolveMaterials(spec, materials = materialsFile()) {
         const found = materials[material]?.properties[property];
         if (found === undefined) { throw new Error(`${spec.name}: ${name} - no material property ${material}.${property}`); }
         const {spread, ...rest} = found;
-        return {...rest, ...(spread ? {'uncertainty': spread} : {}), 'source': `${material}'s ${property} (materials.json): ${found.source}`, ...own};
+        return {
+            ...rest, ...(spread ? {'uncertainty': spread} : {}),
+            'source': `${material}'s ${property} (materials.json): ${found.source}`, ...own
+        };
     };
     const parts = Object.fromEntries(Object.entries(spec.parts).map(([partName, part]) => [partName, {
         ...part, 'constants': Object.fromEntries(Object.entries(part.constants).map(([name, constant]) => [name, resolve(name, constant)]))
@@ -81,9 +84,10 @@ export class Instrument {
     constructor(spec, overrides = {}, off = [], on = [], unvalidated = 'refuse') {
         if (!UNVALIDATED.includes(unvalidated)) { throw new Error(`${spec.name}: unvalidated is one of ${UNVALIDATED.join(', ')}`); }
         // (a spec - a benchmark's setup - whose constants refer to materials has them resolved)
-        const refers = Object.values(spec.parts).some((p) => Object.values(p.constants ?? {}).some((c) => c.material !== undefined));
+        const refers = Object.values(spec.parts).some((part) => (
+            Object.values(part.constants ?? {}).some((constant) => constant.material !== undefined)
+        ));
         this.spec = refers ? resolveMaterials(spec) : spec;
-        spec = this.spec;
         this.overrides = overrides;
         this.derived = new Map();
         this.off = new Set(off);
@@ -92,8 +96,8 @@ export class Instrument {
         // The values outside their validated ranges - [{name, index, value, range, basis}] (only when marked)
         this.marked = [];
         this.index = new Map();
-        for (const [part, p] of Object.entries(spec.parts)) {
-            for (const [name, constant] of Object.entries(p.constants ?? {})) {
+        for (const [part, definition] of Object.entries(this.spec.parts)) {
+            for (const [name, constant] of Object.entries(definition.constants ?? {})) {
                 if (this.index.has(name)) { throw new Error(`${spec.name}: the constant ${name} is in two parts`); }
                 this.index.set(name, {part, constant});
             }
@@ -107,15 +111,15 @@ export class Instrument {
             if (!constant.validated) { continue; }
             const value = this.value(name);
             const {range, ranges, basis} = constant.validated;
-            const checks = ranges ? value.map((v, index) => [v, index, ranges[index] ?? []]) :
-                [value].flat().map((v, index) => [v, Array.isArray(value) ? index : null, range]);
-            for (const [v, index, [lo, hi]] of checks) {
-                if (v === null || lo === undefined || (v >= lo && v <= hi)) { continue; }
+            const checks = ranges ? value.map((item, index) => [item, index, ranges[index] ?? []]) :
+                [value].flat().map((item, index) => [item, Array.isArray(value) ? index : null, range]);
+            for (const [item, index, [lo, hi]] of checks) {
+                if (item === null || lo === undefined || (item >= lo && item <= hi)) { continue; }
                 const where = index === null ? name : `${name}[${index}]`;
                 if (this.unvalidated === 'refuse') {
-                    throw new Error(`${spec.name}: ${where} ${v} is outside its validated range, ${lo} - ${hi} (${basis})`);
+                    throw new Error(`${spec.name}: ${where} ${item} is outside its validated range, ${lo} - ${hi} (${basis})`);
                 }
-                this.marked.push({name, index, 'value': v, 'range': [lo, hi], basis});
+                this.marked.push({name, index, 'value': item, 'range': [lo, hi], basis});
             }
         }
         for (const part of this.onParts) {
@@ -137,7 +141,12 @@ export class Instrument {
 
     // The marked values, said: "gauge[2] 0.000475 (validated 0.000254 - 0.000432)", ...
     markedText() {
-        return this.marked.map((m) => `${m.name}${m.index === null ? '' : `[${m.index}]`} ${+m.value.toPrecision(4)} (validated ${m.range[0]} - ${m.range[1]})`).join(', ');
+        return this.marked
+            .map((mark) => (
+                `${mark.name}${mark.index === null ? '' : `[${mark.index}]`} ${+mark.value.toPrecision(4)} (validated ` +
+                `${mark.range[0]} - ${mark.range[1]})`
+            ))
+            .join(', ');
     }
 
     has(name) { return this.index.has(name); }
@@ -156,14 +165,16 @@ export class Instrument {
 
     // Whether a part is in the instrument and switched on
     on(part) {
-        const p = this.spec.parts[part];
-        return p !== undefined && (p.on !== false || this.onParts.has(part)) && !this.off.has(part);
+        const definition = this.spec.parts[part];
+        return definition !== undefined && (definition.on !== false || this.onParts.has(part)) && !this.off.has(part);
     }
 
     parts() { return Object.keys(this.spec.parts); }
     switchable() { return this.parts().filter((part) => this.spec.parts[part].switchable !== false && this.on(part)); }
     constants() {
-        return [...this.index].map(([name, {part, constant}]) => ({name, part, ...constant, ...(constant.derived ? {'value': this.value(name)} : {})}));
+        return [...this.index].map(([name, {part, constant}]) => ({
+            name, part, ...constant, ...(constant.derived ? {'value': this.value(name)} : {})
+        }));
     }
 
     // Each uncertain constant's ends - [{constant, label, low, high}], each end an overrides object. A constant whose
@@ -171,46 +182,59 @@ export class Instrument {
     uncertain() {
         const out = [];
         // (a derivation's input counts only if a constant is derived by it)
-        const derivations = new Set([...this.index.values()].map(({constant}) => constant.derived).filter((d) => d !== undefined));
+        const derivations = new Set(
+            [...this.index.values()].map(({constant}) => constant.derived).filter((derived) => derived !== undefined)
+        );
         for (const {name, part, value, uncertainty, status, input} of this.constants()) {
             if (!uncertainty || !this.on(part) || (input !== undefined && !derivations.has(input))) { continue; }
-            const u = uncertainty;
+            const spread = uncertainty;
             // (a table by gauge - [[gauge, value], ...] - scales its values, not its gauges)
             const table = Array.isArray(value) && Array.isArray(value[0]) && value[0].length === 2;
-            const scale = (v, f) => (v === null ? null : table && v === value ? v.map(([x, y]) => [x, y * f]) :
-                Array.isArray(v) ? v.map((x) => scale(x, f)) : v * f);
-            const shift = (v, d) => (v === null ? null : Array.isArray(v) ? v.map((x) => shift(x, d)) : v + d);
-            const end = (k) => {
-                if (u.relative !== undefined) { return scale(value, k ? 1 + u.relative : 1 - u.relative); }
-                if (u.absolute !== undefined) { return shift(value, k ? u.absolute : -u.absolute); }
-                if (u.range !== undefined) { return Array.isArray(value) ? value.map(() => u.range[k]) : u.range[k]; }
-                if (u.ranges !== undefined) {
-                    if (Array.isArray(value)) { return value.map((v, ix) => (u.ranges[ix] ? u.ranges[ix][k] : v)); }
-                    return Object.fromEntries(Object.keys(value).map((key) => [key, u.ranges[key] ? u.ranges[key][k] : value[key]]));
+            const scale = (item, factor) => (item === null ? null : table && item === value ? item.map(([gauge, amount]) => (
+                [gauge, amount * factor]
+            )) :
+                Array.isArray(item) ? item.map((each) => scale(each, factor)) : item * factor);
+            const shift = (item, offset) => (
+                item === null ? null : Array.isArray(item) ? item.map((each) => shift(each, offset)) : item + offset
+            );
+            const end = (side) => {
+                if (spread.relative !== undefined) { return scale(value, side ? 1 + spread.relative : 1 - spread.relative); }
+                if (spread.absolute !== undefined) { return shift(value, side ? spread.absolute : -spread.absolute); }
+                if (spread.range !== undefined) { return Array.isArray(value) ? value.map(() => spread.range[side]) : spread.range[side]; }
+                if (spread.ranges !== undefined) {
+                    if (Array.isArray(value)) { return value.map((item, ix) => (spread.ranges[ix] ? spread.ranges[ix][side] : item)); }
+                    return Object.fromEntries(
+                        Object.keys(value).map((key) => [key, spread.ranges[key] ? spread.ranges[key][side] : value[key]])
+                    );
                 }
-                if (u.scale !== undefined) { return {...value, 'scale': u.scale[k]}; }
-                if (u.ends !== undefined) { return u.ends[k]; }
+                if (spread.scale !== undefined) { return {...value, 'scale': spread.scale[side]}; }
+                if (spread.ends !== undefined) { return spread.ends[side]; }
                 return undefined;
             };
-            if (u.fields !== undefined) {
-                for (const [field, rel] of Object.entries(u.fields)) {
-                    const fieldEnd = (k) => {
-                        const f = k ? 1 + rel : 1 - rel;
-                        const move = (o) => {
-                            const copy = {...o};
+            if (spread.fields !== undefined) {
+                for (const [field, rel] of Object.entries(spread.fields)) {
+                    const fieldEnd = (side) => {
+                        const factor = side ? 1 + rel : 1 - rel;
+                        const move = (entry) => {
+                            const copy = {...entry};
                             // 'peak' scales the nut's measured peaks (the neck's modes)
-                            if (field === 'peak') { copy.nut = o.nut === null ? null : o.nut.map((x) => (x === null ? null : x * f)); } else { copy[field] = o[field] * f; }
+                            if (field === 'peak') {
+                                copy.nut = entry.nut === null ? null : entry.nut.map((peak) => (peak === null ? null : peak * factor));
+                            } else { copy[field] = entry[field] * factor; }
                             return copy;
                         };
                         return Array.isArray(value) ? value.map(move) : move(value);
                     };
-                    out.push({'constant': name, part, status, 'label': `${name}.${field}`, 'basis': u.basis, 'low': {[name]: fieldEnd(0)}, 'high': {[name]: fieldEnd(1)}});
+                    out.push({
+                        'constant': name, part, status, 'label': `${name}.${field}`, 'basis': spread.basis,
+                        'low': {[name]: fieldEnd(0)}, 'high': {[name]: fieldEnd(1)}
+                    });
                 }
                 continue;
             }
             const low = end(0), high = end(1);
             if (low === undefined) { continue; }
-            out.push({'constant': name, part, status, 'label': name, 'basis': u.basis, 'low': {[name]: low}, 'high': {[name]: high}});
+            out.push({'constant': name, part, status, 'label': name, 'basis': spread.basis, 'low': {[name]: low}, 'high': {[name]: high}});
         }
         return out;
     }

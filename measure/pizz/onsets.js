@@ -34,26 +34,29 @@ export function findOnsetNotes(samples, expected) {
     // worth BONUS plus its score (a note far from the onset's best scores below zero), and the best alignment's matches
     // within TOLERANCE of their onset's best
     const BONUS = 6, TOLERANCE = 0.5;
-    const [m, n] = [onsets.length, expected.length];
-    const best = Array.from({'length': m + 1}, () => new Float64Array(n + 1));
-    const move = Array.from({'length': m + 1}, () => new Int8Array(n + 1));
-    for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-            const options = [best[i - 1][j], best[i][j - 1], best[i - 1][j - 1] + BONUS + scores[i - 1][j - 1]];
-            const k = options.indexOf(Math.max(...options));
-            best[i][j] = options[k];
-            move[i][j] = k;
+    const [onsetCount, noteCount] = [onsets.length, expected.length];
+    const best = Array.from({'length': onsetCount + 1}, () => new Float64Array(noteCount + 1));
+    const move = Array.from({'length': onsetCount + 1}, () => new Int8Array(noteCount + 1));
+    for (let ixOnset = 1; ixOnset <= onsetCount; ixOnset++) {
+        for (let ixNote = 1; ixNote <= noteCount; ixNote++) {
+            const options = [
+                best[ixOnset - 1][ixNote], best[ixOnset][ixNote - 1],
+                best[ixOnset - 1][ixNote - 1] + BONUS + scores[ixOnset - 1][ixNote - 1]
+            ];
+            const choice = options.indexOf(Math.max(...options));
+            best[ixOnset][ixNote] = options[choice];
+            move[ixOnset][ixNote] = choice;
         }
     }
     const found = [];
-    for (let [i, j] = [m, n]; i > 0 && j > 0;) {
-        const k = move[i][j];
-        if (k === 2) {
-            if (scores[i - 1][j - 1] > -TOLERANCE) {
-                found.push({'note': expected[j - 1], 'start': onsets[i - 1].start, 'peak': onsets[i - 1].peak});
+    for (let [ixOnset, ixNote] = [onsetCount, noteCount]; ixOnset > 0 && ixNote > 0;) {
+        const choice = move[ixOnset][ixNote];
+        if (choice === 2) {
+            if (scores[ixOnset - 1][ixNote - 1] > -TOLERANCE) {
+                found.push({'note': expected[ixNote - 1], 'start': onsets[ixOnset - 1].start, 'peak': onsets[ixOnset - 1].peak});
             }
-            i--; j--;
-        } else if (k === 0) { i--; } else { j--; }
+            ixOnset--; ixNote--;
+        } else if (choice === 0) { ixOnset--; } else { ixNote--; }
     }
     found.reverse();
     return {found, 'onsets': onsets.length};

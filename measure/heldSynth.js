@@ -15,18 +15,18 @@ function rng(seed) {
 // Synthesize a note at a frequency - "wander" is how far its pitch wanders (cents), and "vibrato" is {"rate" (Hz), "depth"
 // (cents), "delay" (seconds)}
 const JITTER_TAU = 0.05, JITTER_MAX = 8;
-export function synthHeld(m, f0, seconds, sr, {attackSeconds, vibrato, wander}) {
+export function synthHeld(measured, f0, seconds, sr, {attackSeconds, vibrato, wander}) {
     const length = Math.ceil(seconds * sr);
     const out = new Float64Array(length);
     const random = rng(2654435761);
 
     // The harmonics below the Nyquist frequency, with the vibrato's widest
     const top = f0 * 2 ** ((vibrato.depth + 3 * wander) / 1200);
-    const harmonics = m.harmonics.filter((h, ix) => (ix + 1) * top < 0.45 * sr);
+    const harmonics = measured.harmonics.filter((unused, ix) => (ix + 1) * top < 0.45 * sr);
     const count = harmonics.length;
     const amps = harmonics.map(([level]) => 10 ** (level / 20));
-    const attackScale = attackSeconds / Math.max(m.attack, 0.02);
-    const rises = harmonics.map(([, attack]) => Math.max(0.01, 2 * Math.min(attack, m.attack * 1.5) * attackScale));
+    const attackScale = attackSeconds / Math.max(measured.attack, 0.02);
+    const rises = harmonics.map(([, attack]) => Math.max(0.01, 2 * Math.min(attack, measured.attack * 1.5) * attackScale));
     const sigmas = harmonics.map(([, , jitter]) => Math.min(jitter, JITTER_MAX));
     const rho = Math.exp(-BLOCK / (JITTER_TAU * sr));
     const kick = Math.sqrt(1 - rho * rho);
@@ -37,20 +37,19 @@ export function synthHeld(m, f0, seconds, sr, {attackSeconds, vibrato, wander}) 
     // The harmonics - each block's amplitudes, ramped across the block
     const current = new Float64Array(count);
     const step = new Float64Array(count);
-    const s = new Float64Array(count + 1);
     let theta = 0;
     let vibPhase = random.uniform() * 2 * Math.PI;
     for (let block = 0; block < length; block += BLOCK) {
-        const t = (block + BLOCK) / sr;
-        for (let n = 0; n < count; n++) {
-            jit[n] = jit[n] * rho + kick * random.normal();
-            const rise = Math.min(1, t / rises[n]);
+        const time = (block + BLOCK) / sr;
+        for (let ixHarmonic = 0; ixHarmonic < count; ixHarmonic++) {
+            jit[ixHarmonic] = jit[ixHarmonic] * rho + kick * random.normal();
+            const rise = Math.min(1, time / rises[ixHarmonic]);
             const env = Math.sin(0.5 * Math.PI * rise) ** 2;
-            const target = amps[n] * env * 10 ** (sigmas[n] * jit[n] / 20);
-            step[n] = (target - current[n]) / BLOCK;
+            const target = amps[ixHarmonic] * env * 10 ** (sigmas[ixHarmonic] * jit[ixHarmonic] / 20);
+            step[ixHarmonic] = (target - current[ixHarmonic]) / BLOCK;
         }
         wanderX = wanderX * wanderRho + Math.sqrt(1 - wanderRho * wanderRho) * random.normal();
-        const vibAmount = vibrato.depth * Math.min(1, Math.max(0, (t - vibrato.delay) / 0.3));
+        const vibAmount = vibrato.depth * Math.min(1, Math.max(0, (time - vibrato.delay) / 0.3));
         const end = Math.min(block + BLOCK, length);
         for (let ix = block; ix < end; ix++) {
             vibPhase += 2 * Math.PI * vibrato.rate / sr;
@@ -60,9 +59,9 @@ export function synthHeld(m, f0, seconds, sr, {attackSeconds, vibrato, wander}) 
             const c2 = 2 * Math.cos(theta);
             let s0 = 0, s1 = Math.sin(theta);
             let sum = 0;
-            for (let n = 0; n < count; n++) {
-                current[n] += step[n];
-                sum += current[n] * s1;
+            for (let ixHarmonic = 0; ixHarmonic < count; ixHarmonic++) {
+                current[ixHarmonic] += step[ixHarmonic];
+                sum += current[ixHarmonic] * s1;
                 const s2 = c2 * s1 - s0;
                 s0 = s1; s1 = s2;
             }
@@ -73,8 +72,8 @@ export function synthHeld(m, f0, seconds, sr, {attackSeconds, vibrato, wander}) 
     // The bow's noise - each band's, from its attack level to its sustain level
     let state = 0x85ebca6b;
     const attackTau = Math.max(0.015, 0.4 * attackSeconds);
-    m.noise.forEach((sustainLevel, band) => {
-        const attackLevel = m.attackNoise[band] ?? sustainLevel;
+    measured.noise.forEach((sustainLevel, band) => {
+        const attackLevel = measured.attackNoise[band] ?? sustainLevel;
         if (attackLevel === null) { return; }
         const frequency = bandCenter(band);
         if (frequency > 0.45 * sr) { return; }
@@ -89,9 +88,9 @@ export function synthHeld(m, f0, seconds, sr, {attackSeconds, vibrato, wander}) 
             state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
             const value = (state | 0) / 0x80000000 + a1 * y1 + a2 * y2;
             y2 = y1; y1 = value;
-            const t = ix / sr;
-            const rise = Math.min(1, t / 0.01);
-            out[ix] += norm * value * rise * (sustainAmp + (attackAmp - sustainAmp) * Math.exp(-t / attackTau));
+            const time = ix / sr;
+            const rise = Math.min(1, time / 0.01);
+            out[ix] += norm * value * rise * (sustainAmp + (attackAmp - sustainAmp) * Math.exp(-time / attackTau));
         }
     });
     return out;

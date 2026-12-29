@@ -20,12 +20,15 @@ export const FRETS = 22;
 export const selectionOf = (config) => config.toLowerCase().replace('-', '+');
 
 // A description, rounded for a cache (levels to 0.01 dB, frequencies to 0.001 Hz)
-const r = (x, digits) => (x === null ? null : +x.toFixed(digits));
+const rounded = (value, digits) => (value === null ? null : +value.toFixed(digits));
 export function compact(description) {
     return {
-        'f1': r(description.f1, 4), 'glide': description.glide.map((g) => r(g, 3)), 'B': +description.B.toPrecision(6),
-        'partials': description.partials.map((p) => ({'n': p.n, 'f': r(p.f, 3), 'levels': p.levels.map((l) => r(l, 2)), 'decay1': r(p.decay1, 3), 'decay2': r(p.decay2, 3)})),
-        'level': r(description.level, 2), 'ear': description.ear.map((bands) => bands.map((l) => r(l, 2)))
+        'f1': rounded(description.f1, 4), 'glide': description.glide.map((cents) => rounded(cents, 3)), 'B': +description.B.toPrecision(6),
+        'partials': description.partials.map((partial) => ({
+            'n': partial.n, 'f': rounded(partial.f, 3), 'levels': partial.levels.map((level) => rounded(level, 2)),
+            'decay1': rounded(partial.decay1, 3), 'decay2': rounded(partial.decay2, 3)
+        })),
+        'level': rounded(description.level, 2), 'ear': description.ear.map((bands) => bands.map((level) => rounded(level, 2)))
     };
 }
 
@@ -48,7 +51,10 @@ export function modelNote(spec, overrides, ix, fret, config, gesture) {
     const note = renderNote(inst, ix, fret, null,
         {...gesture, 'seconds': RENDER_SECONDS, 'refuse': false, 'swingAt': obstacles.map((ob) => ob.x)});
     const margin = obstacles.length ? Math.max(...obstacles.map((ob, jx) => note.swing[jx] - ob.gap)) : -Infinity;
-    return {'description': compact(describe(editNote(note.samples), note.modes)), 'margin': obstacles.length ? +margin.toExponential(4) : null};
+    return {
+        'description': compact(describe(editNote(note.samples), note.modes)),
+        'margin': obstacles.length ? +margin.toExponential(4) : null
+    };
 }
 
 // A recorded note, described - at the model's modes (where its partials are looked for) - with its measured
@@ -58,7 +64,7 @@ export function recordedNote(spec, path, cache, ix, fret, signFrom) {
     const inst = instrumentOf(spec, {});
     const description = compact(describe(samples, noteModes(inst, ix, fret).modes));
     const sign = contactSign(samples, description.f1);
-    const sustained = Math.max(...sign.frames.filter(([t]) => t >= signFrom && t <= 2).map(([, level]) => level - sign.floor));
+    const sustained = Math.max(...sign.frames.filter(([time]) => time >= signFrom && time <= 2).map(([, level]) => level - sign.floor));
     return {description, 'B': measuredB(samples, description.f1), 'sign': +sustained.toFixed(2)};
 }
 

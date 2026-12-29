@@ -22,8 +22,9 @@ export function main([folder, ...picks], context) {
     const takeOf = (pick) => {
         if (folder === 'harmonica') {
             const [harp, articulation, note, dynamic] = pick.split(':');
-            const take = JSON.parse(readFileSync(`${root}/harmonica/notes.json`, 'utf-8')).find((n) => (
-                n.harp === harp && n.kind === 'Sustains' && n.articulation === articulation && n.note === Number(note)
+            const take = JSON.parse(readFileSync(`${root}/harmonica/notes.json`, 'utf-8')).find((candidate) => (
+                candidate.harp === harp && candidate.kind === 'Sustains' && candidate.articulation === articulation &&
+                    candidate.note === Number(note)
             ));
             return {...take, dynamic, 'samples': readWav(`${root}/harmonica/ref/${take.name}.wav`), 'label': `${harp} ${articulation}`};
         }

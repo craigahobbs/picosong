@@ -42,73 +42,8 @@
     <body>
         <div id="page"><p class="text">Loading the voicing page&hellip;</p></div>
         <script type="module">
-            import {Voicing} from './voicing.js';
-            import {parseSongMarkdown} from '../../../lib/songMarkdownParser.js';
-            import {renderElements} from './elements.js';
-
-            // The page's host - what the voicing page used of the Plunk application: the window, the fetching and the
-            // downloading of a file, the audio output (its context is created at the first sound - a click), the songs to
-            // choose from (the tests' album, "Jukebox Originals"), and the rendering of the page
-            const page = document.getElementById('page');
-            const holds = new Set();
-            const output = {
-                'context': null,
-                'main': null,
-                'music': null,
-                hold(name) {
-                    if (output.context === null) {
-                        // At the audio's sample rate, so that a song's blocks join exactly
-                        output.context = new AudioContext({'sampleRate': 44100});
-                        output.main = output.context.destination;
-                        output.music = output.context.destination;
-                    }
-                    holds.add(name);
-                    output.context.resume();
-                },
-                release(name) {
-                    holds.delete(name);
-                    if (!holds.size && output.context !== null) {
-                        output.context.suspend();
-                    }
-                }
-            };
-            const app = {
-                window,
-                output,
-                'songs': [],
-                async fetchJSON(url) {
-                    try {
-                        const response = await fetch(url);
-                        return response.ok ? await response.json() : null;
-                    } catch {
-                        return null;
-                    }
-                },
-                download(name, blob) {
-                    const url = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = url;
-                    link.download = name;
-                    document.body.append(link);
-                    link.click();
-                    link.remove();
-                    setTimeout(() => URL.revokeObjectURL(url), 1000);
-                },
-                'render': () => null
-            };
-
-            // The songs - the tests' album
-            const originalsResponse = await fetch(new URL('../../../test/data/jukebox-originals.md', import.meta.url));
-            if (originalsResponse.ok) {
-                app.songs = parseSongMarkdown(await originalsResponse.text(), {'validate': false}).album.songs;
-            }
-
-            // The page
-            const voicing = new Voicing(app);
-            app.render = () => renderElements(page, voicing.elements());
-            await voicing.open(voicing.instrument.name);
-            app.render();
-            window.voicing = voicing;
+            import {voicingHost} from './host.js';
+            await voicingHost(window);
         </script>
     </body>
 </html>

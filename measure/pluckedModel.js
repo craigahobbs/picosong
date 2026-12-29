@@ -1,7 +1,7 @@
 // Write a plucked instrument's model into its module (lib/instruments/<name>.js) - for an instrument that's recorded
 // every few notes (or at one dynamic), the library keeps what's recorded and computes each note's measurements when the
 // instrument is loaded (the library's pluckedData - lib/instruments/plucked.js), so they aren't written here. Its model is
-// <folder>/model.json (see gmodel.js's build).
+// <folder>/model.json (see gmodel.js), and its knocks <folder>/knocks.json (see knocks.js).
 //
 // usage: node pluckedModel.js ebass|harp|harpsi
 //
@@ -30,8 +30,7 @@ const INSTRUMENTS = {
             'is in the public domain - CC0: a Squier Jazz bass, played with the fingers, recorded direct with both pickups',
             '- its notes every minor third from C#1 to D#4, at pp, p, and ff, as pp, mf, and ff), from which the library',
             'synthesizes its notes. Only the measurements are here - not the recordings. A note between the recorded notes',
-            "is between them (the notes below C#1 are C#1's), and it's tuned to equal temperament. The ff pluck's noise is",
-            "the mf pluck's, louder (the ff recordings' was too bright to measure)."
+            "is between them (the notes below C#1 are C#1's), and it's tuned to equal temperament."
         ].join(' ')
     },
     'harp': {
@@ -67,8 +66,9 @@ when the instrument is loaded (see lib/instruments/plucked.js's pluckedData):
 - "low", "high" - the lowest and the highest notes' numbers
 - "floor" - a note's partials are those within it of the note's strongest (dB)
 - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
-- "knocks" - the pluck's noise ${dynamics}: its level ([dB at middle C, dB per semitone higher]), its "shape"
-  (each third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
+- "knocks" - the pluck's noise ${dynamics}: each has the "notes" that it's measured from (the lowest and
+  the highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
+  higher), and their "fades" (dB per second)
 - "shifts" - each note's level's change, from the lowest note (dB) - the notes' loudness, evened out
 - "recorded" - the recorded notes ${dynamics}, in order: each note's number, its string's inharmonicity ("B" - a
   partial n is at n * f * sqrt(1 + B * n * n)), and its partials - for each partial, its number, its level at the
@@ -97,28 +97,30 @@ export function simplifyModel(model, log) {
         for (const [ix, recordedNote] of recordedNotes.entries()) {
             const want = notesNear(model, recordedNotes, ix);
             const isSame = (partials) => {
-                const previous = recordedNote[2];
+                const [, , previous] = recordedNote;
                 recordedNote[2] = partials;
                 if (notesNear(model, recordedNotes, ix) === want) { return true; }
                 recordedNote[2] = previous;
                 return false;
             };
             const order = [];
-            for (let k = 0; k < recordedNote[2].length; k += 5) { order.push([recordedNote[2][k], recordedNote[2][k + 1]]); }
+            for (let start = 0; start < recordedNote[2].length; start += 5) {
+                order.push([recordedNote[2][start], recordedNote[2][start + 1]]);
+            }
             total += order.length;
             count += 1;
-            for (const [n] of order.sort((a, b) => a[1] - b[1])) {
-                const k = recordedNote[2].findIndex((value, ixValue) => ixValue % 5 === 0 && value === n);
-                if (isSame(recordedNote[2].toSpliced(k, 5))) { removed++; }
+            for (const [number] of order.sort((partial1, partial2) => partial1[1] - partial2[1])) {
+                const start = recordedNote[2].findIndex((value, ixValue) => ixValue % 5 === 0 && value === number);
+                if (isSame(recordedNote[2].toSpliced(start, 5))) { removed++; }
             }
         }
     }
     for (const recordedNotes of model.recorded) {
         for (const [ix, recordedNote] of recordedNotes.entries()) {
             const want = notesNear(model, recordedNotes, ix);
-            const partials = recordedNote[2];
-            recordedNote[2] = partials.map((value, k) => {
-                const scale = [1, 1, 10, 100, 10][k % 5];
+            const [, , partials] = recordedNote;
+            recordedNote[2] = partials.map((value, ixValue) => {
+                const scale = [1, 1, 10, 100, 10][ixValue % 5];
                 return Math.round(value * scale) / scale;
             });
             if (notesNear(model, recordedNotes, ix) === want) { rounded++; } else { recordedNote[2] = partials; }
@@ -132,13 +134,13 @@ export function simplifyModel(model, log) {
 export function main([folder], context) {
     const {root, lib, log} = scriptContext(context);
     const {name, low, high, about, isOneDynamic = false} = INSTRUMENTS[folder];
-    const source = JSON.parse(readFileSync(`${root}/${folder}/model.json`, 'utf-8'));
+    const [source, knocks] = ['model', 'knocks'].map((file) => JSON.parse(readFileSync(`${root}/${folder}/${file}.json`, 'utf-8')));
     const dynamics = isOneDynamic ? ['mf'] : ['pp', 'mf', 'ff'];
     const model = {
-        low, high, 'floor': FLOOR, 'reference': 0, 'knocks': dynamics.map((dyn) => source.knocks[dyn]),
+        low, high, 'floor': FLOOR, 'reference': 0, 'knocks': dynamics.map((dyn) => knocks[dyn]),
         'shifts': Array.from({'length': high - low + 1}, () => 0),
-        'recorded': dynamics.map((dyn) => source.notes.filter((n) => n.dyn === dyn).sort((a, b) => a.note - b.note).map(
-            ({note, B, partials}) => [note, Number(B.toPrecision(6)), partials.flat()]
+        'recorded': dynamics.map((dyn) => source.notes.filter((row) => row.dyn === dyn).sort((row1, row2) => row1.note - row2.note).map(
+            ({note, 'B': inharmonicity, partials}) => [note, Number(inharmonicity.toPrecision(6)), partials.flat()]
         ))
     };
     const expand = () => pluckedData({...model, 'recorded': three(model.recorded)}).notes;
@@ -149,7 +151,8 @@ export function main([folder], context) {
     simplifyModel(model, log);
 
     const bytes = spliceData(name, {
-        'name': `${name}Data`, 'doc': documentation(about, isOneDynamic ? 'at its one dynamic' : 'at pp, at mf, and at ff'), 'type': 'Object',
+        'name': `${name}Data`, 'type': 'Object',
+        'doc': documentation(about, isOneDynamic ? 'at its one dynamic' : 'at pp, at mf, and at ff'),
         'text': objectText({
             low, high, 'floor': FLOOR, 'reference': model.reference, 'knocks': linesText(model.knocks.map(valueText), '    '),
             'shifts': valueText(model.shifts),

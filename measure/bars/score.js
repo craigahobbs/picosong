@@ -25,7 +25,7 @@
 //     references; "notes" lists every note's distances
 //   node score.js <glockenspiel|celesta> real - the references' distances from each other (the real instruments')
 import {MOMENTS, auditorySpectrum} from '../ear.js';
-import {SR, fft} from '../dsp.js';
+import {SR, fft, median, noteNumber} from '../dsp.js';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
 import {barsData} from './voiced.js';
@@ -33,8 +33,10 @@ import {readWav} from '../wav.js';
 import {struckInstrument} from '../../lib/instruments/hits.js';
 
 const GROUPS = {'attack': [0, 1], 'balance': [2, 3], 'decay': [4, 5, 6]};
-const median = (xs) => xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)];
-const noteOf = (frequency) => 69 + 12 * Math.log2(frequency / 440);
+// A row's distances as text - each group's, and their mean
+const distanceText = (distanceOf) => (
+    ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${distanceOf(key).toFixed(1)}`).join('  ')
+);
 
 
 // A note's profile - each moment's auditory spectrum (dB re the note's loudest band of any moment, floored at -60)
@@ -108,8 +110,8 @@ function fundamental(samples) {
         }
         const top = Math.max(...peaks.map(([, value]) => value));
         const [ixBest] = peaks.find(([, value]) => value > top * 0.1);
-        const [a, b, c] = [mag[ixBest - 1], mag[ixBest], mag[ixBest + 1]].map((value) => Math.log(value + 1e-12));
-        return (ixBest + 0.5 * (a - c) / (a - 2 * b + c)) * binHz;
+        const [before, middle, after] = [mag[ixBest - 1], mag[ixBest], mag[ixBest + 1]].map((value) => Math.log(value + 1e-12));
+        return (ixBest + 0.5 * (before - after) / (before - 2 * middle + after)) * binHz;
     }
 }
 
@@ -147,7 +149,8 @@ function runOnsets(samples) {
     const top = Math.max(...levels);
     const onsets = [];
     for (let ix = 3; ix < levels.length; ix++) {
-        if (levels[ix] > top - 25 && levels[ix] - Math.min(levels[ix - 3], levels[ix - 2]) > 15 && (onsets.length === 0 || ix - onsets.at(-1) > 150)) {
+        if (levels[ix] > top - 25 && levels[ix] - Math.min(levels[ix - 3], levels[ix - 2]) > 15 &&
+            (onsets.length === 0 || ix - onsets.at(-1) > 150)) {
             onsets.push(ix);
         }
     }
@@ -162,9 +165,12 @@ function references(folder, {root, log}) {
     const add = (source, instrument, dynamic, samples, note = null) => {
         // (a named take that sounds more than half a semitone from its name is scored as the note that it sounds)
         const frequency = fundamental(samples);
-        const named = note ?? Math.round(noteOf(frequency));
-        const heard = Math.abs(noteOf(frequency) - named) > 0.5 ? Math.round(noteOf(frequency)) : named;
-        takes.push({source, instrument, 'note': heard, dynamic, 'cents': Math.round(100 * (noteOf(frequency) - heard)), 'profile': profile(samples).map((bands) => bands.map((x) => Math.round(10 * x) / 10))});
+        const named = note ?? Math.round(noteNumber(frequency));
+        const heard = Math.abs(noteNumber(frequency) - named) > 0.5 ? Math.round(noteNumber(frequency)) : named;
+        takes.push({
+            source, instrument, 'note': heard, dynamic, 'cents': Math.round(100 * (noteNumber(frequency) - heard)),
+            'profile': profile(samples).map((bands) => bands.map((value) => Math.round(10 * value) / 10))
+        });
     };
 
     // the measured instruments' takes - their notes as the measured instruments have them
@@ -180,7 +186,10 @@ function references(folder, {root, log}) {
     for (const [mallet, dynamics] of [['plastic', ['pp', 'mf', 'ff']], ['brass', [null]]]) {
         for (const [ixDynamic, dynamicName] of dynamics.entries()) {
             for (const range of ['C5B5', 'C6B6', 'C7B7', 'C8E8']) {
-                const samples = highPass(readWav(`${folder}/bells.${mallet}.${dynamicName ? `${dynamicName}.` : ''}${range}.wav`), CUTOFF.glockenspiel);
+                const samples = highPass(
+                    readWav(`${folder}/bells.${mallet}.${dynamicName ? `${dynamicName}.` : ''}${range}.wav`),
+                    CUTOFF.glockenspiel
+                );
                 const onsets = runOnsets(samples);
                 for (const [ix, onset] of onsets.entries()) {
                     const end = ix + 1 < onsets.length ? onsets[ix + 1] : samples.length;
@@ -188,7 +197,10 @@ function references(folder, {root, log}) {
                     add(`iowa-${mallet}`, 'glockenspiel', dynamicName ? ixDynamic : 2, fromOnset(samples, onset, end));
                     // (a misread take - below the run's range, or a note that's already had - is left out)
                     const added = takes.at(-1);
-                    if (added.note < 72 || takes.some((take) => take !== added && take.source === added.source && take.note === added.note && take.dynamic === added.dynamic)) {
+                    if (added.note < 72 ||
+                        takes.some((take) => (
+                            take !== added && take.source === added.source && take.note === added.note && take.dynamic === added.dynamic
+                        ))) {
                         takes.pop();
                     }
                 }
@@ -207,7 +219,10 @@ function references(folder, {root, log}) {
     writeFileSync(`${root}/bars/references.json`, `${JSON.stringify(takes)}\n`);
     for (const source of [...new Set(takes.map((take) => take.source))]) {
         const list = takes.filter((take) => take.source === source);
-        log(source.padEnd(13), list.length, 'takes, notes', list.map((take) => `${take.note}${take.cents >= 0 ? '+' : ''}${take.cents}`).join(' '));
+        log(
+            source.padEnd(13), list.length, 'takes, notes',
+            list.map((take) => `${take.note}${take.cents >= 0 ? '+' : ''}${take.cents}`).join(' ')
+        );
     }
 }
 
@@ -216,11 +231,17 @@ function references(folder, {root, log}) {
 const ROUNDS = {
     'glockenspiel': {
         'measured': {'rule': 'fitted', 'about': 'the measured glockenspiel - its data measured from the VCSL takes'},
-        'r5': {'rule': 'physics-only', 'about': 'round 5 - each control from its source (constants.js): no glockenspiel sound is published, so physics'}
+        'r5': {
+            'rule': 'physics-only',
+            'about': 'round 5 - each control from its source (constants.js): no glockenspiel sound is published, so physics'
+        }
     },
     'celesta': {
         'measured': {'rule': 'fitted', 'about': 'the measured celesta - its data measured from the Macsat takes (one octave)'},
-        'r5': {'rule': 'physics-only', 'about': 'round 5 - each control from its source (constants.js): no celesta sound is published, so physics'}
+        'r5': {
+            'rule': 'physics-only',
+            'about': 'round 5 - each control from its source (constants.js): no celesta sound is published, so physics'
+        }
     }
 };
 
@@ -250,13 +271,12 @@ async function score(instrument, roundName, listNotes, {root, log}) {
     log(`${instrument} ${roundName} (${ROUNDS[instrument][roundName].rule}) - ${ROUNDS[instrument][roundName].about}`);
     for (const source of sources) {
         const list = rows.filter((row) => row.source === source);
-        log(`  vs ${source.padEnd(13)} ${String(list.length).padStart(3)} takes - median distance (dB): ` +
-            ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${median(list.map((row) => row[key])).toFixed(1)}`).join('  '));
+        const medians = distanceText((key) => median(list.map((row) => row[key])));
+        log(`  vs ${source.padEnd(13)} ${String(list.length).padStart(3)} takes - median distance (dB): ${medians}`);
     }
     if (listNotes) {
         for (const row of rows) {
-            log(`    ${row.source.padEnd(13)} ${row.note} ${['pp', 'mf', 'ff'][row.dynamic]}  ` +
-                ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${row[key].toFixed(1)}`).join('  '));
+            log(`    ${row.source.padEnd(13)} ${row.note} ${['pp', 'mf', 'ff'][row.dynamic]}  ${distanceText((key) => row[key])}`);
         }
     }
 }
@@ -269,14 +289,17 @@ function realDistances(instrument, {root, log}) {
     for (const [ixA, takeA] of takes.entries()) {
         for (const takeB of takes.slice(ixA + 1)) {
             if (takeA.source !== takeB.source && takeA.note === takeB.note && takeA.dynamic === takeB.dynamic) {
-                pairs.push({'sources': `${takeA.source}/${takeB.source}`, 'note': takeA.note, 'dynamic': takeA.dynamic, ...distance(takeA.profile, takeB.profile)});
+                pairs.push({
+                    'sources': `${takeA.source}/${takeB.source}`, 'note': takeA.note, 'dynamic': takeA.dynamic,
+                    ...distance(takeA.profile, takeB.profile)
+                });
             }
         }
     }
     for (const sources of [...new Set(pairs.map((pair) => pair.sources))]) {
         const list = pairs.filter((pair) => pair.sources === sources);
-        log(`  real: ${sources.padEnd(28)} ${String(list.length).padStart(3)} pairs - median distance (dB): ` +
-            ['attack', 'balance', 'decay', 'total'].map((key) => `${key} ${median(list.map((pair) => pair[key])).toFixed(1)}`).join('  '));
+        const medians = distanceText((key) => median(list.map((pair) => pair[key])));
+        log(`  real: ${sources.padEnd(28)} ${String(list.length).padStart(3)} pairs - median distance (dB): ${medians}`);
     }
 }
 

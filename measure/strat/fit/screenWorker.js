@@ -4,10 +4,10 @@
 //   release angle (ANGLES' range) that plays it without contact - the pluck's force is the one whose glide is the
 //   note's, and each trial is a render with the frets on
 
-import {Instrument} from '../instrument.js';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {noteModes, renderNote} from '../../../lib/instruments/stringModel.js';
 import {parentPort, workerData} from 'node:worker_threads';
+import {Instrument} from '../instrument.js';
 import {describe} from '../describe.js';
 import {editNote} from './recording.js';
 
@@ -22,17 +22,17 @@ export function forceOf(table, angles, target, angle) {
     if (!(target > 0)) { return null; }
     const at = (glides) => {
         // (the table's glides, made to rise: a soft pluck's glide is within its measurement's noise)
-        const g = glides.map((v) => Math.max(v, 1e-3));
-        for (let k = 1; k < g.length; k++) { g[k] = Math.max(g[k], g[k - 1] * 1.0001); }
-        let k = 1;
-        while (k < g.length - 1 && g[k] < target) { k += 1; }
-        const slope = Math.log(FORCES[k] / FORCES[k - 1]) / Math.log(g[k] / g[k - 1]);
-        return Math.exp(Math.log(FORCES[k - 1]) + slope * Math.log(target / g[k - 1]));
+        const rising = glides.map((value) => Math.max(value, 1e-3));
+        for (let step = 1; step < rising.length; step++) { rising[step] = Math.max(rising[step], rising[step - 1] * 1.0001); }
+        let ix = 1;
+        while (ix < rising.length - 1 && rising[ix] < target) { ix += 1; }
+        const slope = Math.log(FORCES[ix] / FORCES[ix - 1]) / Math.log(rising[ix] / rising[ix - 1]);
+        return Math.exp(Math.log(FORCES[ix - 1]) + slope * Math.log(target / rising[ix - 1]));
     };
-    let k = 1;
-    while (k < angles.length - 1 && angles[k] < angle) { k += 1; }
-    const t = Math.min(1, Math.max(0, (angle - angles[k - 1]) / (angles[k] - angles[k - 1])));
-    return Math.min(32, Math.max(0.05, (1 - t) * at(table[k - 1]) + t * at(table[k])));
+    let ix = 1;
+    while (ix < angles.length - 1 && angles[ix] < angle) { ix += 1; }
+    const share = Math.min(1, Math.max(0, (angle - angles[ix - 1]) / (angles[ix] - angles[ix - 1])));
+    return Math.min(32, Math.max(0.05, (1 - share) * at(table[ix - 1]) + share * at(table[ix])));
 }
 
 if (parentPort) {
@@ -55,20 +55,22 @@ if (parentPort) {
         },
         'angle': ({ix, fret, pluckAt, relief, actions, actionNut, target, table, angles, range}) => {
             const out = [];
-            let renders = 0;
+            const count = {'renders': 0};
             for (const action of actions) {
                 // (a higher string clears what a lower one cleared)
                 if (out.length && out.at(-1).angle === range[1]) { out.push({...out.at(-1), 'carried': true}); continue; }
-                const inst = instrument({'fretCount': 22, relief, 'action': Array(6).fill(action), 'actionNut': Array(6).fill(actionNut)}, true);
+                const inst = instrument(
+                    {'fretCount': 22, relief, 'action': Array(6).fill(action), 'actionNut': Array(6).fill(actionNut)}, true
+                );
                 const strikes = (angle) => {
                     const force = forceOf(table, angles, target, angle);
                     if (force === null) { return {'contacts': 0, 'force': null}; }
-                    renders += 1;
+                    count.renders += 1;
                     const note = renderNote(inst, ix, fret, null, {force, angle, pluckAt, 'seconds': SECONDS});
-                    return {'contacts': (note.contacts ?? []).reduce((a, b) => a + b, 0), force, note};
+                    return {'contacts': (note.contacts ?? []).reduce((sum, value) => sum + value, 0), force, note};
                 };
                 const top = strikes(range[1]);
-                let found = null;
+                let found;
                 if (top.contacts === 0) {
                     found = {'angle': range[1], ...top};
                 } else {
@@ -77,7 +79,7 @@ if (parentPort) {
                         out.push({'angle': null, 'force': Math.round(bottom.force * 1000) / 1000, 'contacts': bottom.contacts});
                         continue;
                     }
-                    let lo = range[0], hi = range[1];
+                    let [lo, hi] = range;
                     found = {'angle': lo, ...bottom};
                     for (let step = 0; step < 4; step++) {
                         const mid = (lo + hi) / 2, at = strikes(mid);
@@ -89,12 +91,12 @@ if (parentPort) {
                 out.push({'angle': found.angle, 'force': found.force === null ? null : Math.round(found.force * 1000) / 1000,
                     'glide': glide === null ? null : Math.round(glide * 100) / 100});
             }
-            return {'actions': out, renders};
+            return {'actions': out, ...count};
         }
     };
     parentPort.on('message', ({key, kind, job}) => {
         const path = `${cache}/${key}.json`;
-        let result = null;
+        let result;
         if (existsSync(path)) {
             result = JSON.parse(readFileSync(path, 'utf8'));
         } else {

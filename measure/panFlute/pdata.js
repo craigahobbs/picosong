@@ -1,4 +1,4 @@
-// The pan flute's data (lib/instruments/panFlute.js) - timohanes' pan pipe's held notes on Freesound (fetched by fetch.sh,
+// The pan flute's data (lib/instruments/panFlute.js) - timohanes' pan pipe's held notes on Freesound (fetched by ../fetch.js,
 // measured by ../heldTakes.js into notes.json: node ../heldTakes.js panFlute dl/*.wav), at one dynamic, as mf: each note from
 // G3 to G6, interpolated by pitch between the recorded notes around it (a note below the lowest recorded note, G4, is the
 // lowest's, and a note above the highest, C6, the highest's). Its pp and ff are its mf, moved by the measured flute's

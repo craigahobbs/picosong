@@ -69,7 +69,8 @@ export function main(args, context) {
             ]);
         }
     }
-    const bytes = spliceData('steelDrum', {'name': 'steelDrumData', 'doc': DOC, 'type': 'Object[]', 'text': linesText(hits.map((hit) => JSON.stringify(hit)))}, lib);
+    const text = linesText(hits.map((hit) => JSON.stringify(hit)));
+    const bytes = spliceData('steelDrum', {'name': 'steelDrumData', 'doc': DOC, 'type': 'Object[]', text}, lib);
     log('hits', hits.length, 'bytes', bytes);
 }
 runScript(import.meta, main);

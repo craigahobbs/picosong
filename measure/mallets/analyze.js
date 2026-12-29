@@ -32,7 +32,10 @@ export const SPECS = {
     // its fundamental and those from nearly its octave up. Its C5 and G5 were cut after their hits, and its D5 is a
     // second long, its fundamental falling 4 dB in its first 40 ms (a blip at its start) - they're left out. Its celesta
     // was tuned sharp (A = 442.5) - its notes are tuned to equal temperament.
-    'celesta': {'takes': [[/Celesta/, 1]], 'offset': 0, 'octave': 0, 'skip': [/_C5_/, /_D5_/, /_G5_/], 'tune': true, 'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 1.9}
+    'celesta': {
+        'takes': [[/Celesta/, 1]], 'offset': 0, 'octave': 0, 'skip': [/_C5_/, /_D5_/, /_G5_/], 'tune': true,
+        'keep': (ratio) => Math.abs(ratio - 1) < 0.03 || ratio > 1.9
+    }
 };
 // The timpani's principal tones (fractional MIDI notes - each drum's, steady from take to take, at 50 ms - see survey.js)
 const TIMPANI = {'Timpani1': 41.5, 'Timpani2': 46.8, 'Timpani3': 49.5, 'Timpani4': 52.43, 'Timpani5': 54.55};
@@ -45,26 +48,30 @@ export function main(names, context) {
     for (const name of names) {
         const {takes, offset, octave, skip, tune = false, prominence = 10, 'window': semitones = 1, keep = () => true} = SPECS[name];
         result[name] = [];
-        for (const file of readdirSync(`${folder}/${name}/dl`).filter((f) => f.endsWith('.wav')).sort()) {
+        for (const file of readdirSync(`${folder}/${name}/dl`).filter((entry) => entry.endsWith('.wav')).sort()) {
             const take = takes.find(([pattern]) => pattern.test(file));
             if (!take || skip.some((pattern) => pattern.test(file))) { continue; }
             const expect = name === 'timpani' ? TIMPANI[file.split('_')[0]] : namedNote(file) + offset;
             const samples = highPass(readMono(`${folder}/${name}/dl/${file}`), 40);
             const analyze = (prominenceOf) => {
                 const hit = analyzeHit(samples, {'maxTones': 16, 'prominence': prominenceOf, 'subtract': true, 'maxFrequency': 18000});
-                return {...hit, 'near': hit.tones.filter(([f]) => Math.abs(noteNumber(f) - expect) < semitones)};
+                return {...hit, 'near': hit.tones.filter(([frequency]) => Math.abs(noteNumber(frequency) - expect) < semitones)};
             };
             // a take whose fundamental isn't prominent enough at the hit is measured again, with less prominent tones
             let {tones, bands, near} = analyze(prominence);
             if (near.length === 0) { ({tones, bands, near} = analyze(6)); }
             if (name !== 'timpani' && near.length === 0) { log(name, file, 'no fundamental near', expect); continue; }
-            const fundamental = name === 'timpani' ? noteFrequency(expect) : near.reduce((best, tone) => (tone[1] > best[1] ? tone : best))[0] / 2 ** octave;
+            const fundamental = name === 'timpani'
+                ? noteFrequency(expect)
+                : near.reduce((best, tone) => (tone[1] > best[1] ? tone : best))[0] / 2 ** octave;
             const note = Math.round(noteNumber(fundamental));
             const cents = Math.round(100 * (noteNumber(fundamental) - note));
             // a tuned instrument's tones are ratios to its fundamental (its note is tuned to equal temperament), the others' to
             // the note's equal-tempered frequency
             const reference = tune ? fundamental : noteFrequency(note);
-            const ratioTones = tones.filter(([f]) => f >= 40).map(([f, ...fades]) => [f / reference, ...fades]).filter(([ratio]) => keep(ratio)).sort((x, y) => x[0] - y[0]);
+            const ratioTones = tones.filter(([frequency]) => frequency >= 40).map(
+                ([frequency, ...fades]) => [frequency / reference, ...fades]
+            ).filter(([ratio]) => keep(ratio)).sort((tone1, tone2) => tone1[0] - tone2[0]);
             result[name].push({file, note, 'dynamic': take[1], cents, 'tones': ratioTones, bands});
             log(name.padEnd(12), file.padEnd(40), 'note', note, 'cents', cents, 'tones',
                 ratioTones.slice(0, 6).map(([ratio, level, s1]) => `${ratio.toFixed(2)}:${level.toFixed(0)}/${s1.toFixed(0)}`).join(' '));

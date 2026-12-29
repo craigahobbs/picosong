@@ -14,9 +14,9 @@
 // usage: node terminations.js           -> the tables, printed, and checked against the instrument file's
 //        node terminations.js --write   -> written into instruments/strat.json (bridgeTable, nutTable)
 
+import {readFileSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
 import {readInstrument} from './instrument.js';
-import {readFileSync, writeFileSync} from 'node:fs';
 
 
 // The third-octave bands' centres (Hz), 1 - 10 kHz
@@ -38,9 +38,9 @@ export function bandTable(points) {
     const rows = [], low = [], high = [];
     for (const centre of CENTRES) {
         const lo = centre * 2 ** (-1 / 6), hi = Math.min(centre * 2 ** (1 / 6), points.at(-1)[0]);
-        const samples = Array.from({'length': 200}, (_, kx) => curveAt(points, lo * (hi / lo) ** ((kx + 0.5) / 200)));
-        const mean = Math.exp(samples.reduce((sum, g) => sum + Math.log(g), 0) / samples.length);
-        const round = (x) => +x.toPrecision(2);
+        const samples = Array.from({'length': 200}, (unused, kx) => curveAt(points, lo * (hi / lo) ** ((kx + 0.5) / 200)));
+        const mean = Math.exp(samples.reduce((sum, value) => sum + Math.log(value), 0) / samples.length);
+        const round = (value) => +value.toPrecision(2);
         rows.push([centre, round(mean)]);
         low.push([centre, round(Math.min(...samples))]);
         high.push([centre, round(Math.max(...samples))]);
@@ -51,13 +51,19 @@ export function bandTable(points) {
 const INPUTS = {
     'bridgeTable': {
         'part': 'bridge', 'file': 'zollner-saddle',
-        'source': 'Zollner 7.11, Fig. 7.124 (p. 7-140): a vibrato Stratocaster\'s bridge conductance at its E2 saddle, the string off (inputs/zollner-saddle.json, read from the figure\'s vector path) - each third-octave band\'s geometric mean, 1 - 10 kHz (terminations.js)',
-        'measurement': 'rig/README.md section 9, row 6 - the hardtail bridge\'s admittance at each saddle, under the string\'s load, to 8 kHz, in both directions - several saddles of each type'
+        'source': 'Zollner 7.11, Fig. 7.124 (p. 7-140): a vibrato Stratocaster\'s bridge conductance at its E2 saddle, the ' +
+        'string off (inputs/zollner-saddle.json, read from the figure\'s vector path) - each third-octave band\'s geometric ' +
+        'mean, 1 - 10 kHz (terminations.js)',
+        'measurement': 'rig/README.md section 9, row 6 - the hardtail bridge\'s admittance at each saddle, under the string\'s ' +
+        'load, to 8 kHz, in both directions - several saddles of each type'
     },
     'nutTable': {
         'part': 'nut', 'file': 'zollner-nut',
-        'source': 'Zollner 7.7.4.4, Fig. 7.74 left (p. 7-78): a Les Paul Historic\'s conductance in its E4 nut groove, the string off (inputs/zollner-nut.json, read from the figure\'s vector path) - each third-octave band\'s geometric mean, 1 - 10 kHz (terminations.js)',
-        'measurement': 'rig/README.md section 9, row 7 - a Strat\'s nut slot\'s admittance, under the string\'s load, to 8 kHz, in both directions'
+        'source': 'Zollner 7.7.4.4, Fig. 7.74 left (p. 7-78): a Les Paul Historic\'s conductance in its E4 nut groove, the ' +
+        'string off (inputs/zollner-nut.json, read from the figure\'s vector path) - each third-octave band\'s geometric mean, ' +
+        '1 - 10 kHz (terminations.js)',
+        'measurement': 'rig/README.md section 9, row 7 - a Strat\'s nut slot\'s admittance, under the string\'s load, to 8 kHz, ' +
+        'in both directions'
     }
 };
 
@@ -73,9 +79,14 @@ export function main(args, context) {
         log(`${name} (${input.file}):`);
         log('| band (Hz) | G (s/kg) | the band\'s least | greatest |');
         log('|---|---|---|---|');
-        rows.forEach(([centre, g], kx) => log(`| ${centre} | ${g.toExponential(1)} | ${low[kx][1].toExponential(1)} | ${high[kx][1].toExponential(1)} |`));
-        const constant = {'value': rows, 'unit': 's/kg', 'status': 'measured', 'kind': 'construction', 'source': input.source, 'measurement': input.measurement};
-        same = same && inst.has(name) && JSON.stringify(inst.value(name)) === JSON.stringify(rows);
+        rows.forEach(([centre, conductance], kx) => log(
+            `| ${centre} | ${conductance.toExponential(1)} | ${low[kx][1].toExponential(1)} | ${high[kx][1].toExponential(1)} |`
+        ));
+        const constant = {
+            'value': rows, 'unit': 's/kg', 'status': 'measured', 'kind': 'construction', 'source': input.source,
+            'measurement': input.measurement
+        };
+        same &&= inst.has(name) && JSON.stringify(inst.value(name)) === JSON.stringify(rows);
         spec.parts[input.part].constants[name] = constant;
     }
     if (args.includes('--write')) {

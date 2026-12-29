@@ -7,8 +7,8 @@
 // bands(u, sampleRate, from, to, centres) -> each band's level (dB)
 // readWav16(path) -> a 16-bit PCM WAV's samples (counts) and its rate
 
-import {readFileSync} from 'node:fs';
 import {fft} from '../dsp.js';
+import {readFileSync} from 'node:fs';
 
 export function readWav16(path) {
     const data = readFileSync(path);
@@ -24,14 +24,17 @@ export function readWav16(path) {
 }
 
 // The fundamental in a window centred at a time, its lag searched between the given frequencies
-function fundamentalAt(u, sampleRate, centre, window, fLow, fHigh) {
+function fundamentalAt(samples, sampleRate, centre, window, fLow, fHigh) {
     const size = Math.round(window * sampleRate);
     const start = Math.max(0, Math.round(centre * sampleRate - size / 2));
     const lagLow = Math.floor(sampleRate / fHigh), lagHigh = Math.ceil(sampleRate / fLow);
     const diff = new Float64Array(lagHigh + 2);
     for (let lag = 1; lag <= lagHigh + 1; lag++) {
         let sum = 0;
-        for (let ix = start; ix < start + size; ix++) { const d = u[ix] - u[ix + lag]; sum += d * d; }
+        for (let ix = start; ix < start + size; ix++) {
+            const difference = samples[ix] - samples[ix + lag];
+            sum += difference * difference;
+        }
         diff[lag] = sum;
     }
     // The cumulative mean normalized difference
@@ -40,19 +43,24 @@ function fundamentalAt(u, sampleRate, centre, window, fLow, fHigh) {
     for (let lag = 1; lag <= lagHigh + 1; lag++) { running += diff[lag]; norm[lag] = diff[lag] * lag / running; }
     let best = lagLow;
     for (let lag = lagLow; lag <= lagHigh; lag++) { if (norm[lag] < norm[best]) { best = lag; } }
-    const [a, b, c] = [norm[best - 1], norm[best], norm[best + 1]];
-    return sampleRate / (best + 0.5 * (a - c) / (a - 2 * b + c));
+    const [before, middle, after] = [norm[best - 1], norm[best], norm[best + 1]];
+    return sampleRate / (best + 0.5 * (before - after) / (before - 2 * middle + after));
 }
 
-export function glide(u, sampleRate, guess, times) {
-    const reference = fundamentalAt(u, sampleRate, 0.75, 0.3, 0.9 * guess, 1.1 * guess);
-    return {reference, 'relative': times.map((time) => fundamentalAt(u, sampleRate, time, 2 / guess, 0.9 * reference, 1.5 * reference) / reference - 1)};
+export function glide(samples, sampleRate, guess, times) {
+    const reference = fundamentalAt(samples, sampleRate, 0.75, 0.3, 0.9 * guess, 1.1 * guess);
+    return {
+        reference,
+        'relative': times.map((time) => (
+            fundamentalAt(samples, sampleRate, time, 2 / guess, 0.9 * reference, 1.5 * reference) / reference - 1
+        ))
+    };
 }
 
-export function bands(u, sampleRate, from, to, centres) {
+export function bands(samples, sampleRate, from, to, centres) {
     // Each band's energy over the span, as an analyzer's third-octave filters give it: the span unwindowed (its start
     // is where the highs are), but for a 10 ms fade at its end, zero-padded to twice its length
-    const span = Float64Array.from(u.slice(Math.round(from * sampleRate), Math.round(to * sampleRate)));
+    const span = Float64Array.from(samples.slice(Math.round(from * sampleRate), Math.round(to * sampleRate)));
     const fade = Math.min(span.length, Math.round(0.01 * sampleRate));
     for (let ix = 0; ix < fade; ix++) {
         span[span.length - 1 - ix] *= 0.5 - 0.5 * Math.cos(Math.PI * ix / fade);
@@ -65,7 +73,9 @@ export function bands(u, sampleRate, from, to, centres) {
     const binHz = sampleRate / size;
     return centres.map((centre) => {
         let energy = 0;
-        for (let k = Math.ceil(centre * 2 ** (-1 / 6) / binHz); k <= Math.floor(centre * 2 ** (1 / 6) / binHz); k++) { energy += re[k] ** 2 + im[k] ** 2; }
+        for (let ixBin = Math.ceil(centre * 2 ** (-1 / 6) / binHz); ixBin <= Math.floor(centre * 2 ** (1 / 6) / binHz); ixBin++) {
+            energy += re[ixBin] ** 2 + im[ixBin] ** 2;
+        }
         return 10 * Math.log10(energy + 1e-300);
     });
 }

@@ -16,14 +16,11 @@ export function pitchNumber(name) {
 }
 
 // The A-weighting of a frequency - its gain, of an amplitude
-export function aWeight(frequency) {
-    const f2 = frequency * frequency;
-    return (12194 ** 2 * f2 * f2) / ((f2 + 20.6 ** 2) * Math.sqrt((f2 + 107.7 ** 2) * (f2 + 737.9 ** 2)) * (f2 + 12194 ** 2)) * 1.2589;
-}
+export {aWeight} from '../lib/instruments/util.js';
 
 // The middle of the values (the upper of two), and their mean
-export const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
-export const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+export const median = (values) => Float64Array.from(values).sort()[Math.floor(values.length / 2)];
+export const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // The largest magnitude of samples, and their RMS from a sample to another
 export function peakOf(samples) {
@@ -37,30 +34,90 @@ export function rmsOf(samples, start = 0, end = samples.length) {
     return Math.sqrt(power / (end - start));
 }
 
-export function fft(re, im) {
-    const n = re.length;
-    for (let i = 1, j = 0; i < n; i++) {
-        let bit = n >> 1;
-        for (; j & bit; bit >>= 1) { j ^= bit; }
-        j ^= bit;
-        if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+// A size's turns - for each pair of the transform's passes, its butterflies' (cosines and sines, in the order they're used)
+const fftTurns = new Map();
+function turnsOf(size) {
+    if (!fftTurns.has(size)) {
+        const passes = [];
+        let quarter = Math.log2(size) % 2 === 0 ? 1 : 2;
+        for (; quarter < size; quarter *= 4) {
+            const turns = new Float64Array(6 * quarter);
+            for (let step = 0; step < quarter; step++) {
+                for (let part = 1; part <= 3; part++) {
+                    const angle = -2 * Math.PI * part * step / (4 * quarter);
+                    turns[6 * step + 2 * part - 2] = Math.cos(angle);
+                    turns[6 * step + 2 * part - 1] = Math.sin(angle);
+                }
+            }
+            passes.push({quarter, turns});
+        }
+        fftTurns.set(size, passes);
     }
-    for (let len = 2; len <= n; len <<= 1) {
-        const ang = -2 * Math.PI / len;
-        const wRe = Math.cos(ang), wIm = Math.sin(ang);
-        const half = len >> 1;
-        for (let i = 0; i < n; i += len) {
-            let curRe = 1, curIm = 0;
-            for (let k = 0; k < half; k++) {
-                const a = i + k, b = a + half;
-                const aRe = re[a], aIm = im[a], bRe = re[b], bIm = im[b];
-                const tRe = bRe * curRe - bIm * curIm, tIm = bRe * curIm + bIm * curRe;
-                re[b] = aRe - tRe; im[b] = aIm - tIm; re[a] = aRe + tRe; im[a] = aIm + tIm;
-                const nRe = curRe * wRe - curIm * wIm;
-                curIm = curRe * wIm + curIm * wRe; curRe = nRe;
+    return fftTurns.get(size);
+}
+
+// The Fourier transform, in place - its size is a power of two. Two of its passes are done together (radix 4).
+export function fft(re, im) {
+    const size = re.length;
+    for (let ix = 1, reversed = 0; ix < size; ix++) {
+        let bit = size >> 1;
+        for (; reversed & bit; bit >>= 1) { reversed ^= bit; }
+        reversed ^= bit;
+        if (ix < reversed) {
+            let swapped = re[ix];
+            re[ix] = re[reversed];
+            re[reversed] = swapped;
+            swapped = im[ix];
+            im[ix] = im[reversed];
+            im[reversed] = swapped;
+        }
+    }
+    if (Math.log2(size) % 2 === 1) {
+        for (let ix = 0; ix < size; ix += 2) {
+            const bRe = re[ix + 1], bIm = im[ix + 1];
+            re[ix + 1] = re[ix] - bRe; im[ix + 1] = im[ix] - bIm; re[ix] += bRe; im[ix] += bIm;
+        }
+    }
+    for (const {quarter, turns} of turnsOf(size)) {
+        for (let start = 0; start < size; start += 4 * quarter) {
+            for (let step = 0, ixTurn = 0; step < quarter; step++, ixTurn += 6) {
+                const ixA = start + step, ixB = ixA + quarter, ixC = ixB + quarter, ixD = ixC + quarter;
+                // (the bits are reversed, so the second quarter is the third's turn)
+                const bRe = re[ixB] * turns[ixTurn + 2] - im[ixB] * turns[ixTurn + 3];
+                const bIm = re[ixB] * turns[ixTurn + 3] + im[ixB] * turns[ixTurn + 2];
+                const cRe = re[ixC] * turns[ixTurn] - im[ixC] * turns[ixTurn + 1];
+                const cIm = re[ixC] * turns[ixTurn + 1] + im[ixC] * turns[ixTurn];
+                const dRe = re[ixD] * turns[ixTurn + 4] - im[ixD] * turns[ixTurn + 5];
+                const dIm = re[ixD] * turns[ixTurn + 5] + im[ixD] * turns[ixTurn + 4];
+                const sRe = re[ixA] + bRe, sIm = im[ixA] + bIm, tRe = re[ixA] - bRe, tIm = im[ixA] - bIm;
+                const uRe = cRe + dRe, uIm = cIm + dIm, vRe = cRe - dRe, vIm = cIm - dIm;
+                re[ixA] = sRe + uRe; im[ixA] = sIm + uIm; re[ixC] = sRe - uRe; im[ixC] = sIm - uIm;
+                re[ixB] = tRe + vIm; im[ixB] = tIm - vRe; re[ixD] = tRe - vIm; im[ixD] = tIm + vRe;
             }
         }
     }
+}
+
+// The power of each of a real signal's frequencies, below half its rate - its "size" samples (a power of two) are given by index. It's
+// a transform of half the size: the even samples are its real parts, and the odd its imaginary.
+export function powerSpectrum(size, valueAt) {
+    const half = size / 2;
+    const re = new Float64Array(half), im = new Float64Array(half), power = new Float64Array(half);
+    for (let ix = 0; ix < half; ix++) { re[ix] = valueAt(2 * ix); im[ix] = valueAt(2 * ix + 1); }
+    fft(re, im);
+    power[0] = (re[0] + im[0]) ** 2;
+    const step = Math.PI / half, turnRe = Math.cos(step), turnIm = -Math.sin(step);
+    let wRe = 1, wIm = 0;
+    for (let ix = 1; ix < half; ix++) {
+        const next = wRe * turnRe - wIm * turnIm;
+        wIm = wRe * turnIm + wIm * turnRe; wRe = next;
+        const other = half - ix;
+        const evenRe = (re[ix] + re[other]) / 2, evenIm = (im[ix] - im[other]) / 2;
+        const oddRe = (im[ix] + im[other]) / 2, oddIm = (re[other] - re[ix]) / 2;
+        const xRe = evenRe + oddRe * wRe - oddIm * wIm, xIm = evenIm + oddRe * wIm + oddIm * wRe;
+        power[ix] = xRe * xRe + xIm * xIm;
+    }
+    return power;
 }
 
 // A Hann window of a size - each is computed once
@@ -74,17 +131,10 @@ export function hannWindow(size) {
 
 // Magnitude spectrum of a Hann-windowed frame (zero-padded by "pad"), scaled so a sinusoid of amplitude A peaks at A
 export function spectrum(samples, start, size, pad = 1) {
-    const n = size * pad;
-    const re = new Float64Array(n), im = new Float64Array(n);
     const hann = hannWindow(size);
-    for (let ix = 0; ix < size; ix++) {
-        const at = start + ix;
-        const value = at >= 0 && at < samples.length ? samples[at] : 0;
-        re[ix] = value * hann[ix];
-    }
-    fft(re, im);
-    const mag = new Float64Array(n / 2);
-    for (let ix = 0; ix < n / 2; ix++) { mag[ix] = Math.hypot(re[ix], im[ix]) * 4 / size; }
+    const first = Math.max(0, -start), last = Math.min(size, samples.length - start);
+    const mag = powerSpectrum(size * pad, (ix) => (ix >= first && ix < last ? samples[start + ix] * hann[ix] : 0));
+    for (let ix = 0; ix < mag.length; ix++) { mag[ix] = Math.sqrt(mag[ix]) * 4 / size; }
     return mag;
 }
 
@@ -95,10 +145,10 @@ export function peakNear(mag, binHz, frequency, width) {
     let best = -1;
     for (let ix = lo; ix <= hi; ix++) { if (best < 0 || mag[ix] > mag[best]) { best = ix; } }
     if (best < 0) { return null; }
-    const a = Math.log(mag[best - 1] + 1e-12), b = Math.log(mag[best] + 1e-12), c = Math.log(mag[best + 1] + 1e-12);
-    const denom = a - 2 * b + c;
-    const delta = denom >= 0 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / denom));
-    return {'frequency': (best + delta) * binHz, 'amplitude': Math.exp(b - 0.25 * (a - c) * delta), 'bin': best};
+    const below = Math.log(mag[best - 1] + 1e-12), middle = Math.log(mag[best] + 1e-12), above = Math.log(mag[best + 1] + 1e-12);
+    const denom = below - 2 * middle + above;
+    const delta = denom >= 0 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (below - above) / denom));
+    return {'frequency': (best + delta) * binHz, 'amplitude': Math.exp(middle - 0.25 * (below - above) * delta), 'bin': best};
 }
 
 // The onset - where the level first rises well above the recording's noise (measured at its start), before its peak - to
@@ -132,10 +182,16 @@ export function findHit(samples, from = 0, before = 0) {
 // Least-squares line fit, of points that each have a weight (1, if they're not given) - [intercept, slope, rms residual]
 export function lineFit(xs, ys, ws = xs.map(() => 1)) {
     let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (let i = 0; i < xs.length; i++) { sw += ws[i]; sx += ws[i] * xs[i]; sy += ws[i] * ys[i]; sxx += ws[i] * xs[i] * xs[i]; sxy += ws[i] * xs[i] * ys[i]; }
+    for (let ix = 0; ix < xs.length; ix++) {
+        sw += ws[ix];
+        sx += ws[ix] * xs[ix];
+        sy += ws[ix] * ys[ix];
+        sxx += ws[ix] * xs[ix] * xs[ix];
+        sxy += ws[ix] * xs[ix] * ys[ix];
+    }
     const slope = (sw * sxy - sx * sy) / (sw * sxx - sx * sx || 1);
     const intercept = (sy - slope * sx) / sw;
     let res = 0;
-    for (let i = 0; i < xs.length; i++) { res += ws[i] * (ys[i] - intercept - slope * xs[i]) ** 2; }
+    for (let ix = 0; ix < xs.length; ix++) { res += ws[ix] * (ys[ix] - intercept - slope * xs[ix]) ** 2; }
     return [intercept, slope, Math.sqrt(res / (sw || 1))];
 }
