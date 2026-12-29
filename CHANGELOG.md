@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.9 (2026-12-29)
+
+- [d47ce73](https://github.com/craigahobbs/picosong/commit/d47ce73) - the bowed strings' misread notes are their own - ten notes of the cello's, the viola's, and the violin's recordings had been read as other notes \(an octave high, or a fourth\), so the library played another note in their place, or a neighbor - and a note that wasn't recorded at a dynamic is between the notes around it, not a copy of one: by the ear model's distance, the nineteen re-measured string notes that have recordings are 1.0 dB nearer them \(8.8 to 7.8 dB - the cello's Db2 at mf 7.8 dB nearer\), and a hidden note is 0.4 dB nearer its recording for the strings, and 0.5 dB for the winds and the brass. The flute's, the oboe's, the bassoon's, the saxophone's, and the tuba's missing notes are made so, too, and the whistle's and the pan flute's soft and loud notes follow the flute's. The strings' recordings are fetched and measured by a script \(measure/heldRuns.js\), as the winds' are
+
+- [d02a66b](https://github.com/craigahobbs/picosong/commit/d02a66b) - all of the project's code is linted - make lint checks measure/, too, which it didn't: the scripts' one-letter names say what they are, their lines are within the limit, an array that nothing used is gone, and the tuning's fit, which was written twice, is one function - from the real recordings, they give the same measurements and the same data, byte for byte
+
 ## 1.0.8 (2026-12-29)
 
 - [113ea49](https://github.com/craigahobbs/picosong/commit/113ea49) - the tuba's soft notes from C2 to B2 are their own - their recording had been read as one long note, so they were made from it, or from their neighbors - and the clarinet's F#6 at mf is its own, too: by the ear model's distance, the tuba's twelve notes are 4.6 dB nearer their recordings \(6.8 to 2.2 dB\), and the clarinet's is 7.6 dB nearer \(10.1 to 2.5 dB\)
