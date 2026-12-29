@@ -4,13 +4,12 @@
 // The plucked instruments' measuring (measure/) - synthesized recordings, whose notes, partials, and fades are known, are
 // measured as the real ones were
 
-import {
-    KNOCK_BANDS, analyzeNote, fitPitch, highPass, keptPartials, knockLevel, measureKnock, measureNoteKnock, measurePluck, partialsShare,
-    pluckOnset, truePitch
-} from '../measure/pluckedNote.js';
 import {NOTE_FILES, main as analyzeMain} from '../measure/pluckedAnalyze.js';
 import {STRINGS, f0Of, findNotes, noteScores, runNotes, runOf, main as runsMain, segments, stringsOf} from '../measure/runs.js';
 import {addNoise, addTone, heldRecording, measureFolder, pluckedRecording, silence} from './measureUtil.js';
+import {
+    analyzeNote, cutoffOf, fitPitch, highPass, keptPartials, measurePluck, noteRecordings, partialsShare, pluckOnset, truePitch
+} from '../measure/pluckedNote.js';
 import {main as convertMain, lowestPeak, numberedName} from '../measure/convert.js';
 import {dynamicShift, main as dynamicsMain} from '../measure/dynamics.js';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
@@ -119,37 +118,30 @@ test('analyzeNote', () => {
 
 
 test('analyzeNote, two fades', () => {
-    // A partial that fades 60 dB per second for half a second, and then 6 dB per second
+    // A partial's two sounds - one that fades 60 dB per second, and one 27 dB quieter that fades 6 dB per second (they're as loud
+    // as each other half a second in)
     const samples = addNoise(silence(5), -95);
-    for (let ix = 2205; ix < samples.length; ix++) {
-        const time = (ix - 2205) / 44100;
-        const level = -10 - 60 * Math.min(time, 0.5) - 6 * Math.max(time - 0.5, 0);
-        samples[ix] += 10 ** (level / 20) * Math.sin(2 * Math.PI * 440 * time);
-    }
+    addTone(samples, 440, -10, -60, 0.05);
+    addTone(samples, 440, -37, -6, 0.05);
     addTone(samples, 880, -20, -10, 0.05);
     const [first, second] = analyzeNote(samples, 69).partials;
-    assertNear(first.level0, -10, 1.5);
+    assertNear(first.level0, -9.6, 0.5);
     assertNear(first.slope1, -60, 3);
     assertNear(first.knee, 0.5, 0.05);
     assertNear(first.slope2, -6, 1);
     assertNear(second.slope1, -10, 1);
     assertNear(second.slope2, -10, 1);
 
-    // A partial's fades are fitted to its level by its loudness - a quick fall at its start is its first fade, and its bend
-    // isn't its long, quiet end's (it falls 60 dB per second for three tenths of a second, then 10 dB per second for two
-    // seconds, and then 2 dB per second - fitted with every moment weighed the same, it starts 10 dB too low, and bends
-    // after 1.8 seconds)
+    // A partial's fades are fitted to its level by its loudness - its first two sounds', and not its long, quiet end's
     const bent = addNoise(silence(9), -120);
-    for (let ix = 2205; ix < bent.length; ix++) {
-        const time = (ix - 2205) / 44100;
-        const level = -10 - 60 * Math.min(time, 0.3) - 10 * Math.min(Math.max(time - 0.3, 0), 2) - 2 * Math.max(time - 2.3, 0);
-        bent[ix] += 10 ** (level / 20) * Math.sin(2 * Math.PI * 440 * time);
-    }
+    addTone(bent, 440, -10, -60, 0.05);
+    addTone(bent, 440, -25, -10, 0.05);
+    addTone(bent, 440, -50, -2, 0.05);
     const [loud] = analyzeNote(bent, 69).partials;
-    assertNear(loud.level0, -10, 1.5);
-    assertNear(loud.slope1, -55, 10);
-    assertNear(loud.knee, 0.4, 0.1);
-    assert.ok(loud.slope2 > -8 && loud.slope2 < -2);
+    assertNear(loud.level0, -8.6, 1);
+    assertNear(loud.slope1, -50, 10);
+    assertNear(loud.knee, 0.5, 0.2);
+    assertNear(loud.slope2, -8, 3);
 
     // A partial that fades from its first frame started above the frame's level - its level at the frame's middle - by its
     // fade's, 6 dB at most (followed all the way, the fastest would start at -7 dB)
@@ -169,49 +161,33 @@ test('analyzeNote, two fades', () => {
 });
 
 
-test('measureKnock', () => {
-    // White noise's third-octave bands rise a decibel each, and a partial's bins are left out
-    const noise = addNoise(silence(1), -30);
-    const levelsOf = (samples, partials) => {
-        const frames = measureKnock(samples, {partials}, 0, 4096, 1024, 0.9).slice(1, -4);
-        return KNOCK_BANDS.map((_center, ix) => frames.reduce((sum, {bands}) => sum + bands[ix], 0) / frames.length);
-    };
-    const bands = levelsOf(noise, []);
-    assertNear(bands[20] - bands[14], 6, 1);
-    const withPartial = levelsOf(addTone(noise.slice(), 800, -10), [{'frequency': 800}]);
-    assertNear(withPartial[12], bands[12], 2);
-    assert.ok(levelsOf(addTone(noise.slice(), 800, -10), [])[12] > bands[12] + 10);
-
-    // A band that's all partials' has no level
-    const [{'bands': [, , , , , , , narrow]}] = measureKnock(noise, {'partials': [{'frequency': 252}]}, 0, 1024, 256, 0.1);
-    assert.equal(narrow, null);
-});
-
-
-test('knockLevel, measureNoteKnock', () => {
-    const bands = KNOCK_BANDS.map((_center, ix) => (ix === 8 ? null : -ix));
-    assert.equal(knockLevel(bands), -10.5);
-    assert.equal(knockLevel(bands.map(() => null)), null);
-
-    // A knock that fades 200 dB per second
-    const samples = pluckedRecording(440, 2, {'knock': -25, 'count': 3});
-    const {decay} = measureNoteKnock(samples, {'partials': [440, 880, 1320].map((frequency) => ({frequency}))}, 440);
-    assertNear(decay, -200, 40);
-
-    // A low note's partials leave no knock to measure
-    const partials = Array.from({'length': 40}, (_unused, ix) => ({'frequency': 41 * (ix + 1)}));
-    assert.equal(measureNoteKnock(samples, {partials}, 41), null);
+test('noteRecordings', (context) => {
+    // Two notes of a run, each from its pluck - without the recording's rumble
+    const {root} = measureFolder(context);
+    const run = addTone(joinSamples([pluckedRecording(440, 2), pluckedRecording(660, 2)]), 5, -30);
+    writeRecordings(join(root, 'guitar/ref'), {'run.wav': run, 'other.wav': pluckedRecording(330, 1)});
+    const recordingOf = noteRecordings(join(root, 'guitar'), cutoffOf('guitar'));
+    for (const [row, frequency, length] of [
+        [{'file': 'run.wav', 'from': 0, 'to': 88200}, 440, 44100], [{'file': 'run.wav', 'from': 88200, 'to': 176400}, 660, 44100],
+        [{'file': 'other.wav', 'from': 0, 'to': 44100}, 330, 44100 - 2205]
+    ]) {
+        const samples = recordingOf(row, 1);
+        assertNear(samples.length, length, 100);
+        const mag = spectrum(samples, 0, 8192);
+        assert.equal(mag.indexOf(Math.max(...mag)), Math.round(frequency * 8192 / 44100));
+        assert.ok(mag[1] < 0.002);
+    }
+    assert.equal(cutoffOf('bass'), 20);
 });
 
 
 test('measurePluck', () => {
-    const {cents, 'B': inharmonicity, tuning, partials, knock, share} = measurePluck(pluckedRecording(noteFrequency(45.2), 3), 45);
+    const {cents, 'B': inharmonicity, tuning, partials, share} = measurePluck(pluckedRecording(noteFrequency(45.2), 3), 45);
     assert.equal(cents, 0);
     assert.equal(share, 1);
     assertNear(inharmonicity, 1e-4, 2e-5);
     assertNear(tuning, 20, 2);
     assertPartials(partials);
-    assert.equal(knock.bands.length, KNOCK_BANDS.length);
     assert.equal(measurePluck(silence(1), 45), null);
 
     // How much of a take is a note - all of its own, and of the note an octave below; a part of the note an octave above (its
@@ -400,7 +376,7 @@ test('pluckedAnalyze, files of a note', (context) => {
     for (const {partials} of rows) {
         assertPartials(partials);
     }
-    assert.match(lines[0], /^twang_a3_mf_rr1\.wav mf note 45 tuning \S+ B \S+ partials \d+ knock -\d+ levels 1:-20\/-10 2:-23\/-12 /);
+    assert.match(lines[0], /^twang_a3_mf_rr1\.wav mf note 45 tuning \S+ B \S+ partials \d+ levels 1:-20\/-10 2:-23\/-12 /);
     assert.deepEqual(lines.slice(2), ['skip twang_e4_p_rr1.wav', 'rows 2']);
 
     // A banjo's note's take is its longest, but those that are skipped
@@ -413,8 +389,6 @@ test('pluckedAnalyze, files of a note', (context) => {
     analyzeMain(['banjo'], folder);
     const banjoRows = JSON.parse(readFileSync(join(root, 'banjo/raw.mf.json'), 'utf-8'));
     assert.deepEqual(banjoRows.map(({note, file}) => [note, file]), [[24, 'C2.wav'], [40, 'E3_1.wav'], [58, 'As4.wav']]);
-    assert.equal(banjoRows[0].knock, null);
-    assert.match(lines[0], / knock - levels /);
 });
 
 
@@ -570,24 +544,20 @@ test('the sitar\'s note', (context) => {
 
 
 test('dynamicShift', () => {
-    // A guitar whose pp's second partial is 6 dB weaker than its mf's, of its strongest partial, and its knock 10 dB
-    const knock = (level) => ({'bands': KNOCK_BANDS.map(() => level)});
-    const row = (note, dyn, levels, knockValue) => (
-        {note, dyn, 'partials': levels.map((level, ix) => [ix + 1, level]), 'knock': knockValue}
-    );
+    // A guitar whose pp's second partial is 6 dB weaker than its mf's, of its strongest partial
+    const row = (note, dyn, levels) => ({note, dyn, 'partials': levels.map((level, ix) => [ix + 1, level])});
     const guitar = [
-        ...[60, 61, 62].flatMap((note) => [row(note, 'mf', [-10, -20], knock(-40)), row(note, 'pp', [-15, -31], knock(-55))]),
-        row(63, 'mf', [-10, -20, -30], null), row(63, 'pp', [-15, -31, -99], knock(-1)), row(64, 'pp', [0, 0], null),
-        row(65, 'mf', [-10], null), row(65, 'pp', [-15, 5], null)
+        ...[60, 61, 62].flatMap((note) => [row(note, 'mf', [-10, -20]), row(note, 'pp', [-15, -31])]),
+        row(63, 'mf', [-10, -20, -30]), row(63, 'pp', [-15, -31, -99]), row(64, 'pp', [0, 0]),
+        row(65, 'mf', [-10]), row(65, 'pp', [-15, 5])
     ];
-    const {shift, knockShift} = dynamicShift(guitar.filter(({note}) => note < 65), 'pp');
+    const shift = dynamicShift(guitar.filter(({note}) => note < 65), 'pp');
     assert.equal(shift(1), 0);
     assert.equal(shift(2), -6);
 
     // A partial that's in fewer than three notes is its nearest partial's
     assert.equal(shift(3), -6);
-    assert.equal(knockShift, -10);
-    assert.equal(dynamicShift(guitar, 'pp').shift(1), -4);
+    assert.equal(dynamicShift(guitar, 'pp')(1), -4);
 });
 
 
@@ -608,6 +578,6 @@ test('the dynamics of the banjo', (context) => {
     writeFileSync(join(folder.root, 'banjo/raw.mf.json'), JSON.stringify(recorded));
     dynamicsMain(['banjo'], folder);
     assert.deepEqual(JSON.parse(readFileSync(join(folder.root, 'banjo/raw.json'), 'utf-8')), kept);
-    assert.match(folder.lines[0], /^pp shifts 1:\S+ 2:\S+ .* knock \S+$/);
+    assert.match(folder.lines[0], /^pp shifts 1:\S+ 2:\S+ .* 24:\S+$/);
     assert.equal(folder.lines.at(-1), `rows ${kept.length}`);
 });

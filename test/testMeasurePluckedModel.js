@@ -12,7 +12,7 @@ import test from 'node:test';
 
 for (const [folderName, name] of [['ebass', 'bass'], ['harp', 'harp'], ['harpsi', 'harpsichord']]) {
     test(`the data of the ${name}`, (context) => {
-        const folder = measureFolder(context, [`${folderName}/model.json`]);
+        const folder = measureFolder(context, [`${folderName}/model.json`, `${folderName}/knocks.json`]);
         const path = join(folder.lib, `${name}.js`);
         writeFileSync(path, readFileSync(path, 'utf-8').replace(/(?<=\/\/ <generated \w+>\n)[^]*(?=\/\/ <\/generated \w+>)/, ''));
         assert.deepEqual(changedModules(folder), [`${name}.js`]);

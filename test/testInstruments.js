@@ -138,7 +138,7 @@ test('instrumentNames', () => {
     const marimba = instrumentGet('marimba');
     assert.deepEqual(marimba.samples(60, 0.75, 44100, {'seconds': 0.1}), marimba.samples(60, 1, 44100, {'seconds': 0.1}));
     assert.equal(instrumentGet('drums').settings, null);
-    assert.deepEqual(instrumentGet('piano').settings, {'knockLow': 48, 'detune': 0.4, 'detuneRange': 0.8, 'tilt': 0, 'decay': 1});
+    assert.deepEqual(instrumentGet('piano').settings, {'detune': 0.4, 'detuneRange': 0.8, 'tilt': 0, 'decay': 1});
     assert.deepEqual(instrumentGet('marimba').settings, {'seed': 0});
     assert.deepEqual(instrumentGet('cello').settings.attacks, [0.12, 0.08, 0.05]);
 });
@@ -194,7 +194,7 @@ test('pluckedInstrument, data', () => {
 
 test('pluckedData', () => {
     // A model - its recorded notes at pp, mf, and ff, a few notes apart
-    const knocks = [{'level': [-60, 0], 'shape': [0], 'decay': -100}];
+    const knocks = [{'notes': [60, 64], 'levels': [-60], 'slopes': [0], 'fades': [-100]}];
     const model = {
         'low': 58,
         'high': 65,
@@ -291,7 +291,7 @@ test('pluckedInstrument, samples', () => {
     const cello = noteSamples('pizzicato', 40, 1, 44100);
     const violin = noteSamples('pizzicato', 84, 1, 44100);
     assert.equal(cello.length > 2 * 44100, true);
-    assert.equal(violin.length < 44100, true);
+    assert.equal(violin.length <= 1.5 * 44100, true);
     assert.equal(levelDB(violin, 22050, 4410) < levelDB(violin, 0, 4410) - 40, true);
     assert.equal(violin.every((value) => Number.isFinite(value)), true);
 
@@ -304,6 +304,53 @@ test('pluckedInstrument, samples', () => {
         const other = pluckedInstrument(settings, {...data, 'knocks': data.knocks[(ix + 1) % 3]});
         assert.notDeepEqual(noteSamples('pizzicato', note, 2, 44100, {'seconds': 0.1}), other.samples(note, 2, 44100, {'seconds': 0.1}));
     }
+});
+
+
+test('pluckedInstrument, knock', () => {
+    // An instrument that's all knock but for a quiet tone - at each dynamic, its bands' levels, slopes, and fades
+    const knockOf = (level) => ({
+        'notes': [50, 70],
+        'levels': Array.from({'length': 25}, (unused, ix) => ({'12': level, '20': level - 10}[ix] ?? -150)),
+        'slopes': Array.from({'length': 25}, () => 0.5),
+        'fades': Array.from({'length': 25}, (unused, ix) => ({'12': -30, '20': -100}[ix] ?? -300))
+    });
+    const data = {
+        'low': 40,
+        'reference': 0,
+        'knocks': [knockOf(-40), knockOf(-20), knockOf(-20)],
+        'notes': Array.from({'length': 41}, () => [0, 1e-4, [1, -60, -20, 0, -20], [1, -60, -20, 0, -20], [1, -60]])
+    };
+    const settings = {'detune': 0, 'detuneRange': 0, 'tilt': 0, 'decay': 1};
+    const samplesOf = (noteNumber, dynamic, decay = 1) => (
+        pluckedInstrument({...settings, decay}, data).samples(noteNumber, dynamic, 44100, {})
+    );
+    const middle = samplesOf(60, 1);
+
+    // The 800 Hz band is at its level, its noise fades 30 dB per second, and it ends at the knock's longest time
+    assert.equal(Math.abs(levelDB(middle, 441, 4410) - (-20 - 30 * 0.06)) < 2, true);
+    assert.equal(Math.abs(levelDB(middle, 44100, 8820) - levelDB(middle, 4410, 8820) + 27) < 1.5, true);
+    assert.equal(middle.length, 3 * 44100);
+    assert.equal(levelDB(middle, 1.5 * 44100, 4410) < -80, true);
+
+    // A higher note's knock is louder by its slope - and a note's beyond the measured notes is the nearest's
+    assert.equal(Math.abs(levelDB(samplesOf(70, 1), 441, 8820) - levelDB(middle, 441, 8820) - 5) < 1.5, true);
+    assert.equal(Math.abs(levelDB(samplesOf(80, 1), 441, 8820) - levelDB(samplesOf(70, 1), 441, 8820)) < 1.5, true);
+
+    // A soft note is as loud as its mf note, though its knock is 20 dB quieter
+    assert.equal(Math.abs(levelDB(samplesOf(60, 0), 441, 2205) - levelDB(middle, 441, 2205)) < 1.5, true);
+
+    // A muted instrument's slow noise fades as much faster as its partials - but no faster than a pluck's own does
+    for (const [decay, fade] of [[1, 30], [4, 120], [20, 200]]) {
+        const decayed = samplesOf(60, 1, decay);
+        assert.equal(Math.abs(levelDB(decayed, 441, 2205) - levelDB(decayed, 4410, 2205) - 0.09 * fade) < 2, true, `${decay}`);
+    }
+
+    // A sample rate's highest band is below its highest frequency - this one's leaves a band that isn't one of four
+    const lowRate = pluckedInstrument(settings, data).samples(60, 1, 4000, {});
+    assert.equal(lowRate.length, 3 * 4000);
+    assert.equal(lowRate.every((value) => Number.isFinite(value)), true);
+    assert.equal(Math.abs(levelDB(lowRate, 40, 400) - levelDB(middle, 441, 4410)) < 2, true);
 });
 
 

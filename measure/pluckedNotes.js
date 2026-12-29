@@ -5,6 +5,8 @@
 // fades are mf's)].
 import {aWeight, mean, median, noteFrequency} from './dsp.js';
 import {linesText, objectText, spliceData, valueText} from './splice.js';
+import {readFileSync} from 'node:fs';
+import {soundsOf} from './fades.js';
 
 
 // The notes of a model - "tableOf" is a note's table at a dynamic's position (see gmodel.js's tableAt)
@@ -39,9 +41,8 @@ export function loudnessShifts(notes, low) {
         for (let k = 0; k < mf.length; k += 5) {
             const [n, level, s1, knee, s2] = mf.slice(k, k + 5);
             const [first, second] = [Math.min(s1, -0.5), Math.min(s2, -0.3)];
-            const amplitude = 10 ** (level / 20);
-            const after = knee > 0 && second > first ? Math.min(amplitude, 10 ** ((level + (first - second) * knee) / 20)) : 0;
-            const [prompt, rate1, rate2] = [amplitude - after, rateOf(first), rateOf(second)];
+            const [prompt, after] = soundsOf([n, level, first, knee, second]);
+            const [rate1, rate2] = [rateOf(first), rateOf(second)];
             const f = n * f0 * Math.sqrt(1 + B * n * n);
             energy += aWeight(f) ** 2 * (
                 prompt * prompt * together(rate1, rate1) + 2 * prompt * after * together(rate1, rate2) + after * after * together(rate2, rate2)
@@ -69,8 +70,11 @@ export function evenNotes(notes, low, log) {
 // The reference level - the mf middle C's strongest partial
 export const referenceLevel = (notes, low) => Math.max(...notes[60 - low][2].filter((value, ix) => ix % 5 === 1));
 
-// A model's knocks at pp, mf, and ff
-export const modelKnocks = (model) => ['pp', 'mf', 'ff'].map((dyn) => model.knocks[dyn]);
+// A folder's knocks at pp, mf, and ff (see knocks.js)
+export function folderKnocks(root, folder) {
+    const knocks = JSON.parse(readFileSync(`${root}/${folder}/knocks.json`, 'utf-8'));
+    return ['pp', 'mf', 'ff'].map((dyn) => knocks[dyn]);
+}
 
 
 /**

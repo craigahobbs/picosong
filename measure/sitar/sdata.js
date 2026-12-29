@@ -27,13 +27,13 @@ export function main(args, context) {
     const r1 = (x) => Math.round(x * 10) / 10;
     const top = Math.max(...partials.map((p) => p[1]));
     const kept = partials.filter((p) => p[1] >= top - FLOOR);
-    const [ppShift, ffShift] = ['pp', 'ff'].map((dyn) => dynamicShift(guitar, dyn).shift);
+    const [ppShift, ffShift] = ['pp', 'ff'].map((dyn) => dynamicShift(guitar, dyn));
     const ff = kept.map(([n, level, ...fades]) => [n, r1(level + ffShift(n)), ...fades]);
     const pp = kept.map(([n, level]) => [n, r1(level + ppShift(n))]);
     const reference = Math.round(top);
-    const knocks = banjo.data.knocks.map(({'level': [level, slope], shape, decay}) => ({
-        'level': [r1(level - banjo.data.reference + reference), slope], shape, decay
-    }));
+    const knocks = banjo.data.knocks.map(({notes, levels, slopes, fades}) => (
+        {notes, 'levels': levels.map((level) => r1(level - banjo.data.reference + reference)), slopes, fades}
+    ));
     writePlucked('sitar', DOC, {'low': note, reference, knocks, 'notes': [[0, Number(B.toPrecision(3)), kept.flat(), ff.flat(), pp.flat()]]}, rest);
 }
 runScript(import.meta, main);

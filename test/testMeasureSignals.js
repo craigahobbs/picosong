@@ -3,10 +3,10 @@
 
 // The measuring pipelines' signal processing (measure/) - checked against signals whose measurements are known
 
-import {BANDS, MOMENTS, auditorySpectrum, distance, profile} from '../measure/ear.js';
+import {BANDS, MOMENTS, auditorySpectrum, background, distance, momentsOf, profile, spectraOf} from '../measure/ear.js';
 import {
     SR, aWeight, dB, fft, findHit, findOnset, lineFit, mean, median, noteFrequency, noteName, noteNumber, peakNear, peakOf, pitchNumber,
-    rmsOf, spectrum
+    powerSpectrum, rmsOf, spectrum
 } from '../measure/dsp.js';
 import {addNoise, addTone, measureFolder, sampleRate, silence, testRandom} from './measureUtil.js';
 import {harmonicsText, main as protoMain, tineNote} from '../measure/epiano/proto.js';
@@ -55,20 +55,36 @@ test('levels', () => {
 
 
 test('fft', () => {
-    // A signal's transform is its definition's sum
+    // A signal's transform is its definition's sum - of a size that's a power of four, and of one that's twice one
     const random = testRandom(7);
-    const [re, im] = [0, 1].map(() => Float64Array.from({'length': 16}, random));
-    const [sumRe, sumIm] = [new Float64Array(16), new Float64Array(16)];
-    for (let bin = 0; bin < 16; bin++) {
-        for (let ix = 0; ix < 16; ix++) {
-            const angle = -2 * Math.PI * bin * ix / 16;
-            sumRe[bin] += re[ix] * Math.cos(angle) - im[ix] * Math.sin(angle);
-            sumIm[bin] += re[ix] * Math.sin(angle) + im[ix] * Math.cos(angle);
+    for (const size of [2, 16, 32]) {
+        const [re, im] = [0, 1].map(() => Float64Array.from({'length': size}, random));
+        const [sumRe, sumIm] = [new Float64Array(size), new Float64Array(size)];
+        for (let bin = 0; bin < size; bin++) {
+            for (let ix = 0; ix < size; ix++) {
+                const angle = -2 * Math.PI * bin * ix / size;
+                sumRe[bin] += re[ix] * Math.cos(angle) - im[ix] * Math.sin(angle);
+                sumIm[bin] += re[ix] * Math.sin(angle) + im[ix] * Math.cos(angle);
+            }
         }
+        fft(re, im);
+        re.forEach((value, bin) => assertNear(value, sumRe[bin], 1e-12));
+        im.forEach((value, bin) => assertNear(value, sumIm[bin], 1e-12));
     }
-    fft(re, im);
-    re.forEach((value, bin) => assertNear(value, sumRe[bin], 1e-12));
-    im.forEach((value, bin) => assertNear(value, sumIm[bin], 1e-12));
+});
+
+
+test('powerSpectrum', () => {
+    // A real signal's spectrum's powers are its transform's
+    const random = testRandom(3);
+    for (const size of [16, 32]) {
+        const signal = Float64Array.from({'length': size}, random);
+        const [re, im] = [signal.slice(), new Float64Array(size)];
+        fft(re, im);
+        const powers = powerSpectrum(size, (ix) => signal[ix]);
+        assert.equal(powers.length, size / 2);
+        powers.forEach((value, bin) => assertNear(value, re[bin] ** 2 + im[bin] ** 2, 1e-12));
+    }
 });
 
 
@@ -178,6 +194,7 @@ test('joinSamples', () => {
 
 
 test('the ear model', () => {
+    const profileOf = (samples) => profile(spectraOf(samples));
     // A 1 kHz tone is in its band - and it's the loudest
     const tone = addTone(silence(4), 1000, -10);
     const ixTone = BANDS.findIndex(([, high]) => high > 1000);
@@ -185,24 +202,44 @@ test('the ear model', () => {
     assert.equal(bands.indexOf(Math.max(...bands)), ixTone);
 
     // Its profile is the same at any level - each moment's loudest band is 0 dB, and a silent band is -60 dB
-    const levels = profile(tone);
+    const levels = profileOf(tone);
     assert.equal(levels.length, MOMENTS.length);
     assertNear(levels[3][ixTone], 0, 0.5);
     assert.equal(levels[3][0], -60);
-    assertNear(distance(levels, profile(tone.map((value) => value / 10))).total, 0, 1e-3);
+    assertNear(distance(levels, profileOf(tone.map((value) => value / 10))).total, 0, 1e-3);
 
     // A fading tone is as far from it as it has faded, by the moment
-    const fading = distance(levels, profile(addTone(silence(4), 1000, -10, -10)));
+    const fading = distance(levels, profileOf(addTone(silence(4), 1000, -10, -10)));
     assert.deepEqual(fading.perMoment.length, MOMENTS.length);
     assert.ok(fading.perMoment[1] < 3 && fading.perMoment[6] > 20);
     assertNear(fading.total, mean(fading.perMoment), 1e-12);
 
     // A note that's over is silent
-    assert.deepEqual(profile(addTone(silence(1), 1000, -10))[6], BANDS.map(() => -60));
+    assert.deepEqual(profileOf(addTone(silence(1), 1000, -10))[6], BANDS.map(() => -60));
 
     // Two silences are no distance apart
     const silent = levels.map((moment) => moment.map(() => -60));
     assert.equal(distance(silent, silent).total, 0);
+
+    // A recording's moments are those that it's long enough for
+    assert.deepEqual(momentsOf(silence(4)), MOMENTS);
+    assert.deepEqual(momentsOf(silence(1)), MOMENTS.slice(0, 5));
+
+    // A recording's background is its noise between its tones - of a noise alone, its spectrum's, and the same with tones in it
+    const noise = addNoise(silence(3), -60);
+    const quiet = background(noise, []);
+    const whole = mean([0.8, 1, 1.2, 1.4].map((seconds) => (
+        mean(Array.from(auditorySpectrum(noise, Math.round(seconds * SR), 8192)).slice(10, 30))
+    )));
+    assertNear(10 * Math.log10(mean(quiet.slice(10, 30)) / whole), 0, 0.5);
+    const tones = Array.from({'length': 40}, (unused, ix) => 220 * (ix + 1));
+    tones.forEach((frequency) => addTone(noise, frequency, -50));
+    const between = background(noise, tones);
+    between.slice(10, 30).forEach((value, ix) => assertNear(10 * Math.log10(value / quiet[ix + 10]), 0, 3));
+
+    // A short recording's is its end's, and one that's all tones has none
+    assertNear(10 * Math.log10(mean(background(noise.subarray(0, SR / 2), tones)) / mean(between)), 0, 1);
+    assert.deepEqual(background(noise, Array.from({'length': 4000}, (unused, ix) => 5 * ix)), BANDS.map(() => 0));
 });
 
 

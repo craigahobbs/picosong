@@ -37,6 +37,29 @@ export function rmsOf(samples, start = 0, end = samples.length) {
     return Math.sqrt(power / (end - start));
 }
 
+// A size's turns - for each pair of the transform's passes, its butterflies' (cosines and sines, in the order they're used)
+const fftTurns = new Map();
+function turnsOf(n) {
+    if (!fftTurns.has(n)) {
+        const passes = [];
+        let quarter = Math.log2(n) % 2 === 0 ? 1 : 2;
+        for (; quarter < n; quarter *= 4) {
+            const turns = new Float64Array(6 * quarter);
+            for (let k = 0; k < quarter; k++) {
+                for (let m = 1; m <= 3; m++) {
+                    const angle = -2 * Math.PI * m * k / (4 * quarter);
+                    turns[6 * k + 2 * m - 2] = Math.cos(angle);
+                    turns[6 * k + 2 * m - 1] = Math.sin(angle);
+                }
+            }
+            passes.push({quarter, turns});
+        }
+        fftTurns.set(n, passes);
+    }
+    return fftTurns.get(n);
+}
+
+// The Fourier transform, in place - its size is a power of two. Two of its passes are done together (radix 4).
 export function fft(re, im) {
     const n = re.length;
     for (let i = 1, j = 0; i < n; i++) {
@@ -45,22 +68,49 @@ export function fft(re, im) {
         j ^= bit;
         if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
     }
-    for (let len = 2; len <= n; len <<= 1) {
-        const ang = -2 * Math.PI / len;
-        const wRe = Math.cos(ang), wIm = Math.sin(ang);
-        const half = len >> 1;
-        for (let i = 0; i < n; i += len) {
-            let curRe = 1, curIm = 0;
-            for (let k = 0; k < half; k++) {
-                const a = i + k, b = a + half;
-                const aRe = re[a], aIm = im[a], bRe = re[b], bIm = im[b];
-                const tRe = bRe * curRe - bIm * curIm, tIm = bRe * curIm + bIm * curRe;
-                re[b] = aRe - tRe; im[b] = aIm - tIm; re[a] = aRe + tRe; im[a] = aIm + tIm;
-                const nRe = curRe * wRe - curIm * wIm;
-                curIm = curRe * wIm + curIm * wRe; curRe = nRe;
+    if (Math.log2(n) % 2 === 1) {
+        for (let a = 0; a < n; a += 2) {
+            const bRe = re[a + 1], bIm = im[a + 1];
+            re[a + 1] = re[a] - bRe; im[a + 1] = im[a] - bIm; re[a] += bRe; im[a] += bIm;
+        }
+    }
+    for (const {quarter, turns} of turnsOf(n)) {
+        for (let i = 0; i < n; i += 4 * quarter) {
+            for (let k = 0, t = 0; k < quarter; k++, t += 6) {
+                const a = i + k, b = a + quarter, c = b + quarter, d = c + quarter;
+                // (the bits are reversed, so the second quarter is the third's turn)
+                const bRe = re[b] * turns[t + 2] - im[b] * turns[t + 3], bIm = re[b] * turns[t + 3] + im[b] * turns[t + 2];
+                const cRe = re[c] * turns[t] - im[c] * turns[t + 1], cIm = re[c] * turns[t + 1] + im[c] * turns[t];
+                const dRe = re[d] * turns[t + 4] - im[d] * turns[t + 5], dIm = re[d] * turns[t + 5] + im[d] * turns[t + 4];
+                const sRe = re[a] + bRe, sIm = im[a] + bIm, tRe = re[a] - bRe, tIm = im[a] - bIm;
+                const uRe = cRe + dRe, uIm = cIm + dIm, vRe = cRe - dRe, vIm = cIm - dIm;
+                re[a] = sRe + uRe; im[a] = sIm + uIm; re[c] = sRe - uRe; im[c] = sIm - uIm;
+                re[b] = tRe + vIm; im[b] = tIm - vRe; re[d] = tRe - vIm; im[d] = tIm + vRe;
             }
         }
     }
+}
+
+// The power of each of a real signal's frequencies, below half its rate - its "size" samples (a power of two) are given by index. It's
+// a transform of half the size: the even samples are its real parts, and the odd its imaginary.
+export function powerSpectrum(size, valueAt) {
+    const half = size / 2;
+    const re = new Float64Array(half), im = new Float64Array(half), power = new Float64Array(half);
+    for (let ix = 0; ix < half; ix++) { re[ix] = valueAt(2 * ix); im[ix] = valueAt(2 * ix + 1); }
+    fft(re, im);
+    power[0] = (re[0] + im[0]) ** 2;
+    const step = Math.PI / half, turnRe = Math.cos(step), turnIm = -Math.sin(step);
+    let wRe = 1, wIm = 0;
+    for (let ix = 1; ix < half; ix++) {
+        const next = wRe * turnRe - wIm * turnIm;
+        wIm = wRe * turnIm + wIm * turnRe; wRe = next;
+        const other = half - ix;
+        const evenRe = (re[ix] + re[other]) / 2, evenIm = (im[ix] - im[other]) / 2;
+        const oddRe = (im[ix] + im[other]) / 2, oddIm = (re[other] - re[ix]) / 2;
+        const xRe = evenRe + oddRe * wRe - oddIm * wIm, xIm = evenIm + oddRe * wIm + oddIm * wRe;
+        power[ix] = xRe * xRe + xIm * xIm;
+    }
+    return power;
 }
 
 // A Hann window of a size - each is computed once
@@ -74,17 +124,10 @@ export function hannWindow(size) {
 
 // Magnitude spectrum of a Hann-windowed frame (zero-padded by "pad"), scaled so a sinusoid of amplitude A peaks at A
 export function spectrum(samples, start, size, pad = 1) {
-    const n = size * pad;
-    const re = new Float64Array(n), im = new Float64Array(n);
     const hann = hannWindow(size);
-    for (let ix = 0; ix < size; ix++) {
-        const at = start + ix;
-        const value = at >= 0 && at < samples.length ? samples[at] : 0;
-        re[ix] = value * hann[ix];
-    }
-    fft(re, im);
-    const mag = new Float64Array(n / 2);
-    for (let ix = 0; ix < n / 2; ix++) { mag[ix] = Math.hypot(re[ix], im[ix]) * 4 / size; }
+    const first = Math.max(0, -start), last = Math.min(size, samples.length - start);
+    const mag = powerSpectrum(size * pad, (ix) => (ix >= first && ix < last ? samples[start + ix] * hann[ix] : 0));
+    for (let ix = 0; ix < mag.length; ix++) { mag[ix] = Math.sqrt(mag[ix]) * 4 / size; }
     return mag;
 }
 

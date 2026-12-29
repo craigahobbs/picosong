@@ -10,7 +10,7 @@ import {
 import {brightenNotes, main as guitarMain} from '../measure/guitar/glib.js';
 import {main as celloMain, levelsEven, raiseFundamentals} from '../measure/cello/cdata.js';
 import {changedModules, measureFolder} from './measureUtil.js';
-import {compactNotes, evenNotes, loudnessShifts, modelKnocks, referenceLevel} from '../measure/pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, loudnessShifts, referenceLevel} from '../measure/pluckedNotes.js';
 import {main as harmonicaMain, lowered} from '../measure/harmonica/hdata.js';
 import {instrumentsRoot, measureRoot, runScript, scriptContext} from '../measure/script.js';
 import {limitTap, main as malletsMain} from '../measure/mallets/mlib.js';
@@ -28,8 +28,7 @@ import {hitData} from '../measure/hitData.js';
 import {join} from 'node:path';
 import {main as mutedTrumpetMain} from '../measure/mutedTrumpet/mdata.js';
 import {main as panFluteMain} from '../measure/panFlute/pdata.js';
-import {main as pianoCompactMain} from '../measure/piano/libdata.js';
-import {main as pianoMain} from '../measure/piano/libwrite.js';
+import {main as pianoMain} from '../measure/piano/glib.js';
 import {main as pipeOrganMain} from '../measure/porgan/pdata.js';
 import {main as pizzicatoMain} from '../measure/pizz/pdata.js';
 import {main as sitarMain} from '../measure/sitar/sdata.js';
@@ -51,14 +50,14 @@ const HITS = ['drums', 'perc', 'latin'].flatMap((folder) => [`${folder}/measured
 const MALLETS = ['marimba', 'xylophone', 'vibraphone', 'glockenspiel', 'bell', 'kalimba', 'timpani', 'musicBox', 'celesta'];
 
 const WRITERS = [
-    ['piano', pianoMain, ['piano/pianoData.50.json'], ['piano']],
-    ['guitar', guitarMain, ['guitar/model.json'], ['guitar']],
-    ['the upright bass', bassMain, ['bass/model.json'], ['uprightBass']],
-    ['banjo', banjoMain, ['banjo/model.json'], ['banjo']],
-    ['the electric guitar', electricGuitarMain, ['eguitar/model.json'], ['electricGuitar']],
+    ['piano', pianoMain, ['piano/model.json', 'piano/knocks.json'], ['piano']],
+    ['guitar', guitarMain, ['guitar/model.json', 'guitar/knocks.json'], ['guitar']],
+    ['the upright bass', bassMain, ['bass/model.json', 'bass/knocks.json'], ['uprightBass']],
+    ['banjo', banjoMain, ['banjo/model.json', 'banjo/knocks.json'], ['banjo']],
+    ['the electric guitar', electricGuitarMain, ['eguitar/model.json', 'eguitar/knocks.json'], ['electricGuitar']],
     [
         'pizzicato', pizzicatoMain,
-        ['cello', 'viola', 'violin'].flatMap((name) => [`pizz/${name}/model.json`, `pizz/${name}/raw.json`]), ['pizzicato']
+        ['cello', 'viola', 'violin'].flatMap((name) => [`pizz/${name}/model.json`, `pizz/${name}/knocks.json`]), ['pizzicato']
     ],
     ['sitar', sitarMain, ['sitar/raw.mf.json', 'eguitar/raw.json'], ['sitar']],
     ['the steel drum', steelDrumMain, [], ['steelDrum']],
@@ -94,25 +93,9 @@ for (const [title, main, kept, modules] of WRITERS) {
         assert.deepEqual(changedModules(folder), modules.map((name) => `${name}.js`).sort());
         main([], folder);
         assert.deepEqual(changedModules(folder), []);
-        assert.match(folder.lines.at(title === 'piano' ? -2 : -1), /bytes \d+/);
+        assert.match(folder.lines.at(-1), /bytes \d+/);
     });
 }
-
-
-test('the data of the piano, compacted', (context) => {
-    const folder = measureFolder(context, ['piano/model.json']);
-    pianoCompactMain([], folder);
-    const readCompacted = (root) => readFileSync(join(root, 'piano/pianoData.50.json'), 'utf-8');
-    assert.equal(readCompacted(folder.root), readCompacted(measureRoot));
-
-    // Another floor keeps fewer partials
-    pianoCompactMain(['30'], folder);
-    const partials = (floor) => (
-        JSON.parse(readFileSync(join(folder.root, `piano/pianoData.${floor}.json`), 'utf-8')).notes.flatMap(([, , mf]) => mf).length
-    );
-    assert.ok(partials(30) < partials(50));
-    assert.equal(folder.lines.at(-1).match(/mf (\d+)/)[1], String(partials(30) / 5));
-});
 
 
 test('the data of a wind that\'s named', (context) => {
@@ -238,11 +221,12 @@ test('evenNotes', () => {
 });
 
 
-test('referenceLevel, modelKnocks', () => {
+test('referenceLevel, folderKnocks', () => {
     assert.equal(referenceLevel([[0, 0, [1, -9, -1, 1, -1]], [0, 0, [1, -30, -1, 1, -1, 2, -25, -1, 1, -1]]], 59), -25);
-    const knock = {'level': [-40, 0.1], 'shape': [0], 'decay': -200};
-    const model = {'knocks': {'ff': {...knock, 'level': [-30, 0.2]}, 'pp': {...knock, 'level': [-50, 0]}, 'mf': knock}};
-    assert.deepEqual(modelKnocks(model), [model.knocks.pp, model.knocks.mf, model.knocks.ff]);
+
+    // A folder's knocks are its pp's, its mf's, and its ff's
+    const {pp, mf, ff} = JSON.parse(readFileSync(join(measureRoot, 'guitar/knocks.json'), 'utf-8'));
+    assert.deepEqual(folderKnocks(measureRoot, 'guitar'), [pp, mf, ff]);
 });
 
 

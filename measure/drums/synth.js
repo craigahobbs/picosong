@@ -4,7 +4,7 @@
 // usage: node synth.js            - the prototype's hits, and a listening file (out-ab.wav)
 //        node synth.js library    - the library's, and a listening file (drums-ab.wav)
 import {SR, findHit, findOnset, peakOf} from '../dsp.js';
-import {distance, profile} from '../ear.js';
+import {distance, profile, spectraOf} from '../ear.js';
 import {joinSamples, readFloats, writeWav} from '../wav.js';
 import {runScript, scriptContext} from '../script.js';
 import {BANDS} from './analyze.js';
@@ -77,7 +77,7 @@ export function main([library], context) {
             const recorded = original(readFloats(`${root}/drums/mix/${name}.${hit.vl}.f32`)).slice(0, SECONDS * SR);
             const synth = isLibrary ? measuredHitSamples(name, dynamic, SR) : synthHit(hit, SECONDS);
             if (dynamic === 2) { pairs.push([recorded, synth]); }
-            return distance(profile(synth.subarray(0, SECONDS * SR)), profile(recorded));
+            return distance(profile(spectraOf(synth.subarray(0, SECONDS * SR))), profile(spectraOf(recorded)));
         });
         log(name.padEnd(11), scores.map(({total}) => total.toFixed(1)).join(' '), '| hard by moment', scores[2].perMoment.map((v) => v.toFixed(0)).join(' '));
     }

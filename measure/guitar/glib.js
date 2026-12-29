@@ -1,7 +1,7 @@
 // Write lib/instruments/guitar.js - the guitar's model (model.json - see ../gmodel.js) compacted for the library (see
 // ../pluckedNotes.js): every note D2-C6, and the ff partials of the notes whose ff recordings can't be used
 // usage: node glib.js
-import {compactNotes, evenNotes, modelKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
+import {compactNotes, evenNotes, folderKnocks, referenceLevel, writePlucked} from '../pluckedNotes.js';
 import {runScript, scriptContext} from '../script.js';
 import {mean} from '../dsp.js';
 import {readFileSync} from 'node:fs';
@@ -72,8 +72,9 @@ tuned to equal temperament (the recordings' guitar was tuned a little flat).
   to G#5 are brighter than their mf notes. So are the ff partials of the notes whose ff recordings are misread (C3,
   G3, A#3, and D#4 - far quieter than the ff notes around them), brightened as the ff notes near them are. A note
   whose recording is a weak take (far quieter than the notes around it, at its dynamic) is between the notes around it.
-- "knocks" - the pluck's noise at pp, mf, and ff: its level ([dB at middle C, dB per semitone higher]), its "shape" (each
-  third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
+- "knocks" - the pluck's noise at pp, mf, and ff: each has the "notes" that it's measured from (the lowest and the
+  highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
+  higher), and their "fades" (dB per second)
 - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it`;
 
 
@@ -83,7 +84,7 @@ export function main(args, context) {
     const notes = compactNotes((note, position) => tableAt(model, note, position), LOW, HIGH, FLOOR);
     evenNotes(notes, LOW, log);
     brightenNotes(notes, model, log);
-    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': modelKnocks(model), notes};
+    const data = {'low': LOW, 'reference': referenceLevel(notes, LOW), 'knocks': folderKnocks(root, 'guitar'), notes};
     writePlucked('guitar', DOC, data, {...rest, log});
 }
 runScript(import.meta, main);

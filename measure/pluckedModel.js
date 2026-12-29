@@ -1,7 +1,7 @@
 // Write a plucked instrument's model into its module (lib/instruments/<name>.js) - for an instrument that's recorded
 // every few notes (or at one dynamic), the library keeps what's recorded and computes each note's measurements when the
 // instrument is loaded (the library's pluckedData - lib/instruments/plucked.js), so they aren't written here. Its model is
-// <folder>/model.json (see gmodel.js's build).
+// <folder>/model.json (see gmodel.js), and its knocks <folder>/knocks.json (see knocks.js).
 //
 // usage: node pluckedModel.js ebass|harp|harpsi
 //
@@ -30,8 +30,7 @@ const INSTRUMENTS = {
             'is in the public domain - CC0: a Squier Jazz bass, played with the fingers, recorded direct with both pickups',
             '- its notes every minor third from C#1 to D#4, at pp, p, and ff, as pp, mf, and ff), from which the library',
             'synthesizes its notes. Only the measurements are here - not the recordings. A note between the recorded notes',
-            "is between them (the notes below C#1 are C#1's), and it's tuned to equal temperament. The ff pluck's noise is",
-            "the mf pluck's, louder (the ff recordings' was too bright to measure)."
+            "is between them (the notes below C#1 are C#1's), and it's tuned to equal temperament."
         ].join(' ')
     },
     'harp': {
@@ -67,8 +66,9 @@ when the instrument is loaded (see lib/instruments/plucked.js's pluckedData):
 - "low", "high" - the lowest and the highest notes' numbers
 - "floor" - a note's partials are those within it of the note's strongest (dB)
 - "reference" - the level of the mf middle C's strongest partial (dB) - a note's samples are relative to it
-- "knocks" - the pluck's noise ${dynamics}: its level ([dB at middle C, dB per semitone higher]), its "shape"
-  (each third-octave band's level, from 50 Hz, relative to its 300-1000 Hz level), and its "decay" (dB per second)
+- "knocks" - the pluck's noise ${dynamics}: each has the "notes" that it's measured from (the lowest and
+  the highest), and its third-octave bands' (from 50 Hz) "levels" at middle C (dB), their "slopes" (dB per semitone
+  higher), and their "fades" (dB per second)
 - "shifts" - each note's level's change, from the lowest note (dB) - the notes' loudness, evened out
 - "recorded" - the recorded notes ${dynamics}, in order: each note's number, its string's inharmonicity ("B" - a
   partial n is at n * f * sqrt(1 + B * n * n)), and its partials - for each partial, its number, its level at the
@@ -132,10 +132,10 @@ export function simplifyModel(model, log) {
 export function main([folder], context) {
     const {root, lib, log} = scriptContext(context);
     const {name, low, high, about, isOneDynamic = false} = INSTRUMENTS[folder];
-    const source = JSON.parse(readFileSync(`${root}/${folder}/model.json`, 'utf-8'));
+    const [source, knocks] = ['model', 'knocks'].map((file) => JSON.parse(readFileSync(`${root}/${folder}/${file}.json`, 'utf-8')));
     const dynamics = isOneDynamic ? ['mf'] : ['pp', 'mf', 'ff'];
     const model = {
-        low, high, 'floor': FLOOR, 'reference': 0, 'knocks': dynamics.map((dyn) => source.knocks[dyn]),
+        low, high, 'floor': FLOOR, 'reference': 0, 'knocks': dynamics.map((dyn) => knocks[dyn]),
         'shifts': Array.from({'length': high - low + 1}, () => 0),
         'recorded': dynamics.map((dyn) => source.notes.filter((n) => n.dyn === dyn).sort((a, b) => a.note - b.note).map(
             ({note, B, partials}) => [note, Number(B.toPrecision(6)), partials.flat()]

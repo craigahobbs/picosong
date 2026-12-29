@@ -229,8 +229,8 @@ test('Synth.playNote, piano', () => {
     assert.equal(envelope.gain.value, 0);
     assert.deepEqual(envelope.gain.events, [
         ['set', 0, 10],
-        ['linear', 0.49 * 0.4, 10.001],
-        ['target', 0.49 * 0.4, 10.001, 1],
+        ['linear', 0.56 * 0.4, 10.001],
+        ['target', 0.56 * 0.4, 10.001, 1],
         ['target', 0, 10.5, 0.15 / 6]
     ]);
 

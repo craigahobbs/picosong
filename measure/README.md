@@ -21,15 +21,17 @@ instruments is in the script's tables, by folder. The steps before an instrument
   Bb0 - Iowa has none). `pluckedAnalyze.js <folder>` then measures them - each from its pluck, each partial's two
   fades fitted to its level weighted by its loudness, and a run's take that's mostly not its note is left out - into
   `raw.json` (`raw.mf.json`, if they're at one dynamic - `dynamics.js <folder>` makes `raw.json` from it; the
-  pizzicato's bad plucks are left out by `pizz/filter.js`), and `gmodel.js <folder> build` fits `model.json` - of each
-  note's take on its string, but for the weak takes (far quieter than their neighbors'), whose notes are between the
-  notes around them. A model's knock is fitted to its recordings' a tenth of a second in, and its level is then moved
-  until the model's own notes, synthesized, measure as their recordings do there (as a note starts, its partials'
-  start is measured as a knock itself). `gmodel.js <folder> score` and `listen` compare the model with the recordings.
-  `runs.js <folder> notes` prints the notes that are found in the recordings of runs. The piano's steps are its own
-  script's: `piano/model.js measure` measures its recordings into `raw.json` - a high note at its own fundamental (its
-  tuning can't be fitted, and it's tuned sharp), and not the recordings that are another's under a second name - and
-  `piano/model.js build` fits `model.json`.
+  pizzicato's bad plucks are left out by `pizz/filter.js`), `gmodel.js <folder>` writes `model.json` - of each note's
+  take on its string, but for the weak takes (far quieter than their neighbors'), whose notes are between the notes
+  around them - and `knocks.js <folder>` fits `knocks.json`, the knock, to the recordings: each third-octave band's
+  level, slope, and fade, so that the model's notes measure as their recordings do between their partials (the
+  recordings that are at one dynamic have their other dynamics' knocks from the electric guitar's, so it's fitted
+  first). `plucked.sh` does all of these, for every plucked instrument, and writes their data - about a minute (`plucked.sh
+  knocks` from the knocks' fit, and `plucked.sh write` only the data). `pluckedScore.js <folder>` compares the library's
+  notes with their recordings, by the ear model's distance - what judges a change - and `pluckedScore.js <folder> listen
+  mf.60` writes the two, to hear. `runs.js <folder> notes` prints the notes that are found in the recordings of runs. The
+  piano's recordings are measured by its own script, `piano/measure.js` - a high note at its own fundamental (its
+  tuning can't be fitted, and it's tuned sharp), and not the recordings that are another's under a second name.
 - The held instruments - `runs.js <folder> pitches` (or `segments`) prints a run's notes, and `heldSurvey.js <folder>`
   measures them into `notes.json` (`winds/all.sh` does both, for the winds and the brass). `heldTakes.js <folder>`
   measures recordings that are each one note (the harmonica's, the whistle's, and the pan flute's), and
@@ -38,17 +40,18 @@ instruments is in the script's tables, by folder. The steps before an instrument
   `percussion.js` the percussion (`perc` and `latin`). `hitNormalize.js` levels them (`shifts.json`), and
   `drums/synth.js` compares the kit's synthesized hits with their recordings. `mallets/analyze.js` measures the mallets.
 
-The scripts share `dsp.js` (the signal processing), `wav.js`, `ear.js` (the ear model), `pluckedNote.js`, `heldNote.js`,
-and `drums/analyze.js` (the measuring of a note, and of a hit), and `pluckedNotes.js`, `heldData.js`, and `hitData.js`
-(the data's rows). A script's work is its `main` function, which is given its arguments and its context (its folders, its
-environment, and how it prints), so that a test can run it in a folder of its own - see `script.js`.
+The scripts share `dsp.js` (the signal processing), `wav.js`, `ear.js` (the ear model), `pluckedNote.js`, `fades.js`,
+`heldNote.js`, and `drums/analyze.js` (the measuring of a note, and of a hit), and `pluckedNotes.js`, `heldData.js`,
+and `hitData.js` (the data's rows). A script's work is its `main` function, which is given its arguments and its
+context (its folders, its environment, and how it prints), so that a test can run it in a folder of its own - see
+`script.js`.
 
 An instrument's module (`lib/instruments/piano.js`) is written by hand, but for its data - a function between the
 markers `// <generated pianoData>` and `// </generated pianoData>`, which its pipeline replaces (`splice.js`'s
 `spliceData`). The scripts that synthesize a note to check it against its recording import the library through
 `lib.js`, which loads every instrument.
 
-- `piano/` (`libwrite.js`), `guitar/` (`glib.js`), `bass/` (`glib.js` - the upright bass), `banjo/` (`blib.js`),
+- `piano/` and `guitar/` (`glib.js`), `bass/` (`glib.js` - the upright bass), `banjo/` (`blib.js`),
   `ebass/` (the electric bass, the library's `bass`), `harpsi/`, and `harp/` (`pluckedModel.js <folder>`), `eguitar/`
   (`glib2.js`), `pizz/` (`pdata.js`), `sitar/` (`sdata.js`) - the plucked and struck strings (partials and their fades,
   and the knock)
