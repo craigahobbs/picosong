@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.8 (2026-12-29)
+
+- [113ea49](https://github.com/craigahobbs/picosong/commit/113ea49) - the tuba's soft notes from C2 to B2 are their own - their recording had been read as one long note, so they were made from it, or from their neighbors - and the clarinet's F#6 at mf is its own, too: by the ear model's distance, the tuba's twelve notes are 4.6 dB nearer their recordings \(6.8 to 2.2 dB\), and the clarinet's is 7.6 dB nearer \(10.1 to 2.5 dB\)
+
+- [85f0305](https://github.com/craigahobbs/picosong/commit/85f0305) - all of the project's code is JavaScript that's tested - the measuring scripts that were shell and Python \(eleven, which no test ran, and which make cover doesn't see\) are JavaScript: measure/plucked.js \(every plucked instrument's data from its recordings\), fetch.js and afconvert.js \(each instrument's download and its conversion\), setgain.js \(an instrument's gain, or a drum's\), winds/all.js, and render/render.js, whose page's code is a tested module, too. The trombone's ff recordings are fetched \(their page's links are broken, and they were passed over\). The tools' tests are in test/tools/, and the measuring scripts' in test/measure/
+
 ## 1.0.7 (2026-12-29)
 
 - [be3cf89](https://github.com/craigahobbs/picosong/commit/be3cf89) - the plucked instruments' measuring is simpler, and its results are the same - the A-weighting is the library's \(lib/instruments/util.js\), and the data's documentation of its knocks is written once
