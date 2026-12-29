@@ -163,14 +163,16 @@ function bandPowers({start, slope, fade}, x, size, time) {
 
 // A fit's cost (dB) - how far what's measured is from what it says, as a mean of the notes' errors, and how far off they are together
 // (half of their median), and its slope's distance from a knock's typical slope (SLOPE, dB per semitone - a band's few notes don't
-// say much of its own, and an instrument's bands' together don't say more)
+// say much of its own, and an instrument's bands' together don't say more). A fit that's no better than one that costs "most" isn't
+// finished.
 //
 // A noise's typical level (dB) is a little below its power's mean's, in a band of few bins, so a knock is found 1 or 2 dB quieter than it
 // is in the narrow bands. Corrected, a known knock is found as loud as it is, but the library's notes measured farther from their
 // recordings (0.037 dB, standard error 0.005) - a recording has more between its tones than its knock - so it isn't.
 const SLOPE = 0.2;
-function fitCost(fit, notes) {
-    const errors = [], signed = [];
+function fitCost(fit, notes, most) {
+    const signed = [];
+    let total = 0;
     for (const {x, size, isMost, own, points, rest} of notes) {
         const next = bandPowers(fit, x, size, points[0][0]);
         let sum = 0, sumSigned = 0, weights = 0;
@@ -179,10 +181,11 @@ function fitCost(fit, notes) {
             const error = isMost ? Math.max(0, over) : over;
             sum += weight * Math.abs(error); sumSigned += weight * error; weights += weight;
         });
-        errors.push(sum / weights);
+        total += sum / weights;
+        if (total / notes.length >= most) { return Infinity; }
         if (!isMost) { signed.push(sumSigned / weights); }
     }
-    return mean(errors) + 0.5 * Math.abs(median(signed)) + Math.abs(fit.slope - SLOPE);
+    return total / notes.length + 0.5 * Math.abs(median(signed)) + Math.abs(fit.slope - SLOPE);
 }
 
 // Fit a band's knock to its notes' points - the best of a grid of levels and fades, refined
@@ -191,10 +194,10 @@ const FADES = [-20, -30, -45, -65, -100, -150, -220, -320, -450];
 const [FADE_MOST, FADE_LEAST, SLOPE_MOST] = [-600, -10, 1.5];
 const STEPS = [[3, 1.3], [1.5, 1.15], [0.7, 1.07]];
 function fitBand(notes, loudest) {
-    let best = null;
+    let best = {'cost': Infinity};
     const attempt = (fit) => {
-        const cost = fitCost(fit, notes);
-        if (best === null || cost < best.cost) { best = {...fit, cost}; }
+        const cost = fitCost(fit, notes, best.cost);
+        if (cost < best.cost) { best = {...fit, cost}; }
     };
     for (const fade of FADES) { for (let down = -12; down <= 40; down += 4) { attempt({'start': loudest - down, 'slope': SLOPE, fade}); } }
     const middle = mean(notes.filter(({isMost}) => !isMost).map(({x}) => x));

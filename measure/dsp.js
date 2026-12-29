@@ -22,7 +22,7 @@ export function aWeight(frequency) {
 }
 
 // The middle of the values (the upper of two), and their mean
-export const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+export const median = (values) => Float64Array.from(values).sort()[Math.floor(values.length / 2)];
 export const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 
 // The largest magnitude of samples, and their RMS from a sample to another
