@@ -31,7 +31,9 @@
 
 /** @module lib/instruments/held */
 
-import {bandResonator, dynamicBetween, fadeEnd, frequencyMax, noteDynamic, noteFrequency, noteSecondsMax} from './util.js';
+import {
+    bandResonator, dynamicBetween, fadeEnd, frequencyMax, levelTotal, noteDynamic, noteFrequency, noteSecondsMax
+} from './util.js';
 
 
 // A held note's harmonics are computed in blocks of samples - each harmonic's level is ramped across a block
@@ -79,26 +81,28 @@ const heldScale = 0.25;
 
 
 // A held note's measurements at a dynamic - between its measurements at the two dynamics around it (in dB). The noise
-// bands are the bands from the lowest band of either.
+// bands are the bands from the lowest band of either. The levels are of the note's harmonics together, so that every note is
+// as loud, at any dynamic (its loudness is its envelope's): a recorded note that swells isn't measured so, and harmonics that
+// are strong at only one of the two dynamics are weaker between them.
 function heldMeasurements(noteData, dynamic) {
     const [ixLow, fraction] = dynamicBetween(dynamic);
     const [low, high] = [noteData[ixLow], noteData[ixLow + 1]];
     const between = (lowValues, highValues) => lowValues.map((value, ix) => value + (highValues[ix] - value) * fraction);
     const bandFirst = Math.min(low[3], high[3]);
-    const bands = (entry, ixValues) => {
-        const values = new Array(entry[3] - bandFirst).fill(-99);
-        return [...values, ...entry[ixValues]];
-    };
-    const noiseLow = bands(low, 4);
-    const noiseHigh = bands(high, 4);
-    const count = Math.min(noiseLow.length, noiseHigh.length);
+    const count = Math.min(low[3] + low[4].length, high[3] + high[4].length) - bandFirst;
+    const bandsBetween = (ixValues) => between(...[low, high].map((entry) => {
+        const total = levelTotal(entry[0]);
+        return Array.from({'length': count}, (unused, ix) => (entry[ixValues][ix + bandFirst - entry[3]] ?? -99) - total);
+    }));
+    const levels = between(low[0], high[0]);
+    const total = levelTotal(levels);
     return {
-        'levels': between(low[0], high[0]),
+        'levels': levels.map((level) => level - total),
         'attacks': between(low[1], high[1]),
         'fluctuations': between(low[2], high[2]),
         bandFirst,
-        'noise': between(noiseLow.slice(0, count), noiseHigh.slice(0, count)),
-        'attackNoise': between(bands(low, 5).slice(0, count), bands(high, 5).slice(0, count))
+        'noise': bandsBetween(4),
+        'attackNoise': bandsBetween(5)
     };
 }
 

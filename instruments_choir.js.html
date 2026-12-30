@@ -34,8 +34,8 @@
  * @ignore
  */
 
+import {levelTotal, noteFrequency} from './util.js';
 import {heldInstrument} from './held.js';
-import {noteFrequency} from './util.js';
 
 
 // The voices singing "ah" - the bass's, the tenor's, the alto's, and the soprano's formants (each one's frequency and
@@ -124,7 +124,7 @@ function choirMeasurements(noteNumber, ixDynamic) {
     const harmonics = Array.from({'length': count}, (unused, ix) => (
         choirSlopes[ixDynamic] * Math.log2(ix + 1) + choirFormantLevel(formants, (ix + 1) * frequency)
     ));
-    const harmonicsTotal = 10 * Math.log10(harmonics.reduce((total, level) => total + 10 ** (level / 10), 0));
+    const harmonicsTotal = levelTotal(harmonics);
     const levels = harmonics.map((level) => level - harmonicsTotal);
     const attacks = harmonics.map((unused, ix) => choirAttack + choirAttackHigh * Math.min(1, (ix + 1) * frequency / 3000));
     const fluctuations = harmonics.map(() => choirFluctuation);
@@ -141,7 +141,7 @@ function choirMeasurements(noteNumber, ixDynamic) {
                 10 * Math.log10(width / frequency)
         );
     }
-    const bandsTotal = 10 * Math.log10(bands.reduce((total, level) => total + 10 ** (level / 10), 0));
+    const bandsTotal = levelTotal(bands);
     const noise = bands.map((level) => Math.max(-99, level - bandsTotal + choirBreaths[ixDynamic]));
     const attackNoise = noise.map((level) => level + choirAttackBreath);
     return [levels, attacks, fluctuations, bandFirst, noise, attackNoise];
