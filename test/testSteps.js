@@ -106,6 +106,28 @@ test('songSteps, strummed chords and accents', () => {
 });
 
 
+test('songSteps, notes over a hold', () => {
+    // A hold that's joined with notes - the notes play over the notes that are held, and they ring on together
+    const song = testSong('Song');
+    song.beatsPerBar = 2;
+    song.stepsPerBeat = 4;
+    song.voices = {'harp': {'instrument': 'harp', 'volume': 1}};
+    song.drums = {};
+    song.sections.verse = {
+        'chords': [[{'root': 'C', 'quality': 'major'}]],
+        'parts': {'harp': {'low': 'C3', 'bars': [[[['root'], ['-', 'fifth'], ['octave', '-'], ['-']], [['-', 'E4'], ['D4'], ['-'], []]]]}},
+        'drums': {}
+    };
+    song.form = [{'section': 'verse'}];
+    const notes = () => songSteps(song).map((events) => events.map((event) => [event.sound, event.steps]));
+    assert.deepEqual(notes(), [[['C3', 5]], [['G3', 4]], [['C4', 3]], [], [['E4', 1]], [['D4', 2]], [], []]);
+
+    // A note that's played again while it's held starts again - and the others ring on
+    song.sections.verse.parts.harp = {'bars': [[[['C3'], ['-', 'G3'], ['-', 'E4'], ['-', 'G3']], [['-', '-', 'C3'], ['-'], [], []]]]};
+    assert.deepEqual(notes(), [[['C3', 4]], [['G3', 2]], [['E4', 4]], [['G3', 3]], [['C3', 2]], [], [], []]);
+});
+
+
 test('songPans', () => {
     // A song of one voice - it's in the middle
     const song = testSong('Song');

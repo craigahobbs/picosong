@@ -2,10 +2,11 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {projectText, runTool, testDirectory} from './util.js';
+import {readFileSync, readdirSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
+import {familyGuide} from '../../lib/styles.js';
 import {guideText} from '../../tools/site.js';
 import {join} from 'node:path';
-import {readFileSync} from 'node:fs';
 import {songTypes} from '../../lib/model.js';
 import test from 'node:test';
 
@@ -14,6 +15,14 @@ test('site', (context) => {
     const directory = testDirectory(context);
     assert.deepEqual(runTool('site.js', join(directory, 'site')), {'status': 0, 'stdout': '', 'stderr': ''});
     assert.deepEqual(JSON.parse(readFileSync(join(directory, 'site/model/model.json'), 'utf-8')), songTypes);
+
+    // The styles' guides - a file for each family
+    const styles = JSON.parse(projectText('styles.json'));
+    const guides = join(directory, 'site/style-guides');
+    assert.deepEqual(readdirSync(guides).toSorted(), styles.families.map((family) => `${family.id}.md`).toSorted());
+    for (const family of styles.families) {
+        assert.equal(readFileSync(join(guides, `${family.id}.md`), 'utf-8'), `${familyGuide(styles, family).join('\n')}\n`);
+    }
 
     // The guide is the skill's sections, in the guide's order
     const guide = readFileSync(join(directory, 'site/song-markdown/README.md'), 'utf-8');

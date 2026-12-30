@@ -49,7 +49,7 @@ test('skill', () => {
         full.startsWith('# Writing songs and albums for picosong\n\npicosong (https://github.com/craigahobbs/picosong) is a library'), true
     );
     assert.equal(full.endsWith('|\n'), true);
-    assert.equal(full.length < 50000, true);
+    assert.equal(full.length < 60000, true);
 
     // The short skill says where the skill is published
     assert.equal(skillURL, 'https://craigahobbs.github.io/picosong/SKILL.md');
@@ -76,7 +76,7 @@ test('skill, its sections and its steps', () => {
     assert.equal(
         text.includes('If you can create a file or\n  an artifact that can be downloaded or copied, write it to one - a ".md" file'), true
     );
-    assert.equal(text.includes('If you cannot create a file, reply with only the Song\n  Markdown, in one code block'), true);
+    assert.equal(text.includes('If you cannot create a file, reply with\n  only the Song Markdown, in one code block'), true);
     assert.equal(text.includes('- Write the notes yourself, as a composer does - never with a program that generates them.'), true);
 
     // What an album has yet to have isn't a model's to write - and the skill has no JSON
@@ -122,8 +122,9 @@ test('skill, the styles are the styles\' data', () => {
     const {full} = skill();
     const lines = full.split('\n');
 
-    // The styles' index - a line for each family, of its styles' IDs, each with its tempos, its bar, and its lengths
-    const ixIndex = lines.indexOf('and its typical lengths, in minutes and seconds:');
+    // The styles' index - a line for each family, of where its styles' guides are published (with the skill's file - see
+    // tools/site.js), and of its styles' IDs, each with its tempos, its bar, and its lengths
+    const ixIndex = lines.indexOf('seconds:');
     assert.deepEqual(
         lines.slice(ixIndex + 2, ixIndex + 2 + styles.families.length),
         styles.families.map((family) => {
@@ -131,16 +132,15 @@ test('skill, the styles are the styles\' data', () => {
                 (style) => `${style.id} (${style.bpm[0]}-${style.bpm[1]}, ${style.beats}x${style.steps}, ` +
                     `${formatTime(style.seconds[0])}-${formatTime(style.seconds[1])})`
             );
-            return `- ${family.title}: ${styleTexts.join(', ')}`;
+            return `- ${family.title} (${new URL(`style-guides/${family.id}.md`, skillURL).href}): ${styleTexts.join(', ')}`;
         })
     );
     assert.equal(
-        lines[ixIndex + 2].startsWith('- Rock: rockAndRoll (140-184, 4x3, 2:00-2:30), classicRock (96-140, 4x2, 3:00-4:00), '), true
+        lines[ixIndex + 2].startsWith(
+            '- Rock (https://craigahobbs.github.io/picosong/style-guides/rock.md): rockAndRoll (140-184, 4x3, 2:00-2:30), classicRock ('
+        ), true
     );
     assert.equal(lines[ixIndex + 2 + styles.families.length], '');
-
-    // Where the styles' guides are published - with the skill's file
-    assert.equal(full.includes(`The guides are published at ${new URL('styles.json', skillURL).href} - its "styles", by`), true);
 
     // The families' guides, in order
     const ixFamilies = lines.indexOf(`### ${styles.families[0].title}`);

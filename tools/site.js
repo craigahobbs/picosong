@@ -7,11 +7,13 @@
 // - "song-markdown/README.md" - Song Markdown's guide: how a song file is written, and how it plays. It's the
 //   song-writing skill's own text of it (the skill's file, "SKILL.md" - its sections of the song file, the artwork, the
 //   instruments, and the drums), so the two say the same thing.
+// - "style-guides/" - the styles' guides ("styles.json"), a Markdown file for each family - what the skill points a model to
 // - "model/model.json" - the song and album models (Schema Markdown's type model, as JSON), which the Schema Markdown
 //   documentation viewer shows
 
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {argv} from 'node:process';
+import {familyGuide} from '../lib/styles.js';
 import {songTypes} from '../lib/model.js';
 
 
@@ -117,8 +119,13 @@ export function main([directory = null]) {
         throw new Error('usage: node tools/site.js <directory>');
     }
     mkdirSync(`${directory}/song-markdown`, {'recursive': true});
+    mkdirSync(`${directory}/style-guides`, {'recursive': true});
     mkdirSync(`${directory}/model`, {'recursive': true});
     writeFileSync(`${directory}/song-markdown/README.md`, guideText(readFileSync(new URL('../SKILL.md', import.meta.url), 'utf-8')));
+    const styles = JSON.parse(readFileSync(new URL('../styles.json', import.meta.url), 'utf-8'));
+    for (const family of styles.families) {
+        writeFileSync(`${directory}/style-guides/${family.id}.md`, `${familyGuide(styles, family).join('\n')}\n`);
+    }
     writeFileSync(`${directory}/model/model.json`, `${JSON.stringify(songTypes)}\n`);
 }
 
