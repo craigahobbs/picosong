@@ -5,7 +5,7 @@
 // harmonica, recorded from C3) changes from it to the note - its harmonics' levels and its noise - so that the two
 // harmonicas join there.
 // usage: node hdata.js
-import {atNote, encodeTake, harmonicCount, takeNames, takeRow, writeHeld} from '../heldData.js';
+import {atNote, encodeTake, harmonicCount, powerOf, takeNames, takeRow, writeHeld} from '../heldData.js';
 import {runScript, scriptContext} from '../script.js';
 import {noteName} from '../dsp.js';
 import {readFileSync} from 'node:fs';
@@ -35,7 +35,6 @@ as a Hohner Super 64's (a chromatic harmonica, recorded from C3) change from the
 // A note below the Special 20s' lowest - its lowest's measurements, with the Super 64's levels and noise as they change
 // from the lowest note to the note (a level or a band that either doesn't have is the Special 20's). Its levels are of
 // the note's, so they're shifted to sum as its lowest's do, and its noise with them.
-const powerOf = (levels) => 10 * Math.log10(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
 export function lowered(take, low, lowAtNote) {
     const isLevel = (value) => value !== undefined && value !== null && value > -99;
     const change = (key) => take[key].map((value, ix) => (

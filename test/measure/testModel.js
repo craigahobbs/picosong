@@ -5,7 +5,7 @@
 // from recordings whose notes are known
 
 import {DYNS, buildModel, main as modelMain, modelRows, stringOf, tableAt} from '../../measure/gmodel.js';
-import {addNoise, addTone, measureFolder, pluckedRecording, silence} from './util.js';
+import {addNoise, addTone, assertNear, measureFolder, pluckedRecording, silence} from './util.js';
 import {measureNote, main as pianoMain} from '../../measure/piano/measure.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {noteFrequency, noteName} from '../../measure/dsp.js';
@@ -17,12 +17,6 @@ import {writeFloatWav} from '../../measure/wav.js';
 
 
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf-8'));
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 // A note's row, as pluckedAnalyze.js measures it

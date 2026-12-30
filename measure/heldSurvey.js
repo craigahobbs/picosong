@@ -9,18 +9,15 @@ import {runNotes} from './runs.js';
 import {writeFileSync} from 'node:fs';
 
 
-// A note that's in its string's first two octaves, and - but for the cello's, whose highest pitch is low enough (see
-// runs.js) - isn't an octave error, a note well outside its file's range
-const isInRange = (folder, note, {open, notes}) => (
-    note >= open && note <= open + 26 && (folder === 'cello' || (note >= notes[0] - 2 && note <= notes.at(-1) + 2))
-);
+// A note that's in its string's first two octaves, and isn't a misread one, well outside its file's range
+const isInRange = (note, {open, notes}) => note >= open && note <= open + 26 && note >= notes[0] - 2 && note <= notes.at(-1) + 2;
 
 export function main([folder, ...paths], context) {
     const {root, log} = scriptContext(context);
     const all = [];
     for (const path of paths) {
         const {name, run, samples, notes} = runNotes(folder, path);
-        for (const {start, end, f0, note} of notes.filter((found) => isInRange(folder, found.note, run))) {
+        for (const {start, end, f0, note} of notes.filter((found) => isInRange(found.note, run))) {
             all.push({
                 'file': name, 'dynamic': run.dynamic, 'string': run.string, 'open': run.open, f0,
                 ...keptNote(analyzeNote(samples, start, end, note))

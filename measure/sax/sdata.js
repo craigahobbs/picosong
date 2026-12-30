@@ -13,7 +13,7 @@ ff), from which the library synthesizes its notes. Only the measurements are her
 
 - "low" - the lowest note's number (Db3)
 - "notes" - each note's, from the lowest: its measurements at pp, mf, and ff (a note that wasn't recorded at a dynamic
-  is the nearest note's):
+  is between the notes around it):
   - its harmonics' levels (dB, of the note's level) while it's blown
   - its harmonics' attacks - when each harmonic is within 3 dB of its level (tenths of the note's attack)
   - its harmonics' fluctuations - how much each harmonic's level wavers (dB RMS)

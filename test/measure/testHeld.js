@@ -6,7 +6,7 @@
 
 import {HOP, analyzeNote, bandCenter, keptNote, loudnessVibrato, modulation, modulationAt, track} from '../../measure/heldNote.js';
 import {SR, dB, noteFrequency, peakNear, peakOf, rmsOf, spectrum} from '../../measure/dsp.js';
-import {addNoise, addTone, heldRecording, measureFolder, silence} from './util.js';
+import {addNoise, addTone, assertNear, heldRecording, measureFolder, silence} from './util.js';
 import {main as compareMain, sustainBands} from '../../measure/porgan/compare.js';
 import {joinSamples, readWav, writeFloatWav} from '../../measure/wav.js';
 import {mkdirSync, readFileSync} from 'node:fs';
@@ -25,12 +25,6 @@ import test from 'node:test';
 
 
 const readJSON = (path) => JSON.parse(readFileSync(path, 'utf-8'));
-
-
-// Assert that a value is within a tolerance of what it should be
-function assertNear(value, expected, tolerance, what = '') {
-    assert.ok(Math.abs(value - expected) <= tolerance, `${what} ${value} isn't within ${tolerance} of ${expected}`);
-}
 
 
 // Write a folder's recordings - and get their paths
@@ -158,9 +152,9 @@ test('heldSurvey', (context) => {
     const folder = measureFolder(context);
     const held = (notes) => joinSamples(notes.map((note) => heldRecording(noteFrequency(note), 1.2)));
 
-    // A run of three notes - and one that's an octave above it, that isn't kept, but for the cello's
+    // A run of three notes - and one that's well above it, that isn't kept
     const paths = writeRecordings(join(folder.root, 'viola'), {
-        'Viola.arco.mf.sulC.C3D3': held([48, 49, 50, 62]), 'Viola.arco.pp.sulC.C3C3': held([48])
+        'Viola.arco.mf.sulC.C3D3': held([48, 49, 50, 53]), 'Viola.arco.pp.sulC.C3C3': held([48])
     });
     surveyMain(['viola', ...paths], folder);
     const notes = readJSON(join(folder.root, 'viola/notes.json'));
@@ -173,11 +167,6 @@ test('heldSurvey', (context) => {
     assert.equal(folder.lines[1], '   notes C3');
     assert.match(folder.lines[2], /^mf 3 notes; .* \| pitch wander \(cents rms\) 0\.\d\d \| seconds 1\.\d\d$/);
     assert.deepEqual(folder.lines.slice(3), ['   notes C3 Db3 D3', 'ff no notes']);
-
-    mkdirSync(join(folder.root, 'cello'));
-    const [path] = writeRecordings(join(folder.root, 'cello'), {'Cello.arco.ff.sulC.C2D2': held([36, 48])});
-    surveyMain(['cello', path], folder);
-    assert.deepEqual(readJSON(join(folder.root, 'cello/notes.json')).map(({note}) => note), [36, 48]);
 });
 
 
