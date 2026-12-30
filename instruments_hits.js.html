@@ -32,7 +32,8 @@
 /** @module lib/instruments/hits */
 
 import {
-    bandResonator, frequencyMax, hitDynamic, hitSecondsMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
+    bandResonator, evenGain, frequencyMax, hitDynamic, hitSecondsMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax,
+    startPower
 } from './util.js';
 
 
@@ -58,10 +59,19 @@ function hitComponents(tones, bands, toneScale, bandShift) {
 }
 
 
+// A component's power, as it's heard - its mean over a time from its peak: its first fade's until its knee, and then its second's
+function componentPower([kind, frequency, level, , fadeFirst, knee, fadeSecond], seconds) {
+    const first = Math.min(knee, seconds), second = seconds - first;
+    const energy = first * startPower(frequency, [[10 ** (level / 20), fadeFirst]], first) +
+        second * startPower(frequency, [[10 ** ((level + fadeFirst * knee) / 20), fadeSecond]], second);
+    return energy / seconds / (kind === 'tone' ? 2 : 1);
+}
+
+
 // Synthesize a hit's components - each [kind ("tone" or "noise"), frequency (Hz), level (dB), rise (seconds), first fade
 // (dB per second), knee (seconds), second fade] - until they fade away, or for at most "secondsMax" seconds, the last
-// "endFade" seconds fading. The noise is the hit's own, the same each time (a xorshift generator, seeded).
-function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade) {
+// "endFade" seconds fading, and with a gain. The noise is the hit's own, the same each time (a xorshift generator, seeded).
+function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade, gainAll = 1) {
     // The hit's length - until its slowest component fades to its end level, or its longest
     const nyquist = frequencyMax * sampleRate;
     const audible = components.filter(([, frequency]) => frequency &lt; nyquist);
@@ -83,7 +93,7 @@ function hitComponentsSamples(components, seed, sampleRate, secondsMax, endFade)
         const kneeLength = riseLength + Math.round(knee * sampleRate);
         const shrinkFirst = 10 ** (fadeFirst / 20 / sampleRate);
         const shrinkSecond = 10 ** (fadeSecond / 20 / sampleRate);
-        const amplitude = 10 ** (level / 20);
+        const amplitude = gainAll * 10 ** (level / 20);
         if (kind === 'tone') {
             // A decaying sinusoid - a complex number turned each sample
             const turn = 2 * Math.PI * frequency / sampleRate;
@@ -213,12 +223,17 @@ function struckDynamic(data, dynamic) {
 function struckSamples(settings, data, noteNumber, dynamic, sampleRate, seconds) {
     const nearestDynamic = struckDynamic(data, dynamic);
     const hits = data.filter(([, recordedDynamic]) => recordedDynamic === nearestDynamic);
-    const [recorded, , tones, bands] = hits.reduce(
-        (nearest, hit) => (Math.abs(hit[0] - noteNumber) &lt; Math.abs(nearest[0] - noteNumber) ? hit : nearest)
-    );
-    const components = hitComponents(tones, bands, noteFrequency(noteNumber), Math.round((noteNumber - recorded) / 4));
+    const componentsOf = (note) => {
+        const [recorded, , tones, bands] = hits.reduce(
+            (nearest, hit) => (Math.abs(hit[0] - note) &lt; Math.abs(nearest[0] - note) ? hit : nearest)
+        );
+        return hitComponents(tones, bands, noteFrequency(note), Math.round((note - recorded) / 4));
+    };
+    const gain = evenGain(noteNumber, (note, noteSeconds) => (
+        componentsOf(note).reduce((power, component) => power + componentPower(component, noteSeconds), 0)
+    ));
     const seed = ((settings.seed * 128 + noteNumber) * 3 + nearestDynamic + 1) * 0x9e3779b1;
-    return hitComponentsSamples(components, seed, sampleRate, Math.min(seconds, noteSecondsMax), noteEndFade);
+    return hitComponentsSamples(componentsOf(noteNumber), seed, sampleRate, Math.min(seconds, noteSecondsMax), noteEndFade, gain);
 }
 </code></pre>
         </article>

@@ -32,7 +32,8 @@
 /** @module lib/instruments/plucked */
 
 import {
-    aWeight, bandResonator, dynamicBetween, fadeEnd, frequencyMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax
+    bandResonator, dynamicBetween, evenGain, fadeEnd, frequencyMax, noteDynamic, noteEndFade, noteEndLevel, noteFrequency, noteSecondsMax,
+    startPower
 } from './util.js';
 
 
@@ -43,6 +44,10 @@ const knockAttack = 0.001;
 const knockEndFade = 0.05;
 const knockLead = 4;
 const knockBands = Array.from({'length': 25}, (unused, ix) => 50 * 2 ** (ix / 3));
+
+
+// The time from a note's start that it's as loud over at any dynamic (seconds)
+const startSeconds = 0.05;
 
 
 // The frequency above which a note's tilt brightens (or darkens) its partials (Hz)
@@ -108,22 +113,27 @@ function noteKnock(knocks, noteNumber, dynamic, highest, decay) {
 }
 
 
-// The A-weighted energy of a note's start (its partials' first sounds, and its knock's), as it's heard - of each, its power's
-// mean over the time
-const startSeconds = 0.05;
-function startEnergy(partials, partialFrequency, knock) {
-    const energyOf = (frequency, level, fade) => {
-        const rate = -fade * Math.LN10 / 10 * startSeconds;
-        return aWeight(frequency) ** 2 * 10 ** (level / 10) * (1 - Math.exp(-rate)) / rate;
-    };
-    let energy = 0;
-    for (const [partialNumber, level, fade] of partials) {
-        energy += energyOf(partialFrequency(partialNumber), level, Math.min(fade, -0.5)) / 2;
+// A partial's two sounds, from its level, its first fade, its knee, and its second fade - its prompt sound's amplitude and fade, and
+// its aftersound's (the second fade's line at the note's start)
+function partialSounds(level, fadeFirst, knee, fadeSecond) {
+    const first = Math.min(fadeFirst, -0.5);
+    const second = Math.min(fadeSecond, -0.3);
+    const amplitude = 10 ** (level / 20);
+    const after = knee > 0 &amp;&amp; second > first ? Math.min(amplitude, 10 ** ((level + (first - second) * knee) / 20)) : 0;
+    return [[amplitude - after, first], [after, second]];
+}
+
+
+// The power of a note's start, as it's heard (its partials' sounds', and its knock's) - its mean over a time
+function notePower({partials, partialFrequency, knock}, seconds) {
+    let power = 0;
+    for (const [partialNumber, level, ...fades] of partials) {
+        power += startPower(partialFrequency(partialNumber), partialSounds(level, ...fades), seconds) / 2;
     }
     for (const {center, level, fade} of knock) {
-        energy += energyOf(center, level, fade);
+        power += startPower(center, [[10 ** (level / 20), fade]], seconds);
     }
-    return energy;
+    return power;
 }
 
 
@@ -262,9 +272,9 @@ export function pluckedInstrument(settings, data) {
 }
 
 
-// Synthesize a plucked instrument's note (see pluckedInstrument)
-function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds) {
-    const {decay, tilt} = settings;
+// A plucked instrument's note's partials (as notePartials gets them, with the instrument's tilt and decay) and its knock, at a
+// dynamic, below a highest frequency
+function pluckedSounds({decay, tilt}, data, noteNumber, dynamic, highest) {
     const {low} = data;
     const dataNote = Math.min(Math.max(noteNumber, low), low + data.notes.length - 1);
     const noteData = data.notes[dataNote - low];
@@ -277,15 +287,26 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
         partialNumber, level + tilt * Math.max(0, Math.log2(partialFrequency(partialNumber) / tiltFrequency)),
         decay * fadeFirst, knee / decay, decay * (fadeSecond > 0 ? fadeFirst : fadeSecond)
     ]);
-    const nyquist = frequencyMax * sampleRate;
-    const [mfPartials, partials] = [1, dynamic].map((noteDynamicValue) => (
-        tilted(notePartials(noteData, noteDynamicValue)).filter(([partialNumber]) => partialFrequency(partialNumber) &lt; nyquist)
-    ));
-    const [mfKnock, knock] = [1, dynamic].map((noteDynamicValue) => noteKnock(data.knocks, dataNote, noteDynamicValue, nyquist, decay));
+    return {
+        dataNote,
+        partialFrequency,
+        'partials': tilted(notePartials(noteData, dynamic)).filter(([partialNumber]) => partialFrequency(partialNumber) &lt; highest),
+        'knock': noteKnock(data.knocks, dataNote, dynamic, highest, decay)
+    };
+}
 
-    // The note is as loud as its mf note - its partials and its knock are scaled together
-    const scale = 10 ** (-data.reference / 20) *
-        Math.sqrt(startEnergy(mfPartials, partialFrequency, mfKnock) / startEnergy(partials, partialFrequency, knock));
+
+// Synthesize a plucked instrument's note (see pluckedInstrument)
+function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds) {
+    const soundsAt = (note, noteDynamicValue) => pluckedSounds(settings, data, note, noteDynamicValue, frequencyMax * sampleRate);
+    const sounds = soundsAt(noteNumber, dynamic);
+    const {dataNote, partials, partialFrequency, knock} = sounds;
+
+    // The note is as loud as its mf note as it starts, and its mf note as the notes around it - its partials and its knock are
+    // scaled together
+    const mfPower = (note, noteSeconds) => notePower(soundsAt(note, 1), noteSeconds);
+    const scale = 10 ** (-data.reference / 20) * evenGain(noteNumber, mfPower) *
+        Math.sqrt(mfPower(noteNumber, startSeconds) / notePower(sounds, startSeconds));
 
     // The partials - each one's sounds fade until they're at the note's end level
     let peakLevel = -Infinity;
@@ -297,20 +318,15 @@ function pluckedSamples(settings, data, noteNumber, dynamic, sampleRate, seconds
     const knockEnds = knock.map(({fade}) => Math.ceil(Math.min(knockSeconds, noteEndLevel / fade) * sampleRate));
     const components = [];
     let lastEnd = Math.max(...knockEnds);
-    for (const [partialNumber, level, fadeFirst, knee, fadeSecond] of partials) {
-        // The prompt sound and the aftersound - the aftersound is the second fade's line at the note's start
-        const first = Math.min(fadeFirst, -0.5);
-        const second = Math.min(fadeSecond, -0.3);
-        const amplitude = 10 ** (level / 20);
-        const after = knee > 0 &amp;&amp; second > first ? Math.min(amplitude, 10 ** ((level + (first - second) * knee) / 20)) : 0;
-        for (const [componentAmplitude, fade, sign] of [[amplitude - after, first, -1], [after, second, 1]]) {
+    for (const [partialNumber, level, ...fades] of partials) {
+        for (const [ixSound, [componentAmplitude, fade]] of partialSounds(level, ...fades).entries()) {
             if (componentAmplitude &lt;= endLevel) {
                 continue;
             }
 
             // A decaying sinusoid - a complex number turned, and shrunk, each sample
             const rate = -fade * Math.LN10 / 20;
-            const turn = 2 * Math.PI * partialFrequency(partialNumber) * 2 ** (sign * stringsCents / 2400) / sampleRate;
+            const turn = 2 * Math.PI * partialFrequency(partialNumber) * 2 ** ((2 * ixSound - 1) * stringsCents / 2400) / sampleRate;
             const shrink = Math.exp(-rate / sampleRate);
             const end = Math.ceil(Math.log(componentAmplitude / endLevel) / rate * sampleRate);
             components.push([Math.cos(turn) * shrink, Math.sin(turn) * shrink, end, componentAmplitude * scale]);

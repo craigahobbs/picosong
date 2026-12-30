@@ -709,7 +709,7 @@ uniform noise of variance 1/3 (its input's from -1 to 1)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_util.js.html">instruments/util.js</a>, <a href="instruments_util.js.html#line138">line 138</a>
+        <a href="instruments_util.js.html">instruments/util.js</a>, <a href="instruments_util.js.html#line183">line 183</a>
     </li></ul></dd>
     
 
@@ -926,6 +926,187 @@ uniform noise of variance 1/3 (its input's from -1 to 1)</p>
     
 
     
+    <h4 class="name" id=".evenGain"><span class="type-signature">(static) </span>evenGain<span class="signature">(noteNumber, powerOf)</span><span class="type-signature"> &rarr; {number}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Get the gain that keeps a note about as loud as the notes around it - within a decibel of their middle (of the three below it and
+the three above it). A recorded note was played a little softer or harder than the others, or is brighter, and an instrument
+that's another's strings changes them each its own way - so without it, some notes stand out of a melody, or are lost in it.</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>noteNumber</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The note's number</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>powerOf</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">function</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The function that gets a note's power, by its number, over a time from its start (seconds - see
+<a href="module-lib_instruments_util.html#.startPower">startPower</a>)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="instruments_util.js.html">instruments/util.js</a>, <a href="instruments_util.js.html#line167">line 167</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">number</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
     <h4 class="name" id=".fadeEnd"><span class="type-signature">(static) </span>fadeEnd<span class="signature">(samples, fadeLength)</span><span class="type-signature"></span></h4>
     
 
@@ -1050,7 +1231,7 @@ uniform noise of variance 1/3 (its input's from -1 to 1)</p>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="instruments_util.js.html">instruments/util.js</a>, <a href="instruments_util.js.html#line153">line 153</a>
+        <a href="instruments_util.js.html">instruments/util.js</a>, <a href="instruments_util.js.html#line198">line 198</a>
     </li></ul></dd>
     
 
@@ -1749,6 +1930,208 @@ different dynamics of a note to synthesize)</p>
     <p>The frequency (Hz)</p>
 </div>
 
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">number</span>
+
+
+    </dd>
+</dl>
+
+    
+
+
+
+
+
+        
+            
+
+    
+
+    
+    <h4 class="name" id=".startPower"><span class="type-signature">(static) </span>startPower<span class="signature">(frequency, fading, seconds)</span><span class="type-signature"> &rarr; {number}</span></h4>
+    
+
+    
+
+
+
+<div class="description">
+    <p>Get a fading sound's power as it's heard - A-weighted, and its mean over a time from its start</p>
+</div>
+
+
+
+
+
+
+
+
+
+    <h5>Parameters:</h5>
+    
+
+<table class="params">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>frequency</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The sound's frequency (Hz)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>fading</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">Array.&lt;Array></span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The fading sounds that it's the sum of, together - each its amplitude as it starts, and its fade (dB per
+second - 0, if it's held)</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>seconds</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The time (seconds)</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+
+
+
+
+
+<dl class="details">
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <dt class="tag-source">Source:</dt>
+    <dd class="tag-source"><ul class="dummy"><li>
+        <a href="instruments_util.js.html">instruments/util.js</a>, <a href="instruments_util.js.html#line145">line 145</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+</dl>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h5>Returns:</h5>
+
+        
 
 
 <dl>

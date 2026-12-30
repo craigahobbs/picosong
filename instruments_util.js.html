@@ -155,6 +155,51 @@ export function aWeight(frequency) {
 }
 
 
+// The time that a note's loudness is compared with the notes' around it over, from its start (seconds - a sound level meter's), and
+// how much louder or softer than them it may be (its power's ratio - 1 dB)
+const evenSeconds = 0.125;
+const evenMost = 10 ** 0.1;
+
+
+/**
+ * Get a fading sound's power as it's heard - A-weighted, and its mean over a time from its start
+ *
+ * @param {number} frequency - The sound's frequency (Hz)
+ * @param {Array[]} fading - The fading sounds that it's the sum of, together - each its amplitude as it starts, and its fade (dB per
+ *     second - 0, if it's held)
+ * @param {number} seconds - The time (seconds)
+ * @returns {number}
+ */
+export function startPower(frequency, fading, seconds) {
+    let power = 0;
+    for (const [amplitude1, fade1] of fading) {
+        for (const [amplitude2, fade2] of fading) {
+            const rate = -(fade1 + fade2) * Math.LN10 / 20 * seconds;
+            power += amplitude1 * amplitude2 * (rate === 0 ? 1 : (1 - Math.exp(-rate)) / rate);
+        }
+    }
+    return aWeight(frequency) ** 2 * power;
+}
+
+
+/**
+ * Get the gain that keeps a note about as loud as the notes around it - within a decibel of their middle (of the three below it and
+ * the three above it). A recorded note was played a little softer or harder than the others, or is brighter, and an instrument
+ * that's another's strings changes them each its own way - so without it, some notes stand out of a melody, or are lost in it.
+ *
+ * @param {number} noteNumber - The note's number
+ * @param {function} powerOf - The function that gets a note's power, by its number, over a time from its start (seconds - see
+ *     [startPower]{@link module:lib/instruments/util.startPower})
+ * @returns {number}
+ */
+export function evenGain(noteNumber, powerOf) {
+    const near = [-3, -2, -1, 1, 2, 3].map((away) => powerOf(noteNumber + away, evenSeconds)).sort((power1, power2) => power1 - power2);
+    const middle = Math.sqrt(near[2] * near[3]);
+    const power = powerOf(noteNumber, evenSeconds);
+    return Math.sqrt(Math.min(Math.max(power, middle / evenMost), middle * evenMost) / power);
+}
+
+
 /**
  * Get a third-octave noise band's two-pole resonator - "y = x + a1 * y1 + a2 * y2" - and its output's variance for
  * uniform noise of variance 1/3 (its input's from -1 to 1)
