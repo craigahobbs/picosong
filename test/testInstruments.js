@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
-import {hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax} from '../lib/instruments/util.js';
+import {evenGain, hitDynamic, hitSecondsMax, noteDynamic, noteSecondsMax, startPower} from '../lib/instruments/util.js';
 import {instrumentGet, instrumentHitSeconds, instrumentNames, instrumentsLoad} from '../lib/instruments/index.js';
 import {pluckedData, pluckedInstrument} from '../lib/instruments/plucked.js';
 import {strict as assert} from 'node:assert';
@@ -539,13 +539,13 @@ test('heldInstrument, samples', () => {
     assert.equal(brightnessDB(ff, 44100) > brightnessDB(pp, 44100) + 3, true);
     assert.equal(Math.abs(levelDB(ff, 22050, 22050) - levelDB(pp, 22050, 22050)) < 6, true);
 
-    // Every note is as loud, at every dynamic, and between them - the recorded ones, too: a clarinet's E5 swelled as it was recorded,
+    // Every note is about as loud, at every dynamic, and between them - the recorded ones, too: a clarinet's E5 swelled as it was recorded,
     // softly, and a pipe organ's soft and loud registrations have different harmonics
     for (const [name, noteNumbers] of [['clarinet', [75, 76, 77]], ['pipeOrgan', [54, 60, 66]]]) {
         const levels = noteNumbers.flatMap((noteNumber) => [0, 0.5, 1, 1.5, 2].map((dynamic) => (
             levelDB(noteSamples(name, noteNumber, dynamic, 44100, {'seconds': 1}), 22050, 11025)
         )));
-        assert.equal(Math.max(...levels) - Math.min(...levels) < 1, true, `${name} ${levels}`);
+        assert.equal(Math.max(...levels) - Math.min(...levels) < 3, true, `${name} ${levels}`);
     }
 
     // A note outside the data is its nearest note's, transposed - a short note, and a low sample rate's
@@ -603,6 +603,31 @@ test('heldInstrument, samples', () => {
             }
         }
     }
+});
+
+
+test('startPower', () => {
+    // A sound's power is its amplitude's square, as it's heard - 1 kHz is heard as it is, and 100 Hz 19 dB softer
+    const level = (...args) => 10 * Math.log10(startPower(...args));
+    assert.ok(Math.abs(level(1000, [[1, 0]], 0.125)) < 0.01);
+    assert.ok(Math.abs(level(100, [[1, 0]], 0.125) + 19.1) < 0.1);
+
+    // Two sounds together are one of both their amplitudes, and one that fades by 60 dB is as loud as its power's mean
+    assert.ok(Math.abs(level(1000, [[0.25, 0], [0.75, 0]], 0.125)) < 0.01);
+    assert.ok(Math.abs(level(1000, [[1, -480]], 0.125) - 10 * Math.log10(1 / (6 * Math.LN10))) < 0.01);
+});
+
+
+test('evenGain', () => {
+    // A note that's within a decibel of the notes around it is as it is, and one that isn't is a decibel from them
+    const gainOf = (levels) => 20 * Math.log10(evenGain(60, (note) => 10 ** ((levels[note] ?? -20) / 10)));
+    assert.ok(Math.abs(gainOf({'60': -20.9})) < 1e-9);
+    assert.ok(Math.abs(gainOf({'60': -26}) - 5) < 1e-9);
+    assert.ok(Math.abs(gainOf({'60': -12}) + 7) < 1e-9);
+
+    // The notes around it are three on each side, and its loudness is compared with the middle of theirs - not with one that's uneven
+    assert.ok(Math.abs(gainOf({'59': 0, '61': 0})) < 1e-9);
+    assert.ok(Math.abs(gainOf({'57': -26, '58': -25, '59': -24, '60': -20, '61': -22, '62': -21, '63': 0}) + 2) < 1e-9);
 });
 
 

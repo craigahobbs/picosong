@@ -75,6 +75,8 @@ markers `// <generated pianoData>` and `// </generated pianoData>`, which its pi
   scrape's fine envelope, which the measured hit matches without a grain of its own)
 - `epiano/` - the electric piano's prototypes (it's computed)
 - `steelDrum/` - the steel drum's data, computed (`pdata.js` writes `lib/instruments/steelDrum.js`)
+- `evenness.js` - how evenly the library's instruments play: each note's loudness against the notes around it, by both of a
+  sound level meter's measures (its loudest moment, and its whole sound), and the notes that stand out by more than 3 dB
 - `render/` - the calibration tools: songs that walk an instrument's range (`calSongs.js`), rendered in headless Chrome
   (`render.js <build>` - with each stream's times, its first block's too; an older build is given its checkout),
   and compared (`aweight.js` - the A-weighted loudness against the old sound, `pops.js` - clicks, `rough.js` -

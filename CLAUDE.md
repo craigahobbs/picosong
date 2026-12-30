@@ -134,6 +134,14 @@ The library, `lib/`:
   live (Plunk's sound check loads its instrument at the click), and may load all of them in the background once its
   page is shown (`load` - Plunk does), so that a song starts at once. The tests' mock audio loads them all (`test/audioMock.js`); the loading's own tests are in
   files of their own (`testInstrumentsLoad.js`, `testLoad.js` - a test file is its own process).
+- An instrument's notes are about as loud as each other - a note's loudness is its envelope's. There's one rule for every
+  instrument (`evenGain`, in `lib/instruments/util.js`): a note is within a decibel of the notes around it (the middle
+  of the three below it and the three above it), as it's heard (A-weighted) over its first eighth of a second (a sound
+  level meter's time). It's the library's, as it plays a note, and not the data's: an instrument that's another's
+  strings (the mandolin) changes each of its notes its own way. It's only a gain - a note's tone is its data's - and a
+  note within the decibel isn't changed: a player's notes vary. `node measure/evenness.js` prints the notes that stand
+  out, by two measures of loudness (a change must be better by both, or it's only better by one's), and its test checks
+  every instrument's every note - so an uneven note is found there, not by ear, and isn't fixed by hand.
 - An instrument's notes are seeded - the same samples each time - so a change that isn't meant to change the sound is
   checked exactly: hash every instrument's notes before and after, and none may differ. The synthesis loops compute
   four sinusoids or noise bands at a time (their recurrences are independent), adding them to each sample in their
