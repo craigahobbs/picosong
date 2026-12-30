@@ -1,47 +1,84 @@
-# The plan - how the modeled guitar succeeds
+# The plan - how the modeled instruments succeed
 
-Written 2026-12-29, from a review of the whole effort, for whoever resumes it. Read this first; `README.md` is the
-record of what was built and tested, and `fit/README.md` the record of the first fit.
+Written 2026-12-30, for whoever resumes the work. Read this first; `README.md` is the record of what was built and tested, and
+`fit/README.md` the record of the first fit.
 
-**The goal is achievable.** A physical guitar makes this sound, by physics that's known, and most of it is built and
-validated here. What's left is to find what the model still lacks. A gap in the published research isn't a limit: a paper
-measured what its author had the time and the apparatus to measure. This project can simulate a guitar thousands of times
-an hour and compare it with real ones, and that's how a gap is filled.
+**The goal is achievable**: a modeled instrument that's no further from a real one than two takes of the real one are from
+each other - on single notes, and then on played phrases. The physics is known, and the engine that solves it is built and
+checked. What was wrong was the direction of the research.
 
-## What success is
+## The direction: learn from real notes first, then explain
 
-The modeled guitar is done when, on real guitars' recorded notes, it's as near to them as the measured guitar that
-picosong plays today - and then nearer, toward the distance between two plucks of the same real note. `takes.js` measures
-it (`takes/takes.json`, 16 seconds), in thresholds of hearing, the median of 48 notes (the 90th percentile is there, too):
+The guitar was built up from published measurements of its parts, and only then compared with real sound. So each value that
+nobody has published stopped the work (ten rows of `rig/README.md` wait for a measurement), and the parts' errors added up.
 
-| | pitch | spectrum | onset | decay | late decay |
+It's turned around: **the engine's physics is the structure; what it doesn't know is learned from real recordings; and a
+learned part is replaced by derived physics when the physics is nearer, on notes that were held out.** A learned part is said
+to be learned. The instrument gets nearer at every step, and no step waits for a measurement that doesn't exist.
+
+Two prototypes say that this works (2026-12-30, the Gretsch, each judged on pitches that it wasn't fitted to):
+
+- A loss learned by frequency alone, one curve for the plain strings and one for the wound, took the decay's error from 2.22 to
+  1.15 thresholds (`audibility.js`'s - the measured guitar's is 0.45).
+- An ordinary note doesn't touch a fret, so its partials are known without rendering it: the pluck's comb, the pickup's comb, the
+  circuit's response, and the decay. Fitted so, the partials' levels' error went from 7.6 dB to 4.1, and to 3.6 with each note's
+  pluck position from another take (two real plucks: 2.0; the rendered model: 8.6). About 5,000 trials of the whole guitar took a
+  second on one core - the first fit, which renders, took an hour on 16.
+
+## The yardstick
+
+`yardstick.js`, by two independent measures: the note as it's heard (the ear model that judges the library's measured
+instruments), over the whole note and its attack, and its partials - each one's level, and each strong one's fade. `node takes.js`
+measures the goal with it, on 48 notes of the Gretsch (`takes/takes.json` - the median / the 90th percentile):
+
+| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
 |---|---|---|---|---|---|
-| two plucks of one real note (the floor) | 0.17 | 4.05 | 2.58 | 0.22 | 0.21 |
-| picosong's measured guitar (the row to beat) | 1.60 | 9.07 | 4.49 | 0.58 | 0.59 |
-| the modeled guitar, not fitted to this guitar | 1.29 | 15.95 | 13.01 | 2.22 | 1.86 |
+| two plucks of one real note (the goal) | 0.6 / 1.9 | 1.8 / 3.8 | 1.6 / 4.4 | 1.6 / 4.0 | 1.4 / 4.7 |
+| picosong's measured guitar (the row to beat) | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 |
+| the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 |
 
-The recordings are of a Gretsch (CC0). The preset that was fitted to another guitar, a Stratocaster (`fit/`), is at 7.5,
-4.6, 1.6, and 1.3 from its own recording (spectrum, onset, decay, late decay). Those are a different guitar and player,
-so the comparison is a guide - but it says that **a fitted model is already about as near in spectrum and onset as the
-guitar that ships, and is behind it only in decay**.
+And on the Stratocaster (EGFxSet, 121 of the notes that its preset wasn't fitted to; it has one take of each note, so it has no
+row for two plucks):
 
-## Why the work stalled
+| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
+|---|---|---|---|---|---|
+| the preset fitted to it (`fit/`) | 2.1 / 6.1 | 5.5 / 8.8 | 4.6 / 9.1 | 3.5 / 5.1 | 7.8 / 17.7 |
+| the modeled guitar, not fitted | 2.5 / 7.2 | 8.7 / 13.1 | 9.4 / 17.4 | 5.7 / 8.1 | 12.5 / 19.2 |
+| picosong's measured guitar (another guitar, the Gretsch) | 3.5 / 8.2 | 9.9 / 16.2 | 8.4 / 12.2 | 6.8 / 9.0 | 10.2 / 16.9 |
 
-1. **The target couldn't be reached by a real guitar.** "Within one threshold" was the measure of done, and two plucks of
-   one note by one player are 4 thresholds apart in spectrum and 2.6 in onset. So the pick was called the largest error
-   left. Against what a real player repeats, the decay is: about 7 times the floor, where the spectrum and the onset are
-   about twice.
-2. **Published experiments were the ceiling.** The rules let only a paper's measurement judge a part, or set a value's
-   range. Where the papers ended, the work did: ten rows of `rig/README.md` wait for someone to measure something, and the
-   decay's error was left as "a loss that this recording can't place".
-3. **The last days went to a regime that players seldom reach.** The player's dynamics were set at 1.5, 3.5, and 7.5 N.
-   The 686 real plucks that the fit read are 1.0 N (the 10th percentile), 1.8 (the median), and 2.9 (the 90th). At the
-   median, 120 of the model's 132 notes play without touching a fret; at 3.5 N, 12 do. The buzz of a 7.5 N pluck was
-   studied before an ordinary note was right.
-4. **An idea was slow to try.** A run of the workbench took over three minutes with everything cached, nearly all of it
-   on a neck model that had failed its benchmark and isn't in the guitar.
+- **The unfitted model is as far from a real guitar as another real guitar is.** So much of its error is which guitar it is - its
+  pickups, its circuit, its player - and not what a guitar is. Fit a guitar before blaming the physics.
+- **The fitted preset is halfway**: 5.5 dB as it's heard, where the measured guitar is 2.9 from its own recordings, and it's
+  behind in every other column but the pitch.
+- The first yardstick (`audibility.js`'s spectrum - the largest band's change at any moment) misled. It hardly moved when a note
+  faded 9 dB/s too fast, and it counted a tail's silence as 100 dB. The measured guitar's went from 9.07 to 14.05 when its
+  knocks were measured again (`931aed4`), though the guitar is as near as it was as it's heard, and its fades are nearer. It's
+  still what compares two renders of the model.
 
-## The lead to follow first
+## The steps, in order
+
+1. ~~**The yardstick**~~ - done (above).
+2. **A fast fitter.** Predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
+   decay - and fit both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
+   comb and the pickup's are alike on one pickup's notes (the prototype's two positions may be each other's), and the
+   Stratocaster's five pickup settings tell them apart. A Gretsch's pickup has two coils. Done when the modeled guitar is at or
+   under the measured guitar's row on the Gretsch, and as near on the Stratocaster, on held-out notes.
+3. **Explain what was learned.** Split the learned decay by the string's mass, tension, and length, and by frequency: a drag along the
+   string goes as one over its mass, and an end's loss as its tension over its length. (The lead is below.) Learn the attack from
+   what changes between takes of one note - no one needs to publish a pick's release first.
+4. **Prove that it's general, early.** Put the electric bass through the same tool, before the guitar is polished. If it needs new
+   code and not new data, the tool is what to fix.
+5. **Judge music, not only notes.** What a recorded note can't do is a model's advantage: a ringing string plucked again,
+   slides, bends, mutes, and chords. Compare with real played phrases - freely licensed ones are still to be found.
+6. **Then widen**: the acoustic guitar and the piano (a body's response), the mallets and the drums, and then the bowed and the
+   blown instruments, which are the hardest to fit. The frets wait until a hard pluck needs them: at a real player's median force,
+   1.8 N, 120 of the model's 132 notes don't touch one. (The player's dynamics in `instruments/players/default.json` are 1.5, 3.5,
+   and 7.5 N; the 686 real plucks that the fit read are 1.0, 1.8, and 2.9 N at the 10th percentile, the median, and the 90th.)
+
+Known faults to mend on the way: `combLoss` (`fit/loss.js`) gives a note with fewer than five partials in range a loss of 0, a
+perfect match, and the contact's calibration (`fit/egfxset-contact.json`) is an older engine's.
+
+## The lead for the missing loss
 
 The plain strings' partials fade too slowly in the model - by much more on guitars that were being played than on guitars in
 a laboratory. The recorded rate less the model's (dB/s, a band's median):
@@ -71,38 +108,25 @@ a laboratory. The recorded rate less the model's (dB/s, a band's median):
 - `node audit.js` shows which of the model's losses takes each note's energy: on the open plain strings the air takes 69 to
   86% of it.
 
-## The first steps, in order
-
-1. **Find the missing loss.** Measure the excess by frequency, fret, string, and dynamic on both played guitars and the
-   laboratory's. Then try each simple form of a loss that could make it (the strings' own, for old strings; the hands'; an
-   end's; the two directions' exchange) as one free value, and keep the one that lowers the decay on both played guitars.
-   Then derive it, or keep it as a measured part, said so. Success: the decay under 0.6 on both, with one form.
-2. **Set the player's dynamics from real plucks** - 1.0, 1.8, and 2.9 N in place of 1.5, 3.5, and 7.5 - and compute the
-   contact limits again. Most ordinary notes are then played as they're plucked, without the frets.
-3. **Fit a preset to the Gretsch.** It's CC0, it has two to four takes of each note at three dynamics, and it's the guitar that
-   the measured one is made from - so `takes.js` compares the two models on the same notes. Success: every column at or under
-   the measured guitar's. Before that fit, mend its comb loss: `combLoss` (`fit/loss.js`) gives a note with fewer than five
-   partials in range a loss of 0 - a perfect match - so on the high E string from about fret 20, most pluck positions look
-   perfect. The Stratocaster's fit had it, too. And the contact's calibration (`fit/egfxset-contact.json`) is an older
-   engine's: run it again if the fit's verdicts on fret contact are used.
-4. **Then the pick** (the onset, and the partials' scatter), learned from the takes: what changes from pluck to pluck is
-   the pick's. No one needs to publish a pick's release first.
-5. **Then the frets**, for the hardest tenth of the plucks.
-
 ## How to work
 
-- **Real sound judges.** Compare with at least two real guitars. An error that both have is the model's; an error that one
-  has is that guitar's. Hold notes out, as `fit/` does, so that a fit can't fool itself.
+- **Real sound judges**, on at least two real guitars and by both of the yardstick's measures. An error that both guitars have is
+  the model's; an error that one has is that guitar's. Hold notes out, so that a fit can't fool itself.
 - **Published measurements are a source of parts, values, and checks - not a permit.** A value may leave its published
   range to find out what the sound asks for. If it helps on two guitars, look for the physics that it stands for.
 - **The exact cases still rule the engine.** They check that the equations are solved correctly, whatever the values are.
 - **Try the cheap thing first, and stop early.** Change one thing, run `takes.js`, and write down the row. Three tries
   that don't move the row mean that the idea is wrong, not that the goal is.
+- **When main is merged**, the measured guitar may have changed: a test compares it with `takes/takes.json`'s, and fails if
+  `takes.js` is to be run again.
+
+The recordings aren't kept: `node fetch.js strat/takes`, in `measure/`, gets the Gretsch's (91 MB), and the Stratocaster's are
+EGFxSet's Clean.zip (431 MB - https://zenodo.org/records/7044411), unzipped into `strat/dl/egfxset/`.
 
 | to try an idea | time |
 |---|---|
 | one benchmark (`node workbench.js --benchmark <name>`) | about a second, for most |
-| the goal's rows (`node takes.js`) | 16 s |
+| the goal's rows (`node takes.js`) | 12 s |
 | which loss takes a note's energy (`node audit.js`) | under a second |
 | the whole workbench, its notes cached (`node workbench.js`) | 32 s (it was 201) |
 | the whole workbench, from an empty cache | 92 s (it was 738) |

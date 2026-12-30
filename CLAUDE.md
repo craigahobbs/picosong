@@ -424,8 +424,8 @@ pitches, levels, and fades are known. A test never writes to `measure/` or `lib/
 
 The physical models (the `physical-models` branch) are research: the glockenspiel's and the celesta's bars
 (`measure/bars/`) and an electric guitar (`measure/strat/`), each simulated from its parts. **Before working on the guitar,
-read `measure/strat/PLAN.md`** - what success is, why the work stalled, and the steps in order; `node takes.js` there
-measures how near the goal is. The goal is achievable: a gap in the published research is this project's to work out, not
+read `measure/strat/PLAN.md`** - what success is, the direction (learn from real notes first, then explain), and the steps in
+order; `node takes.js` there measures how near the goal is. The goal is achievable: a gap in the published research is this project's to work out, not
 a reason to stop. Their tests are `test/measure/testBars*.js` and `test/measure/testStrat*.js`: what makes an instrument's data is
 tested in full (its module is written again byte for byte), and a research script on a small case, its main answer checked.
 A test of the guitar's scripts sets `STRAT_CACHE` before it loads one that has a cache (`pool.js` reads it once).

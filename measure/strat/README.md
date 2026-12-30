@@ -9,8 +9,8 @@ stalled, the lead to follow first, and the steps in order. This file is the reco
 ## The rules of evidence
 
 (As they were while the work below was done. The review of 2026-12-29 found that they had made the published research a
-ceiling, and `PLAN.md` changes two of them for the work to come: real guitars' recordings judge the model, at least two at a
-time, and a value may leave its published range to find what the sound asks for. The exact cases stand as they are.)
+ceiling, and `PLAN.md` changes them for the work to come: real guitars' recordings judge the model, at least two at a time, and
+what it doesn't know is learned from them, until derived physics is nearer. The exact cases stand as they are.)
 
 - No recording of a whole instrument is an input or a judge of the physics, the materials, or the validated parts.
   (EGFxSet's notes were a judge once; that scoring is gone.)
@@ -556,6 +556,8 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `describe.js` - a rendered note's description: its pitch, its glide, its inharmonicity (its modes'), each partial's
   level and decay, and the ear's spectra (ERB bands) from its onset on
 - `audibility.js` - two descriptions' differences, and a benchmark's error, in thresholds
+- `yardstick.js` - how far a note is from a real guitar's recorded note: as it's heard (the ear model's distance, which judges the
+  library's measured instruments, too), and its partials' levels and fades
 - `exact.js` - the exact cases: an ideal and a stiff string's modes, energy's conservation, a known loss's decay, the
   circuit, reciprocity, the stretched string's statics, the joints' perturbation against a coupled string's exact
   modes, the stopped end against a continued string's exact modes
@@ -563,7 +565,7 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
 - `fidelity.js` - what plays against the engine's exact path (rule 8: a fast version is used only where a test shows it
   agrees with the exact one) - each played note against the exact render of it, in hearing's units
 - `takes.js` - the goal's measure (`PLAN.md`): two plucks of a real note against each other, and the measured and the modeled
-  guitars against them -> `takes/takes.json` (the recordings aren't kept: `node ../fetch.js strat/takes` downloads them)
+  guitars against them, by the yardstick -> `takes/takes.json` (the recordings aren't kept: `node ../fetch.js strat/takes` downloads them)
 - `benchmark.js` - the benchmarks' evaluators, one for each kind of experiment, and a case's verdict
 - `strike.js` - a signal benchmark's description: a recorded displacement (WAV), its fundamental traced over time
   (`glide`), and its analyzer band levels over a span (`bands`) - the same for the model's

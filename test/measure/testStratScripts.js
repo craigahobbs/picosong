@@ -23,7 +23,7 @@ process.env.STRAT_CACHE = measureFolder({after}).root;
 process.env.STRAT_WORKERS = '';
 const {'main': experimentsMain} = await import('../../measure/strat/experiments.js');
 const {contactLimits, contactLimitsStatus, 'main': limitsMain} = await import('../../measure/strat/limits.js');
-const {FORCES, 'main': takesMain, parseTake, placeOf} = await import('../../measure/strat/takes.js');
+const {FORCES, 'main': takesMain, measuredHash, parseTake, placeOf} = await import('../../measure/strat/takes.js');
 
 
 // A folder's JSON file, read and written
@@ -166,10 +166,15 @@ test('takes', async (context) => {
     await takesMain([], folder);
     const {notes, rows} = readJSON(folder, 'takes/takes.json');
     assert.equal(notes, 1);
-    assert.equal(rows['take against take'].spectrum[0] < 1, true);
-    assert.equal(rows['the modeled guitar'].spectrum[0] < 1, true);
-    assert.equal(rows['the measured guitar'].spectrum[0] > 2, true);
+    for (const name of ['heard', 'levels', 'decay']) {
+        assert.equal(rows['take against take'][name][0] < 0.5, true, name);
+        assert.equal(rows['the modeled guitar'][name][0] < 0.5, true, name);
+        assert.equal(rows['the measured guitar'][name][0] > 2, true, name);
+    }
     assert.equal(folder.lines.length, 6);
+
+    // The committed record's measured guitar is the library's - if it isn't, run takes.js again
+    assert.equal(JSON.parse(readFileSync(join(projectRoot, 'measure/strat/takes/takes.json'), 'utf-8')).measured, await measuredHash());
 });
 
 

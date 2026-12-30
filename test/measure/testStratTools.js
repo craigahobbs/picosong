@@ -22,6 +22,7 @@ import {main as measuredMain} from '../../measure/strat/benchmarks/issanchou2018
 import process from 'node:process';
 import test from 'node:test';
 import {writeWav} from '../../measure/wav.js';
+import {yardstick} from '../../measure/strat/yardstick.js';
 
 
 const sampleRate = 44100;
@@ -44,19 +45,20 @@ function runTool(context, script, ...args) {
 }
 
 
-// A note of twelve partials, each fading at a rate (dB/s) - its samples, and its modes
-function fadingNote(frequency, rate, {inharmonicity = 0, level = 0} = {}) {
+// A note of twelve partials, each fading at a rate (dB/s), and its even ones raised (dB) - its samples, and its description
+function fadingSound(frequency, rate, {inharmonicity = 0, level = 0, raised = 0} = {}) {
     const modes = Array.from(Array(12).keys(), (index) => {
         const number = index + 1;
         return {'n': number, 'direction': 'z', 'frequency': number * frequency * Math.sqrt(1 + inharmonicity * number * number)};
     });
     const samples = Float64Array.from(Array(3 * sampleRate).keys(), (index) => {
         const time = index / sampleRate;
-        return modes.reduce((sum, mode) => sum + Math.sin(2 * Math.PI * mode.frequency * time) / mode.n, 0) *
-            10 ** ((level + rate * time) / 20);
+        const partial = (mode) => Math.sin(2 * Math.PI * mode.frequency * time) / mode.n * (mode.n % 2 ? 1 : 10 ** (raised / 20));
+        return modes.reduce((sum, mode) => sum + partial(mode), 0) * 10 ** ((level + rate * time) / 20);
     });
-    return describe(samples, modes);
+    return {samples, 'description': describe(samples, modes)};
 }
+const fadingNote = (...args) => fadingSound(...args).description;
 
 
 test('describe', () => {
@@ -86,6 +88,31 @@ test('noteDistance', () => {
     const shorter = noteDistance(note, fadingNote(196, -24), thresholds);
     assertWithin(shorter.decay, benchmarkUnits('decay', 2, thresholds), 0.1, 'shorter');
     assert.equal(shorter.decay > 1, true);
+});
+
+
+test('yardstick', () => {
+    // A note is no distance from itself, as a recording - and as a synthesized note, but for its background, which it hasn't
+    const note = fadingSound(196, -12);
+    assert.deepEqual(yardstick(note, note, true), {'pitch': 0, 'heard': 0, 'attack': 0, 'levels': 0, 'decay': 0});
+    assertWithin(yardstick(note, note).heard, 0, 0.1, 'a synthesized note');
+
+    // Each change is what it is - a note that's only louder is as near
+    const louder = yardstick(note, fadingSound(196, -12, {'level': 6}), true);
+    assertWithin(louder.heard + louder.levels + louder.decay, 0, 0.01, 'louder');
+    assertWithin(yardstick(note, fadingSound(196 * 2 ** (5 / 1200), -12), true).pitch, 5, 0.1, 'sharper');
+    const shorter = yardstick(note, fadingSound(196, -21), true);
+    assertWithin(shorter.decay, 9, 0.1, 'shorter');
+    assertWithin(shorter.levels, 0, 0.1, 'shorter - its levels');
+    assert.equal(shorter.heard > 1, true);
+    const brighter = yardstick(note, fadingSound(196, -12, {'raised': 6}), true);
+    assertWithin(brighter.levels, 3, 0.1, 'its even partials raised');
+    assertWithin(brighter.decay, 0, 0.1, 'its even partials raised - its fade');
+    assert.equal(brighter.attack > 0.5, true);
+
+    // A silence after a note isn't a large error
+    const cut = note.samples.map((value, index) => (index < 2 * sampleRate ? value : 0));
+    assert.equal(yardstick(note, {'samples': cut, 'description': note.description}, true).heard < 10, true);
 });
 
 
