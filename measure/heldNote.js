@@ -74,6 +74,16 @@ export function loudnessVibrato(samples, start, end, note) {
 }
 
 
+// Each of a spectrum's bins' third-octave band - each size's are computed once
+const sizeBands = new Map();
+function binBandsOf(size) {
+    if (!sizeBands.has(size)) {
+        sizeBands.set(size, Float64Array.from({'length': size / 2}, (unused, bin) => Math.round(3 * Math.log2(bin * (SR / size) / 50))));
+    }
+    return sizeBands.get(size);
+}
+
+
 // Measure a held note - from its start to its end (samples)
 export function analyzeNote(samples, start, end, note, maxHarmonics = 48) {
     const {frames, count, nominal} = track(samples, start, end, note, maxHarmonics);
@@ -126,12 +136,13 @@ export function analyzeNote(samples, start, end, note, maxHarmonics = 48) {
         const bands = new Array(NOISE_BANDS).fill(0).map(() => []);
         for (const frame of picked) {
             const binHz = SR / frame.size;
+            const binBands = binBandsOf(frame.size);
             for (let bin = 2; bin < frame.mag.length; bin++) {
+                const band = binBands[bin];
+                if (band < 0 || band >= NOISE_BANDS) { continue; }
                 const frequency = bin * binHz;
                 const nearest = Math.round(frequency / frame.f0);
                 if (nearest >= 1 && Math.abs(frequency - nearest * frame.f0) < Math.max(0.25 * frame.f0, 3 * binHz)) { continue; }
-                const band = Math.round(3 * Math.log2(frequency / 50));
-                if (band < 0 || band >= NOISE_BANDS) { continue; }
                 bands[band].push(frame.mag[bin]);
             }
         }

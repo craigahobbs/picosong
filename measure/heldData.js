@@ -31,7 +31,6 @@ export function writeHeld(instrument, doc, low, table, {lib, log}, name = `${ins
 const trimHarmonics = (row, count) => row.map(([levels, attacks, fasts, ...noise]) => [
     levels.slice(0, count), attacks.slice(0, count), fasts.slice(0, count), ...noise
 ]);
-const fewestHarmonics = (row) => Math.min(...row.map(([levels]) => levels.length));
 
 
 //
@@ -116,7 +115,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
             report.push(`${noteName(note)}.${dynamic}${takenFrom}`);
             return encodeTake(take);
         });
-        table.push(trimHarmonics(row, fewestHarmonics(row)));
+        table.push(takeRow(row));
     }
     log(report.join(' '));
     return table;
@@ -128,7 +127,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
 //
 
 // A recorded note's measurements, unrounded, with all the noise's bands (null for none)
-export function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
+function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
     const noise = take.noise.map((value) => (value === null ? null : value + noiseBias));
     return {
         'levels': take.harmonics.map(([level]) => level),
@@ -191,7 +190,7 @@ export function encodeTake({levels, attacks, fasts, noise, attackNoise}, count =
 
 // A note's row of the table - its three dynamics, with the fewest's harmonics, or as many of those as "countOf" says
 export const takeRow = (row, countOf = null) => {
-    const fewest = trimHarmonics(row, fewestHarmonics(row));
+    const fewest = trimHarmonics(row, Math.min(...row.map(([levels]) => levels.length)));
     return countOf === null ? fewest : trimHarmonics(fewest, countOf(fewest));
 };
 

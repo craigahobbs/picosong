@@ -41,6 +41,16 @@ test('levels', () => {
     assertNear(dB(aWeight(100)), -19.1, 0.1);
     assertNear(dB(aWeight(10000)), -2.5, 0.1);
     assert.deepEqual([[3, 1, 2], [4, 1, 3, 2]].map(median), [2, 3]);
+
+    // The median is the sorted values' middle one - of any values, in any order, some of them the same
+    for (let count = 1; count <= 60; count++) {
+        for (const most of [3, 1000]) {
+            const values = Array.from({'length': count}, (unused, ix) => (ix * 7919 + count * 104729) % most - 1);
+            const given = [...values];
+            assert.equal(median(values), values.toSorted((value1, value2) => value1 - value2)[Math.floor(count / 2)]);
+            assert.deepEqual(values, given);
+        }
+    }
     assert.equal(mean([1, 2, 6]), 3);
     assert.equal(peakOf([0.5, -0.75, 0]), 0.75);
     assert.equal(rmsOf([3, -3, 3]), 3);

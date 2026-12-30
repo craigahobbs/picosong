@@ -18,8 +18,29 @@ export function pitchNumber(name) {
 // The A-weighting of a frequency - its gain, of an amplitude
 export {aWeight, levelTotal} from '../lib/instruments/util.js';
 
-// The middle of the values (the upper of two), and their mean
-export const median = (values) => Float64Array.from(values).sort()[Math.floor(values.length / 2)];
+// The middle of the values (the upper of two)
+// (it's found by partitioning, not by sorting them all - each pass keeps the side that the middle is in)
+export function median(values) {
+    const sorted = Float64Array.from(values), middle = Math.floor(sorted.length / 2);
+    let low = 0, high = sorted.length - 1;
+    while (low < high) {
+        const pivot = sorted[(low + high) >> 1];
+        let ixLow = low, ixHigh = high;
+        while (ixLow <= ixHigh) {
+            while (sorted[ixLow] < pivot) { ixLow++; }
+            while (sorted[ixHigh] > pivot) { ixHigh--; }
+            if (ixLow <= ixHigh) {
+                const swapped = sorted[ixLow];
+                sorted[ixLow++] = sorted[ixHigh];
+                sorted[ixHigh--] = swapped;
+            }
+        }
+        if (middle <= ixHigh) { high = ixHigh; } else if (middle >= ixLow) { low = ixLow; } else { break; }
+    }
+    return sorted[middle];
+}
+
+// The values' mean
 export const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // The largest magnitude of samples, and their RMS from a sample to another

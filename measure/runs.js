@@ -148,14 +148,18 @@ export const LOW_PITCHES = {'window': 8192, 'lowest': 28, 'highest': 3200};
 export function f0Of(samples, start, end, {window, lowest, highest} = PITCHES) {
     const mid = Math.round((start + end) / 2);
     const maxLag = Math.round(SR / lowest), minLag = Math.round(SR / highest);
-    const diff = new Float64Array(maxLag + 1);
-    for (let lag = 1; lag <= maxLag; lag++) {
-        let sum = 0;
+    // (four lags at a time - their sums are independent, so they're computed together, and quickly; those past the last aren't used)
+    const diff = new Float64Array(maxLag + 4);
+    for (let lag = 1; lag <= maxLag; lag += 4) {
+        let sum0 = 0, sum1 = 0, sum2 = 0, sum3 = 0;
         for (let ix = mid - window / 2; ix < mid + window / 2; ix++) {
-            const difference = samples[ix] - samples[ix + lag];
-            sum += difference * difference;
+            const sample = samples[ix];
+            const difference0 = sample - samples[ix + lag], difference1 = sample - samples[ix + lag + 1];
+            const difference2 = sample - samples[ix + lag + 2], difference3 = sample - samples[ix + lag + 3];
+            sum0 += difference0 * difference0; sum1 += difference1 * difference1;
+            sum2 += difference2 * difference2; sum3 += difference3 * difference3;
         }
-        diff[lag] = sum;
+        diff[lag] = sum0; diff[lag + 1] = sum1; diff[lag + 2] = sum2; diff[lag + 3] = sum3;
     }
     let running = 0, lag0 = 0;
     const norm = new Float64Array(maxLag + 1);
@@ -216,7 +220,7 @@ export function runNotes(folder, path) {
     }
     const located = found.length === run.notes.length
         ? found.map((stretch, ix) => ({...stretch, 'note': run.notes[ix]}))
-        : findNotes(samples, run.notes).map(({start, end, note}) => ({start, end, note}));
+        : findNotes(samples, run.notes);
     const notes = located.map((stretch) => {
         const exact = pitchNear(samples, stretch, stretch.note, EXPECTED_NEAR, pitches);
         return {...stretch, 'f0': noteFrequency(exact), 'cents': 100 * (exact - stretch.note)};
