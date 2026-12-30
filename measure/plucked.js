@@ -4,12 +4,11 @@
 // usage: node plucked.js           - every step
 //        node plucked.js knocks    - from the knocks' fit (the models are kept)
 //        node plucked.js write     - only the modules (no recording is read)
-import {measureRoot, runScript, scriptContext} from './script.js';
+import {runMeasure, runScript, scriptContext} from './script.js';
 import {main as banjoMain} from './banjo/blib.js';
 import {main as bassMain} from './bass/glib.js';
 import {main as dynamicsMain} from './dynamics.js';
 import {main as electricGuitarMain} from './eguitar/glib2.js';
-import {execPath} from 'node:process';
 import {main as filterMain} from './pizz/filter.js';
 import {main as guitarMain} from './guitar/glib.js';
 import {main as modelMain} from './gmodel.js';
@@ -49,11 +48,11 @@ const STEPS = {
 
 
 export async function main([first = 'measure'], context) {
-    const {root, lib, log, run} = scriptContext(context);
+    const {root, lib, log, ...rest} = scriptContext(context);
     const names = Object.keys(STEPS);
     for (const name of names.slice(names.indexOf(first))) {
         await STEPS[name]({
-            root, 'quiet': {root, lib, 'log': () => null}, 'script': (path, ...args) => run(execPath, [`${measureRoot}/${path}`, ...args])
+            root, 'quiet': {root, lib, 'log': () => null}, 'script': (path, ...args) => runMeasure({root, ...rest}, path, ...args)
         });
         log(name, 'done');
     }

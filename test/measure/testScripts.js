@@ -11,11 +11,11 @@ import {changedModules, heldRecording, measureFolder, projectRoot} from './util.
 import {main as convertMain, convertedName} from '../../measure/afconvert.js';
 import {copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {joinSamples, writeFloatWav} from '../../measure/wav.js';
+import {measureRoot, scriptContext} from '../../measure/script.js';
 import {scaleGain, main as setgainMain} from '../../measure/setgain.js';
 import {strict as assert} from 'node:assert';
 import {execPath} from 'node:process';
 import {main as heldRunsMain} from '../../measure/heldRuns.js';
-import {measureRoot} from '../../measure/script.js';
 import {noteFrequency} from '../../measure/dsp.js';
 import {setImmediate} from 'node:timers/promises';
 import test from 'node:test';
@@ -152,7 +152,7 @@ test('afconvert', async (context) => {
 
 
 test('the runs of notes, from their pages to their notes', async (context) => {
-    // A tuba's page has one run, of three notes
+    // A tuba's page has one run, of three notes, and so has a bassoon's
     const folder = measureFolder(context);
     const {root, lines} = folder;
     const run = joinSamples([36, 37, 38].map((note) => heldRecording(noteFrequency(note), 1.5)));
@@ -161,14 +161,29 @@ test('the runs of notes, from their pages to their notes', async (context) => {
     const site = 'https://theremin.music.uiowa.edu';
     const {fetch} = mockFetch({
         [`${site}/MIStuba.html`]: '<a href="sound files/Tuba.mf.C2D2.aiff">',
-        [`${site}/sound%20files/Tuba.mf.C2D2.aiff`]: readFileSync(path)
+        [`${site}/sound%20files/Tuba.mf.C2D2.aiff`]: readFileSync(path),
+        [`${site}/MISbassoon.html`]: '<a href="sound files/Bassoon.ff.C2D2.aiff">',
+        [`${site}/sound%20files/Bassoon.ff.C2D2.aiff`]: readFileSync(path)
     });
-    await heldRunsMain(['winds/tuba'], {...folder, fetch, ...mockConvert()});
-    const notes = JSON.parse(readFileSync(join(root, 'winds/tuba/notes.json'), 'utf-8'));
-    assert.deepEqual(
-        notes.map(({file, dynamic, note}) => [file, dynamic, note]), [36, 37, 38].map((note) => ['Tuba.mf.C2D2.wav', 'mf', note])
-    );
-    assert.match(lines[2], /^Tuba\.mf\.C2D2 +chromatic C2\S+ Db2\S+ D2/);
+
+    // The folders are measured together, by scripts in processes of their own, in the context's folder
+    const convert = mockConvert();
+    let [now, most] = [0, 0];
+    const runProgram = async (file, ...args) => {
+        if (file !== execPath) { return convert.run(file, ...args); }
+        now += 1;
+        most = Math.max(most, now);
+        const printed = await scriptContext().run(file, ...args);
+        now -= 1;
+        return printed;
+    };
+    await heldRunsMain(['winds/tuba', 'winds/bassoon'], {...folder, fetch, 'run': runProgram});
+    assert.equal(most, 4);
+    for (const [name, file, dynamic] of [['tuba', 'Tuba.mf.C2D2.wav', 'mf'], ['bassoon', 'Bassoon.ff.C2D2.wav', 'ff']]) {
+        const notes = JSON.parse(readFileSync(join(root, `winds/${name}/notes.json`), 'utf-8'));
+        assert.deepEqual(notes.map((note) => [note.file, note.dynamic, note.note]), [36, 37, 38].map((note) => [file, dynamic, note]));
+    }
+    assert.equal(lines.filter((line) => /^Tuba\.mf\.C2D2 +chromatic C2\S+ Db2\S+ D2/.test(line)).length, 1);
 
     // With no folder named, it's every one of them
     const fetched = [];
@@ -193,8 +208,9 @@ test('plucked, its steps', async (context) => {
     const folder = measureFolder(context, files);
     const {root, lines} = folder;
     const calls = [];
-    const run = async (file, [script, ...args]) => {
+    const run = async (file, [script, ...args], {env}) => {
         assert.equal(file, execPath);
+        assert.deepEqual(env, {'MEASURE_ROOT': root});
         const call = [script.slice(measureRoot.length + 1), ...args].join(' ');
         calls.push(`${call} starts`);
         await setImmediate();
