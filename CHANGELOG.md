@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.10 (2026-12-29)
+
+- [d23e56a](https://github.com/craigahobbs/picosong/commit/d23e56a) - the songs' mixes are as they were - the instruments that are louder at a song's volumes, now that every note is as loud \(the cello, the violin, the string section, the harmonica, the accordion, the whistle, the pan flute, the muted trumpet, and the pipe organ\), have a gain that's 0.6 to 1.6 dB lower
+
+- [9e9e343](https://github.com/craigahobbs/picosong/commit/9e9e343) - the bowed strings, the winds, and the brass are measured together, by scripts in processes of their own, as the plucked instruments are - measuring all twelve takes 12 seconds, from 49
+
+- [680835d](https://github.com/craigahobbs/picosong/commit/680835d) - the held instruments' measuring is faster, and its results are the same - a note's pitch is found four lags at a time, a median is found without sorting all of its values, and each frequency's noise band is computed once \(surveying the flute's and the viola's recordings takes 5.0 seconds, from 6.1\)
+
+- [9207c8c](https://github.com/craigahobbs/picosong/commit/9207c8c) - every note of a held instrument is as loud, at any volume - a recorded note that swelled as it was played was measured as louder or softer than it is \(the clarinet's soft E5 was 5 dB louder than the notes around it, and the cello's soft E2 5 dB softer than its others\), and a note at a volume between two of the measured ones was softer than either, if its harmonics differ there \(the pipe organ's by as much as 10 dB, and the harmonica's by 4 dB\). A note's tone is as it was
+
+- [0dbb9f6](https://github.com/craigahobbs/picosong/commit/0dbb9f6) - the winds' missed notes are their own, and a note that's made is as loud as the notes that it's made from - nine notes that are in the recordings had been missed, or read as one of their harmonics and dropped \(the flute's Eb5 and E5 at ff, the oboe's Bb4 at mf and ff, and the bassoon's Ab2 at mf and ff and E3 at each dynamic\), and are nearer their recordings, by the ear model's distance \(the bassoon's 8.1 to 5.1 dB, and the oboe's 10.4 to 8.0 dB\). The French horn's soft notes from Eb2 to Ab3, which are made from its louder ones, were 5 to 10 dB too quiet, and aren't; the pan flute, the whistle, the muted trumpet, the harmonica, and the pipe organ are more even from note to note, too. The saxophone's, the flute's, and the trumpet's recordings are fetched and measured by measure/heldRuns.js, as the others' are
+
 ## 1.0.9 (2026-12-29)
 
 - [d47ce73](https://github.com/craigahobbs/picosong/commit/d47ce73) - the bowed strings' misread notes are their own - twelve notes of the cello's, the viola's, and the violin's recordings had been read as other notes \(an octave high, or a fourth\), so the library played another note in their place, or a neighbor - and a note that wasn't recorded at a dynamic is between the notes around it, not a copy of one: by the ear model's distance, the nineteen re-measured string notes that have recordings are 1.0 dB nearer them \(8.8 to 7.8 dB - the cello's Db2 at mf 7.8 dB nearer\), and a hidden note is 0.4 dB nearer its recording for the strings, and 0.5 dB for the winds and the brass. The flute's, the oboe's, the bassoon's, the saxophone's, and the tuba's missing notes are made so, too, and the whistle's and the pan flute's soft and loud notes follow the flute's. The strings' recordings are fetched and measured by a script \(measure/heldRuns.js\), as the winds' are
