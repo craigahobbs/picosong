@@ -539,6 +539,15 @@ test('heldInstrument, samples', () => {
     assert.equal(brightnessDB(ff, 44100) > brightnessDB(pp, 44100) + 3, true);
     assert.equal(Math.abs(levelDB(ff, 22050, 22050) - levelDB(pp, 22050, 22050)) < 6, true);
 
+    // Every note is as loud, at every dynamic, and between them - the recorded ones, too: a clarinet's E5 swelled as it was recorded,
+    // softly, and a pipe organ's soft and loud registrations have different harmonics
+    for (const [name, noteNumbers] of [['clarinet', [75, 76, 77]], ['pipeOrgan', [54, 60, 66]]]) {
+        const levels = noteNumbers.flatMap((noteNumber) => [0, 0.5, 1, 1.5, 2].map((dynamic) => (
+            levelDB(noteSamples(name, noteNumber, dynamic, 44100, {'seconds': 1}), 22050, 11025)
+        )));
+        assert.equal(Math.max(...levels) - Math.min(...levels) < 1, true, `${name} ${levels}`);
+    }
+
     // A note outside the data is its nearest note's, transposed - a short note, and a low sample rate's
     for (const noteNumber of [30, 90]) {
         const outside = noteSamples('cello', noteNumber, 1.5, 8000, {'seconds': 0.5});

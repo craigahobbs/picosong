@@ -2,8 +2,8 @@
 // from its lowest, each at pp, mf, and ff: [its harmonics' levels (dB, of the note's level), their attacks (tenths of the
 // note's attack), their fluctuations (dB RMS), its noise's first third-octave band (from 50 Hz), its noise in each band from
 // the first (dB RMS, of the note's level), and its noise at the note's attack]
+import {levelTotal, mean, noteFrequency, noteName} from './dsp.js';
 import {linesText, objectText, spliceData, valueText} from './splice.js';
-import {mean, noteFrequency, noteName} from './dsp.js';
 
 const DYNAMICS = ['pp', 'mf', 'ff'];
 const BANDS = 30;
@@ -84,7 +84,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
         const deltas = differences.map(mean);
         const {levels, ...measures} = measureTake(take);
         const moved = levels.map((level, ix) => level + (deltas[ix] ?? deltas.at(-1) ?? 0));
-        return {...measures, 'levels': levelsAt(moved, powerOf(levels))};
+        return {...measures, 'levels': levelsAt(moved, levelTotal(levels))};
     };
 
     // A note's measurements at a dynamic, and where they're from
@@ -138,10 +138,9 @@ export function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
     };
 }
 
-// The level of harmonics together (dB) - and harmonics' levels, moved so that it's "total" (a level of -99 is no harmonic's)
-export const powerOf = (levels) => 10 * Math.log10(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
+// Harmonics' levels, moved so that their level together is "total" (dB - a level of -99 is no harmonic's)
 function levelsAt(levels, total) {
-    const shift = total - powerOf(levels);
+    const shift = total - levelTotal(levels);
     return levels.map((level) => (level <= -99 ? -99 : level + shift));
 }
 
@@ -160,7 +159,7 @@ export function between(take1, take2, fraction) {
         return harmonicsOf(take1, key, missing).map((value, ix) => lerp(value, values2[ix]));
     };
     const bands = (key) => Array.from({'length': BANDS}, (unused, ix) => lerp(take1[key][ix], take2[key][ix]));
-    const total = lerp(...[take1, take2].map((take) => powerOf(harmonicsOf(take, 'levels', -99))));
+    const total = lerp(...[take1, take2].map((take) => levelTotal(harmonicsOf(take, 'levels', -99))));
     return {
         'levels': levelsAt(harmonics('levels', -99), total), 'attacks': harmonics('attacks', 10), 'fasts': harmonics('fasts', 0),
         'noise': bands('noise'), 'attackNoise': bands('attackNoise')
@@ -229,7 +228,7 @@ export function oneDynamicTable(notes, low, high, other, log) {
             const moved = (value) => (value === null ? null : value + noise);
             const moves = take.levels.map((level, ix) => (level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1))));
             return encodeTake({
-                ...take, 'levels': levelsAt(moves, powerOf(take.levels)),
+                ...take, 'levels': levelsAt(moves, levelTotal(take.levels)),
                 'noise': take.noise.map(moved), 'attackNoise': take.attackNoise.map(moved)
             }, count);
         }));
