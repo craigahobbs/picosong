@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.11 (2026-12-29)
+
+- [8a26b20](https://github.com/craigahobbs/picosong/commit/8a26b20) - every instrument's notes are about as loud as the notes around them - there's one rule for all of them, in place of each kind of instrument's own: a note that's more than a decibel louder or softer than its neighbors, as it's heard, is moved to that. By a sound level meter, 14 of the 3,958 notes that were checked stand out by more than 3 dB, from 59 \(the mandolin's, the kalimba's, the cello's, and the acoustic guitar's, most of all\). A note's tone is as it was, and so are the songs' mixes. Its test checks every instrument's every note
+
 ## 1.0.10 (2026-12-29)
 
 - [d23e56a](https://github.com/craigahobbs/picosong/commit/d23e56a) - the songs' mixes are as they were - the instruments that are louder at a song's volumes, now that every note is as loud \(the cello, the violin, the string section, the harmonica, the accordion, the whistle, the pan flute, the muted trumpet, and the pipe organ\), have a gain that's 0.6 to 1.6 dB lower
