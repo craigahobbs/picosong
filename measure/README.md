@@ -34,7 +34,7 @@ instruments is in the script's tables, by folder. The steps before an instrument
   tuning can't be fitted, and it's tuned sharp), and not the recordings that are another's under a second name.
 - The held instruments - `runs.js <folder> pitches` (or `segments`) prints a run's notes, and `heldSurvey.js <folder>`
   measures them into `notes.json` (`heldRuns.js` does both, for the bowed strings, the winds, and the brass, from their
-  download). A bowed string's run is up to twelve notes in its name's range, at uneven pitches - not each of its
+  download - it measures the instruments together). A bowed string's run is up to twelve notes in its name's range, at uneven pitches - not each of its
   semitones - so each note is what its pitch is (a pitch far from its neighbors' is misread, and it's found again near
   them). A note that wasn't recorded at a dynamic is between the notes around it (`heldData.js`): of the ways to make a
   recorded note from its neighbors, it's the nearest to the note's recording, by the ear model's distance. It's as loud

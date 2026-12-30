@@ -217,6 +217,10 @@ The library, `lib/`:
   cellos' below G3, the violas' below G4, and the violins' from G4 - seated as an orchestra's (its measured `width` is
   negative: its high notes on the left). A held note's buffer is a quarter longer than the note (`bufferHeldAhead`) - not twice, as a struck
   note's is.
+  A held note's harmonics are as loud together at any note and any dynamic (`heldMeasurements`), as a plucked note's are:
+  its loudness is its envelope's. The data's levels aren't quite so - a recorded note that swelled was measured as
+  louder or softer than it is, and harmonics that are strong at only one of two dynamics are weak between them (the pipe
+  organ was 10 dB softer between its registrations than at either).
 - `lib/instruments/cello.js`, `lib/instruments/strings.js`, `lib/instruments/violin.js` - the cello's, the viola's, and the violin's measurements
   (generated - the University of Iowa's recordings of a cello, a viola, and a violin, bowed without vibrato, measured on the string of the first position; only
   the measurements are here). The cello's A3 to D#4 are its D string's, as a lyrical line is played (its A string's

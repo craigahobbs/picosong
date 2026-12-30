@@ -2,7 +2,7 @@
 // its arguments and its context - so that a test runs it as its command line does, in a folder of its own - and its last
 // line runs it, if it's the script that node was given: runScript(import.meta, main);
 
-import {argv, env} from 'node:process';
+import {argv, env, execPath} from 'node:process';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 
@@ -17,7 +17,7 @@ const run = promisify(execFile);
  * A script's context
  *
  * @param {Object} context - What's not the command line's:
- *     - "root" - the measuring folders' directory
+ *     - "root" - the measuring folders' directory (MEASURE_ROOT, if it's set - see runMeasure)
  *     - "lib" - the instruments' modules' directory
  *     - "env" - the environment
  *     - "log" - the function that prints a line
@@ -27,7 +27,19 @@ const run = promisify(execFile);
  * @returns {Object}
  */
 export const scriptContext = (context = {}) => (
-    {'root': measureRoot, 'lib': instrumentsRoot, env, 'log': console.log, run, 'fetch': globalThis.fetch, ...context}
+    {'root': env.MEASURE_ROOT ?? measureRoot, 'lib': instrumentsRoot, env, 'log': console.log, run, 'fetch': globalThis.fetch, ...context}
+);
+
+/**
+ * Run a measuring script in a process of its own, in a context's measuring folders - so that several are run together
+ *
+ * @param {Object} context - The script's context
+ * @param {string} path - The script's path, in measure/
+ * @param {string[]} args - The script's arguments
+ * @returns {Promise<Object>} What it prints ("stdout")
+ */
+export const runMeasure = ({root, env: variables, run: runProgram}, path, ...args) => (
+    runProgram(execPath, [`${measureRoot}/${path}`, ...args], {'env': {...variables, 'MEASURE_ROOT': root}})
 );
 
 /** Run a script's main function with its command line's arguments, if the script is the one that node was given */

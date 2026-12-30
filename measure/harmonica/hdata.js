@@ -5,9 +5,9 @@
 // harmonica, recorded from C3) changes from it to the note - its harmonics' levels and its noise - so that the two
 // harmonicas join there.
 // usage: node hdata.js
-import {atNote, encodeTake, harmonicCount, powerOf, takeNames, takeRow, writeHeld} from '../heldData.js';
+import {atNote, encodeTake, harmonicCount, takeNames, takeRow, writeHeld} from '../heldData.js';
+import {levelTotal, noteName} from '../dsp.js';
 import {runScript, scriptContext} from '../script.js';
-import {noteName} from '../dsp.js';
 import {readFileSync} from 'node:fs';
 
 const LOW = 48, HIGH = 96;
@@ -41,7 +41,7 @@ export function lowered(take, low, lowAtNote) {
         value !== null && isLevel(low[key][ix]) && isLevel(lowAtNote[key][ix]) ? value + lowAtNote[key][ix] - low[key][ix] : value
     ));
     const levels = change('levels');
-    const shift = powerOf(take.levels) - powerOf(levels);
+    const shift = levelTotal(take.levels) - levelTotal(levels);
     const shifted = (values) => values.map((value) => (isLevel(value) ? value + shift : value));
     return {...take, 'levels': shifted(levels), 'noise': shifted(change('noise')), 'attackNoise': shifted(change('attackNoise'))};
 }

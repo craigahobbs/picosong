@@ -2,8 +2,8 @@
 // from its lowest, each at pp, mf, and ff: [its harmonics' levels (dB, of the note's level), their attacks (tenths of the
 // note's attack), their fluctuations (dB RMS), its noise's first third-octave band (from 50 Hz), its noise in each band from
 // the first (dB RMS, of the note's level), and its noise at the note's attack]
+import {levelTotal, mean, noteFrequency, noteName} from './dsp.js';
 import {linesText, objectText, spliceData, valueText} from './splice.js';
-import {mean, noteFrequency, noteName} from './dsp.js';
 
 const DYNAMICS = ['pp', 'mf', 'ff'];
 const BANDS = 30;
@@ -31,7 +31,6 @@ export function writeHeld(instrument, doc, low, table, {lib, log}, name = `${ins
 const trimHarmonics = (row, count) => row.map(([levels, attacks, fasts, ...noise]) => [
     levels.slice(0, count), attacks.slice(0, count), fasts.slice(0, count), ...noise
 ]);
-const fewestHarmonics = (row) => Math.min(...row.map(([levels]) => levels.length));
 
 
 //
@@ -84,7 +83,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
         const deltas = differences.map(mean);
         const {levels, ...measures} = measureTake(take);
         const moved = levels.map((level, ix) => level + (deltas[ix] ?? deltas.at(-1) ?? 0));
-        return {...measures, 'levels': levelsAt(moved, powerOf(levels))};
+        return {...measures, 'levels': levelsAt(moved, levelTotal(levels))};
     };
 
     // A note's measurements at a dynamic, and where they're from
@@ -116,7 +115,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
             report.push(`${noteName(note)}.${dynamic}${takenFrom}`);
             return encodeTake(take);
         });
-        table.push(trimHarmonics(row, fewestHarmonics(row)));
+        table.push(takeRow(row));
     }
     log(report.join(' '));
     return table;
@@ -128,7 +127,7 @@ export function recordedTable(notes, low, high, log, openOf = null) {
 //
 
 // A recorded note's measurements, unrounded, with all the noise's bands (null for none)
-export function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
+function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
     const noise = take.noise.map((value) => (value === null ? null : value + noiseBias));
     return {
         'levels': take.harmonics.map(([level]) => level),
@@ -138,10 +137,9 @@ export function measureTake(take, {noiseBias = NOISE_BIAS, fastMax = 8} = {}) {
     };
 }
 
-// The level of harmonics together (dB) - and harmonics' levels, moved so that it's "total" (a level of -99 is no harmonic's)
-export const powerOf = (levels) => 10 * Math.log10(levels.reduce((sum, level) => sum + 10 ** (level / 10), 0));
+// Harmonics' levels, moved so that their level together is "total" (dB - a level of -99 is no harmonic's)
 function levelsAt(levels, total) {
-    const shift = total - powerOf(levels);
+    const shift = total - levelTotal(levels);
     return levels.map((level) => (level <= -99 ? -99 : level + shift));
 }
 
@@ -160,7 +158,7 @@ export function between(take1, take2, fraction) {
         return harmonicsOf(take1, key, missing).map((value, ix) => lerp(value, values2[ix]));
     };
     const bands = (key) => Array.from({'length': BANDS}, (unused, ix) => lerp(take1[key][ix], take2[key][ix]));
-    const total = lerp(...[take1, take2].map((take) => powerOf(harmonicsOf(take, 'levels', -99))));
+    const total = lerp(...[take1, take2].map((take) => levelTotal(harmonicsOf(take, 'levels', -99))));
     return {
         'levels': levelsAt(harmonics('levels', -99), total), 'attacks': harmonics('attacks', 10), 'fasts': harmonics('fasts', 0),
         'noise': bands('noise'), 'attackNoise': bands('attackNoise')
@@ -192,7 +190,7 @@ export function encodeTake({levels, attacks, fasts, noise, attackNoise}, count =
 
 // A note's row of the table - its three dynamics, with the fewest's harmonics, or as many of those as "countOf" says
 export const takeRow = (row, countOf = null) => {
-    const fewest = trimHarmonics(row, fewestHarmonics(row));
+    const fewest = trimHarmonics(row, Math.min(...row.map(([levels]) => levels.length)));
     return countOf === null ? fewest : trimHarmonics(fewest, countOf(fewest));
 };
 
@@ -229,7 +227,7 @@ export function oneDynamicTable(notes, low, high, other, log) {
             const moved = (value) => (value === null ? null : value + noise);
             const moves = take.levels.map((level, ix) => (level <= -99 ? -99 : level + (levels[ix] ?? levels.at(-1))));
             return encodeTake({
-                ...take, 'levels': levelsAt(moves, powerOf(take.levels)),
+                ...take, 'levels': levelsAt(moves, levelTotal(take.levels)),
                 'noise': take.noise.map(moved), 'attackNoise': take.attackNoise.map(moved)
             }, count);
         }));

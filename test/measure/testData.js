@@ -7,7 +7,7 @@
 import {argv, env, execPath} from 'node:process';
 import {assertNear, changedModules, measureFolder} from './util.js';
 import {
-    atNote, between, dynamicDifference, encodeTake, harmonicCount, oneDynamicTable, powerOf, recordedTable, takeRow
+    atNote, between, dynamicDifference, encodeTake, harmonicCount, oneDynamicTable, recordedTable, takeRow
 } from '../../measure/heldData.js';
 import {brightenNotes, main as guitarMain} from '../../measure/guitar/glib.js';
 import {main as celloMain, levelsEven, raiseFundamentals} from '../../measure/cello/cdata.js';
@@ -26,6 +26,7 @@ import {main as electricGuitarMain} from '../../measure/eguitar/glib2.js';
 import {execFileSync} from 'node:child_process';
 import {hitData} from '../../measure/hitData.js';
 import {join} from 'node:path';
+import {levelTotal} from '../../measure/dsp.js';
 import {main as modeledBarsMain} from '../../measure/bars/voice.js';
 import {main as modeledGuitarMain} from '../../measure/strat/module.js';
 import {main as mutedTrumpetMain} from '../../measure/mutedTrumpet/mdata.js';
@@ -323,7 +324,7 @@ test('between', () => {
     assert.deepEqual([middle.attacks, middle.fasts], [[4, 7], [2, 0.5]]);
     // Its harmonics are between theirs, and they're as loud together as is between them
     assertNear(middle.levels[0] - middle.levels[1], 44.5, 1e-9);
-    assertNear(powerOf(middle.levels), (powerOf(first.levels) + powerOf(second.levels)) / 2, 1e-6);
+    assertNear(levelTotal(middle.levels), (levelTotal(first.levels) + levelTotal(second.levels)) / 2, 1e-6);
     assert.deepEqual([middle.noise.slice(0, 3), middle.attackNoise.slice(0, 3)], [[-55, -70, null], [-50, -40, null]]);
     assert.deepEqual(between(second, first, 0.5), middle);
 });
