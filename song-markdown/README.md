@@ -65,20 +65,24 @@ per minute. Its instrument voices ("## Voices") each have an instrument and a vo
   has a bar for each of the section's bars. A part's next bars go on the lines after it, each starting with "|" -
   write a bar on each line. A part can have a first bar and a last bar (e.g. `drums.last:`) - the section's first
   and last bar, where they aren't the bars that repeat (a crash, a fill, a chord that's held). They are played in
-  place of the section's first and last bar each time the section is played.
+  place of the section's first and last bar each time the section is played. Their low note is the part's - only the
+  part's own line says it.
 - A **bar** is its steps - beatsPerBar x stepsPerBeat tokens, separated by spaces (two spaces between its beats
   make them easy to count). A **step** is `.` (a rest), `-` (hold the notes of the step before it for another
   step), or what sounds at it - the notes that start at it, or a drum voice's drum sounds that are hit at it -
   joined with "+" (e.g. `kick+hihat`). A hold carries over a bar line - a bar that starts with `-` holds the
-  notes that the bar before ended with - but not from one section into the next.
+  notes that the bar before ended with - but not from one section into the next. A hold can be joined with notes, too:
+  `-+E4` plays E4 over the notes that it holds, and they ring on together - all of them, until a step that has no `-`
+  (a note that's played again starts again).
 - A **note** is a pitch - a note name, a sharp ("#") or a flat ("b") if it has one, and an octave from 0 to 8,
   e.g. `C4` (middle C), `F#3`, `Bb2`, or the chord `C4+E4+G4` - or a note of the chord that's played at its
   beat: `root`, `third`, `fifth`, `sixth`, `seventh`, `octave`, `bass`, `chord` (all of the chord's notes), and
   `chord1` to `chord4` (the notes of `chord`, one at a time). A bar of notes of the chord follows the section's
   chords by itself, so it's in harmony with every one of them. A part that has notes of the chord has its
   register - its "low", after "@" (e.g. `guitar @C3:`) - the lowest note that a chord's root is played at. E.g.
-  with the chord A minor (A, C, E) and the low C3, `root` is A3, `chord` is C3, E3, and A3, and `chord1` is C3.
-  A step can have both - e.g. `chord+E5`.
+  with the chord A minor (A, C, E) and the low C3, `root` is A3, `chord` is C3, E3, and A3, and `chord1` is C3. `bass`
+  is the chord's bass note (the F# of `D/F#`), the first one at or above the low. A step can have both - e.g.
+  `chord+E5`.
 - The **form** ("## Form") is the sections to play, in order, a line for each - a section is played again each
   time it's named. A line can have how loud the section is played (`soft`, `medium`, or `loud` - it's loud, if
   it has none) and, after "rest", the voices that rest in it - so a section can be played quietly by a few

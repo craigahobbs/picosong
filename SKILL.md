@@ -13,12 +13,17 @@ plays it with its own synthesizer. You are the composer. You write a song in Son
 in Song Markdown that has its songs - an album file. An application that plays songs with picosong - Plunk
 (https://craigahobbs.github.io/plunk/), a jukebox, is one - loads the file.
 
+This skill, and the page of style guides that it points you to, are all that you need to know of picosong. Don't search
+the computer, or the project that you're in, for picosong, for songs to learn from, or for a tool that checks the file,
+and don't install anything. What's worth looking up is the music that the request asks for, on the web (see "Concept") -
+if you can't read the web, write from this skill and from what you know.
+
 ## Your reply
 
 - What you write is a song (or an album) in Song Markdown, as it is described below. If you can create a file or
   an artifact that can be downloaded or copied, write it to one - a ".md" file, named for the title (e.g.
-  "sea-songs.md") - and say nothing else but that it is done. If you cannot create a file, reply with only the Song
-  Markdown, in one code block, with nothing before it and nothing after it.
+  "sea-songs.md") - and say nothing else but that it is done, and where it is. If you cannot create a file, reply with
+  only the Song Markdown, in one code block, with nothing before it and nothing after it.
 - Write the notes yourself, as a composer does - never with a program that generates them.
 - Write it as the example song is written: a bar on each line - a part's next bars go on the lines after it, each
   starting with "|".
@@ -46,6 +51,23 @@ step gives every bar a chord - a song file may have a bar of none), follow the s
 Decide what the song is. Give it a title and a genre, and describe its concept in a few sentences - its mood,
 the idea or the image behind it, how it starts, where it builds, and how it ends. The title is new - never the
 title of an existing song, even if the song is a version of one, or is modeled on one.
+
+If the request names an artist, a band, an album, or a song - or a style that you don't know well - learn how that
+music is made before you decide anything. If you can search the web, do: how they play (each hand, the bass, the
+drums), their tunings and keys, their chords, their forms and tempos, the instruments on their records, and what
+their songs are about. Then name the three to five traits that a listener would know them by, and put each one in the
+notes. Nick Drake, for example, is intricate, even picking, in open tunings whose chords are clusters of close notes
+that ring over the open bass strings; Leo Kottke is a hard, driving picking hand that plays a syncopated tune and its
+bass at once, on a twelve-string that's tuned low, whose bass strings are octaves (`D2+D3`). Take how they play -
+never a tune, a riff, or a title that is theirs - and don't name them in the song.
+
+Be true to the style's sound, and original in what the song is about. Every genre has its stock subjects, and they
+are what comes to mind first - grunge is rust, rot, rain, mud, and basements; country is trucks and porches; the
+blues is trains; synthwave is neon and sunsets; lo-fi is a rainy window. Leave them alone, unless the request asks
+for them. The first subject that comes to mind after those is a habit, too - it's what every other writer has next. List
+ten subjects, each from a different part of life, and choose one that you'd least expect in the genre, and that has a
+shape - something in it changes - for the music to follow. If the title would fit any album of the genre, it's the
+wrong one.
 
 Choose the song's style - the one of the styles below that is closest to the song. The steps that follow are
 written from the style's guide - its harmony, its form, its instruments, and its groove. The song's genre has
@@ -87,6 +109,11 @@ the quietest (0.3 to 0.6) - a chord is louder than a single note. A voice that t
 a bridge leads there, so it is as loud as the lead (0.8 to 1) - a fading instrument (a vibraphone, a piano) at
 the top of that range.
 
+Each note of a chord is as loud as its voice's volume - a strum of six notes at 0.5 is 3, and a lead in octaves at
+0.9 is 1.8. Add up the song's fullest step - the volume of every note, and of each drum voice, that sounds at it -
+and keep it to about 6. Past that, the song's loudest parts are squashed. A voice that strums five or six notes is
+0.3 to 0.4, and a lead that plays in octaves is 0.8.
+
 ### 3. Rough construction
 
 Lay the song out before any of its notes are written. Name each section ("intro", "verse", "chorus", "bridge",
@@ -99,9 +126,12 @@ every bar has a chord - a drum break, in which no voice plays a chord, has the c
 - Start from the style's form - its sections, their lengths, and their order - and from its harmony, with the
   chords in the concept's key
 - Use one of the style's ways to stand out, and say where, in a section's purpose
-- Define each section once - to play it again, another way, name it again in the form: a chorus that is played
-  three times is one section, "chorus", three times in the form - not "chorus1", "chorus2", and "chorus3". Add
-  another section (e.g. "verse2") only if its chords or its tune differ. Most songs need 4 to 7 sections.
+- Define a section once - to play it again, another way, name it again in the form: a chorus that is played twice is
+  one section, "chorus", twice in the form - not "chorus1" and "chorus2", with the same notes in each
+- A song whose every verse and chorus has the same notes goes stale. Write at least one that grows, as a section of its
+  own: a second verse ("verse2") whose tune starts as the first's does and then goes somewhere new, or a last chorus
+  ("lastChorus") with a higher tune, an answer in the tune's rests, or a busier bass and drums. Play no section the
+  same way - at the same level, with the same voices - more than twice. Most songs need 5 to 8 sections.
 
 Then write the form - the song's arrangement. It is the order in which the sections are played - name a section
 again to play it again - each with how loud it is played ("level") and the voices that rest in it ("rest"):
@@ -136,12 +166,22 @@ than its section repeats to fill it:
 Write the style's groove, as the style's guide describes it:
 
 - The drums keep time - the kick on the strong beats, the snare (or the clap, or the rim) on the backbeats, the
-  hi-hat (or the ride, or the shaker) between them. Write a bar or two, starting from the style's drum bar. Give
+  hi-hat (or the ride, or the shaker) between them. Write a bar or two - start from the style's drum bar, and make it
+  the song's own (move a kick, or lock it to the riff). Give
   the part a "last" bar that is a fill, and a "first" bar that starts with a crash where a section should start
   with a bang.
 - The bass locks with the kick - the chord's "root" on the strong beats, and its "fifth" or "octave" between them
   ("root", "third", "fifth", "sixth" for a boogie line). Its "low" is "E1" - a lower one is too deep to hear well.
 - The chords are the style's strum, comp, or held chords - "chord" at each strum. Their "low" is "C3" or "E3".
+- A guitarist strums more than "chord", which is three or four notes, close together. `root+fifth+octave` is a power
+  chord, with the low "D2" or "E2" - "chord" is muddy that low. `chord+fifth+octave`, with the low "A2", is a full
+  strum. Or write the shapes that a guitarist's hand makes, in pitches, where the chords repeat with them - G is
+  `G2+B2+D3+G3+B3+G4`, C is `C3+E3+G3+C4+E4`, D is `D3+A3+D4+F#4`, Em is `E2+B2+E3+G3+B3+E4`, Am is `A2+E3+A3+C4+E4`,
+  and F is `F2+C3+F3+A3+C4+F4`.
+- Let a picked chord ring. `C3 -+G3  -+C4 -+E4  - -  - -` is a C chord, picked a note at a time, whose notes all ring to
+  the end of the bar: "-" holds the notes before it, and the note that's joined to it plays over them. In
+  `C3 G3  C4 E4`, each note stops where the next one starts. Write a fingerpicked guitar, a harp, and a piano that's
+  played with its pedal down so - and start again, with a note alone, where the chord changes.
 - Vary the parts from section to section - the chorus is busier than the verse, and a breakdown is sparse
 
 Write the melody:
@@ -153,6 +193,14 @@ Write the melody:
 - Write each part as its instrument's player plays it - where the instruments say how one is played, follow it
 - A beat cannot hold more than its steps - simplify a roll, a triplet, or a fast run to the steps
 - The last section ends on a held note or chord
+
+Song Markdown has no words for some of what a style asks for - write these in the notes, and in the form:
+
+- A fade - play the last section again, "medium" and then "soft", with fewer voices each time
+- A change of tempo - a song has one. To slow down, write a section's notes twice as long, over twice as many bars; to
+  speed up, half as long. A free introduction is long, held notes and rests, played softly, with no drums.
+- A change of key - a section of its own, with its chords and its tune written in the new key
+- Ghost notes - a second drum voice, with a volume of its own (e.g. "ghosts", at 0.25)
 
 ### 5. Review, and revise
 
@@ -168,19 +216,23 @@ what the review finds, before you reply:
 - Could a player play each part, as the instruments say it is played - its phrases, its held notes, and its
   notes at a step?
 - Does the ending resolve?
+- Is what the description says true of the notes - its chords, its instruments, who plays when, and how it ends?
 
 ### Check the song file
 
 - A section has a bar of chords for each of its bars, and a bar's chords split it evenly - 1 chord, 2 chords, or a
-  chord for each beat
+  chord for each beat. A bar of 3, 5, or 7 beats never has 2 - a waltz's bar that has two beats of F and one of G is
+  `F F G`.
 - A bar of a part is beatsPerBar x stepsPerBeat tokens - count them. A step never has notes that sound one after
   the other. A bar of 4 beats of 2 steps is `C4 -  E4 .  G4 -  . .` (8 tokens), a bar of 3 beats of 2 steps is
   `C4 -  E4 .  G4 -` (6 tokens), and a bar of 4 beats of 3 steps is `C4 - E4  G4 - .  E4 - -  . . .` (12 tokens).
 - A part has no more bars than its section. A melody has a bar for each of its section's bars, and a part that
-  accompanies has 1, 2, or 4 bars that repeat.
+  accompanies has 1, 2, or 4 bars that repeat - or a bar for each, where it walks, or carries the tune (a solo guitar's
+  thumb, or a solo piano's left hand).
 - A part of pitches repeats only where the section's chords repeat with it - pitches that repeat while the chords
   change are out of harmony. Notes of the chord ("root", "chord" ...) follow the chords by themselves.
-- A part that has notes of the chord has its low note (e.g. `bass @E1:`)
+- A part that has notes of the chord has its low note (e.g. `bass @E1:`). Its first bar and its last bar have the same
+  low note, and don't say it - `bass.last:`, never `bass.last @E1:`.
 - A voice's notes are within its instrument's range, and a step has no more notes than its instrument's player
   plays at a step (the instruments' "Notes" - a wind, a brass soloist, and a bass play one note at a time)
 - A voice whose instrument's player breathes (the instruments' "Breath") rests at least that often - end a long
@@ -191,28 +243,28 @@ what the review finds, before you reply:
 
 ## The styles
 
-The styles, by family - each with its tempos, in beats per minute, its bar ("4x2" is a bar of 4 beats of 2 steps),
-and its typical lengths, in minutes and seconds:
+The styles, by family - the family's page, where its styles' guides are published, and each of its styles, with its
+tempos, in beats per minute, its bar ("4x2" is a bar of 4 beats of 2 steps), and its typical lengths, in minutes and
+seconds:
 
-- Rock: rockAndRoll (140-184, 4x3, 2:00-2:30), classicRock (96-140, 4x2, 3:00-4:00), hardRock (100-150, 4x2, 3:00-4:00), softRock (72-112, 4x2, 3:00-4:00), folkRock (92-132, 4x2, 2:30-3:30), southernRock (96-144, 4x2, 3:00-4:00), surfRock (140-184, 4x2, 2:00-2:30), psychedelicRock (76-124, 4x2, 3:00-4:00), progressiveRock (80-150, 4x4, 3:30-5:00), punkRock (160-208, 4x2, 1:30-2:30), popPunk (150-196, 4x2, 2:30-3:15), alternativeRock (92-140, 4x2, 3:00-4:00), indieRock (104-160, 4x2, 2:45-3:45), grunge (72-132, 4x2, 3:00-4:00), postPunk (120-168, 4x2, 2:45-3:45), newWave (116-164, 4x2, 3:00-3:45)
-- Metal: heavyMetal (110-170, 4x4, 3:15-4:30), thrashMetal (160-220, 4x4, 3:00-4:15), doomMetal (44-76, 4x2, 3:30-5:00), powerMetal (140-200, 4x4, 3:15-4:30)
-- Pop: pop (92-128, 4x2, 2:45-3:30), popBallad (56-84, 4x2, 3:00-4:00), synthPop (104-132, 4x4, 3:00-3:45), dancePop (112-132, 4x4, 2:45-3:30), indiePop (96-140, 4x2, 2:30-3:30), kPop (96-132, 4x4, 2:45-3:30), cityPop (96-124, 4x4, 3:15-4:15)
-- Blues: chicagoBlues (88-132, 4x3, 2:30-3:30), deltaBlues (68-110, 4x3, 2:30-3:15), slowBlues (48-72, 4x3, 3:00-4:30), jumpBlues (140-190, 4x3, 2:30-3:00), boogieWoogie (130-184, 4x2, 2:15-3:00), bluesRock (84-140, 4x2, 3:00-4:00)
-- Jazz: swing (120-190, 4x3, 2:30-3:30), bebop (170-240, 4x3, 2:30-3:30), coolJazz (96-150, 4x3, 3:00-4:00), modalJazz (100-150, 4x3, 3:30-5:00), jazzBallad (52-76, 4x3, 3:00-4:15), jazzWaltz (110-180, 3x3, 2:45-3:45), dixieland (150-220, 4x2, 2:30-3:15), gypsyJazz (150-220, 4x2, 2:30-3:15), jazzFusion (96-150, 4x4, 3:30-4:45), smoothJazz (76-108, 4x4, 3:15-4:15), latinJazz (110-190, 4x2, 3:00-4:00), ragtime (84-120, 4x4, 2:30-3:30)
-- Country and Folk: honkyTonk (92-140, 4x2, 2:15-3:00), countryPop (84-132, 4x2, 2:45-3:30), outlawCountry (84-128, 4x2, 2:30-3:30), westernSwing (130-190, 4x3, 2:30-3:15), bluegrass (120-170, 4x4, 2:15-3:00), countryRock (92-136, 4x2, 3:00-3:45), folk (72-124, 4x2, 2:30-3:30), celtic (100-132, 2x3, 2:15-3:15), seaShanty (84-124, 4x2, 2:00-3:00), cajunZydeco (110-170, 4x2, 2:30-3:15)
-- Soul, Funk, and R&B: soul (76-124, 4x2, 2:30-3:15), motown (100-136, 4x2, 2:30-3:00), funk (92-124, 4x4, 3:00-4:00), disco (110-130, 4x4, 3:15-4:15), rnb (60-100, 4x4, 3:00-3:45), neoSoul (68-100, 4x4, 3:15-4:15), gospel (76-140, 4x3, 3:00-4:00), dooWop (60-120, 4x3, 2:15-3:00), newJackSwing (96-116, 4x4, 3:15-4:00)
-- Hip Hop: boomBap (84-98, 4x4, 2:45-3:45), oldSchoolHipHop (100-124, 4x4, 3:00-4:00), gFunk (84-104, 4x4, 3:15-4:00), trap (65-80, 4x4, 2:30-3:15), drill (68-74, 4x4, 2:15-3:00), loFiHipHop (66-90, 4x4, 2:00-2:45)
-- Electronic: house (118-128, 4x4, 3:30-4:30), deepHouse (114-124, 4x4, 3:30-4:30), acidHouse (118-132, 4x4, 3:30-4:30), techno (124-140, 4x4, 3:30-4:45), trance (130-142, 4x4, 3:30-4:45), edm (124-132, 4x4, 3:00-3:45), futureBass (70-90, 4x4, 2:45-3:30), drumAndBass (165-178, 4x4, 3:15-4:15), dubstep (135-145, 4x4, 3:15-4:00), ukGarage (128-138, 4x4, 3:15-4:00), breakbeat (120-140, 4x4, 3:15-4:00), electro (108-130, 4x4, 3:15-4:00), synthwave (80-118, 4x4, 3:15-4:00), chiptune (110-180, 4x4, 1:45-2:30), ambient (50-80, 4x2, 3:30-5:00), tripHop (68-96, 4x4, 3:30-4:30)
-- Latin: salsa (160-210, 4x2, 3:30-4:30), sonCubano (100-150, 4x2, 3:00-3:45), chaChaCha (108-128, 4x2, 2:45-3:30), mambo (170-220, 4x2, 2:45-3:30), bossaNova (100-140, 4x2, 2:30-3:15), samba (90-110, 2x4, 2:45-3:30), tango (104-132, 4x2, 2:45-3:30), cumbia (84-108, 4x2, 3:00-3:45), merengue (130-170, 4x2, 3:00-3:45), bachata (116-136, 4x2, 3:15-4:00), reggaeton (88-100, 4x4, 3:00-3:30), mariachi (90-190, 3x2, 2:45-3:30), bolero (76-104, 4x2, 3:00-3:45)
-- Reggae and Caribbean: reggae (66-92, 4x2, 3:15-4:00), ska (120-170, 4x2, 2:30-3:15), dub (60-84, 4x2, 3:30-4:30), dancehall (90-110, 4x4, 3:00-3:30), calypso (100-150, 4x2, 2:45-3:30)
-- Classical: baroque (72-132, 4x4, 2:00-3:00), classicalEra (92-144, 3x2, 2:30-3:30), romantic (60-120, 4x2, 3:00-4:00), impressionist (52-96, 4x2, 2:45-3:45), minimalist (100-150, 4x4, 3:30-5:00), waltz (132-190, 3x2, 2:30-3:30), march (104-126, 2x4, 2:30-3:15), nocturne (52-80, 4x3, 3:00-4:00), hymn (60-96, 4x2, 1:45-2:30), cinematic (80-150, 4x4, 2:30-3:30), lullaby (56-84, 3x2, 1:45-2:30)
-- World: afrobeat (100-130, 4x4, 4:00-5:00), afrobeats (96-116, 4x4, 2:45-3:30), highlife (108-136, 4x2, 3:15-4:00), klezmer (100-180, 4x2, 2:30-3:15), polka (104-132, 2x4, 2:15-2:45), flamenco (90-200, 3x2, 3:00-3:45), arabic (80-132, 4x4, 3:00-4:00), indian (60-140, 4x4, 3:15-4:15), eastAsian (56-104, 4x2, 2:45-3:45), hawaiian (76-116, 4x2, 2:30-3:15)
-- Other Styles: newAge (56-92, 4x2, 3:30-4:30), holiday (88-150, 4x2, 2:15-3:00), childrens (96-140, 4x2, 1:15-2:00)
+- Rock (https://craigahobbs.github.io/picosong/style-guides/rock.md): rockAndRoll (140-184, 4x3, 2:00-2:30), classicRock (96-140, 4x2, 3:00-4:00), hardRock (100-150, 4x2, 3:00-4:00), softRock (72-112, 4x2, 3:00-4:00), folkRock (92-132, 4x2, 2:30-3:30), southernRock (96-144, 4x2, 3:00-4:00), surfRock (140-184, 4x2, 2:00-2:30), psychedelicRock (76-124, 4x2, 3:00-4:00), progressiveRock (80-150, 4x4, 3:30-5:00), punkRock (160-208, 4x2, 1:30-2:30), popPunk (150-196, 4x2, 2:30-3:15), alternativeRock (92-140, 4x2, 3:00-4:00), indieRock (104-160, 4x2, 2:45-3:45), grunge (72-132, 4x2, 3:00-4:00), postPunk (120-168, 4x2, 2:45-3:45), newWave (116-164, 4x2, 3:00-3:45)
+- Metal (https://craigahobbs.github.io/picosong/style-guides/metal.md): heavyMetal (110-170, 4x4, 3:15-4:30), thrashMetal (160-220, 4x4, 3:00-4:15), doomMetal (44-76, 4x2, 3:30-5:00), powerMetal (140-200, 4x4, 3:15-4:30)
+- Pop (https://craigahobbs.github.io/picosong/style-guides/pop.md): pop (92-128, 4x2, 2:45-3:30), popBallad (56-84, 4x2, 3:00-4:00), synthPop (104-132, 4x4, 3:00-3:45), dancePop (112-132, 4x4, 2:45-3:30), indiePop (96-140, 4x2, 2:30-3:30), kPop (96-132, 4x4, 2:45-3:30), cityPop (96-124, 4x4, 3:15-4:15)
+- Blues (https://craigahobbs.github.io/picosong/style-guides/blues.md): chicagoBlues (88-132, 4x3, 2:30-3:30), deltaBlues (68-110, 4x3, 2:30-3:15), slowBlues (48-72, 4x3, 3:00-4:30), jumpBlues (140-190, 4x3, 2:30-3:00), boogieWoogie (130-184, 4x2, 2:15-3:00), bluesRock (84-140, 4x2, 3:00-4:00)
+- Jazz (https://craigahobbs.github.io/picosong/style-guides/jazz.md): swing (120-190, 4x3, 2:30-3:30), bebop (170-240, 4x3, 2:30-3:30), coolJazz (96-150, 4x3, 3:00-4:00), modalJazz (100-150, 4x3, 3:30-5:00), jazzBallad (52-76, 4x3, 3:00-4:15), jazzWaltz (110-180, 3x3, 2:45-3:45), dixieland (150-220, 4x2, 2:30-3:15), gypsyJazz (150-220, 4x2, 2:30-3:15), jazzFusion (96-150, 4x4, 3:30-4:45), smoothJazz (76-108, 4x4, 3:15-4:15), latinJazz (110-190, 4x2, 3:00-4:00), ragtime (84-120, 4x4, 2:30-3:30)
+- Country and Folk (https://craigahobbs.github.io/picosong/style-guides/country.md): honkyTonk (92-140, 4x2, 2:15-3:00), countryPop (84-132, 4x2, 2:45-3:30), outlawCountry (84-128, 4x2, 2:30-3:30), westernSwing (130-190, 4x3, 2:30-3:15), bluegrass (120-170, 4x4, 2:15-3:00), countryRock (92-136, 4x2, 3:00-3:45), folk (72-124, 4x2, 2:30-3:30), celtic (100-132, 2x3, 2:15-3:15), seaShanty (84-124, 4x2, 2:00-3:00), cajunZydeco (110-170, 4x2, 2:30-3:15)
+- Soul, Funk, and R&B (https://craigahobbs.github.io/picosong/style-guides/soul.md): soul (76-124, 4x2, 2:30-3:15), motown (100-136, 4x2, 2:30-3:00), funk (92-124, 4x4, 3:00-4:00), disco (110-130, 4x4, 3:15-4:15), rnb (60-100, 4x4, 3:00-3:45), neoSoul (68-100, 4x4, 3:15-4:15), gospel (76-140, 4x3, 3:00-4:00), dooWop (60-120, 4x3, 2:15-3:00), newJackSwing (96-116, 4x4, 3:15-4:00)
+- Hip Hop (https://craigahobbs.github.io/picosong/style-guides/hipHop.md): boomBap (84-98, 4x4, 2:45-3:45), oldSchoolHipHop (100-124, 4x4, 3:00-4:00), gFunk (84-104, 4x4, 3:15-4:00), trap (65-80, 4x4, 2:30-3:15), drill (68-74, 4x4, 2:15-3:00), loFiHipHop (66-90, 4x4, 2:00-2:45)
+- Electronic (https://craigahobbs.github.io/picosong/style-guides/electronic.md): house (118-128, 4x4, 3:30-4:30), deepHouse (114-124, 4x4, 3:30-4:30), acidHouse (118-132, 4x4, 3:30-4:30), techno (124-140, 4x4, 3:30-4:45), trance (130-142, 4x4, 3:30-4:45), edm (124-132, 4x4, 3:00-3:45), futureBass (70-90, 4x4, 2:45-3:30), drumAndBass (165-178, 4x4, 3:15-4:15), dubstep (135-145, 4x4, 3:15-4:00), ukGarage (128-138, 4x4, 3:15-4:00), breakbeat (120-140, 4x4, 3:15-4:00), electro (108-130, 4x4, 3:15-4:00), synthwave (80-118, 4x4, 3:15-4:00), chiptune (110-180, 4x4, 1:45-2:30), ambient (50-80, 4x2, 3:30-5:00), tripHop (68-96, 4x4, 3:30-4:30)
+- Latin (https://craigahobbs.github.io/picosong/style-guides/latin.md): salsa (160-210, 4x2, 3:30-4:30), sonCubano (100-150, 4x2, 3:00-3:45), chaChaCha (108-128, 4x2, 2:45-3:30), mambo (170-220, 4x2, 2:45-3:30), bossaNova (100-140, 4x2, 2:30-3:15), samba (90-110, 2x4, 2:45-3:30), tango (104-132, 4x2, 2:45-3:30), cumbia (84-108, 4x2, 3:00-3:45), merengue (130-170, 4x2, 3:00-3:45), bachata (116-136, 4x2, 3:15-4:00), reggaeton (88-100, 4x4, 3:00-3:30), mariachi (90-190, 3x2, 2:45-3:30), bolero (76-104, 4x2, 3:00-3:45)
+- Reggae and Caribbean (https://craigahobbs.github.io/picosong/style-guides/caribbean.md): reggae (66-92, 4x2, 3:15-4:00), ska (120-170, 4x2, 2:30-3:15), dub (60-84, 4x2, 3:30-4:30), dancehall (90-110, 4x4, 3:00-3:30), calypso (100-150, 4x2, 2:45-3:30)
+- Classical (https://craigahobbs.github.io/picosong/style-guides/classical.md): baroque (72-132, 4x4, 2:00-3:00), classicalEra (92-144, 3x2, 2:30-3:30), romantic (60-120, 4x2, 3:00-4:00), impressionist (52-96, 4x2, 2:45-3:45), minimalist (100-150, 4x4, 3:30-5:00), waltz (132-190, 3x2, 2:30-3:30), march (104-126, 2x4, 2:30-3:15), nocturne (52-80, 4x3, 3:00-4:00), hymn (60-96, 4x2, 1:45-2:30), cinematic (80-150, 4x4, 2:30-3:30), lullaby (56-84, 3x2, 1:45-2:30)
+- World (https://craigahobbs.github.io/picosong/style-guides/world.md): afrobeat (100-130, 4x4, 4:00-5:00), afrobeats (96-116, 4x4, 2:45-3:30), highlife (108-136, 4x2, 3:15-4:00), klezmer (100-180, 4x2, 2:30-3:15), polka (104-132, 2x4, 2:15-2:45), flamenco (90-200, 3x2, 3:00-3:45), arabic (80-132, 4x4, 3:00-4:00), indian (60-140, 4x4, 3:15-4:15), eastAsian (56-104, 4x2, 2:45-3:45), hawaiian (76-116, 4x2, 2:30-3:15)
+- Other Styles (https://craigahobbs.github.io/picosong/style-guides/other.md): newAge (56-92, 4x2, 3:30-4:30), holiday (88-150, 4x2, 2:15-3:00), childrens (96-140, 4x2, 1:15-2:00)
 
 A style has a guide - its harmony, its form, its instruments' parts, its groove (with a bar of its drums), and its
-ways to stand out. The guides are published at https://craigahobbs.github.io/picosong/styles.json - its "styles", by
-"id" - so read the song's style's guide there, if you can. Otherwise, write from its family's guide, and from what you
-know of the style:
+ways to stand out. Read the song's style's guide on its family's page (above), if you can read the web. Otherwise,
+write from its family's guide, and from what you know of the style:
 
 ### Rock
 
@@ -278,10 +330,12 @@ flows best, and its notes are its final notes.
 ### 1. Album concept
 
 Decide what the album is. Give it a title, and describe its concept in a few sentences - its theme or its story,
-its mood, and its sound (the genres and the instruments that its songs share). Decide how many songs it has - 3
-to 5 songs, unless the request asks for another number. An album that the request models on another album
-("a version of ...", "an album like ...") has about as many songs as that album has - 16 songs at most. Give
-it a new title of its own - never the title of the album that it is modeled on.
+its mood, and its sound (the genres and the instruments that its songs share). Find it as a song's concept is found
+(see "Concept") - learn the music that the request names first, and stay away from the genre's stock subjects, in the
+theme, in every title, and in the artwork. Decide how many songs it has - 3 to 5 songs, unless the request asks for
+another number. An album that the request models on another album ("a version of ...", "an album like ...") has about
+as many songs as that album has - 16 songs at most. Give it a new title of its own - never the title of the album that
+it is modeled on.
 
 ### 2. Album construction
 
@@ -291,6 +345,9 @@ Plan the album's songs, in order - the album's flow:
 - Neighboring songs contrast - in tempo, mood, meter, and instruments - so that the songs don't blur together
 - The album's energy has an arc, with its peak past the middle
 - The songs belong together - they share a palette of instruments, related keys, or a motif
+- Each song is its own. List the songs' keys, meters, tempos, drum bars, and leads, and how each one starts and ends,
+  side by side, before you write any of them - and change what's the same. No two songs have the same drum bar, or start
+  or end the same way. An album of one genre, played by one band, needs this most.
 
 Give every new song a title of its own ("title") - never the title of an existing song, even if the album is
 modeled on another album. Describe each new song in a few sentences ("description") - its place in the
@@ -393,20 +450,24 @@ per minute. Its instrument voices ("## Voices") each have an instrument and a vo
   has a bar for each of the section's bars. A part's next bars go on the lines after it, each starting with "|" -
   write a bar on each line. A part can have a first bar and a last bar (e.g. `drums.last:`) - the section's first
   and last bar, where they aren't the bars that repeat (a crash, a fill, a chord that's held). They are played in
-  place of the section's first and last bar each time the section is played.
+  place of the section's first and last bar each time the section is played. Their low note is the part's - only the
+  part's own line says it.
 - A **bar** is its steps - beatsPerBar x stepsPerBeat tokens, separated by spaces (two spaces between its beats
   make them easy to count). A **step** is `.` (a rest), `-` (hold the notes of the step before it for another
   step), or what sounds at it - the notes that start at it, or a drum voice's drum sounds that are hit at it -
   joined with "+" (e.g. `kick+hihat`). A hold carries over a bar line - a bar that starts with `-` holds the
-  notes that the bar before ended with - but not from one section into the next.
+  notes that the bar before ended with - but not from one section into the next. A hold can be joined with notes, too:
+  `-+E4` plays E4 over the notes that it holds, and they ring on together - all of them, until a step that has no `-`
+  (a note that's played again starts again).
 - A **note** is a pitch - a note name, a sharp ("#") or a flat ("b") if it has one, and an octave from 0 to 8,
   e.g. `C4` (middle C), `F#3`, `Bb2`, or the chord `C4+E4+G4` - or a note of the chord that's played at its
   beat: `root`, `third`, `fifth`, `sixth`, `seventh`, `octave`, `bass`, `chord` (all of the chord's notes), and
   `chord1` to `chord4` (the notes of `chord`, one at a time). A bar of notes of the chord follows the section's
   chords by itself, so it's in harmony with every one of them. A part that has notes of the chord has its
   register - its "low", after "@" (e.g. `guitar @C3:`) - the lowest note that a chord's root is played at. E.g.
-  with the chord A minor (A, C, E) and the low C3, `root` is A3, `chord` is C3, E3, and A3, and `chord1` is C3.
-  A step can have both - e.g. `chord+E5`.
+  with the chord A minor (A, C, E) and the low C3, `root` is A3, `chord` is C3, E3, and A3, and `chord1` is C3. `bass`
+  is the chord's bass note (the F# of `D/F#`), the first one at or above the low. A step can have both - e.g.
+  `chord+E5`.
 - The **form** ("## Form") is the sections to play, in order, a line for each - a section is played again each
   time it's named. A line can have how loud the section is played (`soft`, `medium`, or `loud` - it's loud, if
   it has none) and, after "rest", the voices that rest in it - so a section can be played quietly by a few
