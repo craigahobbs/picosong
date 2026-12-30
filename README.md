@@ -300,10 +300,10 @@ song assume that it's valid - and `node tools/songmd.js <file>` converts a file 
 A model that's given picosong's song-writing skill writes a song or an album in Song Markdown. The skill is how a song
 is written, a step at a time (its concept, its instruments, its construction, its writing, and its review), over a
 hundred styles, Song Markdown, and the instruments. It's published as
-[SKILL.md](https://craigahobbs.github.io/picosong/SKILL.md), with the styles' guides
-([styles.json](https://craigahobbs.github.io/picosong/styles.json)) - both are the package's files, too. A request is
-what a songwriter would be asked - a style, a mood, an occasion, its instruments, how long it is ("a slow bossa nova
-for a rainy evening, with a flute, about two minutes").
+[SKILL.md](https://craigahobbs.github.io/picosong/SKILL.md), with a page of the styles' guides for each family of styles
+(e.g. [style-guides/rock.md](https://craigahobbs.github.io/picosong/style-guides/rock.md)). The skill's file and the guides' data,
+`styles.json`, are the package's files, too. A request is what a songwriter would be asked - a style, a mood, an
+occasion, its instruments, how long it is ("a slow bossa nova for a rainy evening, with a flute, about two minutes").
 
 There are three ways to use it:
 

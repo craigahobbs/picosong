@@ -2,7 +2,7 @@
 // https://github.com/craigahobbs/picosong/blob/main/LICENSE
 
 import {drums, instrumentsByName} from '../lib/music.js';
-import {styleGuide, stylesNamed} from '../lib/styles.js';
+import {familyGuide, styleGuide, stylesNamed} from '../lib/styles.js';
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {schemaParse} from 'bare-script/lib/include.js';
@@ -324,4 +324,22 @@ test('styleGuide', () => {
         '- Groove: The groove. A drum bar of 2 beats of 2 steps: `kick .  snare snare`',
         '- To stand out: The twists'
     ]);
+});
+
+
+test('familyGuide', () => {
+    // A family's guide - its own, once, and each of its styles' guides
+    const styles = testStyles();
+    const [march, hymn] = styles.styles.map((style) => styleGuide(styles, style).slice(4));
+    assert.equal(march.length, 8);
+    assert.deepEqual(
+        familyGuide(styles, styles.families[0]),
+        ['# Band', '', 'Bands march.', '', '## March (march)', '', ...march, '', '## Hymn (hymn)', '', ...hymn]
+    );
+
+    // A family's styles are its own
+    styles.families.push({'id': 'solo', 'title': 'Solo', 'guide': 'One plays.'});
+    styles.styles[1].family = 'solo';
+    assert.deepEqual(familyGuide(styles, styles.families[0]), ['# Band', '', 'Bands march.', '', '## March (march)', '', ...march]);
+    assert.deepEqual(familyGuide(styles, styles.families[1]), ['# Solo', '', 'One plays.', '', '## Hymn (hymn)', '', ...hymn]);
 });
