@@ -387,12 +387,22 @@ as it's heard):
 |---|---|---|
 | the learned laws | 3.4 | 5.0 |
 | ... with the sound that was recorded between the note's partials | 3.0 | 4.6 |
-| ... with each partial's own level, and its own fade | 2.8 | 4.4 |
+| ... with each partial's own level, and its own fade | 2.8 | 4.5 |
+| ... with both | 2.4 | 4.2 |
 
-So the laws are nearly as near as this picture of a note allows - steady noise, and partials that each fade at one rate - and it's the
-picture that's to be mended. By 1.5 s, half of what's heard isn't at the note's partials: about a quarter of the tones there are
-within 12 cents of an open string's partial. And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away,
-where its fitting notes are 3.4.
+So the laws take most of what this picture of a note can give - steady noise, and partials that each fade at one rate - and **most of
+what's left isn't in the picture, and isn't identified**. What's known of it:
+
+- *The sound between the partials* is worth 0.4 dB. By 1.5 s it's half of what's heard; about a quarter of its tones' power is
+  within 12 cents of an open string's partial, and on the Stratocaster, an eighth is hum.
+- *Two vibrations of its own for each partial*, with their beat, in place of one fade: 3.1 to 2.6 dB on the Gretsch, and 5.1 to 4.8
+  on the Stratocaster (on half of the notes, with only the partials within 40 dB of the strongest). Without the beat, nothing.
+- If whatever is recorded within 16 Hz of a partial is taken as it is, from 0.05 s on, it's 1.5 and 2.0 dB. That's a bound, not a cause: on a low
+  string, nearly half of the spectrum is that near to a partial, so it has the noise there, too.
+
+(The commit that added this section, `f38ee90`, says that what's left is mostly the sound that isn't a note's own partials. It isn't.)
+
+And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away, where its fitting notes are 3.4.
 
 **What didn't help** - don't try these again without a new reason:
 
