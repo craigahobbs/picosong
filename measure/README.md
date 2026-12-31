@@ -116,7 +116,9 @@ Iran R. Roman, ISMIR 2022 - https://zenodo.org/records/7044411 - CC BY 4.0, http
 is fitted to them (`strat/fit/` - their measurements, `strat/fit/egfxset*.json`, and the preset,
 `strat/instruments/presets/egfxset.json`), and nothing of them is in `lib/instruments/`. Another is learned from Karoryfer Samples'
 Black And Green Guitars' Gretsch (CC0 - https://github.com/sfzinstruments/karoryfer.black-and-green-guitars; `strat/fit/gretsch.json`,
-and the preset, `strat/instruments/presets/gretsch.json`), and it isn't in `lib/instruments/`, either.
+and the preset, `strat/instruments/presets/gretsch.json`), and another from EGFxSet's clean notes again (CC BY 4.0, as above: the
+notes were measured, and a guitar's losses and response were fitted to them - `strat/fit/heldOut.json`, and the preset,
+`strat/instruments/presets/stratocaster.json`). Neither is in `lib/instruments/`.
 
 The bars' scoring references (`bars/references.json` - measured auditory-spectrum profiles, for scoring only; nothing of
 them is in `lib/instruments/`) include eleven notes of pjcohen's "Celesta" pack on Freesound

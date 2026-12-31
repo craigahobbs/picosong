@@ -1,12 +1,14 @@
 // The goal's measure: how far the modeled guitar's notes are from a real guitar's, against how far a real guitar's plucks
 // are from each other. A recorded guitar whose notes were each plucked several times (takes/urls.txt - Karoryfer Samples' Black
 // And Green Guitars, CC0: the Gretsch that the library's electric guitar is measured from, every third note, at three
-// dynamics) gives five rows, each the notes' distances (yardstick.js's):
+// dynamics) gives six rows, each the notes' distances (yardstick.js's):
 //
 // - take against take: two plucks of one note, as near as a player plays it twice - what "the same guitar" is
 // - the next real note against each take: the same guitar's nearest other note on the string (../gretsch/urls.txt - notes that
 //   the goal isn't measured on), its pitch moved to the note's - what a guitar's notes have in common, and no more
 // - the library's measured guitar against each take: what picosong plays today, measured from these very notes - the row to beat
+// - the measured guitar without these notes: the same measurements, and each of these notes between the notes beside it - what a
+//   measured instrument is on a note that it wasn't measured from, as the learned guitar's row is
 // - the learned guitar (fit/closedFit.js's preset - learned from the guitar's other notes), each dynamic's pluck its own
 // - the modeled guitar against each take, its plucks at a real player's forces (FORCES)
 //
@@ -21,6 +23,7 @@ import {editNote, recordingNote, resample} from './fit/recording.js';
 import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {median, quantile} from './fit/search.js';
 import {noteModes, renderNote} from '../../lib/instruments/stringModel.js';
+import {pluckedData, pluckedInstrument} from '../../lib/instruments/plucked.js';
 import {readdirSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
 import {CACHE_ROOT} from './pool.js';
@@ -51,23 +54,48 @@ export function placeOf(openNotes, note) {
     return [ix, note - openNotes[ix]];
 }
 
+// The measured guitar without some of its notes - each of them is between the notes beside it, as the library's instruments that
+// are recorded every few notes are (pluckedData). Its data has each note's partials at mf and at ff, and their levels at pp.
+const LOWEST = 40, HIGHEST = 86, FLOOR = 70;
+export function measuredWithout({settings, data}, hidden) {
+    const recorded = [[], [], []];
+    data.notes.forEach(([, stretch, mf, ff, pp], ix) => {
+        const note = data.low + ix;
+        if (note < LOWEST || note > HIGHEST || hidden.has(note)) { return; }
+        const fades = new Map();
+        for (const row of [ff, mf]) {
+            for (let at = 0; at < row.length; at += 5) { fades.set(row[at], row.slice(at + 2, at + 5)); }
+        }
+        const soft = [];
+        for (let at = 0; at < pp.length; at += 2) { soft.push(pp[at], pp[at + 1], ...fades.get(pp[at])); }
+        [soft, mf, ff].forEach((partials, dx) => recorded[dx].push([note, stretch, partials]));
+    });
+    const {knocks, reference} = data, shifts = Array.from({'length': HIGHEST - LOWEST + 1}, () => 0);
+    return pluckedInstrument(settings, pluckedData({'low': LOWEST, 'high': HIGHEST, 'floor': FLOOR, recorded, shifts, knocks, reference}));
+}
+
 // The library's measured guitar's note, and the hash of some of its notes (a note of each octave, at each dynamic)
-const measuredNote = (note, dynamic) => (
-    instrumentGet('electricGuitar').samples(note, DYNAMICS.indexOf(dynamic), SR, {'seconds': RENDER_SECONDS})
+const measuredNote = (note, dynamic, guitar = instrumentGet('electricGuitar')) => (
+    Float32Array.from(guitar.samples(note, DYNAMICS.indexOf(dynamic), SR, {'seconds': RENDER_SECONDS}))
 );
 export async function measuredHash() {
     await instrumentsLoad(['electricGuitar']);
     const hash = createHash('sha256');
     for (const note of [40, 52, 64, 76]) {
-        for (const dynamic of DYNAMICS) { hash.update(Float32Array.from(measuredNote(note, dynamic))); }
+        for (const dynamic of DYNAMICS) { hash.update(measuredNote(note, dynamic)); }
     }
     return hash.digest('hex').slice(0, 16);
 }
 
-const summary = (distances) => Object.fromEntries(ATTRIBUTES.map((name) => {
+// Some notes' distances' medians and 90th percentiles - and their row, as text
+export const summary = (distances) => Object.fromEntries(ATTRIBUTES.map((name) => {
     const values = distances.map((distance) => distance[name]);
     return [name, [median(values), quantile(values, 0.9)].map((value) => +value.toFixed(2))];
 }));
+
+export const rowText = (name, row) => (
+    `| ${name} | ${ATTRIBUTES.map((key) => row[key].map((value) => value.toFixed(2)).join(' / ')).join(' | ')} |`
+);
 
 export async function main(args, context) {
     const {root, log} = scriptContext(context);
@@ -83,13 +111,15 @@ export async function main(args, context) {
     }
     const others = readdirSync(`${folder}gretsch/dl`).map(parseTake).filter((found) => found !== null);
     const {'preset': {plucks}, 'instrument': learned} = readPreset('gretsch');
-    const between = [], next = [], library = [], fitted = [], modeled = [];
+    const without = measuredWithout(instrumentGet('electricGuitar'), new Set([...notes.values()].map(([{note}]) => note)));
+    const between = [], next = [], library = [], unheard = [], fitted = [], modeled = [];
     for (const takes of notes.values()) {
         const [{note, dynamic}] = takes, [ix, fret] = placeOf(openNotes, note);
         const {modes} = noteModes(inst, ix, fret);
         const described = (samples) => ({samples, 'description': compact(describe(samples, modes))});
         const recorded = takes.map(({file}) => described(recordingNote(`${source}/${file}`, `${CACHE_ROOT}takes`)));
-        const played = described(editNote(Float32Array.from(measuredNote(note, dynamic))));
+        const played = described(editNote(measuredNote(note, dynamic)));
+        const guessed = described(editNote(measuredNote(note, dynamic, without)));
         const pluck = {'force': FORCES[dynamic], 'seconds': RENDER_SECONDS, 'refuse': false};
         const model = described(editNote(renderNote(inst, ix, fret, null, pluck).samples));
         const learnedPluck = {...plucks[dynamic], 'seconds': RENDER_SECONDS, 'refuse': false};
@@ -107,20 +137,22 @@ export async function main(args, context) {
             between.push(...recorded.slice(tx + 1).map((other) => yardstick(take, other, true)));
             next.push(...neighbors.map((neighbor) => yardstick(take, neighbor, true)));
             library.push(yardstick(take, played));
+            unheard.push(yardstick(take, guessed));
             fitted.push(yardstick(take, fit));
             modeled.push(yardstick(take, model));
         });
     }
     const rows = {
         'take against take': summary(between), 'the next real note': summary(next), 'the measured guitar': summary(library),
-        'the learned guitar': summary(fitted), 'the modeled guitar': summary(modeled)
+        'the measured guitar without these notes': summary(unheard), 'the learned guitar': summary(fitted),
+        'the modeled guitar': summary(modeled)
     };
     writeFileSync(`${folder}takes/takes.json`, `${JSON.stringify({'notes': notes.size, measured, rows}, null, 4)}\n`);
     log(`${notes.size} notes at a dynamic - each cell the median / the 90th percentile`);
     log(`| | ${ATTRIBUTES.map((name) => `${name} (${UNITS[name]})`).join(' | ')} |`);
     log(`|---|${ATTRIBUTES.map(() => '---').join('|')}|`);
     for (const [name, row] of Object.entries(rows)) {
-        log(`| ${name} | ${ATTRIBUTES.map((key) => row[key].map((value) => value.toFixed(2)).join(' / ')).join(' | ')} |`);
+        log(rowText(name, row));
     }
 }
 

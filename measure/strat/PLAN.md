@@ -36,26 +36,32 @@ measures the goal with it, on 48 notes of the Gretsch (`takes/takes.json` - the 
 | two plucks of one real note (the goal) | 0.6 / 1.9 | 1.8 / 3.8 | 1.6 / 4.4 | 1.6 / 4.0 | 1.4 / 4.7 |
 | the next real note on its string, moved to its pitch | 0.6 / 4.6 | 4.2 / 6.4 | 3.8 / 7.0 | 3.5 / 5.9 | 4.9 / 8.5 |
 | picosong's measured guitar (the row to beat) | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 |
-| the learned guitar (`fit/closedFit.js`), fitted to its other notes | 2.6 / 8.7 | 4.0 / 7.0 | 4.3 / 7.9 | 3.2 / 5.4 | 4.6 / 7.0 |
+| the measured guitar without these notes, each between the notes beside it | 6.1 / 9.6 | 4.8 / 7.3 | 4.6 / 6.7 | 3.8 / 7.1 | 7.6 / 15.6 |
+| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.6 / 8.7 | 4.0 / 6.9 | 4.3 / 7.9 | 3.1 / 5.4 | 4.5 / 7.0 |
 | the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 |
 
 The measured guitar's row is of the very notes that it was measured from, and the learned guitar's is of notes that it never
-heard. The next real note's row says what that's worth: the learned guitar is as near to a note as the same guitar's next note on
-the string is. That isn't the bar, which is still the measured guitar's row.
+heard. Two rows say what that's worth. **On notes that neither has heard, the learned guitar is nearer than the measured one**, by
+every median, and by the fades' most of all: what physics knows carries from note to note, and measurements don't. And it's a
+little nearer to a note than the same guitar's next note on the string is, but for its attack. Neither is the bar, which is still
+the measured guitar's row.
 
-And on the Stratocaster (EGFxSet, 121 of the notes that its preset wasn't fitted to; it has one take of each note, so it has no
-row for two plucks):
+And on the Stratocaster (`node fit/heldOut.js` - EGFxSet, 122 of the notes that nothing was fitted to; it has one take of each
+note, so it has no row for two plucks; each guitar has one pluck for every note):
 
 | | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
 |---|---|---|---|---|---|
-| the preset fitted to it (`fit/`) | 2.1 / 6.1 | 5.5 / 8.8 | 4.6 / 9.1 | 3.5 / 5.1 | 7.8 / 17.7 |
-| the modeled guitar, not fitted | 2.5 / 7.2 | 8.7 / 13.1 | 9.4 / 17.4 | 5.7 / 8.1 | 12.5 / 19.2 |
-| picosong's measured guitar (another guitar, the Gretsch) | 3.5 / 8.2 | 9.9 / 16.2 | 8.4 / 12.2 | 6.8 / 9.0 | 10.2 / 16.9 |
+| the next real note on its string, moved to its pitch | 0.7 / 3.1 | 4.5 / 6.2 | 4.3 / 6.1 | 4.1 / 6.8 | 5.9 / 7.7 |
+| **the learned guitar** (`fit/closedFit.js`) | 2.1 / 5.5 | 5.4 / 7.8 | 5.9 / 9.8 | 4.1 / 6.0 | 5.2 / 9.1 |
+| the preset of the first fit (`fit/fit.js`) | 2.3 / 5.6 | 6.9 / 12.0 | 7.2 / 15.0 | 5.2 / 6.9 | 7.7 / 17.6 |
+| the modeled guitar, not fitted | 1.9 / 5.7 | 9.0 / 13.2 | 9.7 / 17.0 | 5.5 / 7.6 | 12.1 / 21.6 |
+| picosong's measured guitar (another guitar, the Gretsch) | 2.8 / 6.9 | 10.0 / 16.1 | 8.3 / 11.9 | 6.8 / 9.2 | 10.0 / 17.9 |
 
 - **The unfitted model is as far from a real guitar as another real guitar is.** So much of its error is which guitar it is - its
   pickups, its circuit, its player - and not what a guitar is. Fit a guitar before blaming the physics.
-- **The fitted preset is halfway**: 5.5 dB as it's heard, where the measured guitar is 2.9 from its own recordings, and it's
-  behind in every other column but the pitch.
+- **What's learned beats what was tuned**: the first fit moved values within their published ranges, for an hour on 16 cores, and
+  is 6.9 dB from the guitar as it's heard. The second learned them, in half a minute on one, and is 5.4. (With each note's own
+  pluck, which a note that isn't recorded doesn't have, the first is 5.5.)
 - The first yardstick (`audibility.js`'s spectrum - the largest band's change at any moment) misled. It hardly moved when a note
   faded 9 dB/s too fast, and it counted a tail's silence as 100 dB. The measured guitar's went from 9.07 to 14.05 when its
   knocks were measured again (`931aed4`), though the guitar is as near as it was as it's heard, and its fades are nearer. It's
@@ -65,8 +71,9 @@ row for two plucks):
 
 1. ~~**The yardstick**~~ - done (above).
 2. **A fast fitter** - built, and its bar isn't met yet (4.0 dB as it's heard, and the bar is 2.9). What it is and what it found:
-   `fit/README.md`, "The second fit". What's left: the loud notes (their attack, most of all), the frets' own pitches, the open
-   strings that ring along with a loud note, and the Stratocaster, which hasn't been put through it. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
+   `fit/README.md`, "The second fit". The Stratocaster took a file of its own (`fit/stratocaster.json`), and no new code but what
+   reads its notes. What's left: the sound that isn't the note's own partials (the open strings that ring along, most of all), the
+   loud notes' attack, the frets' own pitches, and the pluck. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
    decay - and fit both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
    comb and the pickup's are alike on one pickup's notes (the prototype's two positions may be each other's), and the
    Stratocaster's five pickup settings tell them apart. A Gretsch's pickup has two coils. Done when the modeled guitar is at or

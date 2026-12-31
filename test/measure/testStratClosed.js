@@ -5,9 +5,10 @@
 // notes are fitted, and the fitted guitar plays a note that it wasn't given as the known guitar does
 
 import {COUNT, noteCost, partialsAt, pluckPlace, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
-import {addTone, measureFolder, sampleRate, silence} from './util.js';
+import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {envelopeOf, isPair, twoVibrations} from '../../measure/strat/fit/twoVibrations.js';
-import {mkdirSync, mkdtempSync, rmSync} from 'node:fs';
+import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {describeOwn} from '../../measure/strat/fit/inharmonicity.js';
@@ -17,14 +18,14 @@ import process from 'node:process';
 import {readPreset} from '../../measure/strat/fit/preset.js';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 import {tmpdir} from 'node:os';
-import {writePcm24} from './stratFitUtil.js';
 import {yardstick} from '../../measure/strat/yardstick.js';
 
 
 const cache = mkdtempSync(join(tmpdir(), 'picosong-strat-'));
 after(() => rmSync(cache, {'recursive': true}));
 process.env.STRAT_CACHE = cache;
-const {'main': fitMain, rippleOf} = await import('../../measure/strat/fit/closedFit.js');
+const {betweenStrings, 'main': fitMain, rippleOf} = await import('../../measure/strat/fit/closedFit.js');
+const {'main': heldOutMain} = await import('../../measure/strat/fit/heldOut.js');
 const {'main': vibrationsMain} = await import('../../measure/strat/fit/twoVibrations.js');
 
 // The known guitar - the learned Gretsch
@@ -105,6 +106,53 @@ test('closedFit', (context) => {
     assert.match(folder.lines[3], /^\| 1 \| - \| \d/);
     const [diameters] = folder.lines.find((line) => line.startsWith('fretted, all strings')).match(/\d\.\d\d/);
     assert.equal(Math.abs(diameters - 0.75) < 0.15, true, diameters);
+});
+
+
+test('closedFit, a recording with a split', (context) => {
+    // Two strings' notes, at two pickups - the other strings are between them
+    const folder = measureFolder(context, FILES.slice(0, 2));
+    mkdirSync(join(folder.root, 'strat/instruments/presets'));
+    const spec = recordingSpec(
+        {'fitting': ['Bridge', 'Middle'], 'heldOut': []}, {'fitting': [1, 6], 'heldOut': [2, 3, 4, 5]}, {'fitting': [3, 7], 'heldOut': [5]}
+    );
+    writeRecording(folder.root, 'egfxset', spec, ['Bridge', 'Middle'].flatMap((config) => (
+        [[0, 3], [0, 7], [5, 3], [5, 7]].map(([ix, fret]) => [`${config}/${ix + 1}-${fret}.wav`, ix, fret, 1.8, []])
+    )));
+    cpSync(join(projectRoot, 'measure/strat/fit/stratocaster.json'), join(folder.root, 'strat/fit/stratocaster.json'));
+    fitMain(['stratocaster'], folder);
+    assert.match(folder.lines[0], /^8 notes /);
+    const path = join(folder.root, 'strat/instruments/presets/stratocaster.json');
+    const {'overrides': {openFrequency}, parts} = JSON.parse(readFileSync(path));
+    openFrequency.forEach((frequency, ix) => {
+        assert.equal(Math.abs(1200 * Math.log2(frequency / known.value('openFrequency')[ix])) < 20, true);
+    });
+    assert.deepEqual(parts.response.constants.responseComb.value.length, 1);
+});
+
+
+test('betweenStrings', () => {
+    assert.deepEqual(betweenStrings([null, 1, null, 3, 0, null]), [1, 1, 2, 3, 0, 0]);
+});
+
+
+test('heldOut', async (context) => {
+    // Six notes are held out, and every fourth is judged - the first, beside two fitting notes, and the fifth, whose string has none
+    const folder = measureFolder(context, FILES.slice(0, 1));
+    const spec = recordingSpec(
+        {'fitting': ['Bridge'], 'heldOut': []}, {'fitting': [1], 'heldOut': [2]}, {'fitting': [18, 19], 'heldOut': [20, 21]}
+    );
+    writeRecording(folder.root, 'egfxset', spec, [[0, 18], [0, 19], [0, 20], [1, 20]].map(([ix, fret]) => (
+        [`Bridge/${ix + 1}-${fret}.wav`, ix, fret, 1.8, []]
+    )));
+    await heldOutMain([], folder);
+    const {notes, rows} = JSON.parse(readFileSync(join(folder.root, 'strat/fit/heldOut.json')));
+    assert.equal(notes, 2);
+
+    // The recording is the modeled guitar's, so that's the nearest
+    const others = ['the next real note', 'the measured guitar', 'the learned guitar', 'the preset of the first fit'];
+    assert.equal(others.every((name) => rows[name].heard[0] > rows['the modeled guitar'].heard[0]), true);
+    assert.equal(folder.lines.length, 8);
 });
 
 

@@ -375,7 +375,30 @@ every string (their medians are 0.6 to 1.1), and an open one by about a millimet
 `inPlaneEnd`. Below 700 Hz, the in-plane one fades a quarter as fast. The modeled partials ripple as much as the recorded ones
 at the median (0.65 dB, against 0.62), and the most rippled don't yet (1.4, against 2.9 at the 90th percentile).
 
+**The second guitar.** `node fit/closedFit.js stratocaster` fits EGFxSet's Stratocaster to its split's 204 fitting notes, at three
+pickups, with one response for them all. `node fit/heldOut.js` judges it on held-out ones (`heldOut.json`, and `../PLAN.md`'s
+table). Its strings' in-plane lengths are nearer one length (0.5 to 0.7 mm) than one share of their diameters, as the Gretsch's
+are, so what sets that length isn't settled.
+
+**Where the rest of the error is** (what was recorded of each note, put in the closed form's place - the fitting notes' median, in dB
+as it's heard):
+
+| | the Gretsch | the Stratocaster |
+|---|---|---|
+| the learned laws | 3.4 | 5.0 |
+| ... with the sound that was recorded between the note's partials | 3.0 | 4.6 |
+| ... with each partial's own level, and its own fade | 2.8 | 4.4 |
+
+So the laws are nearly as near as this picture of a note allows - steady noise, and partials that each fade at one rate - and it's the
+picture that's to be mended. By 1.5 s, half of what's heard isn't at the note's partials: about a quarter of the tones there are
+within 12 cents of an open string's partial. And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away,
+where its fitting notes are 3.4.
+
 **What didn't help** - don't try these again without a new reason:
+
+- *Each string's own curve of its end's loss, and of its response*: nothing on the Gretsch's held-out notes (3.50 to 3.51 dB, and
+  3.46), and 0.1 dB on the Stratocaster's.
+- *A stronger in-plane vibration, or one that the bridge takes more or less of*, on the Stratocaster: from 5.0 to 6.7 dB.
 
 - *Dead spots* - a string that fades fast where the neck has a mode. The Stratocaster's strings don't agree at the same fret and
   frequency (a correlation of 0.13 at most). What's left of a fade goes with its string (0.4, between frets and partials beside

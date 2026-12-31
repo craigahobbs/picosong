@@ -6,18 +6,15 @@
 
 import {Instrument, readSpec} from '../instrument.js';
 import {knotsOf, noteCost, partialsAt, powerAt, targetOf, trainGuitar, valuesOf} from './closed.js';
+import {lineFit, mean, noteFrequency} from '../../dsp.js';
 import {median, quantile} from './search.js';
-import {parseTake, placeOf} from '../takes.js';
-import {readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../../script.js';
-import {CACHE_ROOT} from '../pool.js';
 import {describeOwn} from './inharmonicity.js';
 import {envelopeOf} from './twoVibrations.js';
-import {lineFit} from '../../dsp.js';
 import {noteModes} from '../../../lib/instruments/stringModel.js';
+import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
-
-const DYNAMICS = ['p', 'mf', 'f'];
+import {writeFileSync} from 'node:fs';
 
 // The pick lets go at once (s) - how it lets go is in the learned response
 const RELEASE = 0.00005;
@@ -27,29 +24,33 @@ export const rippleOf = (levels) => lineFit(levels.map((unused, ix) => ix), leve
 // (of the partials within 18 dB of a note's strongest, over its first second)
 const RIPPLE_STRONG = -18, RIPPLE_SPAN = 0.06, RIPPLE_START = 0.06, RIPPLE_HOP = 0.01, RIPPLE_COUNT = 94;
 
+// Each string's value - a string that has none (null: no note of it was fitted) has the mean of its neighbors'
+export const betweenStrings = (values) => values.map((value, ix) => (
+    value ?? mean([values.slice(0, ix).findLast((other) => other !== null), values.slice(ix).find((other) => other !== null)]
+        .filter((other) => typeof other === 'number'))
+));
+
 const rounded = (value, digits = 4) => Number(value.toPrecision(digits));
 
 export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context);
-    const folder = `${root}/strat/`, guitar = JSON.parse(readFileSync(`${folder}fit/${name}.json`, 'utf8')), {recording} = guitar;
-    const known = Object.fromEntries(Object.entries(guitar.values).map(([id, {value}]) => [id, value]));
-    const {gauge, length, inPlaneDiameters, inPlaneNut, bridgeInPlaneRatio, ...others} = known;
-    const base = new Instrument(readSpec(`${folder}instruments/strat.json`), {gauge, length}, [], [], 'mark');
-    const openNotes = base.value('openNote');
+    const folder = `${root}/strat/`, spec = readSpec(`${folder}instruments/strat.json`);
+    const openNotes = new Instrument(spec).value('openNote');
+    const {guitar, known, 'notes': recordings} = readGuitar(folder, name, openNotes), {recording, forces} = guitar;
+    const {gauge, length, inPlaneDiameters, inPlaneNut, bridgeInPlaneRatio, ...others} = known, dynamics = Object.keys(forces);
+    const base = new Instrument(spec, {gauge, length}, [], [], 'mark'), middleForce = median(Object.values(forces)), notes = [];
 
     // Each recorded note, as it's fitted
-    const source = `${folder}${guitar.folder}/dl`, notes = [];
-    for (const take of readdirSync(source).map(parseTake).filter((found) => found !== null)) {
-        const [ix, fret] = placeOf(openNotes, take.note), samples = recordingNote(`${source}/${take.file}`, `${CACHE_ROOT}${name}`);
-        const description = describeOwn(samples, take.note);
+    for (const {path, cache, note, ix, fret, dynamic, pickups} of recordings) {
+        const samples = recordingNote(path, cache), description = describeOwn(samples, note);
         const {'s': string, 'L': vibrating, modes} = noteModes(base, ix, fret), normal = modes.filter(({direction}) => direction === 'z');
         const place = {
-            vibrating, 'tension': string.tension, 'pickups': [others.pickupPosition[ix]],
+            vibrating, pickups, 'tension': string.tension,
             'internal': string.wound ? normal.map(({losses}) => 20 / Math.LN10 * losses.internal) : [],
             'sideways': fret === 0 ? inPlaneNut[ix] : inPlaneDiameters * gauge[ix]
         };
-        const {dynamic} = take, force = guitar.forces[dynamic];
-        const target = targetOf({samples, description, ix, place, force, 'dynamic': DYNAMICS.indexOf(dynamic)});
+        const pluck = {'force': forces[dynamic] / middleForce, 'dynamic': dynamics.indexOf(dynamic)};
+        const target = targetOf({samples, description, ix, place, ...pluck});
         const strong = [...target.partials.keys()].filter((px) => (target.partials[px].level ?? -Infinity) > RIPPLE_STRONG);
         const ripples = strong.map((px) => {
             const envelope = envelopeOf(samples, description.partials[px].f).slice(0, RIPPLE_COUNT);
@@ -61,12 +62,13 @@ export function main([name = 'gretsch'], context) {
     const {values, places} = trainGuitar(targets, directions);
 
     // The strings' tuning, and each dynamic's pluck - its notes' medians
-    const openFrequency = openNotes.map((unused, ix) => (
-        rounded(median(notes.filter((each) => each.ix === ix).map(({f1, fret}) => f1 * 2 ** (-fret / 12))), 6)
-    ));
-    const plucks = Object.fromEntries(DYNAMICS.map((dynamic, dx) => {
+    const tuning = betweenStrings(openNotes.map((note, ix) => (
+        median(notes.filter((each) => each.ix === ix).map(({f1, fret}) => 12 * Math.log2(f1 / noteFrequency(note + fret))))
+    )));
+    const openFrequency = openNotes.map((note, ix) => rounded(noteFrequency(note + tuning[ix]), 6));
+    const plucks = Object.fromEntries(dynamics.map((dynamic, dx) => {
         const pluckAt = median(places.filter((unused, ix) => targets[ix].dynamic === dx));
-        return [dynamic, {'force': guitar.forces[dynamic], 'pluckAt': rounded(pluckAt)}];
+        return [dynamic, {'force': forces[dynamic], 'pluckAt': rounded(pluckAt)}];
     }));
 
     // What's learned, in the engine's parts. (A curve's level isn't heard - it's re its value at 1 kHz, or its longest waves'.)
@@ -76,12 +78,16 @@ export function main([name = 'gretsch'], context) {
         return rows.map(([at, value]) => [at, rounded(value - zero, 3)]);
     };
     const [drag, internal] = valuesOf(values, 'own').map(Math.exp), strings = valuesOf(values, 'string');
+    const isPlayed = (ix) => notes.some((each) => each.ix === ix);
+    const [factors, slopes] = [0, 1].map((at) => (
+        betweenStrings(openNotes.map((unused, ix) => (isPlayed(ix) ? strings[2 * ix + at] : null)))
+    ));
     const [tilt] = valuesOf(values, 'tilt'), combs = valuesOf(values, 'comb');
     const isolatedQ = openNotes.map((unused, ix) => {
         const {'s': string, modes} = noteModes(base, ix, 0);
         return modes.filter(({direction}) => direction === 'z').map(({frequency, losses}) => {
             const own = drag * Math.sqrt(frequency / 1000) + (string.wound ? internal * 20 / Math.LN10 * losses.internal : 0);
-            const rate = own * Math.exp(strings[2 * ix] + strings[2 * ix + 1] * Math.log2(frequency / 1000));
+            const rate = own * Math.exp(factors[ix] + slopes[ix] * Math.log2(frequency / 1000));
             return [rounded(frequency), rounded(20 / Math.LN10 * Math.PI * frequency / rate)];
         });
     });
@@ -113,13 +119,13 @@ export function main([name = 'gretsch'], context) {
                 'constants': learned({
                     'responseFrequency': [re(curve('frequency'), 1000), '[Hz, dB]'],
                     'responseWavenumber': [re(curve('wavenumber'), 0), '[1/m, dB]'],
-                    'responseTilt': [{'perDoubling': rounded(tilt, 3), 'force': 1, 'frequency': 1000}, 'dB an octave, N, Hz'],
-                    'responseComb': [DYNAMICS.map((dynamic, dx) => [guitar.forces[dynamic], rounded(Math.exp(combs[dx]), 3)]), '[N, -]']
+                    'responseTilt': [{'perDoubling': rounded(tilt, 3), 'force': middleForce, 'frequency': 1000}, 'dB an octave, N, Hz'],
+                    'responseComb': [dynamics.map((dynamic, dx) => [forces[dynamic], rounded(Math.exp(combs[dx]), 3)]), '[N, -]']
                 })
             }
         },
         'player': {
-            'pluckPosition': plucks.mf.pluckAt, 'releaseTime': RELEASE,
+            'pluckPosition': rounded(median(Object.values(plucks).map(({pluckAt}) => pluckAt))), 'releaseTime': RELEASE,
             'releaseAngle': rounded(180 - Math.atan(base.value('pickupInPlaneRatio') / -guitar.inPlaneShare.value) * 180 / Math.PI)
         },
         plucks

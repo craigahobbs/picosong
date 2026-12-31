@@ -1,0 +1,108 @@
+{
+    "about": "the Stratocaster of EGFxSet - what's known of the guitar and its strings, for fit/closedFit.js, which learns the rest from the notes that fit/egfxset.json's split says are for fitting (three pickups', four strings', and 17 frets').",
+    "recording": {
+        "name": "EGFxSet - clean notes",
+        "citation": "H. Pedroza, G. Meza, and I. R. Roman, \"EGFxSet: Electric guitar tones processed through real effects of distortion, modulation, delay and reverb\", Extended Abstracts for the Late-Breaking Demo Session of the 23rd ISMIR Conference, Bengaluru, 2022",
+        "license": "CC BY 4.0",
+        "url": "https://zenodo.org/records/7044411"
+    },
+    "split": "egfxset",
+    "values": {
+        "gauge": {
+            "value": [
+                0.000254,
+                0.00033,
+                0.000432,
+                0.00066,
+                0.000914,
+                0.001168
+            ],
+            "unit": "m",
+            "source": "the default guitar's, a set of 10-46 strings - this guitar's aren't documented"
+        },
+        "length": {
+            "value": [
+                0.649,
+                0.65,
+                0.652,
+                0.651,
+                0.652,
+                0.65
+            ],
+            "unit": "m",
+            "source": "the default guitar's (instruments/strat.json)"
+        },
+        "pickupPosition": {
+            "value": [
+                0.041,
+                0.0405,
+                0.041,
+                0.04217,
+                0.04631,
+                0.04744
+            ],
+            "unit": "m from the saddle",
+            "source": "the first fit's (fit/egfxset-fit.json - the bridge pickup's place under each fitted string, and a held-out string's its neighbours' mean)"
+        },
+        "pickupPositionMiddle": {
+            "value": [
+                0.09768,
+                0.09751,
+                0.09835,
+                0.09903,
+                0.10101,
+                0.1
+            ],
+            "unit": "m from the saddle",
+            "source": "the first fit's (fit/egfxset-fit.json - the middle pickup's place under each fitted string, and a held-out string's its neighbours' mean)"
+        },
+        "pickupPositionNeck": {
+            "value": [
+                0.1565,
+                0.15741,
+                0.15933,
+                0.15817,
+                0.16059,
+                0.16
+            ],
+            "unit": "m from the saddle",
+            "source": "the first fit's (fit/egfxset-fit.json - the neck pickup's place under each fitted string, and a held-out string's its neighbours' mean)"
+        },
+        "bridgeStiffness": {
+            "value": 1000000000000.0,
+            "unit": "N/m",
+            "source": "rigid: the strings' tuning is measured from the notes, with whatever the saddle does to it"
+        },
+        "inPlaneDiameters": {
+            "value": 1.1,
+            "unit": "the string's diameters",
+            "source": "measured from the fitting notes (twoVibrations.js) - the median. By string it's 1.88, 1.60, 1.03, and 0.59 (E4, G3, D3, and E2), which is nearer to one length, 0.5 to 0.7 mm, than to one share of the diameter"
+        },
+        "inPlaneNut": {
+            "value": [
+                0.00035,
+                0.00065,
+                0.00095,
+                0.00104,
+                0.00109,
+                0.00113
+            ],
+            "unit": "m, by string",
+            "source": "measured from the open notes, as inPlaneDiameters is - E4, G3, and E2; the others' are between their neighbors'"
+        },
+        "bridgeInPlaneRatio": {
+            "value": 0.2,
+            "unit": "-",
+            "source": "measured from the notes (twoVibrations.js): below 700 Hz, the lower vibration of a partial fades 0.15 to 0.21 as fast as the other"
+        }
+    },
+    "inPlaneShare": {
+        "value": -0.15,
+        "unit": "the in-plane vibration's strength, re the other's",
+        "source": "the Gretsch's - and the modeled partials ripple as much as this guitar's recorded ones at it, too (closedFit.js prints both)"
+    },
+    "forces": {
+        "mf": 1.8
+    },
+    "forcesSource": "the notes' median, in N (fit/egfxset-fit.json)"
+}

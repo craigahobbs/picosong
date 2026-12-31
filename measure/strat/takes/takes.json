@@ -68,26 +68,48 @@
                 5.73
             ]
         },
+        "the measured guitar without these notes": {
+            "pitch": [
+                6.06,
+                9.63
+            ],
+            "heard": [
+                4.83,
+                7.33
+            ],
+            "attack": [
+                4.63,
+                6.7
+            ],
+            "levels": [
+                3.78,
+                7.09
+            ],
+            "decay": [
+                7.62,
+                15.62
+            ]
+        },
         "the learned guitar": {
             "pitch": [
-                2.62,
+                2.63,
                 8.72
             ],
             "heard": [
-                4.04,
-                6.98
+                4.01,
+                6.91
             ],
             "attack": [
-                4.34,
-                7.93
+                4.3,
+                7.88
             ],
             "levels": [
-                3.2,
-                5.38
+                3.14,
+                5.37
             ],
             "decay": [
-                4.62,
-                7.01
+                4.52,
+                6.97
             ]
         },
         "the modeled guitar": {

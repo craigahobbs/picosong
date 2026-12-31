@@ -10,12 +10,10 @@
 
 import {SR, hannWindow} from '../../dsp.js';
 import {instrumentPath, readInstrument} from '../instrument.js';
-import {parseTake, placeOf} from '../takes.js';
-import {readFileSync, readdirSync} from 'node:fs';
 import {runScript, scriptContext} from '../../script.js';
-import {CACHE_ROOT} from '../pool.js';
 import {describeOwn} from './inharmonicity.js';
 import {median} from './search.js';
+import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
 
 const HOP = 441, WINDOW = 2646, STEP = HOP / SR, START = 0.03, SECONDS = 1.6;
@@ -129,23 +127,23 @@ export const isPair = ({left, leftByOne, 'vibrations': [one, other]}) => (
 
 export function main([name = 'gretsch'], context) {
     const {root: measureRoot, log} = scriptContext(context);
-    const folder = `${measureRoot}/strat/`, guitar = JSON.parse(readFileSync(`${folder}fit/${name}.json`, 'utf8'));
-    const openNotes = readInstrument(instrumentPath('strat')).value('openNote'), source = `${folder}${guitar.folder}/dl`, pairs = [];
-    for (const take of readdirSync(source).map(parseTake).filter((found) => found !== null)) {
-        const [ix, fret] = placeOf(openNotes, take.note), samples = recordingNote(`${source}/${take.file}`, `${CACHE_ROOT}${name}`);
-        const {partials} = describeOwn(samples, take.note), strongest = Math.max(...partials.map(({levels}) => levels[1]));
+    const openNotes = readInstrument(instrumentPath('strat')).value('openNote'), pairs = [];
+    const {'known': {gauge, length}, notes} = readGuitar(`${measureRoot}/strat/`, name, openNotes);
+    for (const {path, cache, note, ix, fret} of notes) {
+        const samples = recordingNote(path, cache), {partials} = describeOwn(samples, note);
+        const strongest = Math.max(...partials.map(({levels}) => levels[1]));
         for (const {'f': frequency} of partials.filter(({levels}) => levels[1] > strongest + HEARD)) {
             const found = twoVibrations(envelopeOf(samples, frequency));
             if (isPair(found)) {
                 const [lower, higher] = [...found.vibrations].sort((one, other) => one.frequency - other.frequency);
-                const longer = (higher.frequency - lower.frequency) / frequency * guitar.values.length.value[ix] * 2 ** (-fret / 12);
+                const longer = (higher.frequency - lower.frequency) / frequency * length[ix] * 2 ** (-fret / 12);
                 pairs.push({ix, fret, frequency, lower, higher, longer});
             }
         }
     }
 
     // How much longer: each string's (m), open, and in its diameters, fretted - its frets' medians'
-    const digits = (value, count) => (value === null ? '-' : value.toFixed(count)), {'value': gauge} = guitar.values.gauge;
+    const digits = (value, count) => (value === null ? '-' : value.toFixed(count));
     log(`${pairs.length} partials whose two vibrations are heard apart`);
     log('| string | open (mm) | fretted (its diameters - its frets\' median) |');
     log('|---|---|---|');

@@ -7,6 +7,7 @@ import {Instrument, instrumentPath, readInstrument} from '../../measure/strat/in
 import {main as auditMain, lossShares} from '../../measure/strat/audit.js';
 import {cpSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {fitPluck, main as plectrumMain} from '../../measure/strat/plectrum.js';
+import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {measureFolder, projectRoot} from './util.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
@@ -23,7 +24,7 @@ process.env.STRAT_CACHE = measureFolder({after}).root;
 process.env.STRAT_WORKERS = '';
 const {'main': experimentsMain} = await import('../../measure/strat/experiments.js');
 const {contactLimits, contactLimitsStatus, 'main': limitsMain} = await import('../../measure/strat/limits.js');
-const {FORCES, 'main': takesMain, measuredHash, parseTake, placeOf} = await import('../../measure/strat/takes.js');
+const {FORCES, 'main': takesMain, measuredHash, measuredWithout, parseTake, placeOf} = await import('../../measure/strat/takes.js');
 
 
 // A folder's JSON file, read and written
@@ -183,7 +184,15 @@ test('takes', async (context) => {
     // Its next note is moved to its pitch, and it's nearer than another guitar's note
     assert.equal(rows['the next real note'].pitch[0] < 1, true);
     assert.equal(rows['the next real note'].heard[0] < rows['the measured guitar'].heard[0], true);
-    assert.equal(folder.lines.length, 8);
+    assert.equal(folder.lines.length, 9);
+
+    // The measured guitar without a note plays the others as it did, and that one from the notes beside it
+    await instrumentsLoad(['electricGuitar']);
+    const measured = instrumentGet('electricGuitar'), without = measuredWithout(measured, new Set([60]));
+    const partialsOf = (guitar, note) => guitar.data.notes[note - guitar.data.low][2];
+    assert.deepEqual(partialsOf(without, 61).slice(0, 2), partialsOf(measured, 61).slice(0, 2));
+    const [level, below, above] = [partialsOf(without, 60)[1], partialsOf(measured, 59)[1], partialsOf(measured, 61)[1]];
+    assert.equal(Math.abs(level - (below + above) / 2) <= 0.5, true);
 
     // The committed record's measured guitar is the library's - if it isn't, run takes.js again
     assert.equal(JSON.parse(readFileSync(join(projectRoot, 'measure/strat/takes/takes.json'), 'utf-8')).measured, await measuredHash());
