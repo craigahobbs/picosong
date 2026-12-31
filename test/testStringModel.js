@@ -1005,7 +1005,7 @@ test('renderNote, the learned response', () => {
 });
 
 
-test('renderNote, the body', () => {
+test('renderNote, the body and the knock', () => {
     // What a body adds to a note: its resonances, each at its own frequency, fading at its own rate, whatever the note is
     const values = {'bodyResonances': [[200, 100, 0], [1500, 200, -6]], 'bodyKick': {'perDoubling': 0, 'force': 1}};
     const free = {'neck': false, 'nut': false, 'tensionModulation': false, 'pickupNonlinearity': false};
@@ -1036,6 +1036,19 @@ test('renderNote, the body', () => {
     near(pushed({'force': 2}) - pushed({'force': 1}), 20 * Math.log10(2));
     near(pushed({'force': 2}, {'bodyKick': {'perDoubling': 3, 'force': 1}}) - pushed({'force': 1}), 20 * Math.log10(2) + 3);
     near(pushed({'force': 1, 'pluckAt': vibrating / 2}) - pushed({'force': 1, 'pluckAt': vibrating / 10}), 20 * Math.log10(5 / 9));
+
+    // The knock is the same, with its own - and resonances that are near each other, and as far apart, aren't a pulse: over the first
+    // tenth of a second, which is four of their periods, no moment is much louder than the rest
+    const hard = {'force': 2, 'seconds': 0.5, 'refuse': false};
+    const note = (parts, more) => renderNote(switched({...free, ...parts}, more), 2, 5, null, hard);
+    const knock = {'knockResonances': values.bodyResonances, 'knockKick': values.bodyKick};
+    assert.deepEqual(note({'knock': true}, knock).samples, note({'body': true}, values).samples);
+    const many = Array.from({'length': 100}, (unused, ix) => [2000 + 40 * ix, 1, 0]), [plain, noisy] = [false, true].map((isNoisy) => (
+        note({'knock': isNoisy}, {...knock, 'knockResonances': many}).samples
+    ));
+    const burst = noisy.map((value, tx) => value - plain[tx]).slice(0, 4410);
+    const loudest = burst.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+    assert.equal(loudest / rms(burst) < 4.5, true, `${loudest / rms(burst)}`);
 });
 
 

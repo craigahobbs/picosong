@@ -50,7 +50,7 @@ test('noteCost', () => {
     };
     const target = targetOf({
         samples, place, 'description': describeOwn(samples, 55), 'dynamic': 1, 'force': 1.8, 'ix': 3,
-        'body': [[[170, 210]], [[1000, 190], [1030, 190]]]
+        'body': [[[170, 210]], [[1000, 190], [1030, 190]]], 'knock': [[[2000, 700]]]
     });
     const values = startValues().map((value, ix) => value + 0.2 * Math.sin(ix)), gradient = new Float64Array(COUNT);
     const {cost, ...errors} = noteCost(target, values, 0.1, gradient);
@@ -65,8 +65,9 @@ test('noteCost', () => {
     const sizeOf = (all) => all.reduce((sum, value) => sum + Math.abs(value), 0);
     assert.equal(sizeOf(slopes) > 10, true);
     assert.equal(sizeOf(slopes.map((slope, ix) => slope - gradient[ix])) < 0.06 * sizeOf(slopes), true);
-    const isBody = slopes.map((slope, ix) => (ix < COUNT - 41 ? 0 : slope));
-    assert.equal(isBody.filter((slope) => slope !== 0).length, 3);
+    // (the body's two groups, and the knock's one - and how much louder each is at a harder pluck)
+    const isRinging = slopes.map((slope, ix) => (ix < COUNT - 66 ? 0 : slope));
+    assert.equal(isRinging.filter((slope) => slope !== 0).length, 5);
     assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
 
     // A partial that's gone at once has a rate that's as good as gone

@@ -10,6 +10,7 @@ import {knotsOf, noteCost, targetOf, trainGuitar, valuesOf} from './closed.js';
 import {mean, noteFrequency} from '../../dsp.js';
 import {median, quantile} from './search.js';
 import {runScript, scriptContext} from '../../script.js';
+import {KNOCK} from './body.js';
 import {noteModes} from '../../../lib/instruments/stringModel.js';
 import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
@@ -47,7 +48,7 @@ export function main([name = 'gretsch'], context) {
             'internal': string.wound ? normal.map(({losses}) => 20 / Math.LN10 * losses.internal) : []
         };
         const pluck = {'force': forces[dynamic] / middleForce, 'dynamic': dynamics.indexOf(dynamic)};
-        const target = targetOf({samples, description, ix, place, body, ...pluck});
+        const target = targetOf({samples, description, ix, place, body, 'knock': KNOCK, ...pluck});
         notes.push({ix, fret, 'f1': description.f1, target});
     }
     const targets = notes.map(({target}) => target), {values, places} = trainGuitar(targets);
@@ -74,14 +75,17 @@ export function main([name = 'gretsch'], context) {
     ));
     const [tilt] = valuesOf(values, 'tilt'), combs = valuesOf(values, 'comb');
 
-    // The body's resonances - each one's level re the wave that the pluck launches, F / Z (a partial is re 2 F / (pi Z)), and re what
-    // the response's curves are re
-    const [kick] = valuesOf(values, 'kick'), levels = valuesOf(values, 'body');
+    // What rings beside the string - each resonance's level re the wave that the pluck launches, F / Z (a partial is re 2 F / (pi Z)),
+    // and re what the response's curves are re
     const between = 20 * Math.log10(2 / Math.PI) -
         nearestTo(curve('frequency'), 1000)[1] - nearestTo(curve('wavenumber'), 12)[1];
-    const resonances = body.flatMap((group, ix) => group.map(([frequency, rate]) => (
-        [frequency, rate, rounded(levels[ix] + between, 3)]
-    )));
+    const ringing = (id, groups, kick) => {
+        const levels = valuesOf(values, id), more = {'perDoubling': rounded(valuesOf(values, 'kick')[kick], 3), 'force': middleForce};
+        const resonances = groups.flatMap((group, ix) => (
+            group.map(([frequency, rate]) => [frequency, rate, rounded(levels[ix] + between, 3)])
+        ));
+        return learned({[`${id}Resonances`]: [resonances, '[Hz, dB/s, dB re the pluck\'s wave]'], [`${id}Kick`]: [more, 'dB, N']});
+    };
     const isolatedQ = openNotes.map((unused, ix) => {
         const {'s': string, modes} = noteModes(base, ix, 0);
         return modes.filter(({direction}) => direction === 'z').map(({frequency, losses}) => {
@@ -124,13 +128,12 @@ export function main([name = 'gretsch'], context) {
             },
             ...(body.length === 0 ? {} : {
                 'body': {
-                    'on': true, 'about': 'the body\'s own ringing as a string is let go, learned',
-                    'constants': learned({
-                        'bodyResonances': [resonances, '[Hz, dB/s, dB re the pluck\'s wave]'],
-                        'bodyKick': [{'perDoubling': rounded(kick, 3), 'force': middleForce}, 'dB, N']
-                    })
+                    'on': true, 'about': 'the body\'s own ringing as a string is let go, learned', 'constants': ringing('body', body, 0)
                 }
-            })
+            }),
+            'knock': {
+                'on': true, 'about': 'the burst of noise that a hard pluck starts with, learned', 'constants': ringing('knock', KNOCK, 1)
+            }
         },
         'player': {
             'pluckPosition': rounded(median(Object.values(plucks).map(({pluckAt}) => pluckAt))), 'releaseTime': RELEASE,

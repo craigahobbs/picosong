@@ -78,6 +78,11 @@ export function denseResonances({from, to, apart, rate} = DENSE) {
     return [...Map.groupBy(all, ([frequency]) => Math.round(3 * Math.log2(frequency / 1000))).values()];
 }
 
+// The knock - the burst of noise that a hard pluck starts with, on every instrument that was recorded. It's heard between a high note's
+// partials, and it's even across them. (Its fade is measured between them, from 1.5 to 7 kHz, over its first 16 ms: 825 to 940 dB/s on
+// the archtop's loudest notes, and slower on the bass's. The fits are as near at any from 500 to 900)
+export const KNOCK = denseResonances({'from': 200, 'to': 9500, 'apart': 40, 'rate': 700});
+
 export function main([name], context) {
     const {root, log} = scriptContext(context), folder = `${root}/strat/`, {guitar, notes} = readGuitar(folder, name, null);
     const loud = Object.keys(guitar.forces).slice(-2);
