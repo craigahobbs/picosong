@@ -93,12 +93,13 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 3. **Explain what was learned.** Split the learned decay by the string's mass, tension, and length, and by frequency: a drag along the
    string goes as one over its mass, and an end's loss as its tension over its length. (The lead is below.) Learn the attack from
    what changes between takes of one note - no one needs to publish a pick's release first.
-4. **Prove that it's general, early** - done, on an electric bass (`fit/growlybass.json`; `fit/README.md`, "A bass"). It took a file
-   of its own, and no new physics. What was the guitars' in the tool was its ranges (its curves began at 75 Hz, and a note had 60
-   partials), three dynamics, and one pickup - and how a string's stretch was measured, which was wrong for some of the guitars'
-   notes, too. On notes that neither has heard, the learned bass is nearer than the library's by every median but the pitch's (6.8
-   dB as it's heard, against 8.4; two real plucks are 4.5 apart). What it doesn't have is what a hard-played bass does: its string
-   chatters, on some frets more than others.
+4. **Prove that it's general, early** - done, on an electric bass (`fit/growlybass.json`; `fit/README.md`, "A bass"). It took a
+   file of its own, and no new physics. What was the guitars' in the tool was its ranges (its curves began at 75 Hz, and a note
+   had 60 partials), three dynamics, and one pickup - and how a string's stretch was measured, which was wrong for some of the
+   guitars' notes, too. On notes that neither has heard, the learned bass is nearer than the library's by every median but the
+   pitch's (6.8 dB as it's heard, against 8.4; two real plucks are 4.5 apart). What it doesn't have is the real bass's
+   variation, and the exact harmonics that its fretted notes start with, whose cause isn't known. (Neither the frets nor a
+   finger's press is it - `fit/README.md`, "What didn't help".)
 5. **Judge music, not only notes.** What a recorded note can't do is a model's advantage: a ringing string plucked again,
    slides, bends, mutes, and chords. Compare with real played phrases - freely licensed ones are still to be found.
 6. **Then widen**: the acoustic guitar and the piano (a body's response), the mallets and the drums, and then the bowed and the

@@ -446,15 +446,15 @@ learned from (the median / the 90th percentile):
 - *A string has one stretch* (`noteStretches`). One note's own measurement missed on about a fifth of the Gretsch's notes, half of
   the Stratocaster's, and most of the bass's, and put the note's upper partials in the wrong places. A string's notes agree on
   theirs. It was worth little on the guitars: 0.1 dB as they're heard, or less.
-- *Its string chatters.* On some frets - the 5th and the 8th of the E string at nearly any dynamic, and the G string's from the 11th
-  up at most but the softest - a note's upper partials start at exact harmonics, often 10 to 30 dB over the string's own stretched
-  places (by 1.8 s they're even), and many such notes start flat, by up to 32 cents. A note's partials' levels have no pluck's comb in them, so the place that it
-  was plucked is anyone's guess (6.7 to 7.1 dB, from 3 to 22 cm), its upper partials waver three to six times as much as the modeled
-  ones, and two of its plucks are 4.5 dB apart.
+- *Its fretted notes have harmonics that a stiff string doesn't.* On some frets - the 5th and the 8th of the E string at nearly
+  any dynamic, and the G string's from the 11th up at most but the softest - a note's upper partials start at exact harmonics,
+  often 10 to 30 dB over the string's own stretched places (by 1.8 s they're even), and many such notes start flat, by up to 32
+  cents. The open E string's don't. A note's partials' levels have no pluck's comb in them, so the place that it was plucked is
+  anyone's guess (6.7 to 7.1 dB, from 3 to 22 cm), its upper partials waver three to six times as much as the modeled ones, and
+  two of its plucks are 4.5 dB apart. What makes them isn't known.
 - *It isn't the frets ahead of the finger*: with them on, from 2 to 16 N and at two heights, the harmonics are never over the
-  string's own places (by the median), and the notes are nearly always further. *It may be the string's own fret*: a string that runs on to a finger 18 mm
-  behind its fret, and rests on the fret, has them (10 to 18 dB over, at 3 and 6 N, on A1). It doesn't start flat, and it isn't
-  nearer as it's heard. A finger presses the string onto its fret, too, and the engine has no such force. That's what to try next.
+  string's own places (by the median), and the notes are nearly always further. *Nor is it a finger's press on the string's own
+  fret*, which explains the flat start and not the harmonics ("What didn't help").
 - *The ff takes are clipped* - up to 255 samples of one are at full scale.
 
 **Where the rest of the error is** (what was recorded of each note, put in the closed form's place - the fitting notes' median, in dB
@@ -546,6 +546,20 @@ And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away
   extra is). It makes most of the Gretsch's, and neither guitar is nearer as it's heard. The engine adds the distortion after the
   learned response, and not before it, as a pickup does; in its order, the Gretsch is 0.1 dB nearer as it's heard, and the
   Stratocaster 0.2 further.
+- *A finger's press*, for the bass's exact harmonics, its flat starts, and its plucks' differences (2026-12-31). The string runs on to a
+  finger 8 or 18 mm behind its fret, and is pressed onto the fret by a force: its end lifts when the string pulls harder than that, and
+  slides in its plane when friction (0.2) doesn't hold it. A string that's free of its fret is as long as from the bridge to the
+  finger, so it's flat, and it starts flat as the recordings do: A1 at p by 22, 22, 11, and 2 cents at 50, 100, 200, and 400 ms (0.6 N,
+  18 mm), where the recordings are 17, 10, 2, and 1. But its harmonics aren't theirs - at such presses, they're under the string's own
+  places, where the recordings' are 14 dB over. And no press is nearer as it's heard: over the 32 fretted notes that the bass was
+  fitted to, a press of 0.6 of the pluck's force is 6.83 dB, and none is 6.76 (its pitch is nearer: 2.3 cents, from 2.9). A press for
+  each fret, chosen on half of its takes, is 6.63 on the other half, from 6.87 - and a pluck's place chosen so is 6.59, so it's the
+  choosing. It does make two plucks as different as real ones are (4.95 dB, at 0.4 and 0.9 of the pluck's force, from 2.6), as
+  anything that varies enough would. Without the learned `responseComb`, the press is worth 0.35 dB (7.44 to 7.09), so a part of what
+  was learned there may be the press's.
+  To try anything that drives a string's modes as they ring, put `responseComb` in the note's start, and `responseFrequency` in a
+  filter of its sound: as gains of the modes, they're only right for a string that rings freely (a mode that's plucked at its node is
+  silent until something drives it, and its gain is in the thousands).
 
 **What's seen, and not modeled**: the Gretsch's loud notes start 4 to 9 cents sharp, on each partial from the first to the seventh,
 where the modeled ones start 2, and they lose most of it in 20 ms - as if the string is stretched by more than its later glide
