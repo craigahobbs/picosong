@@ -342,3 +342,49 @@ own: before it plays in a song, its limits are computed (`../limits.js`).
 Its parts: `notes.js` (a note of the model, the recording, or the library, described), `pool.js` (the workers and
 the cache), `loss.js` (each stage's loss, in thresholds), `search.js` (the bounded searches), `inharmonicity.js`
 (a recording's measured inharmonicity).
+
+## The second fit: learned, in closed form
+
+`node fit/closedFit.js [name]` fits a guitar to its recorded notes in 36 seconds on one core, and writes it as a preset
+(`../instruments/presets/gretsch.json`). It's another kind of fit than the first, by `../PLAN.md`'s direction: what the engine
+doesn't know is **learned**, and is labelled so - it isn't a choice within a published range, and what physics it stands for is
+still to be said. The guitar is Karoryfer Samples' Gretsch Anniversary (CC0; `gretsch.json` has what's known of it). It's fitted
+to 282 of its plucked notes (`../gretsch/urls.txt`), and judged on the 48 at every third pitch (`../takes.js`), which nothing of
+it was fitted to or chosen by.
+
+**How.** A pluck that touches no fret leaves the string ringing in its modes, so a note is known without rendering it
+(`closed.js`): each partial's level is the pluck's comb, the pickup's, and a response, and it fades at its own rate. The ear
+model's bands are computed from the partials, and the cost is the yardstick's, with its gradient. The bands matter: a fit to the
+measured partials alone hears only those that were strong enough to measure, and so its guitar was too bright, and faded too
+slowly.
+
+**What's learned**, each in a part of the engine:
+
+| | the engine's part | what it came to |
+|---|---|---|
+| a response by frequency | `response` (`responseFrequency`) | one curve does for every string, fret, and dynamic: within about 3 dB from 90 Hz to 3 kHz, and falling above 6. A brightness of each string's own didn't help |
+| a response by wavenumber | `response` (`responseWavenumber`) | the shorter the wave, the weaker: 9 dB down at 48/m, 17 at 96, and 38 at 192 - why a thick string is darker at the same pitch |
+| a tilt by the pluck's force | `response` (`responseTilt`) | about 2 dB an octave for each doubling of the force |
+| what's left of a mode that's plucked at its node | `response` (`responseComb`) | little at p and mf, and about half at f. **Not explained** |
+| each string's own loss | `measuredLoss` | a drag (as the root of the frequency), and the wound strings' internal loss, with a factor for each string |
+| the ends' loss | `bridge` (`bridgeTable`) | a conductance by frequency |
+
+**The two vibrations.** `node fit/twoVibrations.js` measures each partial as two (ESPRIT): one toward the body, and one in the
+strings' plane, a few tenths of a hertz lower, which beat. A fretted string is longer in its plane by 0.75 of its diameter, on
+every string (their medians are 0.6 to 1.1), and an open one by about a millimetre: the fret or the nut holds its underside. That's
+`inPlaneEnd`. Below 700 Hz, the in-plane one fades a quarter as fast. The modeled partials ripple as much as the recorded ones
+at the median (0.65 dB, against 0.62), and the most rippled don't yet (1.4, against 2.9 at the 90th percentile).
+
+**What didn't help** - don't try these again without a new reason:
+
+- *Dead spots* - a string that fades fast where the neck has a mode. The Stratocaster's strings don't agree at the same fret and
+  frequency (a correlation of 0.13 at most). What's left of a fade goes with its string (0.4, between frets and partials beside
+  each other).
+- *A pick that's still moving as it lets go*: 5.7 dB as it's heard, where a pick that lets go at rest is 3.6.
+- *A pluck's knock* is worth 0.15 dB.
+- *The frets' contact*, for the loud notes' washed-out comb: it helps at 2.9 N with the pluck held at 12 cm, and a harder contact
+  is worse. With its curves, it's the learned `responseComb` instead.
+
+**What's seen, and not modeled**: a loud note makes the open strings ring - below 400 Hz, three quarters of the peaks that aren't
+a note's own are within 10 cents of an open string's partial (by chance, 8%). And each fret has its own pitch, which would take the
+pitch's error to 1.8 cents.

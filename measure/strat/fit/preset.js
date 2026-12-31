@@ -1,6 +1,8 @@
 // A fitted preset as an instrument (instruments/presets/<name>.json - fit.js writes it): its base instrument's spec
 // with the preset's values over it, and its player's typical gesture. It's labelled fitted, with its recording named
-// (its "label") - the base instrument's own values, each with its source, are untouched.
+// (its "label") - the base instrument's own values, each with its source, are untouched. A learned preset (closedFit.js writes
+// it) switches parts of the base instrument off, and has parts of its own; its values may be outside the ranges that the base
+// instrument's are validated in ("unvalidated"), and its "plucks" are each dynamic's.
 //
 // usage: node fit/preset.js [name] -> the preset's label, and a note of it rendered (a check that it plays)
 
@@ -15,17 +17,22 @@ export function presetPath(name) {
 
 // -> {preset, instrument}: the preset's file, and its instrument (the frets off - the main model; its notes aren't
 // refused by the base instrument's contact limits, which aren't its own)
-export function readPreset(name) {
-    const preset = JSON.parse(readFileSync(presetPath(name), 'utf8'));
+export function readPreset(name, path = presetPath(name)) {
+    const preset = JSON.parse(readFileSync(path, 'utf8'));
     const spec = structuredClone(readSpec(instrumentPath(preset.base)));
     spec.name = preset.name;
     // (the strings' tuning - a constant that the base instrument doesn't state)
     spec.parts.strings.constants.openFrequency ??= {
         'value': preset.overrides.openFrequency, 'unit': 'Hz', 'status': 'chosen', 'source': preset.label
     };
+    // (the parts that it adds, and the constants that it adds to a part)
+    for (const [partName, part] of Object.entries(preset.parts ?? {})) {
+        spec.parts[partName] = {...spec.parts[partName], ...part, 'constants': {...spec.parts[partName]?.constants, ...part.constants}};
+    }
     for (const id of ['contactLimit', 'contactLimitPlayed', 'contactLimitGesture']) { delete spec.parts.frets.constants[id]; }
     const {pluckPosition, releaseTime, releaseAngle} = preset.player;
-    return {preset, 'instrument': new Instrument(spec, {...preset.overrides, pluckPosition, releaseTime, releaseAngle})};
+    const overrides = {...preset.overrides, pluckPosition, releaseTime, releaseAngle};
+    return {preset, 'instrument': new Instrument(spec, overrides, preset.off, [], preset.unvalidated)};
 }
 
 export function main([name = 'egfxset'], context) {

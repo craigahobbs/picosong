@@ -3,10 +3,11 @@
 
 import {
     bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, contactLimitOf, contactResolution, decimate,
-    fretObstacles, handRatio, magnetDeflection,
+    fretObstacles, handRatio, inPlaneExtension, magnetDeflection,
     magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
-    renderNote, stoppedEndRate, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing,
+    renderNote, responseGain,
+    stoppedEndRate, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing,
     zenerAngle
 } from '../lib/instruments/stringModel.js';
 import {strict as assert} from 'node:assert';
@@ -901,6 +902,74 @@ test('noteModes, the stopped end', () => {
     // Its loss is one of the modes' losses (lossOnly)
     const only = noteModes(inst, 2, 4, {'lossOnly': 'stop'}).modes;
     assert.equal(only.every((mode, mx) => mode.sigma === fretted[mx].losses.stop), true);
+});
+
+
+test('noteModes, the in-plane end', () => {
+    // A string is longer in its plane - a fretted one by its diameters, and an open one by its nut's length
+    const values = {'inPlaneDiameters': 0.75, 'inPlaneNut': [0.0004, 0.0007, 0.0009, 0.001, 0.0009, 0.0012]};
+    const longer = switched({'inPlaneEnd': true}, values);
+    assert.equal(inPlaneExtension(longer, 2, 4), 0.75 * data.values.gauge[2]);
+    assert.equal(inPlaneExtension(longer, 2, 0), 0.0009);
+
+    // Its modes there are lower by that share of its length (a stiff string's by a little more), and the others are as they were
+    const directions = (model, fret) => ['z', 'y'].map((direction) => (
+        noteModes(model, 2, fret, {'noShift': true}).modes.filter((mode) => mode.direction === direction)
+    ));
+    for (const fret of [0, 4]) {
+        const [normal, inPlane] = directions(longer, fret), [normalBefore] = directions(inst, fret);
+        assert.deepEqual(normal, normalBefore);
+        const share = inPlaneExtension(longer, 2, fret) / noteModes(longer, 2, fret).L;
+        inPlane.slice(0, 10).forEach((mode, mx) => {
+            const lower = 1 - mode.frequency / normal[mx].frequency;
+            assert.equal(lower > 0.99 * share && lower < 1.1 * share, true);
+            assert.equal(Math.abs(mode.k * (1 + share) / normal[mx].k - 1) < 1e-12, true);
+        });
+    }
+
+    // The bridge may take less of the in-plane vibration
+    const [normalLess, inPlaneLess] = directions(modelValues(unlimited, {'bridgeInPlaneRatio': 0.25}), 4);
+    const [normal, inPlane] = directions(inst, 4);
+    assert.deepEqual(normalLess, normal);
+    inPlaneLess.forEach((mode, mx) => {
+        assert.equal(Math.abs(mode.losses.bridge - 0.25 * inPlane[mx].losses.bridge) < 1e-12, true);
+    });
+});
+
+
+test('renderNote, the learned response', () => {
+    // A curve of the frequency and one of the wavenumber, each between its rows, in dB
+    const response = {
+        'responseFrequency': [[100, 0], [1000, 10], [2000, 0]], 'responseWavenumber': [[10, 0], [100, 0], [200, -20]],
+        'responseTilt': {'perDoubling': 2, 'force': 1, 'frequency': 1000}, 'responseComb': [[1, 0], [3, 0.4]]
+    };
+    const learned = switched({'response': true}, response);
+    const uncombed = switched({'response': true}, {...response, 'responseComb': [[1, 0]]});
+    const decibels = (mode, force) => 20 * Math.log10(responseGain(uncombed, {'k': 10, ...mode}, force, 1));
+    const near = (actual, expected) => assert.equal(Math.abs(actual - expected) < 1e-9, true, `${actual} isn't ${expected}`);
+    near(decibels({'frequency': 1000}, 1), 10);
+    near(decibels({'frequency': 1000, 'k': 200}, 1), -10);
+
+    // Each doubling of the force tilts it, about a frequency
+    near(decibels({'frequency': 2000}, 2) - decibels({'frequency': 2000}, 1), 2);
+    near(decibels({'frequency': 500}, 1) - decibels({'frequency': 500}, 0.5), -2);
+
+    // A mode that's plucked at its node: nothing of it is left at a soft pluck, and a share of it at a hard one
+    near(0.001 * responseGain(learned, {'frequency': 100, 'k': 10}, 1, 0.001), 0.001);
+    const hard = responseGain(learned, {'frequency': 1000, 'k': 10}, 3, 0.001) / 10 ** (10 / 20);
+    near(0.001 * hard, Math.hypot(0.001, 0.4));
+
+    // A note through a response that's flat is as it was - and louder by its level
+    const flat = (level) => {
+        const linear = {'tensionModulation': false, 'pickupNonlinearity': false, 'response': true};
+        const curves = {'responseFrequency': [[100, level]], 'responseWavenumber': [[10, 0]], 'responseComb': [[1, 0]]};
+        return renderNote(switched(linear, {...response, ...curves}), 2, 5, null, {'force': 1, 'seconds': 0.05}).samples;
+    };
+    const without = renderNote(
+        switched({'tensionModulation': false, 'pickupNonlinearity': false}), 2, 5, null, {'force': 1, 'seconds': 0.05}
+    ).samples;
+    assert.deepEqual(flat(0), without);
+    assert.equal(Math.abs(rms(flat(20)) / rms(without) - 10) < 1e-3, true);
 });
 
 

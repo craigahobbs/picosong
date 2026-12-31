@@ -114,7 +114,9 @@ Versilian Community Sample Library's, Karoryfer Samples', VSCO 2 Community Editi
 The modeled electric guitar (`strat/`) was once scored against EGFxSet's clean notes (Hegel Pedroza, Gerardo Meza, and
 Iran R. Roman, ISMIR 2022 - https://zenodo.org/records/7044411 - CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) - no longer. A preset
 is fitted to them (`strat/fit/` - their measurements, `strat/fit/egfxset*.json`, and the preset,
-`strat/instruments/presets/egfxset.json`), and nothing of them is in `lib/instruments/`.
+`strat/instruments/presets/egfxset.json`), and nothing of them is in `lib/instruments/`. Another is learned from Karoryfer Samples'
+Black And Green Guitars' Gretsch (CC0 - https://github.com/sfzinstruments/karoryfer.black-and-green-guitars; `strat/fit/gretsch.json`,
+and the preset, `strat/instruments/presets/gretsch.json`), and it isn't in `lib/instruments/`, either.
 
 The bars' scoring references (`bars/references.json` - measured auditory-spectrum profiles, for scoring only; nothing of
 them is in `lib/instruments/`) include eleven notes of pjcohen's "Celesta" pack on Freesound

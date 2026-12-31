@@ -163,6 +163,13 @@ test('takes', async (context) => {
         writePcm24(join(folder.root, `strat/takes/dl/twang_e5_mf_rr${index + 1}.wav`), samples.map((value) => 0.9 * value / peak), 44100);
     });
     writeFileSync(join(folder.root, 'strat/takes/dl/readme.txt'), '');
+
+    // Its next note, and one on another string
+    for (const [file, ix, fret] of [['twang_f5_mf_rr1.wav', 0, 1], ['twang_b4_mf_rr1.wav', 1, 0]]) {
+        const {samples} = renderNote(strat, ix, fret, null, {'force': FORCES.mf, 'seconds': 3.4, 'refuse': false});
+        const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+        writePcm24(join(folder.root, `strat/gretsch/dl/${file}`), samples.map((value) => 0.9 * value / peak), 44100);
+    }
     await takesMain([], folder);
     const {notes, rows} = readJSON(folder, 'takes/takes.json');
     assert.equal(notes, 1);
@@ -170,8 +177,13 @@ test('takes', async (context) => {
         assert.equal(rows['take against take'][name][0] < 0.5, true, name);
         assert.equal(rows['the modeled guitar'][name][0] < 0.5, true, name);
         assert.equal(rows['the measured guitar'][name][0] > 2, true, name);
+        assert.equal(rows['the learned guitar'][name][0] > 2, true, name);
     }
-    assert.equal(folder.lines.length, 6);
+
+    // Its next note is moved to its pitch, and it's nearer than another guitar's note
+    assert.equal(rows['the next real note'].pitch[0] < 1, true);
+    assert.equal(rows['the next real note'].heard[0] < rows['the measured guitar'].heard[0], true);
+    assert.equal(folder.lines.length, 8);
 
     // The committed record's measured guitar is the library's - if it isn't, run takes.js again
     assert.equal(JSON.parse(readFileSync(join(projectRoot, 'measure/strat/takes/takes.json'), 'utf-8')).measured, await measuredHash());

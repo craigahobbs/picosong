@@ -1,4 +1,5 @@
-import {SR, peakNear, spectrum} from '../../dsp.js';
+import {SR, noteFrequency, peakNear, spectrum} from '../../dsp.js';
+import {describe} from '../describe.js';
 
 // A note's inharmonicity, measured: its partials' frequencies (each the peak near where the last ones put it, in a long
 // window after the attack - 0.15 to 1.1 s, by when a pluck's glide has mostly settled), and the fit of
@@ -26,4 +27,16 @@ function fitB(found) {
     xs.forEach((value, ix) => { sxy += (value - mx) * (ys[ix] - my); sxx += (value - mx) ** 2; });
     const slope = sxy / sxx;
     return Math.max(0, slope / (1 - slope));
+}
+
+// A string's partials, by its fundamental and its inharmonicity - as describe.js takes a note's modes
+const PARTIALS = 60, INHARMONICITY = 5e-5, INHARMONICITY_MOST = 0.0015;
+const partialsOf = (f1, stretch) => Array.from({'length': PARTIALS}, (unused, ix) => (
+    {'n': ix + 1, 'direction': 'z', 'frequency': (ix + 1) * f1 * Math.sqrt((1 + stretch * (ix + 1) ** 2) / (1 + stretch))}
+));
+
+// A recorded note, described at its own partials: it's found near its note's pitch, and its inharmonicity is measured
+export function describeOwn(samples, note) {
+    const {f1} = describe(samples, partialsOf(noteFrequency(note), INHARMONICITY)), stretch = measuredB(samples, f1);
+    return describe(samples, partialsOf(f1, stretch !== null && stretch < INHARMONICITY_MOST ? stretch : INHARMONICITY));
 }

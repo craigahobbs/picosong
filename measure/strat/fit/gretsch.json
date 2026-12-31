@@ -1,0 +1,58 @@
+{
+    "about": "the Gretsch Anniversary of Karoryfer Samples' Black And Green Guitars - what's known of the guitar and its strings, for fit/closedFit.js, which learns the rest from its notes. The notes at every third pitch, which the goal is measured on (takes/urls.txt), aren't among those that it's fitted to (gretsch/urls.txt).",
+    "recording": {
+        "name": "Black And Green Guitars - the Gretsch Anniversary (\"green\"), plucked",
+        "citation": "Karoryfer Samples",
+        "license": "CC0",
+        "url": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars"
+    },
+    "folder": "gretsch",
+    "values": {
+        "gauge": {
+            "value": [0.000279, 0.000356, 0.000457, 0.000711, 0.000965, 0.001245],
+            "unit": "m",
+            "source": "a set of 11-49 strings: each string's inharmonicity, measured from its notes, is that of the set's gauge at this scale"
+        },
+        "length": {
+            "value": [0.625, 0.625, 0.625, 0.625, 0.625, 0.625],
+            "unit": "m",
+            "source": "the maker's: 24.6 in"
+        },
+        "pickupPosition": {
+            "value": [0.046, 0.046, 0.046, 0.046, 0.046, 0.046],
+            "unit": "m from the saddle",
+            "source": "the bridge pickup's - the place whose fit is nearest (heard: 3.36 dB, against 3.48 at 42 mm and 3.59 at 50). A humbucker's two coils aren't told apart: what they do is in the learned response"
+        },
+        "bridgeStiffness": {
+            "value": 1e12,
+            "unit": "N/m",
+            "source": "rigid: the strings' tuning is measured from the notes, with whatever the saddle does to it"
+        },
+        "inPlaneDiameters": {
+            "value": 0.75,
+            "unit": "the string's diameters",
+            "source": "measured from the notes: a partial's two vibrations are apart by what a string that's longer in its plane by 0.6 to 1.2 of its diameters has, on every string (the median of each fretted note's - twoVibrations.js)"
+        },
+        "inPlaneNut": {
+            "value": [0.00095, 0.00073, 0.00095, 0.00103, 0.00095, 0.00095],
+            "unit": "m, by string",
+            "source": "measured from the open notes, as inPlaneDiameters is - B3, D3, and A2. The other three open notes are the goal's, so theirs is those three's median"
+        },
+        "bridgeInPlaneRatio": {
+            "value": 0.25,
+            "unit": "-",
+            "source": "measured from the notes (twoVibrations.js): below 700 Hz, where the ends take most of a partial, its lower vibration (the in-plane one) fades a quarter as fast as the other. (The fit is as near at any ratio from 0.1 to 1.)"
+        }
+    },
+    "inPlaneShare": {
+        "value": -0.15,
+        "unit": "the in-plane vibration's strength, re the other's",
+        "source": "the strength at which the modeled partials ripple as much as the recorded ones - 0.65 dB, against 0.62 (0.45 at -0.1, and 0.84 at -0.2); closedFit.js prints both"
+    },
+    "forces": {
+        "p": 1.0,
+        "mf": 1.8,
+        "f": 2.9
+    },
+    "forcesSource": "a real player's, in N (takes.js's FORCES)"
+}

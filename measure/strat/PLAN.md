@@ -34,8 +34,14 @@ measures the goal with it, on 48 notes of the Gretsch (`takes/takes.json` - the 
 | | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
 |---|---|---|---|---|---|
 | two plucks of one real note (the goal) | 0.6 / 1.9 | 1.8 / 3.8 | 1.6 / 4.4 | 1.6 / 4.0 | 1.4 / 4.7 |
+| the next real note on its string, moved to its pitch | 0.6 / 4.6 | 4.2 / 6.4 | 3.8 / 7.0 | 3.5 / 5.9 | 4.9 / 8.5 |
 | picosong's measured guitar (the row to beat) | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 |
+| the learned guitar (`fit/closedFit.js`), fitted to its other notes | 2.6 / 8.7 | 4.0 / 7.0 | 4.3 / 7.9 | 3.2 / 5.4 | 4.6 / 7.0 |
 | the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 |
+
+The measured guitar's row is of the very notes that it was measured from, and the learned guitar's is of notes that it never
+heard. The next real note's row says what that's worth: the learned guitar is as near to a note as the same guitar's next note on
+the string is. That isn't the bar, which is still the measured guitar's row.
 
 And on the Stratocaster (EGFxSet, 121 of the notes that its preset wasn't fitted to; it has one take of each note, so it has no
 row for two plucks):
@@ -58,7 +64,9 @@ row for two plucks):
 ## The steps, in order
 
 1. ~~**The yardstick**~~ - done (above).
-2. **A fast fitter.** Predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
+2. **A fast fitter** - built, and its bar isn't met yet (4.0 dB as it's heard, and the bar is 2.9). What it is and what it found:
+   `fit/README.md`, "The second fit". What's left: the loud notes (their attack, most of all), the frets' own pitches, the open
+   strings that ring along with a loud note, and the Stratocaster, which hasn't been put through it. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
    decay - and fit both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
    comb and the pickup's are alike on one pickup's notes (the prototype's two positions may be each other's), and the
    Stratocaster's five pickup settings tell them apart. A Gretsch's pickup has two coils. Done when the modeled guitar is at or
@@ -120,17 +128,20 @@ a laboratory. The recorded rate less the model's (dB/s, a band's median):
 - **When main is merged**, the measured guitar may have changed: a test compares it with `takes/takes.json`'s, and fails if
   `takes.js` is to be run again.
 
-The recordings aren't kept: `node fetch.js strat/takes`, in `measure/`, gets the Gretsch's (91 MB), and the Stratocaster's are
+The recordings aren't kept: `node fetch.js strat/takes`, in `measure/`, gets the Gretsch's that the goal is measured on (91 MB),
+`node fetch.js strat/gretsch` the others, which it's fitted to, and the Stratocaster's are
 EGFxSet's Clean.zip (431 MB - https://zenodo.org/records/7044411), unzipped into `strat/dl/egfxset/`.
 
 | to try an idea | time |
 |---|---|
 | one benchmark (`node workbench.js --benchmark <name>`) | about a second, for most |
-| the goal's rows (`node takes.js`) | 12 s |
+| fit a guitar in closed form (`node fit/closedFit.js`) | 36 s |
+| the goal's rows (`node takes.js`) | 48 s |
 | which loss takes a note's energy (`node audit.js`) | under a second |
 | the whole workbench, its notes cached (`node workbench.js`) | 32 s (it was 201) |
 | the whole workbench, from an empty cache | 92 s (it was 738) |
 | the contact limits, when the engine or the guitar changes | 184 s (it was about 480) |
 
 The next thing to make faster is the contact limits: any edit of the engine's file computes them again, whether or not it
-changes a sound.
+changes a sound. After such an edit, run `node limits.js` before the tests: with an old record, the workbench's test fails (and
+hung once, run by itself).

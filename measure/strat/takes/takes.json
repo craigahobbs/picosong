@@ -24,6 +24,28 @@
                 4.68
             ]
         },
+        "the next real note": {
+            "pitch": [
+                0.64,
+                4.57
+            ],
+            "heard": [
+                4.21,
+                6.41
+            ],
+            "attack": [
+                3.76,
+                6.97
+            ],
+            "levels": [
+                3.47,
+                5.94
+            ],
+            "decay": [
+                4.9,
+                8.49
+            ]
+        },
         "the measured guitar": {
             "pitch": [
                 5.62,
@@ -44,6 +66,28 @@
             "decay": [
                 2.46,
                 5.73
+            ]
+        },
+        "the learned guitar": {
+            "pitch": [
+                2.62,
+                8.72
+            ],
+            "heard": [
+                4.04,
+                6.98
+            ],
+            "attack": [
+                4.34,
+                7.93
+            ],
+            "levels": [
+                3.2,
+                5.38
+            ],
+            "decay": [
+                4.62,
+                7.01
             ]
         },
         "the modeled guitar": {

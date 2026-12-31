@@ -1,20 +1,23 @@
 // The goal's measure: how far the modeled guitar's notes are from a real guitar's, against how far a real guitar's plucks
 // are from each other. A recorded guitar whose notes were each plucked several times (takes/urls.txt - Karoryfer Samples' Black
 // And Green Guitars, CC0: the Gretsch that the library's electric guitar is measured from, every third note, at three
-// dynamics) gives three rows, each the notes' distances (yardstick.js's):
+// dynamics) gives five rows, each the notes' distances (yardstick.js's):
 //
 // - take against take: two plucks of one note, as near as a player plays it twice - what "the same guitar" is
-// - the library's measured guitar against each take: what picosong plays today - the row to beat
+// - the next real note against each take: the same guitar's nearest other note on the string (../gretsch/urls.txt - notes that
+//   the goal isn't measured on), its pitch moved to the note's - what a guitar's notes have in common, and no more
+// - the library's measured guitar against each take: what picosong plays today, measured from these very notes - the row to beat
+// - the learned guitar (fit/closedFit.js's preset - learned from the guitar's other notes), each dynamic's pluck its own
 // - the modeled guitar against each take, its plucks at a real player's forces (FORCES)
 //
 // The measured guitar's notes change when main is merged, and its row with them, so the record has their hash - its test
 // fails when they've changed since: run this again.
 //
-// usage: node takes.js   -> takes/takes.json, and the rows printed (the recordings: node ../fetch.js strat/takes)
+// usage: node takes.js   -> takes/takes.json, and the rows printed (the recordings: node ../fetch.js strat/takes, and strat/gretsch)
 
 import {ATTRIBUTES, yardstick} from './yardstick.js';
 import {RENDER_SECONDS, compact} from './fit/notes.js';
-import {editNote, recordingNote} from './fit/recording.js';
+import {editNote, recordingNote, resample} from './fit/recording.js';
 import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {median, quantile} from './fit/search.js';
 import {noteModes, renderNote} from '../../lib/instruments/stringModel.js';
@@ -25,6 +28,7 @@ import {SR} from '../dsp.js';
 import {createHash} from 'node:crypto';
 import {describe} from './describe.js';
 import {readInstrument} from './instrument.js';
+import {readPreset} from './fit/preset.js';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
 const FILE = /^twang_([a-g]b?)(\d)_(p|mf|f)_rr(\d)\.wav$/;
@@ -77,7 +81,9 @@ export async function main(args, context) {
         const key = `${take.note} ${take.dynamic}`;
         notes.set(key, [...notes.get(key) ?? [], take]);
     }
-    const between = [], library = [], modeled = [];
+    const others = readdirSync(`${folder}gretsch/dl`).map(parseTake).filter((found) => found !== null);
+    const {'preset': {plucks}, 'instrument': learned} = readPreset('gretsch');
+    const between = [], next = [], library = [], fitted = [], modeled = [];
     for (const takes of notes.values()) {
         const [{note, dynamic}] = takes, [ix, fret] = placeOf(openNotes, note);
         const {modes} = noteModes(inst, ix, fret);
@@ -86,13 +92,29 @@ export async function main(args, context) {
         const played = described(editNote(Float32Array.from(measuredNote(note, dynamic))));
         const pluck = {'force': FORCES[dynamic], 'seconds': RENDER_SECONDS, 'refuse': false};
         const model = described(editNote(renderNote(inst, ix, fret, null, pluck).samples));
+        const learnedPluck = {...plucks[dynamic], 'seconds': RENDER_SECONDS, 'refuse': false};
+        const fit = described(editNote(renderNote(learned, ix, fret, null, learnedPluck).samples));
+
+        // The nearest other notes on the string, at the dynamic
+        const beside = others.filter((other) => other.dynamic === dynamic && placeOf(openNotes, other.note)[0] === ix);
+        const nearest = Math.min(...beside.map((other) => Math.abs(other.note - note)));
+        const neighbors = beside.filter((other) => Math.abs(other.note - note) === nearest).map((other) => {
+            const samples = recordingNote(`${folder}gretsch/dl/${other.file}`, `${CACHE_ROOT}gretsch`);
+            const {f1} = describe(samples, noteModes(inst, ix, other.note - openNotes[ix]).modes);
+            return described(resample(samples, SR, Math.round(SR * f1 / recorded[0].description.f1)));
+        });
         recorded.forEach((take, tx) => {
             between.push(...recorded.slice(tx + 1).map((other) => yardstick(take, other, true)));
+            next.push(...neighbors.map((neighbor) => yardstick(take, neighbor, true)));
             library.push(yardstick(take, played));
+            fitted.push(yardstick(take, fit));
             modeled.push(yardstick(take, model));
         });
     }
-    const rows = {'take against take': summary(between), 'the measured guitar': summary(library), 'the modeled guitar': summary(modeled)};
+    const rows = {
+        'take against take': summary(between), 'the next real note': summary(next), 'the measured guitar': summary(library),
+        'the learned guitar': summary(fitted), 'the modeled guitar': summary(modeled)
+    };
     writeFileSync(`${folder}takes/takes.json`, `${JSON.stringify({'notes': notes.size, measured, rows}, null, 4)}\n`);
     log(`${notes.size} notes at a dynamic - each cell the median / the 90th percentile`);
     log(`| | ${ATTRIBUTES.map((name) => `${name} (${UNITS[name]})`).join(' | ')} |`);
