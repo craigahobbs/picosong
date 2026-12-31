@@ -480,7 +480,9 @@ take prefers a guitar that doesn't beat, which a real one does: judge the beat b
 What else is known of the rest:
 
 - *The Stratocaster's first 30 ms, from 2 to 8 kHz*, are 7 to 13 dB louder than its partials' later course says. It's at the
-  partials, and not the pick's noise between them: they fall at 100 dB/s, and then slow.
+  partials, and not the pick's noise between them: they fall at 100 dB/s, and then slow. (Measured again, each partial against its
+  own fade from 0.12 to 0.45 s, it's 2 to 3 dB at 1.5 to 3 kHz, and less above. It isn't worth a part of its own - "What didn't
+  help".)
 - *The sound between the partials* is worth 0.4 dB. By 1.5 s it's half of what's heard; about a quarter of its tones' power is
   within 12 cents of an open string's partial, and on the Stratocaster, an eighth is hum.
 - *The loud notes* are the furthest, by every row.
@@ -502,8 +504,20 @@ And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away
 - *A pick that's still moving as it lets go*: 5.7 dB as it's heard, where a pick that lets go at rest is 3.6.
 - *A pluck's knock* is worth 0.15 dB.
 - *The frets' contact*, for the loud notes' washed-out comb: it helps at 2.9 N with the pluck held at 12 cm, and a harder contact
-  is worse. With its curves, it's the learned `responseComb` instead.
+  is worse. With its curves, it's the learned `responseComb` instead. At the forces that the notes were plucked with, on both
+  guitars' loud notes, with and without friction: every distance but the pitch's is larger with the frets on (the Gretsch's is 4.8
+  dB as it's heard, and 4.95 with them; the Stratocaster's 5.6, and 6.8 to 6.9), and larger yet as the strings are lower.
+- *A quick fall at a note's start*, learned. A loud note's partials from 1500 to 3000 Hz start 2 to 3 dB louder than their later
+  fades say, on both guitars, and strong partials do, too, so it's theirs, and not a burst over them; a soft note's hardly do. With one
+  added (2 to 6 dB, over 8 to 30 ms, above 1 or 2 kHz - 18 settings), the Gretsch's loud notes' attack is 0.4 dB nearer at most, and the
+  Stratocaster's is further. Neither guitar is nearer as it's heard, at any dynamic.
+- *A nearer pickup*, for the same (its distortion adds to a stiff string's partials just above their pitch, which is where the
+  extra is). It makes most of the Gretsch's, and neither guitar is nearer as it's heard. The engine adds the distortion after the
+  learned response, and not before it, as a pickup does; in its order, the Gretsch is 0.1 dB nearer as it's heard, and the
+  Stratocaster 0.2 further.
 
-**What's seen, and not modeled**: a loud note makes the open strings ring - below 400 Hz, three quarters of the peaks that aren't
-a note's own are within 10 cents of an open string's partial (by chance, 8%). And each fret has its own pitch, which would take the
+**What's seen, and not modeled**: the Gretsch's loud notes start 4 to 9 cents sharp, on each partial from the first to the seventh,
+where the modeled ones start 2, and they lose most of it in 20 ms - as if the string is stretched by more than its later glide
+says. The Stratocaster's don't. A loud note makes the open strings ring - below 400 Hz, three quarters of the peaks that aren't a
+note's own are within 10 cents of an open string's partial (by chance, 8%). And each fret has its own pitch, which would take the
 pitch's error to 1.8 cents.

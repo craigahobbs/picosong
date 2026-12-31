@@ -79,12 +79,14 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 ## The steps, in order
 
 1. ~~**The yardstick**~~ - done (above).
-2. **A fast fitter** - built, and it meets the two tests above on the Gretsch, but for how much its loud plucks vary. What it is and what it found:
-   `fit/README.md`, "The second fit". The Stratocaster took a file of its own (`fit/stratocaster.json`), and no new code but what
-   reads its notes. What's left is mostly how each partial's two vibrations beat, which no fit can give a note that isn't recorded
-   (`fit/README.md`, "Where the rest of the error is"), so the engine gives each partial its own. Then the
-   Stratocaster's first 30 ms, the loud notes, the sound between the partials, and the frets' own pitches. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
-   decay - and fit both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
+2. **A fast fitter** - built, and it meets the two tests above on the Gretsch, but for how much its loud plucks vary. What it is
+   and what it found: `fit/README.md`, "The second fit". The Stratocaster took a file of its own (`fit/stratocaster.json`), and no
+   new code but what reads its notes. What's left is mostly how each partial's two vibrations beat, which no fit can give a note
+   that isn't recorded (`fit/README.md`, "Where the rest of the error is"), so the engine gives each partial its own. The first
+   30 ms was next, and it isn't worth its own part ("What didn't help"). What's left: the loud notes (the furthest - 4.8 dB as
+   they're heard, where the others are 3.7 to 3.9), the sound between the partials, and the frets' own pitches. The step as it was
+   written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the decay - and fit
+   both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
    comb and the pickup's are alike on one pickup's notes (the prototype's two positions may be each other's), and the
    Stratocaster's five pickup settings tell them apart. A Gretsch's pickup has two coils. Done when
    the modeled guitar passes the two tests above on the Gretsch, and is as near on the Stratocaster.
