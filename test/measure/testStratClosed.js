@@ -18,6 +18,7 @@ import process from 'node:process';
 import {readPreset} from '../../measure/strat/fit/preset.js';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 import {tmpdir} from 'node:os';
+import {variedNote} from '../../measure/strat/fit/variation.js';
 import {yardstick} from '../../measure/strat/yardstick.js';
 
 
@@ -122,6 +123,25 @@ test('closedFit', (context) => {
     assert.equal(folder.lines.length, 6);
     const [real, modeled] = folder.lines[4].split(' | ').slice(1).map((all) => all.split(' / ').map(Number.parseFloat));
     assert.equal(real[2] > 5 * real[0] && Math.abs(Math.log(modeled[1] / real[1])) < 0.5, true, folder.lines[4]);
+});
+
+
+test('variedNote', () => {
+    // A seed's pluck is the same each time, and another's isn't - and with no spread, it's the dynamic's own
+    const learned = readPreset('gretsch'), options = {'seconds': 0.1, 'refuse': false};
+    const still = {'force': 0, 'pluckAt': 0, 'angle': 0, 'cents': 0};
+    const pluck = (seed, spread) => (
+        variedNote({...learned, 'preset': {...learned.preset, spread}}, 2, 5, 'mf', seed, options).samples
+    );
+    const {spread} = learned.preset;
+    assert.deepEqual(pluck(1, spread), pluck(1, spread));
+    assert.notDeepEqual(pluck(1, spread), pluck(2, spread));
+    assert.deepEqual(pluck(1, still), renderNote(known, 2, 5, null, {...plucks.mf, ...options}).samples);
+
+    // However far it's spread, a string isn't plucked beyond its saddle
+    for (const seed of [1, 2, 3, 4]) {
+        assert.equal(pluck(seed, {...still, 'pluckAt': 10}).every(Number.isFinite), true);
+    }
 });
 
 

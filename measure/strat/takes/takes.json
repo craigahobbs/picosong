@@ -112,6 +112,28 @@
                 9.65
             ]
         },
+        "the learned guitar, pluck against pluck": {
+            "pitch": [
+                0.6,
+                1.63
+            ],
+            "heard": [
+                1.7,
+                3.44
+            ],
+            "attack": [
+                1.6,
+                3.7
+            ],
+            "levels": [
+                1.31,
+                3.68
+            ],
+            "decay": [
+                1.28,
+                3.46
+            ]
+        },
         "the modeled guitar": {
             "pitch": [
                 4.5,

@@ -33,7 +33,7 @@ export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context);
     const folder = `${root}/strat/`, spec = readSpec(`${folder}instruments/strat.json`);
     const openNotes = new Instrument(spec).value('openNote');
-    const {guitar, known, 'notes': recordings} = readGuitar(folder, name, openNotes), {recording, forces} = guitar;
+    const {guitar, known, 'notes': recordings} = readGuitar(folder, name, openNotes), {recording, forces, spread} = guitar;
     const {gauge, length, releaseAngle} = known, dynamics = Object.keys(forces);
     const base = new Instrument(spec, {gauge, length}, [], [], 'mark'), middleForce = median(Object.values(forces)), notes = [];
 
@@ -119,7 +119,7 @@ export function main([name = 'gretsch'], context) {
             'pluckPosition': rounded(median(Object.values(plucks).map(({pluckAt}) => pluckAt))), 'releaseTime': RELEASE,
             releaseAngle
         },
-        plucks
+        plucks, spread
     };
     writeFileSync(`${folder}instruments/presets/${name}.json`, `${JSON.stringify(preset, null, 4)}\n`);
 

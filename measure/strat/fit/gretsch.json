@@ -44,6 +44,13 @@
             "source": "at an angle of about 45, the modeled partials waver as unevenly as the recorded ones (waver.js), and start as far over and under their fades"
         }
     },
+    "spread": {
+        "force": 0.1,
+        "pluckAt": 0.0045,
+        "angle": 13,
+        "cents": 0.6
+    },
+    "spreadSource": "two plucks of the modeled guitar are as far apart as two real plucks at this, as they're heard, and by their partials' levels, fades, and pitches (../takes.js) - the force's (a share of it), the place's (m), the angle's (degrees), and the string's tuning's (cents), each a standard deviation. The angle is what varies the fades, and the place the levels",
     "forces": {
         "p": 0.4,
         "mf": 0.8,

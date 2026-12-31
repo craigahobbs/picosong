@@ -96,6 +96,13 @@
             "source": "the Gretsch's - at it, this guitar's modeled partials waver nearly as unevenly as its recorded ones, too (waver.js)"
         }
     },
+    "spread": {
+        "force": 0.1,
+        "pluckAt": 0.0045,
+        "angle": 13,
+        "cents": 0.6
+    },
+    "spreadSource": "the Gretsch's player's - this recording has one take of each note",
     "forces": {
         "mf": 2.2
     },

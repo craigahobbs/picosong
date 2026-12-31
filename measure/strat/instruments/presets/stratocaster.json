@@ -20,6 +20,31 @@
             0.652,
             0.65
         ],
+        "pickupPosition": [
+            0.041,
+            0.0405,
+            0.041,
+            0.04217,
+            0.04631,
+            0.04744
+        ],
+        "pickupPositionMiddle": [
+            0.09768,
+            0.09751,
+            0.09835,
+            0.09903,
+            0.10101,
+            0.1
+        ],
+        "pickupPositionNeck": [
+            0.1565,
+            0.15741,
+            0.15933,
+            0.15817,
+            0.16059,
+            0.16
+        ],
+        "bridgeStiffness": 1000000000000,
         "openFrequency": [
             330.128,
             247.382,
@@ -151,32 +176,7 @@
             ]
         ],
         "saddleSeating": 1,
-        "stoppedEndAbsorption": 0,
-        "pickupPosition": [
-            0.041,
-            0.0405,
-            0.041,
-            0.04217,
-            0.04631,
-            0.04744
-        ],
-        "pickupPositionMiddle": [
-            0.09768,
-            0.09751,
-            0.09835,
-            0.09903,
-            0.10101,
-            0.1
-        ],
-        "pickupPositionNeck": [
-            0.1565,
-            0.15741,
-            0.15933,
-            0.15817,
-            0.16059,
-            0.16
-        ],
-        "bridgeStiffness": 1000000000000
+        "stoppedEndAbsorption": 0
     },
     "off": [
         "neck",
@@ -2528,5 +2528,11 @@
             "force": 2.2,
             "pluckAt": 0.073
         }
+    },
+    "spread": {
+        "force": 0.1,
+        "pluckAt": 0.0045,
+        "angle": 13,
+        "cents": 0.6
     }
 }

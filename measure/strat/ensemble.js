@@ -23,7 +23,7 @@ export const GESTURE_JITTER = {
 };
 
 // A seeded generator (mulberry32) - uniform in [0, 1)
-function generator(seed) {
+export function generator(seed) {
     let state = seed >>> 0;
     return () => {
         state = (state + 0x6D2B79F5) >>> 0;

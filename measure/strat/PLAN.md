@@ -38,6 +38,7 @@ measures the goal with it, on 48 notes of the Gretsch (`takes/takes.json` - the 
 | picosong's measured guitar | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 |
 | the measured guitar without these notes, each between the notes beside it (the row to beat) | 6.1 / 9.6 | 4.8 / 7.3 | 4.6 / 6.7 | 3.8 / 7.1 | 7.6 / 15.6 |
 | **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.6 / 9.6 | 4.0 / 6.5 | 3.7 / 7.2 | 3.2 / 5.7 | 4.7 / 9.7 |
+| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.6 / 1.6 | 1.7 / 3.4 | 1.6 / 3.7 | 1.3 / 3.7 | 1.3 / 3.5 |
 | the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 |
 
 The measured guitar's row is of the very notes that it was measured from, and the learned guitar's is of notes that it never
@@ -51,7 +52,8 @@ take's own beats, which no guitar that hasn't heard the take can have. So a mode
 1. *It's nearer than the measured guitar on notes that neither has heard* - by every median of the row above. The Gretsch is. (The
    Stratocaster has no measured guitar of its own to be judged against.)
 2. *It varies as a real guitar does*: its partials waver as unevenly (`fit/waver.js`), and two of its plucks are as far apart as two
-   real plucks are (the first row). The first half is nearly met, on both guitars, and the second isn't: its plucks are all alike.
+   real plucks are (the first row). The Gretsch does, but for its loud notes, whose plucks vary less than real ones do. The
+   Stratocaster's partials do, nearly, and its plucks can't be judged: its recording has one of each note.
 
 And on the Stratocaster (`node fit/heldOut.js` - EGFxSet, 122 of the notes that nothing was fitted to; it has one take of each
 note, so it has no row for two plucks; each guitar has one pluck for every note):
@@ -77,11 +79,11 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 ## The steps, in order
 
 1. ~~**The yardstick**~~ - done (above).
-2. **A fast fitter** - built, and it meets the first of the two tests above, on the Gretsch. What it is and what it found:
+2. **A fast fitter** - built, and it meets the two tests above on the Gretsch, but for how much its loud plucks vary. What it is and what it found:
    `fit/README.md`, "The second fit". The Stratocaster took a file of its own (`fit/stratocaster.json`), and no new code but what
    reads its notes. What's left is mostly how each partial's two vibrations beat, which no fit can give a note that isn't recorded
-   (`fit/README.md`, "Where the rest of the error is"), so the engine gives each partial its own. Then a pluck's own variation,
-   the Stratocaster's first 30 ms, the loud notes, the sound between the partials, and the frets' own pitches. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
+   (`fit/README.md`, "Where the rest of the error is"), so the engine gives each partial its own. Then the
+   Stratocaster's first 30 ms, the loud notes, the sound between the partials, and the frets' own pitches. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
    decay - and fit both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
    comb and the pickup's are alike on one pickup's notes (the prototype's two positions may be each other's), and the
    Stratocaster's five pickup settings tell them apart. A Gretsch's pickup has two coils. Done when

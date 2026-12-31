@@ -398,6 +398,23 @@ A note's glide is taken out first: a loud note of the Gretsch starts 2.7 cents s
 note's start and its end were taken for two vibrations - the in-plane one seemed to fade a quarter as fast below 700 Hz, and the
 Stratocaster's strings seemed to be longer by one length, and not by a share of their diameters. Neither is so.
 
+**A player's variation** (`variation.js`, the preset's `spread`). Two real plucks of a note are 1.8 dB apart as they're heard, and the
+modeled guitar's were all alike. Now each is a little harder or softer (10%, a standard deviation), nearer the bridge or the neck
+(4.5 mm), at its own angle (13 degrees), and at its own pitch (0.6 cents). Each has its own mark on a note, so each can be told from
+the recordings: the angle varies how the partials fade, and nothing else does much; the place varies their levels, and the force
+does by less. The spread was set by the goal's 48 notes, and holds on the Gretsch's other notes, which it wasn't set by (the median /
+the 90th percentile):
+
+| two plucks of one note | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
+|---|---|---|---|---|---|
+| real, the goal's notes | 0.6 / 1.9 | 1.8 / 3.8 | 1.6 / 4.4 | 1.6 / 4.0 | 1.4 / 4.7 |
+| modeled | 0.6 / 1.6 | 1.7 / 3.4 | 1.6 / 3.7 | 1.3 / 3.7 | 1.3 / 3.5 |
+| real, the other notes | 0.6 / 3.2 | 2.0 / 3.8 | 1.7 / 4.3 | 1.5 / 4.0 | 1.6 / 4.2 |
+| modeled | 0.6 / 1.6 | 1.8 / 3.2 | 1.7 / 3.3 | 1.4 / 3.2 | 1.2 / 3.4 |
+
+The loud notes aren't there yet: two real ones are 2.3 dB apart, and two modeled ones 1.6. The Stratocaster's recording has one take
+of each note, so its spread is the Gretsch's.
+
 **How hard the notes were plucked.** A pluck stretches its string by the square of its force, so how sharp a note starts says how hard
 it was plucked (`node fit/pluckForce.js` - the modeled notes' glide, against the recorded ones'). The Gretsch's forces had been taken
 from another guitar's player, as 1.0, 1.8, and 2.9 N, and its modeled notes started 2.4 times as sharp as they should at f, and 5

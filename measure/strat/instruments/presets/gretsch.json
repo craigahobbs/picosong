@@ -20,6 +20,15 @@
             0.625,
             0.625
         ],
+        "pickupPosition": [
+            0.046,
+            0.046,
+            0.046,
+            0.046,
+            0.046,
+            0.046
+        ],
+        "bridgeStiffness": 1000000000000,
         "openFrequency": [
             328.859,
             247.61,
@@ -151,16 +160,7 @@
             ]
         ],
         "saddleSeating": 1,
-        "stoppedEndAbsorption": 0,
-        "pickupPosition": [
-            0.046,
-            0.046,
-            0.046,
-            0.046,
-            0.046,
-            0.046
-        ],
-        "bridgeStiffness": 1000000000000
+        "stoppedEndAbsorption": 0
     },
     "off": [
         "neck",
@@ -2464,5 +2464,11 @@
             "force": 1.8,
             "pluckAt": 0.094
         }
+    },
+    "spread": {
+        "force": 0.1,
+        "pluckAt": 0.0045,
+        "angle": 13,
+        "cents": 0.6
     }
 }
