@@ -5,11 +5,11 @@
 // usage: node fit/closedFit.js [name]   (the guitar's file is fit/<name>.json; its recordings: node ../fetch.js strat/<name>)
 
 import {Instrument, readSpec} from '../instrument.js';
+import {describeOwn, noteStretches} from './inharmonicity.js';
 import {knotsOf, noteCost, targetOf, trainGuitar, valuesOf} from './closed.js';
 import {mean, noteFrequency} from '../../dsp.js';
 import {median, quantile} from './search.js';
 import {runScript, scriptContext} from '../../script.js';
-import {describeOwn} from './inharmonicity.js';
 import {noteModes} from '../../../lib/instruments/stringModel.js';
 import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
@@ -32,14 +32,15 @@ const rounded = (value, digits = 4) => Number(value.toPrecision(digits));
 export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context);
     const folder = `${root}/strat/`, spec = readSpec(`${folder}instruments/strat.json`);
-    const openNotes = new Instrument(spec).value('openNote');
-    const {guitar, known, 'notes': recordings} = readGuitar(folder, name, openNotes), {recording, forces, spread} = guitar;
-    const {gauge, length, releaseAngle} = known, dynamics = Object.keys(forces);
-    const base = new Instrument(spec, {gauge, length}, [], [], 'mark'), middleForce = median(Object.values(forces)), notes = [];
+    const {guitar, known, openNotes, 'notes': recordings} = readGuitar(folder, name, new Instrument(spec).value('openNote'));
+    const {recording, forces, spread} = guitar, {releaseAngle} = known, dynamics = Object.keys(forces);
+    const others = Object.fromEntries(Object.entries(known).filter(([id]) => !PLACED.includes(id)));
+    const base = new Instrument(spec, others, [], [], 'mark'), middleForce = median(Object.values(forces)), notes = [];
 
     // Each recorded note, as it's fitted
-    for (const {path, cache, note, ix, fret, dynamic, pickups} of recordings) {
-        const samples = recordingNote(path, cache), description = describeOwn(samples, note);
+    const stretches = noteStretches(recordings);
+    for (const [at, {path, cache, note, ix, fret, dynamic, pickups}] of recordings.entries()) {
+        const samples = recordingNote(path, cache), description = describeOwn(samples, note, stretches[at]);
         const {'s': string, 'L': vibrating, modes} = noteModes(base, ix, fret), normal = modes.filter(({direction}) => direction === 'z');
         const place = {
             vibrating, pickups, 'tension': string.tension,
@@ -61,7 +62,8 @@ export function main([name = 'gretsch'], context) {
         return [dynamic, {'force': forces[dynamic], 'pluckAt': rounded(pluckAt)}];
     }));
 
-    // What's learned, in the engine's parts. (A curve's level isn't heard - it's re its value at 1 kHz, or its longest waves'.)
+    // What's learned, in the engine's parts. (A curve's level isn't heard - it's re its value at 1 kHz, or at a
+    // guitar's longest waves.)
     const curve = (id) => valuesOf(values, id).map((value, ix) => [rounded(knotsOf(id)[ix]), value]);
     const re = (rows, place) => {
         const [, zero] = rows.reduce((best, row) => (Math.abs(row[0] - place) < Math.abs(best[0] - place) ? row : best));
@@ -89,7 +91,6 @@ export function main([name = 'gretsch'], context) {
         [id, {value, unit, 'status': 'learned', 'source': `fit/closedFit.js, from ${recording.name}`}]
     )));
     const stated = (...ids) => Object.fromEntries(ids.map((id) => [id, {...guitar.values[id], 'status': 'learned'}]));
-    const others = Object.fromEntries(Object.entries(known).filter(([id]) => !PLACED.includes(id)));
     const bridge = curve('bridge').map(([frequency, value]) => [frequency, rounded(Math.exp(value) / 1000)]);
     const preset = {
         'name': `${name}-learned`, 'fitted': true, label, 'base': 'strat',
@@ -109,7 +110,7 @@ export function main([name = 'gretsch'], context) {
                 'on': true, 'about': 'what\'s between a string\'s motion and the recording, learned',
                 'constants': learned({
                     'responseFrequency': [re(curve('frequency'), 1000), '[Hz, dB]'],
-                    'responseWavenumber': [re(curve('wavenumber'), 0), '[1/m, dB]'],
+                    'responseWavenumber': [re(curve('wavenumber'), 12), '[1/m, dB]'],
                     'responseTilt': [{'perDoubling': rounded(tilt, 3), 'force': middleForce, 'frequency': 1000}, 'dB an octave, N, Hz'],
                     'responseComb': [dynamics.map((dynamic, dx) => [forces[dynamic], rounded(Math.exp(combs[dx]), 3)]), '[N, -]']
                 })

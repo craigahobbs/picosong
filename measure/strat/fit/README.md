@@ -426,6 +426,37 @@ are as they were (5.5).
 pickups, with one response for them all. `node fit/heldOut.js` judges it on held-out ones (`heldOut.json`, and `../PLAN.md`'s
 table).
 
+**A bass.** `node fit/closedFit.js growlybass` learns the Squier Jazz bass of Karoryfer Samples' Growlybass from 144 notes at nine
+pitches, and `node takes.js growlybass` scores it on the four pitches (at four dynamics, with four takes of each) that it isn't
+learned from (the median / the 90th percentile):
+
+| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
+|---|---|---|---|---|---|
+| two plucks of one real note | 0.5 / 1.4 | 4.5 / 8.1 | 3.2 / 8.4 | 3.1 / 5.2 | 7.6 / 14.5 |
+| the next real note on its string | 0.4 / 1.8 | 8.9 / 11.6 | 7.0 / 11.6 | 8.0 / 10.0 | 9.9 / 17.3 |
+| picosong's measured bass | 2.5 / 9.0 | 6.3 / 8.7 | 5.2 / 8.0 | 4.5 / 6.4 | 9.4 / 21.7 |
+| the measured bass without these notes | 2.0 / 3.7 | 8.4 / 11.8 | 6.4 / 9.5 | 6.3 / 8.0 | 17.6 / 24.8 |
+| **the learned bass** | 3.9 / 8.2 | 6.8 / 9.8 | 5.2 / 8.5 | 5.6 / 7.2 | 10.2 / 15.2 |
+| two plucks of the learned bass | 0.7 / 2.4 | 2.3 / 4.1 | 2.1 / 5.0 | 2.3 / 3.9 | 1.6 / 4.3 |
+
+- *Where it was played* is read from the strings' stretch, which doubles every six frets: the player went up the neck, and not
+  across it at the nut.
+- *Its pickups' places* are the fit's - 66 and 158 mm from the saddle. They're as far apart as an older Jazz bass's (3.6 in), which
+  the fit wasn't told.
+- *A string has one stretch* (`noteStretches`). One note's own measurement missed on about a fifth of the Gretsch's notes, half of
+  the Stratocaster's, and most of the bass's, and put the note's upper partials in the wrong places. A string's notes agree on
+  theirs. It was worth little on the guitars: 0.1 dB as they're heard, or less.
+- *Its string chatters.* On some frets - the 5th and the 8th of the E string at nearly any dynamic, and the G string's from the 11th
+  up at most but the softest - a note's upper partials start at exact harmonics, often 10 to 30 dB over the string's own stretched
+  places (by 1.8 s they're even), and many such notes start flat, by up to 32 cents. A note's partials' levels have no pluck's comb in them, so the place that it
+  was plucked is anyone's guess (6.7 to 7.1 dB, from 3 to 22 cm), its upper partials waver three to six times as much as the modeled
+  ones, and two of its plucks are 4.5 dB apart.
+- *It isn't the frets ahead of the finger*: with them on, from 2 to 16 N and at two heights, the harmonics are never over the
+  string's own places (by the median), and the notes are nearly always further. *It may be the string's own fret*: a string that runs on to a finger 18 mm
+  behind its fret, and rests on the fret, has them (10 to 18 dB over, at 3 and 6 N, on A1). It doesn't start flat, and it isn't
+  nearer as it's heard. A finger presses the string onto its fret, too, and the engine has no such force. That's what to try next.
+- *The ff takes are clipped* - up to 255 samples of one are at full scale.
+
 **Where the rest of the error is** (what was recorded of each note, put in the closed form's place - the fitting notes' median, in dB
 as it's heard):
 

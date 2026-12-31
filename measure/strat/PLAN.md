@@ -37,8 +37,8 @@ measures the goal with it, on 48 notes of the Gretsch (`takes/takes.json` - the 
 | the next real note on its string, moved to its pitch | 0.6 / 4.6 | 4.2 / 6.4 | 3.8 / 7.0 | 3.5 / 5.9 | 4.9 / 8.5 |
 | picosong's measured guitar | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 |
 | the measured guitar without these notes, each between the notes beside it (the row to beat) | 6.1 / 9.6 | 4.8 / 7.3 | 4.6 / 6.7 | 3.8 / 7.1 | 7.6 / 15.6 |
-| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.6 / 9.6 | 4.0 / 6.5 | 3.7 / 7.2 | 3.2 / 5.7 | 4.7 / 9.7 |
-| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.6 / 1.6 | 1.7 / 3.4 | 1.6 / 3.7 | 1.3 / 3.7 | 1.3 / 3.5 |
+| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.6 / 9.6 | 3.9 / 6.5 | 3.8 / 7.2 | 3.2 / 5.6 | 4.7 / 9.6 |
+| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.6 / 1.6 | 1.7 / 3.4 | 1.6 / 3.7 | 1.3 / 3.7 | 1.3 / 3.6 |
 | the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 |
 
 The measured guitar's row is of the very notes that it was measured from, and the learned guitar's is of notes that it never
@@ -61,7 +61,7 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 | | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
 |---|---|---|---|---|---|
 | the next real note on its string, moved to its pitch | 0.7 / 3.1 | 4.5 / 6.2 | 4.3 / 6.1 | 4.1 / 6.8 | 5.9 / 7.7 |
-| **the learned guitar** (`fit/closedFit.js`) | 2.4 / 7.4 | 5.8 / 7.9 | 5.7 / 8.5 | 4.3 / 6.8 | 5.6 / 10.5 |
+| **the learned guitar** (`fit/closedFit.js`) | 2.4 / 7.4 | 5.6 / 7.8 | 5.2 / 8.4 | 4.5 / 6.8 | 5.6 / 10.2 |
 | the preset of the first fit (`fit/fit.js`) | 2.4 / 5.1 | 7.0 / 11.8 | 7.1 / 14.6 | 5.2 / 7.1 | 7.8 / 17.3 |
 | the modeled guitar, not fitted | 1.8 / 5.4 | 8.8 / 13.3 | 9.9 / 17.2 | 5.5 / 7.4 | 12.2 / 21.5 |
 | picosong's measured guitar (another guitar, the Gretsch) | 2.8 / 6.9 | 10.0 / 16.1 | 8.3 / 11.9 | 6.8 / 9.2 | 10.0 / 17.9 |
@@ -69,7 +69,7 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 - **The unfitted model is as far from a real guitar as another real guitar is.** So much of its error is which guitar it is - its
   pickups, its circuit, its player - and not what a guitar is. Fit a guitar before blaming the physics.
 - **What's learned beats what was tuned**: the first fit moved values within their published ranges, for an hour on 16 cores, and
-  is 7.0 dB from the guitar as it's heard. The second learned them, in half a minute on one, and is 5.8. (With each note's own
+  is 7.0 dB from the guitar as it's heard. The second learned them, in half a minute on one, and is 5.6. (With each note's own
   pluck, which a note that isn't recorded doesn't have, the first is 5.5.)
 - The first yardstick (`audibility.js`'s spectrum - the largest band's change at any moment) misled. It hardly moved when a note
   faded 9 dB/s too fast, and it counted a tail's silence as 100 dB. The measured guitar's went from 9.07 to 14.05 when its
@@ -93,8 +93,12 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 3. **Explain what was learned.** Split the learned decay by the string's mass, tension, and length, and by frequency: a drag along the
    string goes as one over its mass, and an end's loss as its tension over its length. (The lead is below.) Learn the attack from
    what changes between takes of one note - no one needs to publish a pick's release first.
-4. **Prove that it's general, early.** Put the electric bass through the same tool, before the guitar is polished. If it needs new
-   code and not new data, the tool is what to fix.
+4. **Prove that it's general, early** - done, on an electric bass (`fit/growlybass.json`; `fit/README.md`, "A bass"). It took a file
+   of its own, and no new physics. What was the guitars' in the tool was its ranges (its curves began at 75 Hz, and a note had 60
+   partials), three dynamics, and one pickup - and how a string's stretch was measured, which was wrong for some of the guitars'
+   notes, too. On notes that neither has heard, the learned bass is nearer than the library's by every median but the pitch's (6.8
+   dB as it's heard, against 8.4; two real plucks are 4.5 apart). What it doesn't have is what a hard-played bass does: its string
+   chatters, on some frets more than others.
 5. **Judge music, not only notes.** What a recorded note can't do is a model's advantage: a ringing string plucked again,
    slides, bends, mutes, and chords. Compare with real played phrases - freely licensed ones are still to be found.
 6. **Then widen**: the acoustic guitar and the piano (a body's response), the mallets and the drums, and then the bowed and the

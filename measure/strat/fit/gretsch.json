@@ -7,6 +7,9 @@
         "url": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars"
     },
     "folder": "gretsch",
+    "goal": "takes",
+    "pickups": "Bridge",
+    "measured": {"instrument": "electricGuitar", "low": 40, "high": 86, "floor": 70, "dynamics": {"p": 0, "mf": 1, "f": 2}},
     "values": {
         "gauge": {
             "value": [0.000279, 0.000356, 0.000457, 0.000711, 0.000965, 0.001245],

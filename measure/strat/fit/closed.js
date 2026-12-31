@@ -20,9 +20,9 @@ import {SR, aWeight, mean, median} from '../../dsp.js';
 
 // The curves' knots - from a frequency (Hz) or a wavenumber (1/m), a share of an octave apart, and how smooth each is
 const CURVES = {
-    'frequency': {'from': 75, 'octaves': 0.3, 'count': 27, 'smooth': 1e-4, 'step': 0.4},
-    'wavenumber': {'from': 12, 'octaves': 0.5, 'count': 13, 'smooth': 1e-4, 'step': 0.4},
-    'bridge': {'from': 75, 'octaves': 0.25, 'count': 30, 'smooth': 0.003, 'step': 0.03}
+    'frequency': {'from': 75 / 2 ** 1.2, 'octaves': 0.3, 'count': 31, 'smooth': 1e-4, 'step': 0.4},
+    'wavenumber': {'from': 3, 'octaves': 0.5, 'count': 17, 'smooth': 1e-4, 'step': 0.4},
+    'bridge': {'from': 75 / 2 ** 1.25, 'octaves': 0.25, 'count': 35, 'smooth': 0.003, 'step': 0.03}
 };
 export const knotsOf = (name) => {
     const {from, octaves, count} = CURVES[name];
@@ -30,7 +30,8 @@ export const knotsOf = (name) => {
 };
 
 // Where each learned value is, in the array of them
-const SIZES = {'frequency': 27, 'wavenumber': 13, 'bridge': 30, 'own': 2, 'string': 12, 'comb': 3, 'tilt': 1};
+// (six strings, and four dynamics - an instrument that has fewer leaves the others' as they start)
+const SIZES = {'frequency': 31, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1};
 const AT = {};
 export const COUNT = Object.entries(SIZES).reduce((sum, [name, size]) => { AT[name] = sum; return sum + size; }, 0);
 export const valuesOf = (values, name) => Array.from(values.slice(AT[name], AT[name] + SIZES[name]));

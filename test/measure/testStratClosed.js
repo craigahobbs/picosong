@@ -6,12 +6,12 @@
 
 import {COUNT, noteCost, partialsAt, pluckPlace, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
 import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
+import {agreed, describeOwn, noteStretches} from '../../measure/strat/fit/inharmonicity.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {envelopeOf, glideOf, isPair, twoVibrations, withoutGlide} from '../../measure/strat/fit/twoVibrations.js';
 import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
-import {describeOwn} from '../../measure/strat/fit/inharmonicity.js';
 import {editNote} from '../../measure/strat/fit/recording.js';
 import {join} from 'node:path';
 import process from 'node:process';
@@ -75,6 +75,7 @@ test('closedFit', (context) => {
     // The known guitar's notes, at two frets of each string
     const folder = measureFolder(context, FILES), names = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'];
     mkdirSync(join(folder.root, 'strat/instruments/presets'));
+    mkdirSync(join(folder.root, 'strat/takes/dl'), {'recursive': true});
     const nameOf = (note) => `${names[note % 12]}${Math.floor(note / 12)}`;
     for (const [ix, open] of known.value('openNote').entries()) {
         for (const [fret, dynamic] of [[1, 'mf'], [4, 'p'], [4, 'f']]) {
@@ -197,6 +198,27 @@ test('describeOwn', () => {
     const {f1, partials} = describeOwn(addTone(addTone(silence(3), 441, -6, -5), 882, -12, -8), 69);
     assert.equal(Math.abs(f1 - 441) < 0.1, true);
     assert.equal(Math.abs(partials[0].levels[1] - partials[1].levels[1] - 6) < 1, true);
+});
+
+
+test('noteStretches', (context) => {
+    // Most of the values agree, and the others are misses
+    assert.equal(agreed([0.55, 0.9, 0.54, 1e-3, 0.56, 1.1]), 0.55);
+    assert.equal(agreed([]), null);
+
+    // A string's notes have one stretch, twice as much six frets up - and a string whose notes have too few partials has none
+    const folder = measureFolder(context), at = (file) => ({'path': join(folder.root, file), 'cache': join(folder.root, 'cache')});
+    const stiff = (note, stretch) => Array.from({'length': 12}, (unused, ix) => ix + 1).reduce((samples, number) => (
+        addTone(samples, 440 * 2 ** ((note - 69) / 12) * number * Math.sqrt((1 + stretch * number ** 2) / (1 + stretch)), -24 - number)
+    ), silence(3));
+    const notes = [['open', 50, 0, 0, stiff(50, 1e-4)], ['sixth', 56, 0, 6, stiff(56, 2e-4)], ['missed', 53, 0, 3, stiff(53, 9e-4)],
+        ['tone', 69, 1, 0, addTone(silence(3), 440, -6)]].map(([file, note, ix, fret, samples]) => {
+        writePcm24(at(file).path, samples, sampleRate);
+        return {...at(file), note, ix, fret};
+    });
+    const stretches = noteStretches(notes);
+    [1, 2, Math.SQRT2].forEach((share, ix) => assert.equal(Math.abs(stretches[ix] / share / 1e-4 - 1) < 0.05, true, String(stretches)));
+    assert.equal(stretches[3], null);
 });
 
 

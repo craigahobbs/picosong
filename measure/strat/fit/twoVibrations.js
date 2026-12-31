@@ -13,9 +13,9 @@
 // usage: node fit/twoVibrations.js [name]   (its recordings: node ../fetch.js strat/<name>)
 
 import {SR, hannWindow} from '../../dsp.js';
+import {describeOwn, noteStretches} from './inharmonicity.js';
 import {instrumentPath, readInstrument} from '../instrument.js';
 import {runScript, scriptContext} from '../../script.js';
-import {describeOwn} from './inharmonicity.js';
 import {median} from './search.js';
 import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
@@ -156,10 +156,11 @@ export const isPair = ({left, leftByOne, 'vibrations': [one, other]}) => (
     [one, other].every(({fade}) => fade > 0 && fade < FADE_MOST)
 );
 
-// A note's glide, and its partials that are heard - each one's frequency, and its envelope without the glide
+// A note's glide, and its partials that are heard - each one's frequency, and its envelope without the glide. stretch: its
+// string's, at its fret (noteStretches)
 const HEARD = -24;
-export function noteGlide(samples, note) {
-    const {partials} = describeOwn(samples, note), strongest = Math.max(...partials.map(({levels}) => levels[1]));
+export function noteGlide(samples, note, stretch) {
+    const {partials} = describeOwn(samples, note, stretch), strongest = Math.max(...partials.map(({levels}) => levels[1]));
     const frequencies = partials.filter(({levels}) => levels[1] > strongest + HEARD).map((partial) => partial.f);
     const envelopes = frequencies.map((frequency) => envelopeOf(samples, frequency)), glide = glideOf(envelopes, frequencies);
     return {'depth': glide.depth, 'partials': frequencies.map((frequency, ix) => (
@@ -169,10 +170,11 @@ export function noteGlide(samples, note) {
 
 export function main([name = 'gretsch'], context) {
     const {root: measureRoot, log} = scriptContext(context);
-    const openNotes = readInstrument(instrumentPath('strat')).value('openNote'), pairs = [], glides = [];
-    const {'known': {gauge, length}, notes} = readGuitar(`${measureRoot}/strat/`, name, openNotes);
-    for (const {path, cache, note, ix, fret, dynamic} of notes) {
-        const {depth, partials} = noteGlide(recordingNote(path, cache), note);
+    const guitarNotes = readInstrument(instrumentPath('strat')).value('openNote'), pairs = [], glides = [];
+    const {'known': {gauge, length}, openNotes, notes} = readGuitar(`${measureRoot}/strat/`, name, guitarNotes);
+    const stretches = noteStretches(notes);
+    for (const [at, {path, cache, note, ix, fret, dynamic}] of notes.entries()) {
+        const {depth, partials} = noteGlide(recordingNote(path, cache), note, stretches[at]);
         glides.push({dynamic, depth});
         for (const {frequency, envelope} of partials) {
             const found = twoVibrations(envelope);

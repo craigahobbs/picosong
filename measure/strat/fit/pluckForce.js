@@ -9,6 +9,7 @@ import {editNote, recordingNote} from './recording.js';
 import {runScript, scriptContext} from '../../script.js';
 import {median} from './search.js';
 import {noteGlide} from './twoVibrations.js';
+import {noteStretches} from './inharmonicity.js';
 import {readGuitar} from './guitar.js';
 import {readPreset} from './preset.js';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
@@ -18,17 +19,16 @@ const SECONDS = 3.2;
 export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context), folder = `${root}/strat/`;
     const {instrument, 'preset': {plucks}} = readPreset(name, `${folder}instruments/presets/${name}.json`);
-    const takes = new Map();
-    for (const take of readGuitar(folder, name, instrument.value('openNote')).notes) {
-        const key = `${take.ix}, ${take.fret}, ${take.dynamic}`;
-        takes.set(key, [...(takes.get(key) ?? []), take]);
-    }
+    const {'notes': recordings} = readGuitar(folder, name, instrument.value('openNote')), stretches = noteStretches(recordings);
+    const takes = Map.groupBy(
+        recordings.map((take, at) => ({...take, 'stretch': stretches[at]})), ({ix, fret, dynamic}) => `${ix}, ${fret}, ${dynamic}`
+    );
     const notes = [...takes.values()].map((all) => {
-        const [{ix, fret, dynamic, note}] = all;
+        const [{ix, fret, dynamic, note, stretch}] = all;
         const {samples} = renderNote(instrument, ix, fret, null, {...plucks[dynamic], 'seconds': SECONDS, 'refuse': false});
         return {
-            dynamic, 'recorded': median(all.map(({path, cache}) => noteGlide(recordingNote(path, cache), note).depth)),
-            'modeled': noteGlide(editNote(samples), note).depth
+            dynamic, 'recorded': median(all.map(({path, cache}) => noteGlide(recordingNote(path, cache), note, stretch).depth)),
+            'modeled': noteGlide(editNote(samples), note, stretch).depth
         };
     });
     log('| | notes | recorded (cents sharp) | modeled | its force (N) | the recorded notes\' force, re that |');

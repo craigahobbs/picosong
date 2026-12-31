@@ -5,10 +5,10 @@
 //
 // usage: node fit/waver.js [name]   (its recordings: node ../fetch.js strat/<name>)
 
+import {describeOwn, noteStretches} from './inharmonicity.js';
 import {editNote, recordingNote} from './recording.js';
 import {median, quantile} from './search.js';
 import {runScript, scriptContext} from '../../script.js';
-import {describeOwn} from './inharmonicity.js';
 import {envelopeOf} from './twoVibrations.js';
 import {lineFit} from '../../dsp.js';
 import {readGuitar} from './guitar.js';
@@ -20,8 +20,8 @@ export const waverOf = (levels) => lineFit(levels.map((unused, ix) => ix), level
 
 // A note's partials' wavers - of those within 18 dB of its strongest, and 20 dB clear of the noise between the partials
 const STRONG = -18, CLEAR = 20, COUNT = 94;
-function wavers(samples, note) {
-    const {partials, f1} = describeOwn(samples, note), strongest = Math.max(...partials.map(({levels}) => levels[1]));
+function wavers(samples, note, stretch) {
+    const {partials, f1} = describeOwn(samples, note, stretch), strongest = Math.max(...partials.map(({levels}) => levels[1]));
     const courseOf = (frequency) => (
         envelopeOf(samples, frequency).slice(0, COUNT).map((value) => 20 * Math.log10(Math.hypot(...value) + 1e-9))
     );
@@ -37,10 +37,12 @@ export function main([name = 'gretsch'], context) {
     const {instrument, 'preset': {plucks}} = readPreset(name, `${folder}instruments/presets/${name}.json`);
     const recorded = [], modeled = [];
     const {notes} = readGuitar(folder, name, instrument.value('openNote'));
-    for (const {path, cache, note, ix, fret, dynamic, 'pickups': [pickupAt]} of notes) {
-        const pluck = {...plucks[dynamic], pickupAt, 'seconds': SECONDS, 'refuse': false};
-        recorded.push(...wavers(recordingNote(path, cache), note));
-        modeled.push(...wavers(editNote(renderNote(instrument, ix, fret, null, pluck).samples), note));
+    const stretches = noteStretches(notes);
+    for (const [at, {path, cache, note, ix, fret, dynamic, pickups}] of notes.entries()) {
+        // (an instrument with two pickups on is its preset's)
+        const pluck = {...plucks[dynamic], ...(pickups.length === 1 && {'pickupAt': pickups[0]}), 'seconds': SECONDS, 'refuse': false};
+        recorded.push(...wavers(recordingNote(path, cache), note, stretches[at]));
+        modeled.push(...wavers(editNote(renderNote(instrument, ix, fret, null, pluck).samples), note, stretches[at]));
     }
     log('| waver (dB rms), the 10th / 50th / 90th percentile | recorded | modeled |');
     log('|---|---|---|');

@@ -1,0 +1,142 @@
+{
+    "about": "the Squier Jazz bass of Karoryfer Samples' Growlybass - what's known of the bass and its strings, for fit/closedFit.js, which learns the rest from its notes. It was played with the fingers, and recorded direct, with both pickups, and every knob at 10. The goal is measured on every third of its pitches (growlybassTakes/urls.txt), which it isn't fitted to (growlybass/urls.txt). Its C#1 isn't used: the low E string was tuned down for it.",
+    "recording": {
+        "name": "Growlybass - a Squier Jazz bass, played with the fingers, its sustained notes",
+        "citation": "Karoryfer Samples",
+        "license": "CC0",
+        "url": "https://github.com/sfzinstruments/karoryfer.growlybass"
+    },
+    "folder": "growlybass",
+    "goal": "growlybassTakes",
+    "pickups": "Bridge-Neck",
+    "places": {
+        "28": 3,
+        "30": 3,
+        "33": 3,
+        "36": 3,
+        "39": 3,
+        "42": 2,
+        "45": 2,
+        "48": 1,
+        "51": 1,
+        "54": 0,
+        "57": 0,
+        "60": 0,
+        "63": 0
+    },
+    "placesSource": "each note's string (0 is the G string), by its stretch - a string's inharmonicity doubles every six frets, and each string's is its own. The player went up the neck: the E string to its 11th fret, and the G string to its 20th",
+    "measured": {
+        "instrument": "bass",
+        "low": 28,
+        "high": 60,
+        "floor": 45,
+        "recorded": [28, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60],
+        "dynamics": {
+            "pp": 0,
+            "p": 1,
+            "f": 1.5,
+            "ff": 2
+        }
+    },
+    "values": {
+        "openNote": {
+            "value": [43, 38, 33, 28],
+            "unit": "MIDI note",
+            "source": "the recording's readme: regular EADG tuning"
+        },
+        "wound": {
+            "value": [true, true, true, true],
+            "unit": "-",
+            "source": "the recording's readme: roundwounds, about six months old"
+        },
+        "gauge": {
+            "value": [0.001143, 0.001651, 0.002032, 0.00254],
+            "unit": "m",
+            "source": "a common set's (0.045, 0.065, 0.080, 0.100 in) - the recording doesn't say its strings'"
+        },
+        "length": {
+            "value": [0.8636, 0.8636, 0.8636, 0.8636],
+            "unit": "m",
+            "source": "a Jazz bass's scale: 34 in"
+        },
+        "woundCoreRatio": {
+            "value": [
+                [0.001143, 0.379],
+                [0.001651, 0.301],
+                [0.002032, 0.261],
+                [0.00254, 0.22]
+            ],
+            "unit": "core / outer diameter, by gauge (m)",
+            "source": "measured from the notes: each string's inharmonicity is its core's stiffness (0.244, 0.36, 0.55, and 0.78 x 1e-4, open)"
+        },
+        "woundModulus": {
+            "value": [
+                [0.001143, 28740000000.0],
+                [0.001651, 18090000000.0],
+                [0.002032, 13610000000.0],
+                [0.00254, 9711000000.0]
+            ],
+            "unit": "Pa (over the outer area), by gauge (m)",
+            "source": "a wound string's stretch is its core's: steel's modulus, by the core's share of the outer area"
+        },
+        "woundQ": {
+            "value": [30000, 30000, 30000, 30000],
+            "unit": "-",
+            "source": "the guitar's wound strings'"
+        },
+        "woundLossAngle": {
+            "value": [0.0025, 0.0025, 0.0025, 0.0025],
+            "unit": "-",
+            "source": "the guitar's wound strings' - how much of it a string has is learned"
+        },
+        "pickupPosition": {
+            "value": [0.066, 0.066, 0.066, 0.066],
+            "unit": "m from the saddle",
+            "source": "the bridge pickup's - the two pickups' places whose fit is nearest, of 5 to 7 cm and 13.7 to 17.1. They're 92 mm apart, as an older Jazz bass's are (3.6 in)"
+        },
+        "pickupPositionNeck": {
+            "value": [0.158, 0.158, 0.158, 0.158],
+            "unit": "m from the saddle",
+            "source": "the neck pickup's - as the bridge pickup's"
+        },
+        "pickupSelection": {
+            "value": "bridge+neck",
+            "unit": "-",
+            "source": "the recording's readme: both pickups"
+        },
+        "bridgeStiffness": {
+            "value": 1000000000000.0,
+            "unit": "N/m",
+            "source": "rigid: the strings' tuning is measured from the notes, with whatever the saddle does to it"
+        },
+        "inPlaneDiameters": {
+            "value": 0.49,
+            "unit": "the string's diameters",
+            "source": "measured from the notes, as the Gretsch's is (the median of each fretted note's - twoVibrations.js)"
+        },
+        "inPlaneNut": {
+            "value": [0.00056, 0.00081, 0.001, 0.00226],
+            "unit": "m, by string",
+            "source": "measured from the open E string's notes. No other open string was recorded, so theirs is the fretted strings', in their diameters"
+        },
+        "releaseAngle": {
+            "value": 45,
+            "unit": "degrees, from the fretboard's plane",
+            "source": "the guitars'"
+        }
+    },
+    "spread": {
+        "force": 0.1,
+        "pluckAt": 0.0045,
+        "angle": 13,
+        "cents": 0.6
+    },
+    "spreadSource": "the Gretsch's - two of the recorded bass's plucks are further apart than this makes two of the modeled one's, and what makes them so isn't the pluck's alone (README.md, \"A bass\")",
+    "forces": {
+        "pp": 1.3,
+        "p": 2.3,
+        "f": 4.1,
+        "ff": 7.2
+    },
+    "forcesSource": "in N, by how sharp the pp and the ff notes start (pluckForce.js). Most of the p and the f notes start flat, which no pluck's stretch does, so theirs are between, each as much more than the last"
+}

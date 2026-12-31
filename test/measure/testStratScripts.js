@@ -14,6 +14,7 @@ import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
 import {main as plainlossMain} from '../../measure/strat/plainloss.js';
 import process from 'node:process';
+import {readPreset} from '../../measure/strat/fit/preset.js';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 import {main as terminationsMain} from '../../measure/strat/terminations.js';
 import {writePcm24} from './stratFitUtil.js';
@@ -156,7 +157,8 @@ test('takes', async (context) => {
 
     // A guitar that is the modeled one, plucked twice - the modeled guitar is as near to its takes as they're to each
     // other, and the measured guitar isn't
-    const folder = measureFolder(context, ['strat/instruments/strat.json']);
+    const learned = ['gretsch', 'growlybass'].flatMap((name) => [`strat/fit/${name}.json`, `strat/instruments/presets/${name}.json`]);
+    const folder = measureFolder(context, ['strat/instruments/strat.json', ...learned]);
     const strat = readInstrument(instrumentPath('strat'));
     [1, 1.02].forEach((scale, index) => {
         const {samples} = renderNote(strat, 0, 0, null, {'force': scale * FORCES.mf, 'seconds': 3.2, 'refuse': false});
@@ -189,16 +191,37 @@ test('takes', async (context) => {
     // No two of the learned guitar's plucks are alike
     assert.equal(rows['the learned guitar, pluck against pluck'].heard[0] > 0.2, true);
 
+    // A bass has strings of its own, and its notes are where its file says: F#1 is on its E string, and so is the E1 beside it
+    folder.lines.length = 0;
+    const {'instrument': bass, 'preset': {'plucks': {p: pluck}}} = readPreset('growlybass');
+    for (const [file, fret, scale] of [['growlybassTakes/dl/gb2_p_rr1.wav', 2, 1], ['growlybassTakes/dl/gb2_p_rr2.wav', 2, 1.02],
+        ['growlybass/dl/e2_p_rr1.wav', 0, 1]]) {
+        const {samples} = renderNote(bass, 3, fret, null, {...pluck, 'force': scale * pluck.force, 'seconds': 3.2, 'refuse': false});
+        const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+        writePcm24(join(folder.root, `strat/${file}`), samples.map((value) => 0.9 * value / peak), 44100);
+    }
+    await takesMain(['growlybass'], folder);
+    const {'notes': bassNotes, 'rows': bassRows} = readJSON(folder, 'growlybassTakes/takes.json');
+    assert.equal(bassNotes, 1);
+    assert.equal(bassRows['the learned guitar'].heard[0] < 0.5, true);
+    assert.equal(bassRows['the next real note'].pitch[0] < 2, true);
+    assert.equal(bassRows['the measured guitar'].heard[0] > 2, true);
+    assert.equal(bassRows['the modeled guitar'], undefined);
+
     // The measured guitar without a note plays the others as it did, and that one from the notes beside it
+    const measures = Object.fromEntries(['gretsch', 'growlybass'].map((name) => [name, readJSON(folder, `fit/${name}.json`)]));
     await instrumentsLoad(['electricGuitar']);
-    const measured = instrumentGet('electricGuitar'), without = measuredWithout(measured, new Set([60]));
+    const measured = instrumentGet('electricGuitar'), without = measuredWithout(measured, measures.gretsch.measured, new Set([60]));
     const partialsOf = (guitar, note) => guitar.data.notes[note - guitar.data.low][2];
     assert.deepEqual(partialsOf(without, 61).slice(0, 2), partialsOf(measured, 61).slice(0, 2));
     const [level, below, above] = [partialsOf(without, 60)[1], partialsOf(measured, 59)[1], partialsOf(measured, 61)[1]];
     assert.equal(Math.abs(level - (below + above) / 2) <= 0.5, true);
 
-    // The committed record's measured guitar is the library's - if it isn't, run takes.js again
-    assert.equal(JSON.parse(readFileSync(join(projectRoot, 'measure/strat/takes/takes.json'), 'utf-8')).measured, await measuredHash());
+    // The committed records' measured guitar and bass are the library's - if they aren't, run takes.js again
+    for (const guitar of Object.values(measures)) {
+        const record = JSON.parse(readFileSync(join(projectRoot, `measure/strat/${guitar.goal}/takes.json`), 'utf-8'));
+        assert.equal(record.measured, await measuredHash(guitar.measured));
+    }
 });
 
 

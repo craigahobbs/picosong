@@ -1,0 +1,138 @@
+{
+    "notes": 16,
+    "measured": "7d13f1cc1e914cd3",
+    "rows": {
+        "take against take": {
+            "pitch": [
+                0.49,
+                1.42
+            ],
+            "heard": [
+                4.45,
+                8.11
+            ],
+            "attack": [
+                3.25,
+                8.42
+            ],
+            "levels": [
+                3.09,
+                5.2
+            ],
+            "decay": [
+                7.64,
+                14.53
+            ]
+        },
+        "the next real note": {
+            "pitch": [
+                0.38,
+                1.76
+            ],
+            "heard": [
+                8.89,
+                11.63
+            ],
+            "attack": [
+                7,
+                11.57
+            ],
+            "levels": [
+                8,
+                10
+            ],
+            "decay": [
+                9.87,
+                17.28
+            ]
+        },
+        "the measured guitar": {
+            "pitch": [
+                2.45,
+                9
+            ],
+            "heard": [
+                6.29,
+                8.66
+            ],
+            "attack": [
+                5.2,
+                7.98
+            ],
+            "levels": [
+                4.45,
+                6.39
+            ],
+            "decay": [
+                9.41,
+                21.74
+            ]
+        },
+        "the measured guitar without these notes": {
+            "pitch": [
+                1.97,
+                3.7
+            ],
+            "heard": [
+                8.43,
+                11.85
+            ],
+            "attack": [
+                6.36,
+                9.47
+            ],
+            "levels": [
+                6.33,
+                8.02
+            ],
+            "decay": [
+                17.63,
+                24.77
+            ]
+        },
+        "the learned guitar": {
+            "pitch": [
+                3.91,
+                8.18
+            ],
+            "heard": [
+                6.78,
+                9.79
+            ],
+            "attack": [
+                5.16,
+                8.53
+            ],
+            "levels": [
+                5.58,
+                7.2
+            ],
+            "decay": [
+                10.17,
+                15.15
+            ]
+        },
+        "the learned guitar, pluck against pluck": {
+            "pitch": [
+                0.71,
+                2.42
+            ],
+            "heard": [
+                2.3,
+                4.09
+            ],
+            "attack": [
+                2.06,
+                5.05
+            ],
+            "levels": [
+                2.3,
+                3.9
+            ],
+            "decay": [
+                1.63,
+                4.28
+            ]
+        }
+    }
+}

@@ -11,7 +11,9 @@ import {auditorySpectrum} from '../ear.js';
 export const LEVEL_TIMES = [0.02, 0.1, 0.3, 1.0, 2.0];
 export const GLIDE_TIMES = [0.03, 0.1, 0.3];
 const SETTLED = [1.6, 2.0];
+// (a note's partials - 60 of them, and a bass's as high as a guitar's lowest note's 60th)
 const MAX_F = 10000, MAX_N = 60;
+export const LOW_F = 4900;
 // The ear's spectra (ERB bands, ear-weighted - ../ear.js) over spans: [from, to, frame size] - each band's power
 // averaged over the span's frames (half-overlapped), as the ear integrates; a snapshot would read a beating pair of
 // partials (a fretted note's two directions) at its beat's phase. The first is the onset (its first 23 ms).
@@ -108,7 +110,7 @@ export function describe(samples, modes) {
     const levelTimes = LEVEL_TIMES.map((time) => Math.max(time, size / 2 / SR));
     const frame = frames(samples, [...levelTimes, ...first, ...second], size);
     for (const mode of vertical) {
-        if (mode.frequency > MAX_F || mode.n > MAX_N) { break; }
+        if (mode.frequency > MAX_F || (mode.n > MAX_N && mode.frequency > LOW_F)) { break; }
         const levels = levelTimes.map((time) => bandLevel(frame(time), mode.frequency, f1, size));
         // Its decay: a line through its level over two spans (dB/s)
         const span = (ts) => lineFit(ts, ts.map((time) => bandLevel(frame(time), mode.frequency, f1, size)));
