@@ -10,6 +10,9 @@
 // - "bridge" - the end's loss, a conductance by frequency (bridgeTable), which a string has more of as it's tighter, or shorter
 // - "own", "string" - each string's own loss (measuredLoss): a drag that grows as the square root of the frequency, and the wound
 //   strings' internal loss, with each string's factor (and its slope)
+// - "body" - the body part's: how loud each of a body's resonances rings when a string is let go (its push on the bridge, F (1 - x / L)
+//   for a string plucked at x), re the string's partials - and "kick", how much more it does at a harder pluck. Their frequencies and
+//   fades are measured (body.js), and an instrument that has none has no such sound.
 //
 // They're fitted to what's heard: the ear model's bands (../../ear.js), computed from the partials - a partial's share of each band
 // is its frequency's alone - so that no weak or quick partial is missed because it wasn't measured. The cost is the yardstick's
@@ -31,16 +34,19 @@ export const knotsOf = (name) => {
 
 // Where each learned value is, in the array of them
 // (six strings, and four dynamics - an instrument that has fewer leaves the others' as they start)
-const SIZES = {'frequency': 31, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1};
+const SIZES = {'frequency': 31, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1, 'body': 40, 'kick': 1};
 const AT = {};
 export const COUNT = Object.entries(SIZES).reduce((sum, [name, size]) => { AT[name] = sum; return sum + size; }, 0);
 export const valuesOf = (values, name) => Array.from(values.slice(AT[name], AT[name] + SIZES[name]));
 
+// (dB)
+const BODY_START = -30;
 export function startValues() {
     const values = new Float64Array(COUNT);
     values.fill(Math.log(4), AT.bridge, AT.bridge + SIZES.bridge);
     values.set([Math.log(7), Math.log(5)], AT.own);
     values.fill(Math.log(0.15), AT.comb, AT.comb + SIZES.comb);
+    values.fill(BODY_START, AT.body, AT.body + SIZES.body);
     return values;
 }
 
@@ -74,13 +80,15 @@ const NEPERS = Math.LN10 / 10, RATE_MOST = 400;
 const HANN_VARIANCE = 0.0327;
 // The partials that are fitted: those within 30 dB of the strongest, and a fade of those within 20 (the yardstick's)
 const HEARD = -30, STRONG = -20;
-// The pickup's comb's depth at a node
+// The pickup's comb's depth at a node. (A microphone hears the string through the bridge: it's a pickup at the saddle, which has
+// no nodes)
 const PICKUP_LEAST = 0.05;
 
 // A recorded note as it's fitted. note: {samples, description (describe.js's, at its own partials), dynamic, force, ix, place:
 // {vibrating (m), tension (N), internal (its string's internal loss at each partial, dB/s - 0 for a plain string),
-// pickups (their places, m)}}
-export function targetOf({samples, description, dynamic, force, ix, place}) {
+// pickups (their places, m)}, body: the body's resonances (body.js), in groups that are as loud as each other - each group's
+// [[Hz, dB/s]]}
+export function targetOf({samples, description, dynamic, force, ix, place, body = []}) {
     const moments = momentsOf(samples), spectra = spectraOf(samples, moments), {partials, f1} = description;
     const strongest = Math.max(...partials.map(({levels}) => levels[1])), times = [];
     const size = 2 ** Math.max(10, Math.min(13, Math.ceil(Math.log2(6 * SR / f1))));
@@ -90,15 +98,24 @@ export function targetOf({samples, description, dynamic, force, ix, place}) {
         ix, dynamic, 'loudness': Math.log2(force), 'vibrating': place.vibrating, 'heard': profile(spectra),
         'background': background(samples, partials.map(({f: frequency}) => frequency)).map((power) => power / loudestOf(spectra)),
         'moments': moments.map(([start, frame]) => ({'time': start + frame / 2 / SR, 'span': frame / SR})),
+        'body': body.map((group) => moments.map(([start, frame]) => {
+            const powers = new Map();
+            for (const [frequency, rate] of group) {
+                const [power] = powerAt(rate, (start + frame / 2) / SR, frame / SR);
+                for (const [band, share] of bandShares(frequency, frame)) { powers.set(band, (powers.get(band) ?? 0) + power * share); }
+            }
+            return [...powers];
+        })),
         'span': size / SR, times, 'slope': times.map((time) => (middle - time) / spread),
         'partials': partials.map(({n: number, f: frequency, levels, decay1}) => {
             const waves = number * Math.PI / place.vibrating, level = levels[1] - strongest;
             const comb = mean(place.pickups.map((pickup) => Math.sin(waves * pickup)));
+            const least = Math.min(PICKUP_LEAST, waves * Math.max(...place.pickups));
             return {
                 waves, 'octave': Math.log2(frequency / 1000), 'root': Math.sqrt(frequency / 1000),
                 'internal': place.internal[number - 1] ?? 0,
                 'tightness': 20 / Math.LN10 * place.tension / place.vibrating / 1000,
-                'base': 10 * Math.log10(comb * comb + PICKUP_LEAST ** 2) - 20 * Math.log10(number),
+                'base': 10 * Math.log10(comb * comb + least ** 2) - 20 * Math.log10(number),
                 'shares': moments.map(([, frame]) => bandShares(frequency, frame)), 'frequency': placeOn('frequency', frequency),
                 'wavenumber': placeOn('wavenumber', waves), 'bridge': placeOn('bridge', frequency),
                 'level': level > HEARD ? level : null, 'fade': level > STRONG ? -decay1 : null
@@ -136,6 +153,11 @@ export function partialsAt(target, values, pluckAt) {
     });
 }
 
+// The body's resonances' levels at the start (dB), at the learned values and a pluck's place
+export const bodyAt = ({body, loudness, vibrating}, values, pluckAt) => body.map((unused, ix) => (
+    values[AT.body + ix] + values[AT.kick] * loudness + 20 * Math.log10(1 - pluckAt / vibrating)
+));
+
 // The errors' weights in the cost, beside the note as it's heard - and an error's sign, eased through zero
 const WEIGHTS = {'attack': 0.3, 'levels': 0.6, 'decay': 0.15};
 const EASE = 0.5;
@@ -148,12 +170,15 @@ export function noteCost(target, values, pluckAt, gradient = null) {
     const powerOf = (ix, time, span) => powerAt(played[ix].rate, time, span);
 
     // The ear model's bands, from the partials, and the recording's background with them
-    const starts = played.map(({level}) => 10 ** (level / 10));
+    const starts = played.map(({level}) => 10 ** (level / 10)), body = bodyAt(target, values, pluckAt).map((level) => 10 ** (level / 10));
     const bands = target.moments.map(({time, span}, mx) => {
         const row = new Float64Array(BANDS.length);
         target.partials.forEach((partial, ix) => {
             const power = starts[ix] * powerOf(ix, time, span)[0];
             for (const [band, share] of partial.shares[mx]) { row[band] += power * share; }
+        });
+        target.body.forEach((group, ix) => {
+            for (const [band, share] of group[mx]) { row[band] += body[ix] * share; }
         });
         return row;
     });
@@ -199,6 +224,11 @@ export function noteCost(target, values, pluckAt, gradient = null) {
             byLevel[ix] += amount * powerOf(ix, time, span)[0] * NEPERS;
             back(ix, amount, time, span);
         });
+        target.body.forEach((group, ix) => {
+            const amount = group[mx].reduce((sum, [band, share]) => sum + byBands[mx][band] * share, 0) * body[ix] * NEPERS;
+            gradient[AT.body + ix] += amount;
+            gradient[AT.kick] += amount * target.loudness;
+        });
     });
     // ... and through its own level and fade
     for (const [ix, error] of levels) {
@@ -243,11 +273,13 @@ export function pluckPlace(target, values) {
 
 // The learned values that fit the notes best (Adam's descent), each note's pluck where it fits best
 // -> {values, places}
+const BODY_STEP = 0.3, COMB_MOST = Math.log(2);
 export function trainGuitar(targets, {iterations = 900, replaced = 150} = {}) {
     const values = startValues(), steps = new Float64Array(COUNT).fill(0.03);
     const first = new Float64Array(COUNT), second = new Float64Array(COUNT);
     const placesOf = () => targets.map((target) => pluckPlace(target, values));
     for (const [name, {step, count}] of Object.entries(CURVES)) { steps.fill(step, AT[name], AT[name] + count); }
+    steps.fill(BODY_STEP, AT.body, AT.body + SIZES.body);
     let places = null;
     for (let iteration = 0; iteration < iterations; iteration++) {
         if (iteration % replaced === 0) { places = placesOf(); }
@@ -275,6 +307,8 @@ export function trainGuitar(targets, {iterations = 900, replaced = 150} = {}) {
             const size = Math.sqrt(second[ix] / (1 - 0.99 ** (iteration + 1))) + 3e-4;
             values[ix] -= pace * steps[ix] * first[ix] / (1 - 0.9 ** (iteration + 1)) / size;
         }
+        // (a comb that's this washed out is flat)
+        for (let ix = AT.comb; ix < AT.comb + SIZES.comb; ix++) { values[ix] = Math.min(values[ix], COMB_MOST); }
     }
     return {values, places};
 }

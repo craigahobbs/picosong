@@ -9,7 +9,8 @@
 //   pitch moved to the note's - what a guitar's notes have in common, and no more
 // - the library's measured guitar against each take: what picosong plays today, measured from these very notes
 // - the measured guitar without these notes: the same measurements, and each of these notes between the notes beside it - what a
-//   measured instrument is on a note that it wasn't measured from, as the learned guitar's row is. It's the row to beat
+//   measured instrument is on a note that it wasn't measured from, as the learned guitar's row is. It's the row to beat. (A guitar
+//   that none of the library's was measured from has only this row, measured from its fitting notes: fit/measuredGuitar.js)
 // - the learned guitar (fit/closedFit.js's preset - learned from the guitar's other notes), each dynamic's pluck its own
 // - pluck against pluck: two of the learned guitar's plucks of one note (fit/variation.js) - a player's variation, which is right
 //   when this row is the first one
@@ -28,6 +29,7 @@ import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {median, quantile} from './fit/search.js';
 import {noteModes, renderNote} from '../../lib/instruments/stringModel.js';
 import {pluckedData, pluckedInstrument} from '../../lib/instruments/plucked.js';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
 import {SR} from '../dsp.js';
 import {createHash} from 'node:crypto';
@@ -36,20 +38,20 @@ import {readGuitar} from './fit/guitar.js';
 import {readInstrument} from './instrument.js';
 import {readPreset} from './fit/preset.js';
 import {variedNote} from './fit/variation.js';
-import {writeFileSync} from 'node:fs';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
-const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff)_rr(\d)\.wav$/;
+const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff|vl\d)_rr(\d)(?:_\d)?\.wav$/;
 const UNITS = {'pitch': 'cents', 'heard': 'dB', 'attack': 'dB', 'levels': 'dB', 'decay': 'dB/s'};
 
 // A real player's plucks (N): the 10th percentile, the median, and the 90th of the forces that the fitted preset's 686
 // recorded notes were plucked with (fit/egfxset-fit.json - from each note's glide)
 export const FORCES = {'p': 1.0, 'mf': 1.8, 'f': 2.9};
 
-// A recording's note: its number (the files are named an octave above their sound), its dynamic, and its take
-export function parseTake(file) {
+// A recording's note: its number ("named": how many semitones above its sound its file is named - an octave, for most of them), its
+// dynamic, and its take
+export function parseTake(file, named = 12) {
     const match = file.match(FILE);
-    return match && {file, 'note': 12 * Number(match[2]) + PITCHES[match[1]], 'dynamic': match[3], 'take': Number(match[4])};
+    return match && {file, 'note': 12 * (Number(match[2]) + 1) - named + PITCHES[match[1]], 'dynamic': match[3], 'take': Number(match[4])};
 }
 
 // The string and the fret that a note is played at - the nearest the nut
@@ -80,13 +82,28 @@ export function measuredWithout({'settings': played, data}, {low, high, floor, '
 }
 const asRecorded = ({settings, data}) => pluckedInstrument({...settings, 'tilt': 0}, data);
 
-// The library's measured guitar's note, and the hash of some of its notes (a note of each octave, at each dynamic)
+// The measured guitars that a guitar is judged beside - the library's, and it without the goal's notes - or, for a guitar that none
+// of the library's was measured from, only one that was never measured from the goal's (fit/measuredGuitar.js's)
+const ALONE = {'detune': 0.1, 'detuneRange': 0.3, 'tilt': 0, 'decay': 1};
+export async function measuredGuitars(folder, name, {measured}, goal) {
+    if (!measured.instrument) {
+        const model = JSON.parse(readFileSync(`${folder}fit/${name}Measured.json`, 'utf8'));
+        return {'the measured guitar without these notes': pluckedInstrument(ALONE, pluckedData(model))};
+    }
+    await instrumentsLoad([measured.instrument]);
+    const library = instrumentGet(measured.instrument);
+    return {
+        'the measured guitar': asRecorded(library),
+        'the measured guitar without these notes': measuredWithout(library, measured, new Set(goal.map(({note}) => note)))
+    };
+}
+
+// A measured guitar's note, and the hash of some of its notes (a note of each octave, at each dynamic)
 const measuredNote = (guitar, note, dynamic) => Float32Array.from(guitar.samples(note, dynamic, SR, {'seconds': RENDER_SECONDS}));
-export async function measuredHash({instrument, low, dynamics}) {
-    await instrumentsLoad([instrument]);
-    const hash = createHash('sha256');
+export function measuredHash(guitars, {dynamics}) {
+    const [guitar] = Object.values(guitars), hash = createHash('sha256');
     for (const octave of [0, 1, 2, 3]) {
-        for (const dynamic of Object.values(dynamics)) { hash.update(measuredNote(instrumentGet(instrument), low + 12 * octave, dynamic)); }
+        for (const dynamic of Object.values(dynamics)) { hash.update(measuredNote(guitar, guitar.data.low + 12 * octave, dynamic)); }
     }
     return hash.digest('hex').slice(0, 16);
 }
@@ -108,14 +125,14 @@ export async function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context), folder = `${root}/strat/`;
     const strat = readInstrument(`${folder}instruments/strat.json`);
     const {guitar, known, notes, goal} = readGuitar(folder, name, strat.value('openNote'));
-    const hash = await measuredHash(guitar.measured), library = instrumentGet(guitar.measured.instrument), {dynamics} = guitar.measured;
+    const measured = await measuredGuitars(folder, name, guitar, goal), hash = measuredHash(measured, guitar.measured);
+    const {dynamics} = guitar.measured;
     const own = readPreset(name, `${folder}instruments/presets/${name}.json`), {'preset': {plucks}, 'instrument': learned} = own;
-    const recorded = asRecorded(library), without = measuredWithout(library, guitar.measured, new Set(goal.map(({note}) => note)));
 
     // Each of the goal's notes' takes, and the guitars' notes, described where the model looks for its partials
     const takes = Map.groupBy(goal, ({note, dynamic}) => `${note} ${dynamic}`);
     const rows = Object.fromEntries([
-        'take against take', 'the next real note', 'the measured guitar', 'the measured guitar without these notes', 'the learned guitar',
+        'take against take', 'the next real note', ...Object.keys(measured), 'the learned guitar',
         'the learned guitar, pluck against pluck', ...(known.openNote ? [] : ['the modeled guitar'])
     ].map((row) => [row, []]));
     for (const all of takes.values()) {
@@ -126,8 +143,9 @@ export async function main([name = 'gretsch'], context) {
         );
         const real = all.map(({path, cache}) => described(recordingNote(path, cache)));
         const guitars = {
-            'the measured guitar': described(editNote(measuredNote(recorded, note, dynamics[dynamic]))),
-            'the measured guitar without these notes': described(editNote(measuredNote(without, note, dynamics[dynamic]))),
+            ...Object.fromEntries(Object.entries(measured).map(([row, instrument]) => (
+                [row, described(editNote(measuredNote(instrument, note, dynamics[dynamic])))]
+            ))),
             'the learned guitar': played(learned, plucks[dynamic]),
             ...(known.openNote ? {} : {'the modeled guitar': played(strat, {'force': FORCES[dynamic]})})
         };

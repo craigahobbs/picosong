@@ -1005,6 +1005,40 @@ test('renderNote, the learned response', () => {
 });
 
 
+test('renderNote, the body', () => {
+    // What a body adds to a note: its resonances, each at its own frequency, fading at its own rate, whatever the note is
+    const values = {'bodyResonances': [[200, 100, 0], [1500, 200, -6]], 'bodyKick': {'perDoubling': 0, 'force': 1}};
+    const free = {'neck': false, 'nut': false, 'tensionModulation': false, 'pickupNonlinearity': false};
+    const added = (ix, fret, options, more = {}) => {
+        const [plain, heard] = [false, true].map((body) => (
+            renderNote(switched({...free, body}, {...values, ...more}), ix, fret, null, {'seconds': 0.5, 'refuse': false, ...options})
+        ));
+        return heard.samples.map((value, tx) => value - plain.samples[tx]);
+    };
+    const levelOf = (samples, frequency, time) => {
+        const size = 4410, start = Math.round(time * 44100), wave = 2 * Math.PI * frequency / 44100;
+        const [real, imaginary] = [Math.cos, Math.sin].map((turned) => (
+            samples.slice(start, start + size).reduce((sum, value, tx) => (
+                sum + value * turned(wave * tx) * (1 - Math.cos(2 * Math.PI * tx / size))
+            ), 0)
+        ));
+        return 20 * Math.log10(Math.hypot(real, imaginary));
+    };
+    const near = (actual, expected) => assert.equal(Math.abs(actual - expected) < 0.2, true, `${actual} isn't ${expected}`);
+    const body = added(2, 5, {'force': 1});
+    near(levelOf(body, 200, 0) - levelOf(body, 200, 0.1), 10);
+    near(levelOf(body, 1500, 0) - levelOf(body, 1500, 0.1), 20);
+    near(levelOf(added(4, 9, {'force': 1}), 200, 0) - levelOf(added(4, 9, {'force': 1}), 200, 0.1), 10);
+
+    // It rings as hard as the string pushed on the bridge - and more than that at a harder pluck, by its kick
+    const {'L': vibrating} = noteModes(switched(free, values), 2, 5);
+    const pushed = (options, more) => levelOf(added(2, 5, options, more), 200, 0);
+    near(pushed({'force': 2}) - pushed({'force': 1}), 20 * Math.log10(2));
+    near(pushed({'force': 2}, {'bodyKick': {'perDoubling': 3, 'force': 1}}) - pushed({'force': 1}), 20 * Math.log10(2) + 3);
+    near(pushed({'force': 1, 'pluckAt': vibrating / 2}) - pushed({'force': 1, 'pluckAt': vibrating / 10}), 20 * Math.log10(5 / 9));
+});
+
+
 test('stringModelVoicing', () => {
     // A chord's notes each on a string of their own, a higher note on a higher string, with the fewest frets in all
     const openNotes = data.values.openNote;

@@ -25,7 +25,9 @@ process.env.STRAT_CACHE = measureFolder({after}).root;
 process.env.STRAT_WORKERS = '';
 const {'main': experimentsMain} = await import('../../measure/strat/experiments.js');
 const {contactLimits, contactLimitsStatus, 'main': limitsMain} = await import('../../measure/strat/limits.js');
-const {FORCES, 'main': takesMain, measuredHash, measuredWithout, parseTake, placeOf} = await import('../../measure/strat/takes.js');
+const {
+    FORCES, 'main': takesMain, measuredGuitars, measuredHash, measuredWithout, parseTake, placeOf
+} = await import('../../measure/strat/takes.js');
 
 
 // A folder's JSON file, read and written
@@ -152,6 +154,7 @@ test('plectrum', (context) => {
 
 test('takes', async (context) => {
     assert.deepEqual(parseTake('twang_bb3_mf_rr2.wav'), {'file': 'twang_bb3_mf_rr2.wav', 'note': 46, 'dynamic': 'mf', 'take': 2});
+    assert.deepEqual(parseTake('gb3_vl2_rr1_2.wav', 0), {'file': 'gb3_vl2_rr1_2.wav', 'note': 54, 'dynamic': 'vl2', 'take': 1});
     assert.equal(parseTake('readme.txt'), null);
     assert.deepEqual(placeOf([64, 59, 55, 50, 45, 40], 46), [4, 1]);
 
@@ -218,9 +221,12 @@ test('takes', async (context) => {
     assert.equal(Math.abs(level - (below + above) / 2) <= 0.5, true);
 
     // The committed records' measured guitar and bass are the library's - if they aren't, run takes.js again
-    for (const guitar of Object.values(measures)) {
-        const record = JSON.parse(readFileSync(join(projectRoot, `measure/strat/${guitar.goal}/takes.json`), 'utf-8'));
-        assert.equal(record.measured, await measuredHash(guitar.measured));
+    // (the archtop's is its own)
+    const strats = join(projectRoot, 'measure/strat/');
+    for (const name of [...Object.keys(measures), 'archtop', 'archtopPickup']) {
+        const guitar = JSON.parse(readFileSync(`${strats}fit/${name}.json`, 'utf-8'));
+        const record = JSON.parse(readFileSync(`${strats}${guitar.goal}/takes.json`, 'utf-8'));
+        assert.equal(record.measured, measuredHash(await measuredGuitars(strats, name, guitar, []), guitar.measured));
     }
 });
 

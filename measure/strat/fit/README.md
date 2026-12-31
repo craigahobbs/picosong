@@ -457,6 +457,49 @@ learned from (the median / the 90th percentile):
   fret*, which explains the flat start and not the harmonics ("What didn't help").
 - *The ff takes are clipped* - up to 255 samples of one are at full scale.
 
+**An acoustic guitar.** Karoryfer Samples' Shinyguitar (CC0) is an archtop, and each of its plucks was recorded twice at once: by a
+microphone (`archtop.json`), and by a pickup (`archtopPickup.json`). `node fit/closedFit.js archtop` learns it from 176 notes at 11
+pitches, and `node takes.js archtop` scores it on the five (at four dynamics, with four takes of each) that it isn't learned from.
+None of the library's instruments was measured from it, so `node fit/measuredGuitar.js archtop` measures one by the library's own
+pipeline, from the notes that the learned one is fitted to (the median / the 90th percentile):
+
+| by the microphone | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
+|---|---|---|---|---|---|
+| two plucks of one real note | 0.5 / 2.3 | 3.0 / 5.0 | 3.0 / 5.5 | 3.3 / 5.0 | 2.4 / 6.5 |
+| the next real note on its string | 0.7 / 3.9 | 9.1 / 11.6 | 7.6 / 11.5 | 7.6 / 9.9 | 7.6 / 11.2 |
+| a measured archtop, without these notes | 4.5 / 164 | 10.2 / 12.7 | 7.0 / 8.8 | 7.7 / 9.2 | 19.5 / 28.9 |
+| **the learned archtop** | 1.9 / 4.6 | 7.0 / 8.3 | 6.9 / 9.7 | 5.4 / 7.3 | 5.9 / 8.6 |
+| ... learned without its body | 1.9 / 4.7 | 7.4 / 9.1 | 8.1 / 12.2 | 5.7 / 7.4 | 5.9 / 8.3 |
+| two plucks of the learned archtop | 0.4 / 1.8 | 3.0 / 7.0 | 2.5 / 6.3 | 3.3 / 5.2 | 2.2 / 7.1 |
+
+| by the pickup | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
+|---|---|---|---|---|---|
+| two plucks of one real note | 0.3 / 1.0 | 3.3 / 5.3 | 2.8 / 5.3 | 3.1 / 5.7 | 2.2 / 6.3 |
+| the next real note on its string | 0.4 / 1.7 | 8.4 / 10.0 | 6.5 / 8.6 | 7.1 / 8.9 | 7.4 / 11.4 |
+| a measured archtop, without these notes | 4.5 / 174 | 10.1 / 13.4 | 5.7 / 7.7 | 7.0 / 9.3 | 23.1 / 32.5 |
+| **the learned archtop** | 1.4 / 4.3 | 6.9 / 9.1 | 7.7 / 12.7 | 5.2 / 7.9 | 5.7 / 10.1 |
+| two plucks of the learned archtop | 0.4 / 1.3 | 3.3 / 9.4 | 3.2 / 11.2 | 3.5 / 5.9 | 2.5 / 6.9 |
+
+(The measured archtop's pitches are three to six semitones apart, where the Gretsch's are one or two: a note between two that far
+apart isn't much like either.)
+
+- *A microphone is a pickup at the saddle*, in the tool: it hears the string's pull on the bridge, which has no comb. The rest of
+  what's between the string and the microphone - the body, the air, and the room - is the learned response's.
+- *The body rings by itself* (the engine's `body` part). A string that's held pushes on the bridge, and as it's let go, the push is
+  gone at once. Under a high note's first partial, that's all that there is to hear, and the same peaks are there whatever the note
+  is: the loudest at 168 and 447 Hz, 35 dB under the note, and gone in a third of a second. `node fit/body.js` measures their
+  frequencies and fades. Above 868 Hz they're too near each other to be found, so they're put there evenly, each off its place a
+  little. How loud they are is learned. It's worth 0.4 dB as a note is heard, and 1.2 at its attack. (With a pitch left out at a
+  time, the fit is 7.8 dB away with it, and 8.6 without.) The pickup hears some of it, too, gone in 30 ms, and it isn't in its guitar.
+- *The microphone and the pickup agree* on what's the guitar's, and not theirs: how hard its notes were plucked (0.5, 1.4, 2.1, and
+  2.7 N, within a tenth but for the softest), and how much longer its strings are in their plane (0.79 and 0.71 diameters). The low
+  strings' stretch is the pickup's: the microphone hardly hears it.
+- *The pickup's place* is the fit's, 174 mm from the saddle (5.0 dB there, in closed form, 5.2 to 5.4 at 4 mm off, and 5.5 to 6.1
+  at the other places tried, from 40 to 190 mm).
+- *Its attack is what it does worst.* By the microphone it's hardly nearer than the measured archtop's, and by the pickup it's further
+  (7.7 dB, from 5.7). The pickup's notes start too dull above 1 kHz. In closed form they don't, where each note's pluck is where it fits
+  best (4.6 dB) - but its places aren't a player's (from 20 to 190 mm, for one dynamic), so something else is in them.
+
 **Where the rest of the error is** (what was recorded of each note, put in the closed form's place - the fitting notes' median, in dB
 as it's heard):
 
@@ -560,6 +603,12 @@ And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away
   To try anything that drives a string's modes as they ring, put `responseComb` in the note's start, and `responseFrequency` in a
   filter of its sound: as gains of the modes, they're only right for a string that rings freely (a mode that's plucked at its node is
   silent until something drives it, and its gain is in the thousands).
+
+- *One place for each dynamic's plucks* in the fit, as they're played, and not each note's own. With pitches left out (the median, in
+  dB as it's heard): the Gretsch 3.8 with either, the bass 7.1 from 7.5, the archtop's microphone 8.5 from 8.6, and its pickup 8.3 from
+  7.9. The levels are nearer on three of the four. A place within 6 or 12 mm of the dynamic's is no better.
+- *A body that rings as the string's speed says* (re the bridge's force, and not the pluck's wave): 8.0 dB as it's heard, from 7.8,
+  and its attack 7.5 with either. Both are the same physics but for how a string's tension and mass are in the learned response.
 
 **What's seen, and not modeled**: the Gretsch's loud notes start 4 to 9 cents sharp, on each partial from the first to the seventh,
 where the modeled ones start 2, and they lose most of it in 20 ms - as if the string is stretched by more than its later glide

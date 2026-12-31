@@ -26,6 +26,9 @@ const cache = mkdtempSync(join(tmpdir(), 'picosong-strat-'));
 after(() => rmSync(cache, {'recursive': true}));
 process.env.STRAT_CACHE = cache;
 const {betweenStrings, 'main': fitMain} = await import('../../measure/strat/fit/closedFit.js');
+const {'main': bodyMain} = await import('../../measure/strat/fit/body.js');
+const {'main': measuredMain} = await import('../../measure/strat/fit/measuredGuitar.js');
+const {'main': takesMain} = await import('../../measure/strat/takes.js');
 const {'main': forceMain} = await import('../../measure/strat/fit/pluckForce.js');
 const {'main': heldOutMain} = await import('../../measure/strat/fit/heldOut.js');
 const {'main': vibrationsMain} = await import('../../measure/strat/fit/twoVibrations.js');
@@ -45,7 +48,10 @@ test('noteCost', () => {
     const vibrating = 0.625 * 2 ** (-5 / 12), place = {
         vibrating, 'tension': 75, 'pickups': [0.046], 'internal': Array.from({'length': 40}, (unused, ix) => 0.1 * ix)
     };
-    const target = targetOf({samples, place, 'description': describeOwn(samples, 55), 'dynamic': 1, 'force': 1.8, 'ix': 3});
+    const target = targetOf({
+        samples, place, 'description': describeOwn(samples, 55), 'dynamic': 1, 'force': 1.8, 'ix': 3,
+        'body': [[[170, 210]], [[1000, 190], [1030, 190]]]
+    });
     const values = startValues().map((value, ix) => value + 0.2 * Math.sin(ix)), gradient = new Float64Array(COUNT);
     const {cost, ...errors} = noteCost(target, values, 0.1, gradient);
     assert.deepEqual(Object.keys(errors), ['heard', 'attack', 'levels', 'decay']);
@@ -59,12 +65,13 @@ test('noteCost', () => {
     const sizeOf = (all) => all.reduce((sum, value) => sum + Math.abs(value), 0);
     assert.equal(sizeOf(slopes) > 10, true);
     assert.equal(sizeOf(slopes.map((slope, ix) => slope - gradient[ix])) < 0.06 * sizeOf(slopes), true);
+    const isBody = slopes.map((slope, ix) => (ix < COUNT - 41 ? 0 : slope));
+    assert.equal(isBody.filter((slope) => slope !== 0).length, 3);
     assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
 
     // A partial that's gone at once has a rate that's as good as gone
     const gone = startValues();
-    gone[COUNT - 1] = 0;
-    gone.fill(20, gone.length - 48, gone.length - 18);
+    gone.fill(20, 48, 83);
     assert.equal(partialsAt(target, gone, 0.1).every(({rate}) => rate === 400), true);
     assert.equal(Number.isFinite(noteCost(target, gone, 0.1, gradient).cost), true);
     assert.equal(valuesOf(gone, 'tilt').length, 1);
@@ -124,6 +131,46 @@ test('closedFit', (context) => {
     assert.equal(folder.lines.length, 6);
     const [real, modeled] = folder.lines[4].split(' | ').slice(1).map((all) => all.split(' / ').map(Number.parseFloat));
     assert.equal(real[2] > 5 * real[0] && Math.abs(Math.log(modeled[1] / real[1])) < 0.5, true, folder.lines[4]);
+});
+
+
+test('closedFit, a guitar with a body', async (context) => {
+    // The known guitar is the learned archtop, by its microphone - some of its notes, at its four dynamics
+    const {'instrument': archtop, 'preset': {'plucks': layers}} = readPreset('archtop');
+    const {places} = JSON.parse(readFileSync(join(projectRoot, 'measure/strat/fit/archtop.json')));
+    const folder = measureFolder(context, [...FILES.slice(0, 2), 'strat/fit/archtop.json']);
+    const names = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'], open = archtop.value('openNote');
+    mkdirSync(join(folder.root, 'strat/instruments/presets'));
+    const write = (source, note, dynamic, take, scale = 1) => {
+        const pluck = {...layers[dynamic], 'force': scale * layers[dynamic].force}, options = {...pluck, 'seconds': 3.4, 'refuse': false};
+        const {samples} = renderNote(archtop, places[note], note - open[places[note]], null, options);
+        const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+        const path = `strat/${source}/dl/${names[note % 12]}${Math.floor(note / 12) - 1}_${dynamic}_rr${take}_1.wav`;
+        writePcm24(join(folder.root, path), samples.map((value) => 0.9 * value / peak), sampleRate);
+    };
+    for (const note of [45, 54, 63, 72, 75, 81, 84]) {
+        for (const dynamic of Object.keys(layers)) { write('archtop', note, dynamic, 1); }
+    }
+    for (const [take, scale] of [[1, 1], [2, 1.03]]) { write('archtopTakes', 78, 'vl3', take, scale); }
+
+    // Its body's loudest resonance is found, and how fast it fades
+    bodyMain(['archtop'], folder);
+    assert.match(folder.lines[0], /^8 notes, \d+ resonances: /);
+    const found = JSON.parse(readFileSync(join(folder.root, 'strat/fit/archtopBody.json')));
+    const [[, fade]] = found.map(([resonance]) => resonance).filter(([frequency]) => Math.abs(frequency - 168) <= 3);
+    assert.equal(Math.abs(fade - 210) < 40, true, `${fade}`);
+    assert.equal(found.at(-1).length > 10, true);
+
+    // It's learned, and nearer than the same guitar as the library measures one is, on a note that neither has
+    fitMain(['archtop'], folder);
+    measuredMain(['archtop'], folder);
+    await takesMain(['archtop'], folder);
+    const {preset} = readPreset('archtop', join(folder.root, 'strat/instruments/presets/archtop.json'));
+    assert.equal(preset.parts.body.constants.bodyResonances.value.length, found.flat().length);
+    const {rows} = JSON.parse(readFileSync(join(folder.root, 'strat/archtopTakes/takes.json')));
+    assert.equal(rows['the measured guitar'], undefined);
+    const [learned, measured] = ['the learned guitar', 'the measured guitar without these notes'].map((row) => rows[row].heard[0]);
+    assert.equal(learned < measured, true, `${learned} dB, ${measured} dB`);
 });
 
 

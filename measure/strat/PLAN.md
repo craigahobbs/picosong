@@ -100,9 +100,15 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
    pitch's (6.8 dB as it's heard, against 8.4; two real plucks are 4.5 apart). What it doesn't have is the real bass's
    variation, and the exact harmonics that its fretted notes start with, whose cause isn't known. (Neither the frets nor a
    finger's press is it - `fit/README.md`, "What didn't help".)
+   *And on an acoustic guitar* (`fit/archtop.json`; `fit/README.md`, "An acoustic guitar"), which has the first new physics since:
+   a body that rings by itself as a string is let go. It passes both tests by its microphone: 7.0 dB as it's heard on notes that it
+   never heard, where the same guitar measured as the library's are is 10.2, and two of its plucks as far apart as two real ones. By
+   its pickup it's 6.9 dB, from 10.1, and its attack is further than the measured one's (7.7 dB, from 5.7). By the medians,
+   that and the bass's pitch are all that a measured instrument is still nearer by, on the instruments that have one.
 5. **Judge music, not only notes.** What a recorded note can't do is a model's advantage: a ringing string plucked again,
    slides, bends, mutes, and chords. Compare with real played phrases - freely licensed ones are still to be found.
-6. **Then widen**: the acoustic guitar and the piano (a body's response), the mallets and the drums, and then the bowed and the
+6. **Then widen**: the acoustic guitar's other kinds (the library's is a classical one, with nylon strings) and the piano (a body's
+   response), the mallets and the drums, and then the bowed and the
    blown instruments, which are the hardest to fit. The frets wait until a hard pluck needs them: at a real player's median force,
    1.8 N, 120 of the model's 132 notes don't touch one. (The player's dynamics in `instruments/players/default.json` are 1.5, 3.5,
    and 7.5 N; the 686 real plucks that the fit read are 1.0, 1.8, and 2.9 N at the 10th percentile, the median, and the 90th.)

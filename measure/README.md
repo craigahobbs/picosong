@@ -118,7 +118,9 @@ is fitted to them (`strat/fit/` - their measurements, `strat/fit/egfxset*.json`,
 Growlybass, a Jazz bass (CC0 - https://github.com/sfzinstruments/karoryfer.growlybass; `strat/fit/growlybass.json`, and the preset,
 `strat/instruments/presets/growlybass.json`), another from Karoryfer Samples' Black And Green Guitars' Gretsch (CC0 -
 https://github.com/sfzinstruments/karoryfer.black-and-green-guitars; `strat/fit/gretsch.json`, and the preset,
-`strat/instruments/presets/gretsch.json`), and another from EGFxSet's clean notes again (CC BY 4.0, as above: the
+`strat/instruments/presets/gretsch.json`), another from Karoryfer Samples' Shinyguitar, an archtop, by its microphone and by its pickup (CC0
+- https://github.com/sfzinstruments/karoryfer.shinyguitar; `strat/fit/archtop*.json`, and the presets,
+`strat/instruments/presets/archtop.json` and `archtopPickup.json`), and another from EGFxSet's clean notes again (CC BY 4.0, as above: the
 notes were measured, and a guitar's losses and response were fitted to them - `strat/fit/heldOut.json`, and the preset,
 `strat/instruments/presets/stratocaster.json`). None of them is in `lib/instruments/`.
 

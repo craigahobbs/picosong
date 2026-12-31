@@ -1,0 +1,116 @@
+{
+    "notes": 20,
+    "measured": "a281df080608519a",
+    "rows": {
+        "take against take": {
+            "pitch": [
+                0.3,
+                0.97
+            ],
+            "heard": [
+                3.27,
+                5.32
+            ],
+            "attack": [
+                2.84,
+                5.31
+            ],
+            "levels": [
+                3.12,
+                5.67
+            ],
+            "decay": [
+                2.16,
+                6.34
+            ]
+        },
+        "the next real note": {
+            "pitch": [
+                0.38,
+                1.68
+            ],
+            "heard": [
+                8.42,
+                9.96
+            ],
+            "attack": [
+                6.47,
+                8.62
+            ],
+            "levels": [
+                7.13,
+                8.88
+            ],
+            "decay": [
+                7.37,
+                11.35
+            ]
+        },
+        "the measured guitar without these notes": {
+            "pitch": [
+                4.46,
+                173.5
+            ],
+            "heard": [
+                10.09,
+                13.38
+            ],
+            "attack": [
+                5.73,
+                7.7
+            ],
+            "levels": [
+                6.98,
+                9.34
+            ],
+            "decay": [
+                23.12,
+                32.53
+            ]
+        },
+        "the learned guitar": {
+            "pitch": [
+                1.37,
+                4.33
+            ],
+            "heard": [
+                6.87,
+                9.12
+            ],
+            "attack": [
+                7.69,
+                12.67
+            ],
+            "levels": [
+                5.24,
+                7.85
+            ],
+            "decay": [
+                5.74,
+                10.1
+            ]
+        },
+        "the learned guitar, pluck against pluck": {
+            "pitch": [
+                0.39,
+                1.33
+            ],
+            "heard": [
+                3.3,
+                9.39
+            ],
+            "attack": [
+                3.18,
+                11.19
+            ],
+            "levels": [
+                3.48,
+                5.86
+            ],
+            "decay": [
+                2.49,
+                6.86
+            ]
+        }
+    }
+}
