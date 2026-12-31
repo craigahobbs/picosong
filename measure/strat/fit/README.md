@@ -370,15 +370,25 @@ slowly.
 | the ends' loss | `bridge` (`bridgeTable`) | a conductance by frequency |
 
 **The two vibrations.** `node fit/twoVibrations.js` measures each partial as two (ESPRIT): one toward the body, and one in the
-strings' plane, a few tenths of a hertz lower, which beat. A fretted string is longer in its plane by 0.75 of its diameter, on
-every string (their medians are 0.6 to 1.1), and an open one by about a millimetre: the fret or the nut holds its underside. That's
-`inPlaneEnd`. Below 700 Hz, the in-plane one fades a quarter as fast. The modeled partials ripple as much as the recorded ones
-at the median (0.65 dB, against 0.62), and the most rippled don't yet (1.4, against 2.9 at the 90th percentile).
+strings' plane, a few tenths of a hertz lower, which beat. A fretted string is longer in its plane by about its diameter (0.9 on the
+Gretsch, and 1.1 on the Stratocaster; its strings' medians are 0.7 to 1.5), and an open one by 0.5 to 1.2 mm: the fret or the nut
+holds its underside. That's `inPlaneEnd`. The two fade about as fast as each other. The modeled partials ripple as much as the
+recorded ones at the median (0.62 dB, both), and the most rippled don't (0.7, against 2.9 at the 90th percentile).
+
+A note's glide is taken out first: a loud note of the Gretsch starts 2.7 cents sharp, and the Stratocaster's 5.3. Until it was, a
+note's start and its end were taken for two vibrations - the in-plane one seemed to fade a quarter as fast below 700 Hz, and the
+Stratocaster's strings seemed to be longer by one length, and not by a share of their diameters. Neither is so.
+
+**How hard the notes were plucked.** A pluck stretches its string by the square of its force, so how sharp a note starts says how hard
+it was plucked (`node fit/pluckForce.js` - the modeled notes' glide, against the recorded ones'). The Gretsch's forces had been taken
+from another guitar's player, as 1.0, 1.8, and 2.9 N, and its modeled notes started 2.4 times as sharp as they should at f, and 5
+times at mf. They're 0.8 N at mf, and 1.8 at f (p's glide is too little to measure - 0.4 is half of mf's), and the Stratocaster's
+are 2.2. With them, the Gretsch's held-out notes are 3.8 dB away, from 4.0, and their attack 3.9, from 4.3; the Stratocaster's
+are as they were (5.5).
 
 **The second guitar.** `node fit/closedFit.js stratocaster` fits EGFxSet's Stratocaster to its split's 204 fitting notes, at three
 pickups, with one response for them all. `node fit/heldOut.js` judges it on held-out ones (`heldOut.json`, and `../PLAN.md`'s
-table). Its strings' in-plane lengths are nearer one length (0.5 to 0.7 mm) than one share of their diameters, as the Gretsch's
-are, so what sets that length isn't settled.
+table).
 
 **Where the rest of the error is** (what was recorded of each note, put in the closed form's place - the fitting notes' median, in dB
 as it's heard):
@@ -403,11 +413,33 @@ strongest, the Gretsch's notes are 2.1 dB away, and the Stratocaster's 4.1 (a th
 | the measured guitar, which was measured from these takes | 2.9 / 4.6 | 2.8, 2.4, 3.3 |
 | two plucks of the note | 1.8 / 3.8 | |
 
-*But they don't follow a smooth law of the frequency.* In the treble, both guitars' partials fade fast (about 90 dB/s) and then slowly (about
-20), and the slow vibration is weaker the higher it is: 4 to 16 dB under the fast one below 1.5 kHz, and 16 to 30 above 3. Given to
-the fit as a law - the in-plane vibration's strength at four levels, falling with the frequency at three slopes, with its share of
-the bridge's loss at two - no setting is nearer than the law as it is by more than 0.1 dB, and most are further (a beat that's out
-of step is further than none). What sets each partial's two is the question for `../PLAN.md`'s third step.
+*They're not the guitar's to learn, though: they're each pluck's.* What sets them was looked for in three places:
+
+- *The body, or the neck*: no. What a smooth law leaves of a partial's fade is the same from take to take on the Gretsch (a
+  correlation of 0.94, between halves of its takes), and has nothing in common with another string's at the same frequency (-0.09
+  within 0.5%, and 0.01 within 2%; on the Stratocaster, 0.06 and 0.04).
+- *The fret, or the finger*: hardly. One extra length for a whole note leaves out 9.5% of a partial, one for its string 9.7%, and
+  another note's 13.6% (on the Stratocaster, 18.1, 18.9, and 20.4 - and 19.6 for the same note's at another pickup).
+- *The pluck*: their frequencies and fades are the string's (on the Gretsch, fixed from soft takes, they fit a medium one nearly as
+  well as another medium one's do - 6.5% left out, and 6.1), but how much of each there is, and so how they beat, changes with the
+  pluck.
+
+So a partial's course in time doesn't carry to a note that's plucked again (each take with its own levels, and only its strong partials'
+courses replaced - the fretted notes' median, in dB as it's heard):
+
+| the course is from | the Gretsch | the Stratocaster |
+|---|---|---|
+| the take itself | 2.8 | 3.8 |
+| another take at the same dynamic (the Stratocaster's is at another pickup) | 3.2 | 5.3 |
+| another take at another dynamic (p and mf) | 3.3 | - |
+| the next fret's | 4.0 | 5.0 |
+| the learned laws | 3.6 | 4.9 |
+| the learned laws, without a beat | 3.4 | 4.5 |
+
+(The Gretsch's takes at another dynamic are of its p and mf notes only: on those, they're nearer than the laws in 49% of them.)
+On the Stratocaster, a second real take is further from a take than the laws are. The Gretsch's takes at one dynamic are more alike than a
+player's plucks are, and so is its row for two plucks. And a beat that's out of step is further than none, so the distance to one
+take prefers a guitar that doesn't beat, which a real one does: judge the beat by how much it ripples, and how much that varies.
 
 What else is known of the rest:
 
@@ -426,8 +458,8 @@ And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away
 
 - *Each string's own curve of its end's loss, and of its response*: nothing on the Gretsch's held-out notes (3.50 to 3.51 dB, and
   3.46), and 0.1 dB on the Stratocaster's.
-- *A stronger in-plane vibration, or one that the bridge takes more or less of*, on the Stratocaster: from 5.0 to 6.7 dB.
-
+- *A stronger in-plane vibration, or one that the bridge takes more or less of*, on the Stratocaster: from 5.0 to 6.7 dB. Nor one that's
+  weaker at a higher frequency, on either guitar (24 settings: none is nearer by more than 0.1 dB).
 - *Dead spots* - a string that fades fast where the neck has a mode. The Stratocaster's strings don't agree at the same fret and
   frequency (a correlation of 0.13 at most). What's left of a fade goes with its string (0.4, between frets and partials beside
   each other).

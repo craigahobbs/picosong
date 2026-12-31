@@ -76,33 +76,33 @@
         "inPlaneDiameters": {
             "value": 1.1,
             "unit": "the string's diameters",
-            "source": "measured from the fitting notes (twoVibrations.js) - the median. By string it's 1.88, 1.60, 1.03, and 0.59 (E4, G3, D3, and E2), which is nearer to one length, 0.5 to 0.7 mm, than to one share of the diameter"
+            "source": "measured from the fitting notes (twoVibrations.js) - the median. By string it's 1.29, 1.46, 1.00, and 0.89 (E4, G3, D3, and E2)"
         },
         "inPlaneNut": {
             "value": [
-                0.00035,
                 0.00065,
-                0.00095,
-                0.00104,
-                0.00109,
-                0.00113
+                0.00062,
+                0.00059,
+                0.00087,
+                0.00096,
+                0.00105
             ],
             "unit": "m, by string",
-            "source": "measured from the open notes, as inPlaneDiameters is - E4, G3, and E2; the others' are between their neighbors'"
+            "source": "measured from the open notes, as inPlaneDiameters is - E4, G3, D3, and E2; the others' are between their neighbors'"
         },
         "bridgeInPlaneRatio": {
-            "value": 0.2,
+            "value": 1,
             "unit": "-",
-            "source": "measured from the notes (twoVibrations.js): below 700 Hz, the lower vibration of a partial fades 0.15 to 0.21 as fast as the other"
+            "source": "measured from the notes (twoVibrations.js): a partial's lower vibration fades half as fast as the other below 300 Hz, and 1.1 to 1.4 as fast above"
         }
     },
     "inPlaneShare": {
-        "value": -0.15,
+        "value": -0.17,
         "unit": "the in-plane vibration's strength, re the other's",
-        "source": "the Gretsch's - and the modeled partials ripple as much as this guitar's recorded ones at it, too (closedFit.js prints both)"
+        "source": "the strength at which the modeled partials ripple as much as the recorded ones - 0.97 dB, against 0.98 (0.85 at -0.15); closedFit.js prints both"
     },
     "forces": {
-        "mf": 1.8
+        "mf": 2.2
     },
-    "forcesSource": "the notes' median, in N (fit/egfxset-fit.json)"
+    "forcesSource": "in N, by how sharp the notes start (5.3 cents), as the Gretsch's is - 2.1 to 2.9 N, by string. (The first fit's median is 1.8 - fit/egfxset-fit.json)"
 }

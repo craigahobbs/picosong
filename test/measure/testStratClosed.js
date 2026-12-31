@@ -7,7 +7,7 @@
 import {COUNT, noteCost, partialsAt, pluckPlace, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
 import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
-import {envelopeOf, isPair, twoVibrations} from '../../measure/strat/fit/twoVibrations.js';
+import {envelopeOf, glideOf, isPair, twoVibrations, withoutGlide} from '../../measure/strat/fit/twoVibrations.js';
 import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
@@ -25,6 +25,7 @@ const cache = mkdtempSync(join(tmpdir(), 'picosong-strat-'));
 after(() => rmSync(cache, {'recursive': true}));
 process.env.STRAT_CACHE = cache;
 const {betweenStrings, 'main': fitMain, rippleOf} = await import('../../measure/strat/fit/closedFit.js');
+const {'main': forceMain} = await import('../../measure/strat/fit/pluckForce.js');
 const {'main': heldOutMain} = await import('../../measure/strat/fit/heldOut.js');
 const {'main': vibrationsMain} = await import('../../measure/strat/fit/twoVibrations.js');
 
@@ -102,10 +103,18 @@ test('closedFit', (context) => {
     // The two vibrations of its notes' partials are heard apart, and the fretted strings are as much longer as it says
     folder.lines.length = 0;
     vibrationsMain([], folder);
-    assert.match(folder.lines[0], /^\d+ partials whose two vibrations are heard apart$/);
-    assert.match(folder.lines[3], /^\| 1 \| - \| \d/);
+    assert.match(folder.lines[0], /^f notes start \d\.\d cents sharp$/);
+    assert.match(folder.lines[3], /^\d+ partials whose two vibrations are heard apart$/);
+    assert.match(folder.lines[6], /^\| 1 \| - \| \d/);
     const [diameters] = folder.lines.find((line) => line.startsWith('fretted, all strings')).match(/\d\.\d\d/);
-    assert.equal(Math.abs(diameters - 0.75) < 0.15, true, diameters);
+    assert.equal(Math.abs(diameters - 0.9) < 0.15, true, diameters);
+
+    // ... and they were plucked as hard as they start sharp
+    folder.lines.length = 0;
+    forceMain([], folder);
+    const loud = folder.lines.find((line) => line.startsWith('| f |')).split(' | ');
+    assert.equal(loud[1], '6');
+    assert.equal(Math.abs(Number.parseFloat(loud[5]) - 1) < 0.15, true, loud[5]);
 });
 
 
@@ -185,4 +194,23 @@ test('twoVibrations', () => {
 
     // One vibration isn't a pair
     assert.equal(isPair(twoVibrations(envelopeOf(addTone(silence(2), 440, -10, -12), 440))), false);
+});
+
+
+test('glideOf', () => {
+    // A note that starts 6 cents sharp, and settles at 4 / s - its partials share it, and are steady without it
+    const cents = (time) => 6 * Math.exp(-4 * time), frequencies = [440, 880, 1320], samples = silence(2);
+    for (const frequency of frequencies) {
+        for (let ix = 0, phase = 0; ix < samples.length; ix++) {
+            const time = ix / sampleRate;
+            samples[ix] += 0.1 * 10 ** (-10 * time / 20) * Math.sin(phase);
+            phase += 2 * Math.PI * frequency * 2 ** (cents(time) / 1200) / sampleRate;
+        }
+    }
+    const envelopes = frequencies.map((frequency) => envelopeOf(samples, frequency)), glide = glideOf(envelopes, frequencies);
+    assert.equal(Math.abs(glide.depth - cents(0.06)) < 0.3, true, `${glide.depth}`);
+    assert.equal(Math.abs(glide.rate - 4) < 0.5, true, `${glide.rate}`);
+    const alone = (envelope) => twoVibrations(envelope).leftByOne;
+    assert.equal(alone(envelopes[2]) > 0.2, true);
+    assert.equal(alone(withoutGlide(envelopes[2], frequencies[2], glide)) < 0.05, true);
 });
