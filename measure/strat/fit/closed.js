@@ -25,7 +25,7 @@ import {SR, aWeight, mean, median} from '../../dsp.js';
 
 // The curves' knots - from a frequency (Hz) or a wavenumber (1/m), a share of an octave apart, and how smooth each is
 const CURVES = {
-    'frequency': {'from': 75 / 2 ** 1.2, 'octaves': 0.3, 'count': 31, 'smooth': 1e-4, 'step': 0.4},
+    'frequency': {'from': 75 / 2 ** 1.2, 'octaves': 0.1, 'count': 93, 'smooth': 0.004, 'step': 0.4},
     'wavenumber': {'from': 3, 'octaves': 0.5, 'count': 17, 'smooth': 1e-4, 'step': 0.4},
     'bridge': {'from': 75 / 2 ** 1.25, 'octaves': 0.25, 'count': 35, 'smooth': 0.003, 'step': 0.03}
 };
@@ -37,7 +37,7 @@ export const knotsOf = (name) => {
 // Where each learned value is, in the array of them
 // (six strings, and four dynamics - an instrument that has fewer leaves the others' as they start)
 const SIZES = {
-    'frequency': 31, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1, 'body': 40, 'knock': 24, 'kick': 2
+    'frequency': 93, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1, 'body': 40, 'knock': 24, 'kick': 2
 };
 const AT = {};
 export const COUNT = Object.entries(SIZES).reduce((sum, [name, size]) => { AT[name] = sum; return sum + size; }, 0);

@@ -119,8 +119,8 @@
     "spread": {
         "force": 0.15,
         "pluckAt": 0.013,
-        "angle": 31,
+        "angle": 20,
         "cents": 0.2
     },
-    "spreadSource": "two plucks of the modeled guitar are about as far apart as two real plucks at this (../takes.js) - the force's (a share of it), the place's (m), the angle's (degrees), and the string's tuning's (cents), each a standard deviation. Its plucks vary more than the Gretsch's"
+    "spreadSource": "two plucks of the modeled guitar are as far apart as two real plucks at this, over the notes that it's fitted to, by the median, the 75th percentile, and the 90th - the force's (a share of it), the place's (m), the angle's (degrees), and the string's tuning's (cents), each a standard deviation. Its plucks vary more than the Gretsch's"
 }

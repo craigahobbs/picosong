@@ -70,9 +70,9 @@ test('noteCost', () => {
     assert.equal(isRinging.filter((slope) => slope !== 0).length, 5);
     assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
 
-    // A partial that's gone at once has a rate that's as good as gone
+    // A partial that's gone at once (the bridge takes all of it) has a rate that's as good as gone
     const gone = startValues();
-    gone.fill(20, 48, 83);
+    gone.fill(20, 110, 145);
     assert.equal(partialsAt(target, gone, 0.1).every(({rate}) => rate === 400), true);
     assert.equal(Number.isFinite(noteCost(target, gone, 0.1, gradient).cost), true);
     assert.equal(valuesOf(gone, 'tilt').length, 1);
