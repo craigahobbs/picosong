@@ -1,7 +1,7 @@
 // A guitar's partials, each as the two vibrations that it is - toward the body, and in the strings' plane - and what sets them
 // apart: a string is a little longer in its plane, so the two are a few tenths of a hertz apart, and they beat. This measures how
 // much longer (a fretted string's in its diameters, and each open string's), and how the two compare - which fit/closedFit.js is
-// given (fit/<name>.json's inPlaneDiameters, inPlaneNut, and bridgeInPlaneRatio).
+// given (fit/<name>.json's inPlaneDiameters, and inPlaneNut).
 //
 // A partial is moved to 0 Hz and sampled every 10 ms, and its two poles are found by ESPRIT: a sum of two decaying exponentials,
 // written as a matrix of its shifted copies, has only two independent columns, and a step in time turns them by its poles.

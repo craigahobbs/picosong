@@ -372,8 +372,27 @@ slowly.
 **The two vibrations.** `node fit/twoVibrations.js` measures each partial as two (ESPRIT): one toward the body, and one in the
 strings' plane, a few tenths of a hertz lower, which beat. A fretted string is longer in its plane by about its diameter (0.9 on the
 Gretsch, and 1.1 on the Stratocaster; its strings' medians are 0.7 to 1.5), and an open one by 0.5 to 1.2 mm: the fret or the nut
-holds its underside. That's `inPlaneEnd`. The two fade about as fast as each other. The modeled partials ripple as much as the
-recorded ones at the median (0.62 dB, both), and the most rippled don't (0.7, against 2.9 at the 90th percentile).
+holds its underside. That's `inPlaneEnd`. The two fade about as fast as each other.
+
+**Each partial's own directions** (`ownDirections`). Real partials don't beat alike: in one note, some hardly waver, and some all but
+vanish and come back. Of how much that varies, nine tenths is between the partials of a note, and a partial that wavers does so
+each time that it's plucked. With one vibration toward the body and one in the plane, a modeled guitar's partials all waver
+alike. So each partial's two are at an angle of their own - any angle, seeded by its string, fret, and number - and the string is
+plucked at 45 degrees to its plane. That's nothing that's fitted to a partial, and it's one pluck's angle for both guitars. How far
+the partials are from a straight fade, over the first second (`node fit/waver.js` - dB rms, the 10th / 50th / 90th percentile):
+
+| | the Gretsch, recorded | modeled | the Stratocaster, recorded | modeled |
+|---|---|---|---|---|
+| to 300 Hz | 0.0 / 0.1 / 0.6 | 0.0 / 0.1 / 0.3 | 0.1 / 0.3 / 1.0 | 0.1 / 0.2 / 1.6 |
+| 300 - 700 Hz | 0.1 / 0.3 / 1.5 | 0.0 / 0.3 / 1.4 | 0.2 / 0.6 / 2.4 | 0.1 / 0.7 / 4.3 |
+| 700 - 1500 Hz | 0.2 / 0.8 / 3.4 | 0.1 / 0.8 / 4.6 | 0.4 / 1.4 / 4.3 | 0.3 / 1.3 / 5.0 |
+| 1500 - 4000 Hz | 0.3 / 1.0 / 3.6 | 0.3 / 0.8 / 4.2 | 0.5 / 1.2 / 3.8 | 0.4 / 0.9 / 2.7 |
+
+(With the two in line with the body and the plane, the last row's modeled ones were 0.6 / 0.7 / 1.0, and 0.8 / 1.1 / 1.3.) The
+angle is known from two sides: the waver is nearest at 50 to 60 degrees from the direction toward the body, and how far a partial
+starts over or under its fade at 40 to 50. A beat that isn't a take's own is further from the take than none, so this costs the
+distance to one: 0.1 dB on the Gretsch, and 0.3 on the Stratocaster. Their attacks are nearer. What sets the angles isn't known.
+The fit is of what the two come to on average - one vibration, in the closed form.
 
 A note's glide is taken out first: a loud note of the Gretsch starts 2.7 cents sharp, and the Stratocaster's 5.3. Until it was, a
 note's start and its end were taken for two vibrations - the in-plane one seemed to fade a quarter as fast below 700 Hz, and the

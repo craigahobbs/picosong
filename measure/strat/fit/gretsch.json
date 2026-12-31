@@ -38,16 +38,11 @@
             "unit": "m, by string",
             "source": "measured from the open notes, as inPlaneDiameters is - B3, D3, and A2. The other three open notes are the goal's, so theirs is those three's median"
         },
-        "bridgeInPlaneRatio": {
-            "value": 1,
-            "unit": "-",
-            "source": "measured from the notes (twoVibrations.js): a partial's two vibrations fade about as fast as each other - the lower one (the in-plane one) 0.6 as fast below 300 Hz, and 1.1 to 1.4 above. (The fit is as near at any ratio from 0.1 to 1.)"
+        "releaseAngle": {
+            "value": 45,
+            "unit": "degrees, from the fretboard's plane",
+            "source": "at an angle of about 45, the modeled partials waver as unevenly as the recorded ones (waver.js), and start as far over and under their fades"
         }
-    },
-    "inPlaneShare": {
-        "value": -0.12,
-        "unit": "the in-plane vibration's strength, re the other's",
-        "source": "the strength at which the modeled partials ripple as much as the recorded ones - 0.62 dB, both (0.52 at -0.1, and 0.77 at -0.15); closedFit.js prints both"
     },
     "forces": {
         "p": 0.4,

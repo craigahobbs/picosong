@@ -24,10 +24,11 @@ import {yardstick} from '../../measure/strat/yardstick.js';
 const cache = mkdtempSync(join(tmpdir(), 'picosong-strat-'));
 after(() => rmSync(cache, {'recursive': true}));
 process.env.STRAT_CACHE = cache;
-const {betweenStrings, 'main': fitMain, rippleOf} = await import('../../measure/strat/fit/closedFit.js');
+const {betweenStrings, 'main': fitMain} = await import('../../measure/strat/fit/closedFit.js');
 const {'main': forceMain} = await import('../../measure/strat/fit/pluckForce.js');
 const {'main': heldOutMain} = await import('../../measure/strat/fit/heldOut.js');
 const {'main': vibrationsMain} = await import('../../measure/strat/fit/twoVibrations.js');
+const {'main': waverMain, waverOf} = await import('../../measure/strat/fit/waver.js');
 
 // The known guitar - the learned Gretsch
 const {'instrument': known, 'preset': {plucks}} = readPreset('gretsch');
@@ -39,17 +40,17 @@ const FILES = ['strat/instruments/strat.json', 'strat/materials.json', 'strat/fi
 
 test('noteCost', () => {
     // A note's cost is less at the place where it was plucked, and its gradient is what a small change of each value does
-    const guitar = {'share': -0.15, 'ratio': 0.25}, samples = played(known, 3, 5, {'force': 1.8, 'pluckAt': 0.1});
+    const samples = played(known, 3, 5, {'force': 1.8, 'pluckAt': 0.1});
     const vibrating = 0.625 * 2 ** (-5 / 12), place = {
-        vibrating, 'tension': 75, 'pickups': [0.046], 'sideways': 0.0005, 'internal': Array.from({'length': 40}, (unused, ix) => 0.1 * ix)
+        vibrating, 'tension': 75, 'pickups': [0.046], 'internal': Array.from({'length': 40}, (unused, ix) => 0.1 * ix)
     };
     const target = targetOf({samples, place, 'description': describeOwn(samples, 55), 'dynamic': 1, 'force': 1.8, 'ix': 3});
     const values = startValues().map((value, ix) => value + 0.2 * Math.sin(ix)), gradient = new Float64Array(COUNT);
-    const {cost, ...errors} = noteCost(target, values, 0.1, guitar, gradient);
+    const {cost, ...errors} = noteCost(target, values, 0.1, gradient);
     assert.deepEqual(Object.keys(errors), ['heard', 'attack', 'levels', 'decay']);
     const step = 1e-4, slopes = Array.from({'length': COUNT}, (unused, ix) => {
         const [more, less] = [step, -step].map((change) => (
-            noteCost(target, values.map((value, vx) => (vx === ix ? value + change : value)), 0.1, guitar).cost
+            noteCost(target, values.map((value, vx) => (vx === ix ? value + change : value)), 0.1).cost
         ));
         return (more - less) / (2 * step);
     });
@@ -57,14 +58,14 @@ test('noteCost', () => {
     const sizeOf = (all) => all.reduce((sum, value) => sum + Math.abs(value), 0);
     assert.equal(sizeOf(slopes) > 10, true);
     assert.equal(sizeOf(slopes.map((slope, ix) => slope - gradient[ix])) < 0.06 * sizeOf(slopes), true);
-    assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues(), guitar), guitar).cost <= cost, true);
+    assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
 
     // A partial that's gone at once has a rate that's as good as gone
     const gone = startValues();
     gone[COUNT - 1] = 0;
     gone.fill(20, gone.length - 48, gone.length - 18);
-    assert.equal(partialsAt(target, gone, 0.1, guitar).every(({rate}) => rate === 400), true);
-    assert.equal(Number.isFinite(noteCost(target, gone, 0.1, guitar, gradient).cost), true);
+    assert.equal(partialsAt(target, gone, 0.1).every(({rate}) => rate === 400), true);
+    assert.equal(Number.isFinite(noteCost(target, gone, 0.1, gradient).cost), true);
     assert.equal(valuesOf(gone, 'tilt').length, 1);
 });
 
@@ -85,7 +86,6 @@ test('closedFit', (context) => {
     fitMain([], folder);
     assert.match(folder.lines[0], /^18 notes /);
     assert.equal(Number(folder.lines[1].match(/^heard: (\S+) /)[1]) < 2, true, folder.lines[1]);
-    assert.match(folder.lines[5], /^ripple .* recorded \d\.\d\d .* modeled \d\.\d\d/);
 
     // The fitted guitar, played by the engine - at a fret that it wasn't given
     const {instrument, preset} = readPreset('gretsch', join(folder.root, 'strat/instruments/presets/gretsch.json'));
@@ -115,6 +115,13 @@ test('closedFit', (context) => {
     const loud = folder.lines.find((line) => line.startsWith('| f |')).split(' | ');
     assert.equal(loud[1], '6');
     assert.equal(Math.abs(Number.parseFloat(loud[5]) - 1) < 0.15, true, loud[5]);
+
+    // ... and their partials waver as unevenly as the known guitar's
+    folder.lines.length = 0;
+    waverMain([], folder);
+    assert.equal(folder.lines.length, 6);
+    const [real, modeled] = folder.lines[4].split(' | ').slice(1).map((all) => all.split(' / ').map(Number.parseFloat));
+    assert.equal(real[2] > 5 * real[0] && Math.abs(Math.log(modeled[1] / real[1])) < 0.5, true, folder.lines[4]);
 });
 
 
@@ -173,9 +180,9 @@ test('describeOwn', () => {
 });
 
 
-test('rippleOf', () => {
-    assert.equal(rippleOf([0, -1, -2, -3]) < 1e-9, true);
-    assert.equal(Math.abs(rippleOf(Array.from({'length': 200}, (unused, ix) => -ix + Math.sin(ix))) - Math.SQRT1_2) < 0.02, true);
+test('waverOf', () => {
+    assert.equal(waverOf([0, -1, -2, -3]) < 1e-9, true);
+    assert.equal(Math.abs(waverOf(Array.from({'length': 200}, (unused, ix) => -ix + Math.sin(ix))) - Math.SQRT1_2) < 0.02, true);
 });
 
 

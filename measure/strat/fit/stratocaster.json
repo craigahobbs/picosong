@@ -90,16 +90,11 @@
             "unit": "m, by string",
             "source": "measured from the open notes, as inPlaneDiameters is - E4, G3, D3, and E2; the others' are between their neighbors'"
         },
-        "bridgeInPlaneRatio": {
-            "value": 1,
-            "unit": "-",
-            "source": "measured from the notes (twoVibrations.js): a partial's lower vibration fades half as fast as the other below 300 Hz, and 1.1 to 1.4 as fast above"
+        "releaseAngle": {
+            "value": 45,
+            "unit": "degrees, from the fretboard's plane",
+            "source": "the Gretsch's - at it, this guitar's modeled partials waver nearly as unevenly as its recorded ones, too (waver.js)"
         }
-    },
-    "inPlaneShare": {
-        "value": -0.17,
-        "unit": "the in-plane vibration's strength, re the other's",
-        "source": "the strength at which the modeled partials ripple as much as the recorded ones - 0.97 dB, against 0.98 (0.85 at -0.15); closedFit.js prints both"
     },
     "forces": {
         "mf": 2.2

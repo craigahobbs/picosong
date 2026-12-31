@@ -4,7 +4,7 @@
 import {
     bridgeAdmittance, byGauge, circuitAnalog, circuitDigital, circuitResponse, contactLaw, contactLimitOf, contactResolution, decimate,
     fretObstacles, handRatio, inPlaneExtension, magnetDeflection,
-    magnetForce, magnetPulls, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
+    magnetForce, magnetPulls, modeTurn, modelSampleRate, modelValues, neckAdmittance, neckModes, noteModes, pickModes, pickupSensitivity,
     plectrumDepth, plectrumFrets, plectrumPluck,
     renderNote, responseGain,
     stoppedEndRate, stringConstants, stringModelFingering, stringModelInstrument, stringModelPluck, stringModelVoicing,
@@ -926,13 +926,45 @@ test('noteModes, the in-plane end', () => {
             assert.equal(Math.abs(mode.k * (1 + share) / normal[mx].k - 1) < 1e-12, true);
         });
     }
+});
 
-    // The bridge may take less of the in-plane vibration
-    const [normalLess, inPlaneLess] = directions(modelValues(unlimited, {'bridgeInPlaneRatio': 0.25}), 4);
-    const [normal, inPlane] = directions(inst, 4);
-    assert.deepEqual(normalLess, normal);
-    inPlaneLess.forEach((mode, mx) => {
-        assert.equal(Math.abs(mode.losses.bridge - 0.25 * inPlane[mx].losses.bridge) < 1e-12, true);
+
+test('modeTurn', () => {
+    // Any angle, each partial's its own, and the same each time
+    const turns = [0, 1, 2, 3, 4, 5].flatMap((ix) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((fret) => (
+        Array.from({'length': 20}, (unused, mx) => modeTurn(ix, fret, mx + 1))
+    )));
+    assert.equal(modeTurn(2, 5, 3), modeTurn(2, 5, 3));
+    assert.equal(new Set(turns).size, turns.length);
+    assert.equal(turns.every((turn) => Math.abs(turn) <= Math.PI / 2), true);
+    for (const quarter of [0, 1, 2, 3]) {
+        const share = turns.filter((turn) => Math.floor((turn / Math.PI + 0.5) * 4) === quarter).length / turns.length;
+        assert.equal(Math.abs(share - 0.25) < 0.05, true, `${share}`);
+    }
+});
+
+
+test('renderNote, the partials\' own directions', () => {
+    // A string whose two directions are alike moves as it would, whatever its vibrations' directions are
+    const free = {'neck': false, 'nut': false, 'tensionModulation': true}, options = {'force': 1, 'seconds': 0.2, 'refuse': false};
+    const played = (parts, values, more) => renderNote(switched({...free, ...parts}, values), 2, 4, null, {...options, ...more});
+    const far = (one, other) => {
+        const most = one.samples.reduce((all, value) => Math.max(all, Math.abs(value)), 0);
+        return one.samples.reduce((all, value, tx) => Math.max(all, Math.abs(value - other.samples[tx])), 0) / most;
+    };
+    const frets = {'obstacles': [{'x': 0.3, 'gap': 0.0003}], 'frictionCoefficient': 0.2};
+    for (const more of [{}, {'output': 'sideways'}, {'output': 'displacement'}, frets]) {
+        assert.equal(far(played({}, {}, more), played({'ownDirections': true}, {}, more)) < 1e-6, true, JSON.stringify(more));
+    }
+
+    // One that's longer in its plane beats in every direction
+    const longer = {'inPlaneDiameters': 1, 'inPlaneNut': [0.001, 0.001, 0.001, 0.001, 0.001, 0.001]};
+    const [plain, own] = [false, true].map((ownDirections) => played({'inPlaneEnd': true, ownDirections}, longer, {}));
+    assert.equal(far(plain, own) > 0.1, true);
+
+    // It isn't for a pick's motion
+    assert.throws(() => renderNote(switched({'plectrum': true, 'ownDirections': true}), 2, 4, 'mf', {'seconds': 0.1}), {
+        'message': 'The model doesn\'t have a pick\'s motion (the plectrum part) with its partials\' own directions'
     });
 });
 

@@ -1,7 +1,7 @@
 // An ordinary note in closed form - what it sounds like without rendering it, so that a whole guitar is fitted in under a
 // minute. A pluck that touches no fret leaves the string ringing in its modes, each known: its level is the pluck's comb (a
-// string plucked at a mode's node doesn't sound it), the pickup's, and a response; it fades at its own rate; and it's two
-// vibrations, toward the body and in the string's plane, a few tenths of a hertz apart, which beat.
+// string plucked at a mode's node doesn't sound it), the pickup's, and a response; and it fades at its own rate. (A partial is two
+// vibrations, which beat, each partial its own way - the engine's ownDirections part. This is what they come to on average.)
 //
 // The response and the losses are what's learned, in the engine's own parts (lib/instruments/stringModel.js):
 //
@@ -70,15 +70,15 @@ function bandShares(frequency, size) {
 // A dB is this many nepers of power; a partial that fades faster than this (dB/s) is as good as gone
 const NEPERS = Math.LN10 / 10, RATE_MOST = 400;
 // The variance of a Hann window's time, and of its square's (its length 1) - a fade's and a beat's change across a frame
-const HANN_VARIANCE = 0.0327, SQUARE_VARIANCE = 0.02;
+const HANN_VARIANCE = 0.0327;
 // The partials that are fitted: those within 30 dB of the strongest, and a fade of those within 20 (the yardstick's)
 const HEARD = -30, STRONG = -20;
 // The pickup's comb's depth at a node
 const PICKUP_LEAST = 0.05;
 
 // A recorded note as it's fitted. note: {samples, description (describe.js's, at its own partials), dynamic, force, ix, place:
-// {vibrating (m), tension (N), internal (its string's internal loss at each partial, dB/s - 0 for a plain string), sideways (how
-// much longer the string is in its plane, m), pickups (their places, m)}}
+// {vibrating (m), tension (N), internal (its string's internal loss at each partial, dB/s - 0 for a plain string),
+// pickups (their places, m)}}
 export function targetOf({samples, description, dynamic, force, ix, place}) {
     const moments = momentsOf(samples), spectra = spectraOf(samples, moments), {partials, f1} = description;
     const strongest = Math.max(...partials.map(({levels}) => levels[1])), times = [];
@@ -96,7 +96,7 @@ export function targetOf({samples, description, dynamic, force, ix, place}) {
             return {
                 waves, 'octave': Math.log2(frequency / 1000), 'root': Math.sqrt(frequency / 1000),
                 'internal': place.internal[number - 1] ?? 0,
-                'tightness': 20 / Math.LN10 * place.tension / place.vibrating / 1000, 'split': frequency * place.sideways / place.vibrating,
+                'tightness': 20 / Math.LN10 * place.tension / place.vibrating / 1000,
                 'base': 10 * Math.log10(comb * comb + PICKUP_LEAST ** 2) - 20 * Math.log10(number),
                 'shares': moments.map(([, frame]) => bandShares(frequency, frame)), 'frequency': placeOn('frequency', frequency),
                 'wavenumber': placeOn('wavenumber', waves), 'bridge': placeOn('bridge', frequency),
@@ -113,19 +113,14 @@ function fadeAt(rate, time, span) {
     return [amplitude, amplitude * (rate * (nepers * span) ** 2 * HANN_VARIANCE - time * nepers)];
 }
 
-// A partial's power at a time (its first vibration's amplitude 1 at the start), and its derivatives by its two rates
-export function powerAt({rate, sidewaysRate}, split, share, time, span) {
-    const [one, byRate] = fadeAt(rate, time, span), [other, bySideways] = fadeAt(sidewaysRate, time, span);
-    const beat = Math.cos(2 * Math.PI * split * time) * Math.exp(-0.5 * (2 * Math.PI * split * span) ** 2 * SQUARE_VARIANCE);
-    return [
-        one * one + share * share * other * other + 2 * share * one * other * beat + 1e-12,
-        2 * byRate * (one + share * other * beat), 2 * share * bySideways * (share * other + one * beat)
-    ];
+// A partial's power at a time (its amplitude 1 at the start), and its derivative by its rate
+export function powerAt(rate, time, span) {
+    const [amplitude, byRate] = fadeAt(rate, time, span);
+    return [amplitude * amplitude + 1e-12, 2 * amplitude * byRate];
 }
 
-// Each partial's level at the start (dB) and its rates (dB/s), at the learned values and a pluck's place. guitar: {share, ratio} -
-// the in-plane vibration's strength (re the other's, signed), and its share of the bridge's loss
-export function partialsAt(target, values, pluckAt, {ratio}) {
+// Each partial's level at the start (dB) and its rate (dB/s), at the learned values and a pluck's place
+export function partialsAt(target, values, pluckAt) {
     const dynamic = AT.comb + target.dynamic, least = Math.exp(values[dynamic]), string = AT.string + 2 * target.ix;
     return target.partials.map((partial) => {
         const factor = Math.exp(values[string] + values[string + 1] * partial.octave), shape = Math.sin(partial.waves * pluckAt);
@@ -133,7 +128,6 @@ export function partialsAt(target, values, pluckAt, {ratio}) {
         const end = Math.exp(read(values, partial.bridge)) * partial.tightness, plucked = shape * shape + least * least;
         return {
             drag, internal, end, 'rate': Math.min(RATE_MOST, drag + internal + end),
-            'sidewaysRate': Math.min(RATE_MOST, drag + internal + ratio * end),
             'combed': 2 * least * least / plucked / NEPERS,
             'level': partial.base + 10 * Math.log10(plucked) + read(values, partial.frequency) + read(values, partial.wavenumber) +
                 values[AT.tilt] * target.loudness * partial.octave
@@ -148,10 +142,9 @@ const signOf = (error) => (Math.abs(error) < EASE ? error / EASE : Math.sign(err
 
 // A note's errors at the learned values and a pluck's place - {cost, heard, attack, levels, decay} - its cost's gradient added
 // to "gradient", if there's one
-export function noteCost(target, values, pluckAt, guitar, gradient = null) {
-    const played = partialsAt(target, values, pluckAt, guitar), count = played.length;
-    const byLevel = new Float64Array(count), byRate = new Float64Array(count), bySideways = new Float64Array(count);
-    const powerOf = (ix, time, span) => powerAt(played[ix], target.partials[ix].split, guitar.share, time, span);
+export function noteCost(target, values, pluckAt, gradient = null) {
+    const played = partialsAt(target, values, pluckAt), byLevel = new Float64Array(played.length), byRate = new Float64Array(played.length);
+    const powerOf = (ix, time, span) => powerAt(played[ix].rate, time, span);
 
     // The ear model's bands, from the partials, and the recording's background with them
     const starts = played.map(({level}) => 10 ** (level / 10));
@@ -184,12 +177,8 @@ export function noteCost(target, values, pluckAt, guitar, gradient = null) {
     errors.cost = Object.entries(WEIGHTS).reduce((sum, [name, weight]) => sum + weight * errors[name], total);
     if (gradient === null) { return errors; }
 
-    // The cost by each partial's level and rates: through the bands that it's in ...
-    const back = (ix, amount, time, span) => {
-        const [, rate, sidewaysRate] = powerOf(ix, time, span);
-        byRate[ix] += amount * rate;
-        bySideways[ix] += amount * sidewaysRate;
-    };
+    // The cost by each partial's level and rate: through the bands that it's in ...
+    const back = (ix, amount, time, span) => { byRate[ix] += amount * powerOf(ix, time, span)[1]; };
     const byBands = target.moments.map((unused, mx) => {
         // (a band's weight is its level's, too - the louder of its two)
         const weights = heardBands[mx].map((level, band) => Math.max(0, Math.max(level, target.heard[mx][band]) + 60) / 60);
@@ -226,27 +215,26 @@ export function noteCost(target, values, pluckAt, guitar, gradient = null) {
     // ... and by each learned value, through its partials
     const string = AT.string + 2 * target.ix;
     target.partials.forEach((partial, ix) => {
-        const {drag, internal, end, rate, sidewaysRate, combed} = played[ix];
-        const main = rate < RATE_MOST ? byRate[ix] : 0, sideways = sidewaysRate < RATE_MOST ? bySideways[ix] : 0, both = main + sideways;
+        const {drag, internal, end, rate, combed} = played[ix], faded = rate < RATE_MOST ? byRate[ix] : 0;
         push(gradient, partial.frequency, byLevel[ix]);
         push(gradient, partial.wavenumber, byLevel[ix]);
-        push(gradient, partial.bridge, (main + guitar.ratio * sideways) * end);
+        push(gradient, partial.bridge, faded * end);
         gradient[AT.tilt] += byLevel[ix] * target.loudness * partial.octave;
         gradient[AT.comb + target.dynamic] += byLevel[ix] * combed;
-        gradient[AT.own] += both * drag;
-        gradient[AT.own + 1] += both * internal;
-        gradient[string] += both * (drag + internal);
-        gradient[string + 1] += both * (drag + internal) * partial.octave;
+        gradient[AT.own] += faded * drag;
+        gradient[AT.own + 1] += faded * internal;
+        gradient[string] += faded * (drag + internal);
+        gradient[string + 1] += faded * (drag + internal) * partial.octave;
     });
     return errors;
 }
 
 // Where a note was plucked (m from the saddle) - where its cost is the least, to 2 mm
 const PLUCK_FIRST = 0.02, PLUCK_LAST = 0.2, PLUCK_STEP = 0.002;
-export function pluckPlace(target, values, guitar) {
+export function pluckPlace(target, values) {
     let best = null;
     for (let place = PLUCK_FIRST; place < Math.min(PLUCK_LAST, 0.55 * target.vibrating); place += PLUCK_STEP) {
-        const {cost} = noteCost(target, values, place, guitar);
+        const {cost} = noteCost(target, values, place);
         if (best === null || cost < best.cost) { best = {cost, place}; }
     }
     return best.place;
@@ -254,16 +242,16 @@ export function pluckPlace(target, values, guitar) {
 
 // The learned values that fit the notes best (Adam's descent), each note's pluck where it fits best
 // -> {values, places}
-export function trainGuitar(targets, guitar, {iterations = 900, replaced = 150} = {}) {
+export function trainGuitar(targets, {iterations = 900, replaced = 150} = {}) {
     const values = startValues(), steps = new Float64Array(COUNT).fill(0.03);
     const first = new Float64Array(COUNT), second = new Float64Array(COUNT);
-    const placesOf = () => targets.map((target) => pluckPlace(target, values, guitar));
+    const placesOf = () => targets.map((target) => pluckPlace(target, values));
     for (const [name, {step, count}] of Object.entries(CURVES)) { steps.fill(step, AT[name], AT[name] + count); }
     let places = null;
     for (let iteration = 0; iteration < iterations; iteration++) {
         if (iteration % replaced === 0) { places = placesOf(); }
         const gradient = new Float64Array(COUNT);
-        for (const [ix, target] of targets.entries()) { noteCost(target, values, places[ix], guitar, gradient); }
+        for (const [ix, target] of targets.entries()) { noteCost(target, values, places[ix], gradient); }
         for (let ix = 0; ix < COUNT; ix++) { gradient[ix] /= targets.length; }
 
         // The curves are smooth, and a string's factor is near 1. A level common to every partial isn't heard - the curves' are near 0
