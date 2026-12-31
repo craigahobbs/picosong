@@ -390,17 +390,35 @@ as it's heard):
 | ... with each partial's own level, and its own fade | 2.8 | 4.5 |
 | ... with both | 2.4 | 4.2 |
 
-So the laws take most of what this picture of a note can give - steady noise, and partials that each fade at one rate - and **most of
-what's left isn't in the picture, and isn't identified**. What's known of it:
+So the laws take most of what this picture of a note can give - steady noise, and partials that each fade at one rate. **What's
+missing is that a partial is two vibrations, each its own**: with its own two, and their beat, for every partial down to 70 dB below the
+strongest, the Gretsch's notes are 2.1 dB away, and the Stratocaster's 4.1 (a third of the notes).
 
+*They repeat.* On the goal's 48 notes, with each partial's vibrations taken from one take, and judged on another take of the note:
+
+| | heard | by p, mf, and f |
+|---|---|---|
+| one fade for each partial | 3.5 / 5.5 | 3.6, 3.1, 4.4 |
+| two vibrations for each partial | 3.0 / 5.5 | 2.8, 2.1, 4.0 |
+| the measured guitar, which was measured from these takes | 2.9 / 4.6 | 2.8, 2.4, 3.3 |
+| two plucks of the note | 1.8 / 3.8 | |
+
+*But they don't follow a smooth law of the frequency.* In the treble, both guitars' partials fade fast (about 90 dB/s) and then slowly (about
+20), and the slow vibration is weaker the higher it is: 4 to 16 dB under the fast one below 1.5 kHz, and 16 to 30 above 3. Given to
+the fit as a law - the in-plane vibration's strength at four levels, falling with the frequency at three slopes, with its share of
+the bridge's loss at two - no setting is nearer than the law as it is by more than 0.1 dB, and most are further (a beat that's out
+of step is further than none). What sets each partial's two is the question for `../PLAN.md`'s third step.
+
+What else is known of the rest:
+
+- *The Stratocaster's first 30 ms, from 2 to 8 kHz*, are 7 to 13 dB louder than its partials' later course says. It's at the
+  partials, and not the pick's noise between them: they fall at 100 dB/s, and then slow.
 - *The sound between the partials* is worth 0.4 dB. By 1.5 s it's half of what's heard; about a quarter of its tones' power is
   within 12 cents of an open string's partial, and on the Stratocaster, an eighth is hum.
-- *Two vibrations of its own for each partial*, with their beat, in place of one fade: 3.1 to 2.6 dB on the Gretsch, and 5.1 to 4.8
-  on the Stratocaster (on half of the notes, with only the partials within 40 dB of the strongest). Without the beat, nothing.
-- If whatever is recorded within 16 Hz of a partial is taken as it is, from 0.05 s on, it's 1.5 and 2.0 dB. That's a bound, not a cause: on a low
-  string, nearly half of the spectrum is that near to a partial, so it has the noise there, too.
+- *The loud notes* are the furthest, by every row.
 
-(The commit that added this section, `f38ee90`, says that what's left is mostly the sound that isn't a note's own partials. It isn't.)
+(These were measured once, in closed form, by scripts that aren't kept. The commit that added this section, `f38ee90`, says that
+what's left is mostly the sound that isn't a note's own partials. It isn't.)
 
 And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away, where its fitting notes are 3.4.
 

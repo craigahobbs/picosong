@@ -72,9 +72,9 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 1. ~~**The yardstick**~~ - done (above).
 2. **A fast fitter** - built, and its bar isn't met yet (4.0 dB as it's heard, and the bar is 2.9). What it is and what it found:
    `fit/README.md`, "The second fit". The Stratocaster took a file of its own (`fit/stratocaster.json`), and no new code but what
-   reads its notes. What's left is mostly not identified (`fit/README.md`, "Where the rest of the error is"): find that first. The
-   known pieces are each partial's own beat, the sound between the partials (the open strings that ring along, and hum), the loud
-   notes' attack, the frets' own pitches, and the pluck. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
+   reads its notes. What's left is mostly each partial's own two vibrations, which repeat from take to take, and which no smooth law
+   gives (`fit/README.md`, "Where the rest of the error is"). Taken from one take, they're 3.0 dB from another. Then the loud notes,
+   the sound between the partials, the frets' own pitches, and the pluck. The step as it was written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the
    decay - and fit both guitars, judged on held-out pitches, strings, and takes, and confirmed by the full engine. The pluck's
    comb and the pickup's are alike on one pickup's notes (the prototype's two positions may be each other's), and the
    Stratocaster's five pickup settings tell them apart. A Gretsch's pickup has two coils. Done when the modeled guitar is at or
