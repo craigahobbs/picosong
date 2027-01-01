@@ -4006,14 +4006,14 @@
         }
     },
     "player": {
-        "pluckPosition": 0.072,
+        "pluckPosition": 0.088,
         "releaseTime": 0.00005,
         "releaseAngle": 45
     },
     "plucks": {
         "mf": {
             "force": 2.2,
-            "pluckAt": 0.072
+            "pluckAt": 0.088
         }
     },
     "spread": {

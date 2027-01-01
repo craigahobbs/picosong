@@ -4,7 +4,7 @@
 // The modeled electric guitar's fast fit (measure/strat/fit/closed.js, closedFit.js, twoVibrations.js): a known guitar's rendered
 // notes are fitted, and the fitted guitar plays a note that it wasn't given as the known guitar does
 
-import {COUNT, noteCost, partialsAt, pluckPlace, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
+import {COUNT, noteCost, partialsAt, pluckPlace, pluckedTogether, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
 import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
 import {agreed, describeOwn, noteStretches} from '../../measure/strat/fit/inharmonicity.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
@@ -70,6 +70,10 @@ test('noteCost', () => {
     const isRinging = slopes.map((slope, ix) => (ix < COUNT - 65 ? 0 : slope));
     assert.equal(isRinging.filter((slope) => slope !== 0).length, 4);
     assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
+
+    // Notes that were plucked together were plucked where their costs are least together - with one note, that's its own place
+    const own = pluckPlace(target, startValues());
+    assert.equal(Math.abs(pluckedTogether([target], startValues()) - own) < 1e-9, true);
 
     // A resonance is as loud at each moment as the ear model hears it, played
     const ringing = silence(3.2).map((unused, tx) => (

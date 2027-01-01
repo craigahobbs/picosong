@@ -284,6 +284,18 @@ export function pluckPlace(target, values) {
     return best.place;
 }
 
+// Where a player plucked some notes - the one place that fits them best together. (A note's own can be anywhere: a string that's plucked
+// this far from one end sounds as it does when it's plucked as far from the other, and a high fret's two places are near each other)
+const TOGETHER_LAST = 0.24, WITHIN = 0.92;
+export function pluckedTogether(targets, values) {
+    let best = null;
+    for (let place = PLUCK_FIRST; place <= TOGETHER_LAST; place += PLUCK_STEP) {
+        const cost = mean(targets.map((target) => noteCost(target, values, Math.min(place, WITHIN * target.vibrating)).cost));
+        if (best === null || cost < best.cost) { best = {cost, place}; }
+    }
+    return best.place;
+}
+
 // The learned values that fit the notes best (Adam's descent), each note's pluck where it fits best
 // -> {values, places}
 // (a kick's most is in dB for each doubling of the force: the softest notes hardly say what it is, and with none it's 25, and two plucks

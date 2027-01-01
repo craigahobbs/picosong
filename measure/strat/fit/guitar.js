@@ -4,7 +4,7 @@
 // (fit/egfxset.json's) says are for fitting, at each pickup setting.
 //
 // An instrument that isn't tuned as the guitar is says its strings' open notes (its "openNote"). A note is played at the place that's
-// nearest the nut, or on the string that the file's "places" says.
+// nearest the nut, or on the string that its recording's name says, or the file's "places".
 
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import {parseTake, placeOf} from '../takes.js';
@@ -32,8 +32,8 @@ export function readGuitar(folder, name, guitarNotes) {
         return {guitar, body, known, openNotes, notes, 'goal': []};
     }
     const takesOf = (source) => readdirSync(source).map((file) => parseTake(file, guitar.named)).filter((found) => found !== null)
-        .map(({file, note, dynamic, take}) => {
-            const string = guitar.places?.[note];
+        .map(({file, note, dynamic, take, 'string': named}) => {
+            const string = named ?? guitar.places?.[note];
             const [ix, fret] = string === undefined ? placeOf(openNotes, note) : [string, note - openNotes[string]];
             const pickups = pickupsOf(guitar.pickups, ix);
             return {'path': `${source}/${file}`, 'cache': `${CACHE_ROOT}${name}`, note, ix, fret, dynamic, take, pickups};

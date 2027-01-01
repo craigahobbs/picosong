@@ -4,7 +4,8 @@
 // third note, at three dynamics (takes/urls.txt - Karoryfer Samples' Black And Green Guitars, CC0), and the bass's are four notes,
 // at four (growlybassTakes/urls.txt - Karoryfer Samples' Growlybass, CC0). Each row is the notes' distances (yardstick.js's):
 //
-// - take against take: two plucks of one note, as near as a player plays it twice - what "the same guitar" is
+// - take against take: two plucks of one note, as near as a player plays it twice - what "the same guitar" is. (A guitar whose notes
+//   were each plucked once doesn't have it)
 // - the next real note against each take: the same guitar's nearest other note on the string (one that it's learned from), its
 //   pitch moved to the note's - what a guitar's notes have in common, and no more
 // - the library's measured guitar against each take: what picosong plays today, measured from these very notes
@@ -40,7 +41,7 @@ import {readPreset} from './fit/preset.js';
 import {variedNote} from './fit/variation.js';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
-const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff|vl\d)_rr(\d)(?:_\d)?\.wav$/;
+const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff|vl\d)_rr(\d)(?:_\d)?(?:_s(\d))?\.wav$/;
 const UNITS = {'pitch': 'cents', 'heard': 'dB', 'attack': 'dB', 'levels': 'dB', 'decay': 'dB/s', 'fall': 'dB'};
 
 // A real player's plucks (N): the 10th percentile, the median, and the 90th of the forces that the fitted preset's 686
@@ -48,10 +49,13 @@ const UNITS = {'pitch': 'cents', 'heard': 'dB', 'attack': 'dB', 'levels': 'dB', 
 export const FORCES = {'p': 1.0, 'mf': 1.8, 'f': 2.9};
 
 // A recording's note: its number ("named": how many semitones above its sound its file is named - an octave, for most of them), its
-// dynamic, and its take
+// dynamic, its take, and its string, if the file's name says ("_s1" is the highest)
 export function parseTake(file, named = 12) {
     const match = file.match(FILE);
-    return match && {file, 'note': 12 * (Number(match[2]) + 1) - named + PITCHES[match[1]], 'dynamic': match[3], 'take': Number(match[4])};
+    return match && {
+        file, 'note': 12 * (Number(match[2]) + 1) - named + PITCHES[match[1]], 'dynamic': match[3], 'take': Number(match[4]),
+        'string': match[5] === undefined ? null : Number(match[5]) - 1
+    };
 }
 
 // The string and the fret that a note is played at - the nearest the nut
@@ -172,7 +176,9 @@ export async function main([name = 'gretsch'], context) {
             for (const [row, guitarNote] of Object.entries(guitars)) { rows[row].push(yardstick(take, guitarNote)); }
         }
     }
-    const summaries = Object.fromEntries(Object.entries(rows).map(([row, distances]) => [row, summary(distances)]));
+    const summaries = Object.fromEntries(Object.entries(rows).filter(([, distances]) => distances.length > 0).map(([row, distances]) => (
+        [row, summary(distances)]
+    )));
     const record = {'notes': takes.size, 'measured': hash, 'rows': summaries};
     writeFileSync(`${folder}${guitar.goal}/takes.json`, `${JSON.stringify(record, null, 4)}\n`);
     log(`${takes.size} notes at a dynamic - each cell the median / the 90th percentile`);

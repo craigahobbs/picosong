@@ -65,6 +65,11 @@ export const writeWav = (path, samples) => writeSamples(path, samples, 1, 2, (da
 ));
 export const writeFloatWav = (path, samples) => writeSamples(path, samples, 3, 4, (data, value, at) => data.writeFloatLE(value, at));
 
+// Write a mono WAV as a maker's is (24-bit)
+export const writeWav24 = (path, samples) => writeSamples(path, samples, 1, 3, (data, value, at) => (
+    data.writeIntLE(Math.round(8388607 * Math.max(-1, Math.min(1, value))), at, 3)
+));
+
 // A raw float file's samples
 export function readFloats(path) {
     const data = readFileSync(path);

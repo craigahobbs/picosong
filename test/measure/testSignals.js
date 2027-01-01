@@ -10,7 +10,9 @@ import {
 } from '../../measure/dsp.js';
 import {addNoise, addTone, assertNear, measureFolder, sampleRate, silence, testRandom} from './util.js';
 import {harmonicsText, main as protoMain, tineNote} from '../../measure/epiano/proto.js';
-import {joinSamples, readChannels, readFloats, readMono, readWav, writeFloatWav, writeFloats, writeWav} from '../../measure/wav.js';
+import {
+    joinSamples, readChannels, readFloats, readMono, readWav, writeFloatWav, writeFloats, writeWav, writeWav24
+} from '../../measure/wav.js';
 import {junkLevel, main as lookMain} from '../../measure/epiano/look.js';
 import {Buffer} from 'node:buffer';
 import {strict as assert} from 'node:assert';
@@ -163,6 +165,10 @@ test('WAV files', (context) => {
     // A 16-bit WAV's samples are rounded, and clipped
     writeWav(path, Float32Array.from([0.5, -2, 2]));
     assert.deepEqual(readWav(path), Float32Array.from([16384 / 32768, -32767 / 32768, 32767 / 32768]));
+
+    // ... and a 24-bit one's, more finely
+    writeWav24(path, Float32Array.from([1e-6, -2, 2]));
+    assert.deepEqual(readWav(path), Float32Array.from([8 / 8388608, -8388607 / 8388608, 8388607 / 8388608]));
     writeFloats(path, samples);
     assert.deepEqual(readFloats(path), samples);
 

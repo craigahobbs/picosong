@@ -153,8 +153,11 @@ test('plectrum', (context) => {
 
 
 test('takes', async (context) => {
-    assert.deepEqual(parseTake('twang_bb3_mf_rr2.wav'), {'file': 'twang_bb3_mf_rr2.wav', 'note': 46, 'dynamic': 'mf', 'take': 2});
-    assert.deepEqual(parseTake('gb3_vl2_rr1_2.wav', 0), {'file': 'gb3_vl2_rr1_2.wav', 'note': 54, 'dynamic': 'vl2', 'take': 1});
+    for (const [file, named, expected] of [
+        ['twang_bb3_mf_rr2.wav', 12, {'note': 46, 'dynamic': 'mf', 'take': 2, 'string': null}],
+        ['gb3_vl2_rr1_2.wav', 0, {'note': 54, 'dynamic': 'vl2', 'take': 1, 'string': null}],
+        ['a2_ff_rr1_s5.wav', 0, {'note': 45, 'dynamic': 'ff', 'take': 1, 'string': 4}]
+    ]) { assert.deepEqual(parseTake(file, named), {file, ...expected}); }
     assert.equal(parseTake('readme.txt'), null);
     assert.deepEqual(placeOf([64, 59, 55, 50, 45, 40], 46), [4, 1]);
 
@@ -220,10 +223,10 @@ test('takes', async (context) => {
     const [level, below, above] = [partialsOf(without, 60)[1], partialsOf(measured, 59)[1], partialsOf(measured, 61)[1]];
     assert.equal(Math.abs(level - (below + above) / 2) <= 0.5, true);
 
-    // The committed records' measured guitar and bass are the library's - if they aren't, run takes.js again
+    // The committed records' measured guitars and bass are the library's - if they aren't, run takes.js again
     // (the archtop's is its own)
     const strats = join(projectRoot, 'measure/strat/');
-    for (const name of [...Object.keys(measures), 'archtop', 'archtopPickup']) {
+    for (const name of [...Object.keys(measures), 'archtop', 'archtopPickup', 'classical']) {
         const guitar = JSON.parse(readFileSync(`${strats}fit/${name}.json`, 'utf-8'));
         const record = JSON.parse(readFileSync(`${strats}${guitar.goal}/takes.json`, 'utf-8'));
         assert.equal(record.measured, measuredHash(await measuredGuitars(strats, name, guitar, []), guitar.measured));

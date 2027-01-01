@@ -1,0 +1,129 @@
+{
+    "about": "the classical guitar that the library's guitar was measured from (../../guitar/ - a Raimundo 118, recorded from five feet in an anechoic chamber) - what's known of the guitar and its strings, for fit/closedFit.js, which learns the rest from its notes. Every fret of every string was plucked once at each of three dynamics (fit/splitRuns.js parts them). The goal is measured on every third pitch, on the string that the library's was measured on, which it isn't fitted to on any string. With one take of each note, how far apart two of its plucks are isn't known.",
+    "recording": {
+        "name": "the Musical Instrument Samples' guitar - a Raimundo 118 classical guitar, heard by a microphone",
+        "citation": "the University of Iowa Electronic Music Studios",
+        "license": "freely available",
+        "url": "https://theremin.music.uiowa.edu/MISguitar.html"
+    },
+    "folder": "classical",
+    "goal": "classicalTakes",
+    "named": 0,
+    "pickups": "Neck",
+    "measured": {
+        "instrument": "guitar",
+        "low": 40,
+        "high": 83,
+        "floor": 50,
+        "dynamics": {
+            "pp": 0,
+            "mf": 1,
+            "ff": 2
+        }
+    },
+    "values": {
+        "openNote": {
+            "value": [64, 59, 55, 50, 45, 40],
+            "unit": "MIDI note",
+            "source": "a guitar's tuning"
+        },
+        "wound": {
+            "value": [false, false, false, true, true, true],
+            "unit": "-",
+            "source": "a classical guitar's strings: three of plain nylon, and three of nylon threads, wound with metal"
+        },
+        "gauge": {
+            "value": [0.0007112, 0.0008179, 0.0010236, 0.0007366, 0.000889, 0.0010922],
+            "unit": "m",
+            "source": "D'Addario's normal-tension classical strings (EJ45) - the recording doesn't say its strings'"
+        },
+        "length": {
+            "value": [0.65, 0.65, 0.65, 0.65, 0.65, 0.65],
+            "unit": "m",
+            "source": "a classical guitar's scale - the recording doesn't say"
+        },
+        "steelDensity": {
+            "value": 997,
+            "unit": "kg/m^3",
+            "source": "the plain strings are nylon: D'Addario's normal-tension classical strings (EJ45), from the thickness, the tension, and the scale that the maker gives for each"
+        },
+        "woundDensity": {
+            "value": [[0.0007366, 4508], [0.000889, 5608], [0.0010922, 5912]],
+            "unit": "kg/m^3 (over the outer area), by gauge (m)",
+            "source": "as the plain strings'"
+        },
+        "plainModulus": {
+            "value": [[0.0007112, 10900000000.0], [0.0008179, 6430000000.0], [0.0010236, 4900000000.0]],
+            "unit": "Pa, by gauge (m)",
+            "source": "from each string's stretch (its inharmonicity: 4.5, 6.3, and 11.9 x 1e-5, open). A nylon string's is 4.53 + 0.0389 x its stress (MPa), in GPa (Lynch-Aird and Woodhouse 2017, Materials 10, 497) - 11.5, 8.4, and 6.9 here, which would make them 4.7, 8.1, and 16.6 x 1e-5"
+        },
+        "steelModulus": {
+            "value": 9000000000.0,
+            "unit": "Pa",
+            "source": "a wound string's core is nylon threads, under more stress than a plain string's: about the plain strings' modulus"
+        },
+        "woundCoreRatio": {
+            "value": [[0.0007366, 0.859], [0.000889, 0.667], [0.0010922, 0.576]],
+            "unit": "core / outer diameter, by gauge (m)",
+            "source": "from each string's stretch (2.4, 1.8, and 2.6 x 1e-5, open): the nylon core that bends as the string does. It's wider than the core is, as the winding bends, too"
+        },
+        "woundModulus": {
+            "value": [[0.0007366, 3830000000.0], [0.000889, 2160000000.0], [0.0010922, 1710000000.0]],
+            "unit": "Pa (over the outer area), by gauge (m)",
+            "source": "a wound string's stretch is its core's: the modulus above, by the core that's left by a copper winding of its weight (0.48, 0.44, and 0.48 mm)"
+        },
+        "woundQ": {
+            "value": [30000, 30000, 30000, 30000, 30000, 30000],
+            "unit": "-",
+            "source": "the Stratocaster's wound strings'"
+        },
+        "woundLossAngle": {
+            "value": [0.0025, 0.0025, 0.0025, 0.0025, 0.0025, 0.0025],
+            "unit": "-",
+            "source": "the Stratocaster's wound strings' - how much of it a string has is learned"
+        },
+        "pickupPositionNeck": {
+            "value": [0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001],
+            "unit": "m from the saddle",
+            "source": "the microphone hears the strings through the bridge: it's a pickup at the saddle"
+        },
+        "pickupSelection": {
+            "value": "neck",
+            "unit": "-",
+            "source": "the microphone's place, above"
+        },
+        "bridgeStiffness": {
+            "value": 1000000000000.0,
+            "unit": "N/m",
+            "source": "rigid: the strings' tuning is measured from the notes, with whatever the saddle does to it"
+        },
+        "inPlaneDiameters": {
+            "value": 0.77,
+            "unit": "the string's diameters",
+            "source": "its notes' two vibrations (twoVibrations.js)"
+        },
+        "inPlaneNut": {
+            "value": [0.00035, 0.00065, 0.00054, 0.00084, 0.00101, 0.00144],
+            "unit": "m, by string",
+            "source": "measured from the open strings' notes (twoVibrations.js). The A string's weren't heard apart: it's the other wound strings', in its diameters"
+        },
+        "releaseAngle": {
+            "value": 45,
+            "unit": "degrees, from the fretboard's plane",
+            "source": "the other guitars'"
+        }
+    },
+    "forces": {
+        "pp": 0.83,
+        "mf": 1.7,
+        "ff": 3.3
+    },
+    "forcesSource": "in N, by how sharp the notes start (pluckForce.js). Nylon stretches so much more easily than steel that they start only 1 to 3 cents sharp, so these are rough",
+    "spread": {
+        "force": 0.15,
+        "pluckAt": 0.013,
+        "angle": 20,
+        "cents": 0.2
+    },
+    "spreadSource": "the archtop's - no note of this guitar was plucked twice"
+}

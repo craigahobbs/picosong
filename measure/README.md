@@ -120,7 +120,9 @@ Growlybass, a Jazz bass (CC0 - https://github.com/sfzinstruments/karoryfer.growl
 https://github.com/sfzinstruments/karoryfer.black-and-green-guitars; `strat/fit/gretsch.json`, and the preset,
 `strat/instruments/presets/gretsch.json`), another from Karoryfer Samples' Shinyguitar, an archtop, by its microphone and by its pickup (CC0
 - https://github.com/sfzinstruments/karoryfer.shinyguitar; `strat/fit/archtop*.json`, and the presets,
-`strat/instruments/presets/archtop.json` and `archtopPickup.json`), and another from EGFxSet's clean notes again (CC BY 4.0, as above: the
+`strat/instruments/presets/archtop.json` and `archtopPickup.json`), another from Iowa's guitar, as the library's is
+(`strat/fit/splitRuns.js` parts its runs into notes; `strat/fit/classical*.json`, and the preset,
+`strat/instruments/presets/classical.json`), and another from EGFxSet's clean notes again (CC BY 4.0, as above: the
 notes were measured, and a guitar's losses and response were fitted to them - `strat/fit/heldOut.json`, and the preset,
 `strat/instruments/presets/stratocaster.json`). None of them is in `lib/instruments/`.
 

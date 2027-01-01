@@ -6,7 +6,7 @@
 
 import {Instrument, readSpec} from '../instrument.js';
 import {describeOwn, noteStretches} from './inharmonicity.js';
-import {knotsOf, noteCost, targetOf, trainGuitar, valuesOf} from './closed.js';
+import {knotsOf, noteCost, pluckedTogether, targetOf, trainGuitar, valuesOf} from './closed.js';
 import {mean, noteFrequency} from '../../dsp.js';
 import {median, quantile} from './search.js';
 import {runScript, scriptContext} from '../../script.js';
@@ -53,13 +53,13 @@ export function main([name = 'gretsch'], context) {
     }
     const targets = notes.map(({target}) => target), {values, places} = trainGuitar(targets);
 
-    // The strings' tuning, and each dynamic's pluck - its notes' medians
+    // The strings' tuning - its notes' medians - and each dynamic's pluck
     const tuning = betweenStrings(openNotes.map((note, ix) => (
         median(notes.filter((each) => each.ix === ix).map(({f1, fret}) => 12 * Math.log2(f1 / noteFrequency(note + fret))))
     )));
     const openFrequency = openNotes.map((note, ix) => rounded(noteFrequency(note + tuning[ix]), 6));
     const plucks = Object.fromEntries(dynamics.map((dynamic, dx) => {
-        const pluckAt = median(places.filter((unused, ix) => targets[ix].dynamic === dx));
+        const pluckAt = pluckedTogether(targets.filter((target) => target.dynamic === dx), values);
         return [dynamic, {'force': forces[dynamic], 'pluckAt': rounded(pluckAt)}];
     }));
 
