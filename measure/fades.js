@@ -106,7 +106,7 @@ function fitSum(start, times, levels, weights, size, startMost) {
 }
 
 // Solve the damped normal equations (Cholesky)
-function solve(normal, gradient, damping) {
+export function solve(normal, gradient, damping) {
     const count = gradient.length;
     const lower = Array.from({'length': count}, () => new Float64Array(count));
     for (let row = 0; row < count; row++) {

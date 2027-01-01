@@ -124,7 +124,8 @@ https://github.com/sfzinstruments/karoryfer.black-and-green-guitars; `strat/fit/
 (`strat/fit/splitRuns.js` parts its runs into notes; `strat/fit/classical*.json`, and the preset,
 `strat/instruments/presets/classical.json`), and another from EGFxSet's clean notes again (CC BY 4.0, as above: the
 notes were measured, and a guitar's losses and response were fitted to them - `strat/fit/heldOut.json`, and the preset,
-`strat/instruments/presets/stratocaster.json`). None of them is in `lib/instruments/`.
+`strat/instruments/presets/stratocaster.json`). Beside each preset but the two of EGFxSet's notes, what it leaves of each of its
+recording's notes' partials is `strat/instruments/presets/*Own.json`. None of them is in `lib/instruments/`.
 
 The bars' scoring references (`bars/references.json` - measured auditory-spectrum profiles, for scoring only; nothing of
 them is in `lib/instruments/`) include eleven notes of pjcohen's "Celesta" pack on Freesound

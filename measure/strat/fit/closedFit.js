@@ -1,6 +1,8 @@
 // Fit a guitar to its recorded notes, in closed form (closed.js), and write it as a preset (../instruments/presets/<name>.json -
 // preset.js reads it): the modeled guitar with this guitar's strings, and with what the engine doesn't know learned from its
-// notes - its losses, and what's between its strings' motion and its recording. A learned value is said to be learned.
+// notes - its losses, and what's between its strings' motion and its recording. A learned value is said to be learned. And then what its
+// laws leave of each recording's partials (own.js - presets/<name>Own.json), the goal's, too: they're to be played, and not to be judged.
+// (Not of a recording that has a split, whose notes are at several pickups.)
 //
 // usage: node fit/closedFit.js [name]   (the guitar's file is fit/<name>.json; its recordings: node ../fetch.js strat/<name>)
 
@@ -9,8 +11,10 @@ import {describeOwn, noteStretches} from './inharmonicity.js';
 import {knotsOf, noteCost, pluckedPlaces, targetOf, trainGuitar, valuesOf} from './closed.js';
 import {mean, noteFrequency} from '../../dsp.js';
 import {median, quantile} from './search.js';
+import {ownPath, readPreset} from './preset.js';
 import {runScript, scriptContext} from '../../script.js';
 import {KNOCK} from './body.js';
+import {leftOfAll} from './own.js';
 import {noteModes} from '../../../lib/instruments/stringModel.js';
 import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
@@ -33,7 +37,8 @@ const rounded = (value, digits = 4) => Number(value.toPrecision(digits));
 export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context);
     const folder = `${root}/strat/`, spec = readSpec(`${folder}instruments/strat.json`);
-    const {guitar, body, known, openNotes, 'notes': recordings} = readGuitar(folder, name, new Instrument(spec).value('openNote'));
+    const read = readGuitar(folder, name, new Instrument(spec).value('openNote'));
+    const {guitar, body, known, openNotes, 'notes': recordings} = read;
     const {recording, forces, spread} = guitar, {releaseAngle} = known, dynamics = Object.keys(forces);
     const others = Object.fromEntries(Object.entries(known).filter(([id]) => !PLACED.includes(id)));
     const base = new Instrument(spec, others, [], [], 'mark'), middleForce = median(Object.values(forces)), notes = [];
@@ -144,7 +149,15 @@ export function main([name = 'gretsch'], context) {
         },
         plucks, spread
     };
-    writeFileSync(`${folder}instruments/presets/${name}.json`, `${JSON.stringify(preset, null, 4)}\n`);
+    const path = `${folder}instruments/presets/${name}.json`;
+    writeFileSync(path, `${JSON.stringify(preset, null, 4)}\n`);
+    if (!guitar.split) {
+        const about = `What ${name}.json's laws leave of each recording's partials, by their numbers: their levels (dB), and their fades ` +
+            '(the logarithm of how many times as fast they are). Those of the goal\'s notes ("goal") are to be played, and not to be ' +
+            `judged. ${label}`;
+        const rows = leftOfAll(readPreset(name, path), read).map((row) => `        ${JSON.stringify(row)}`).join(',\n');
+        writeFileSync(ownPath(path), `{\n    "about": ${JSON.stringify(about)},\n    "recordings": [\n${rows}\n    ]\n}\n`);
+    }
 
     const errors = targets.map((target, ix) => noteCost(target, values, places[ix]));
     log(`${notes.length} notes - the median / the 90th percentile, each note's pluck where it fits best`);

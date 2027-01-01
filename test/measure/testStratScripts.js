@@ -192,7 +192,7 @@ test('takes', async (context) => {
     // Its next note is moved to its pitch, and it's nearer than another guitar's note
     assert.equal(rows['the next real note'].pitch[0] < 1, true);
     assert.equal(rows['the next real note'].heard[0] < rows['the measured guitar'].heard[0], true);
-    assert.equal(folder.lines.length, 10);
+    assert.equal(folder.lines.length, 11);
 
     // No two of the learned guitar's plucks are alike
     assert.equal(rows['the learned guitar, pluck against pluck'].heard[0] > 0.2, true);

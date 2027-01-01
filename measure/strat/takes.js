@@ -13,6 +13,8 @@
 //   measured instrument is on a note that it wasn't measured from, as the learned guitar's row is. It's the row to beat. (A guitar
 //   that none of the library's was measured from has only this row, measured from its fitting notes: fit/measuredGuitar.js)
 // - the learned guitar (fit/closedFit.js's preset - learned from the guitar's other notes), each dynamic's pluck its own
+// - the learned guitar, as it plays a note that it was given: what its laws leave of the note's other takes is the note's (fit/own.js).
+//   It's judged on a take that it wasn't given, as the first row is
 // - pluck against pluck: two of the learned guitar's plucks of one note (fit/variation.js) - a player's variation, which is right
 //   when this row is the first one
 // - the modeled guitar against each take, its plucks at a real player's forces (FORCES) - of a guitar that's tuned as it is
@@ -39,6 +41,7 @@ import {describe} from './describe.js';
 import {readGuitar} from './fit/guitar.js';
 import {readInstrument} from './instrument.js';
 import {variedNote} from './fit/variation.js';
+import {withOwn} from './fit/own.js';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
 const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff|vl\d)_rr(\d)(?:_\d)?(?:_s(\d))?\.wav$/;
@@ -131,13 +134,15 @@ export async function main([name = 'gretsch'], context) {
     const {guitar, known, notes, goal} = readGuitar(folder, name, strat.value('openNote'));
     const measured = await measuredGuitars(folder, name, guitar, goal), hash = measuredHash(measured, guitar.measured);
     const {dynamics} = guitar.measured;
-    const own = readPreset(name, `${folder}instruments/presets/${name}.json`), {'instrument': learned} = own;
+    const given = readPreset(name, `${folder}instruments/presets/${name}.json`), {'instrument': learned} = given;
+    const own = {...given, 'own': given.own.filter((recording) => !recording.goal)};
 
     // Each of the goal's notes' takes, and the guitars' notes, described where the model looks for its partials
     const takes = Map.groupBy(goal, ({note, dynamic}) => `${note} ${dynamic}`);
     const rows = Object.fromEntries([
         'take against take', 'the next real note', ...Object.keys(measured), 'the learned guitar',
-        'the learned guitar, pluck against pluck', ...(known.openNote ? [] : ['the modeled guitar'])
+        'the learned guitar, given the note\'s other takes', 'the learned guitar, pluck against pluck',
+        ...(known.openNote ? [] : ['the modeled guitar'])
     ].map((row) => [row, []]));
     for (const all of takes.values()) {
         const [{note, dynamic, ix, fret}] = all, {modes} = noteModes(known.openNote ? learned : strat, ix, fret);
@@ -150,7 +155,7 @@ export async function main([name = 'gretsch'], context) {
             ...Object.fromEntries(Object.entries(measured).map(([row, instrument]) => (
                 [row, described(editNote(measuredNote(instrument, note, dynamics[dynamic])))]
             ))),
-            'the learned guitar': played(learned, pluckOf(own, ix, fret, dynamic)),
+            'the learned guitar': played(withOwn(own, ix, fret, dynamic), pluckOf(own, ix, fret, dynamic)),
             ...(known.openNote ? {} : {'the modeled guitar': played(strat, {'force': FORCES[dynamic]})})
         };
 
@@ -171,7 +176,14 @@ export async function main([name = 'gretsch'], context) {
             return described(resample(samples, SR, Math.round(SR * f1 / real[0].description.f1)));
         });
         rows['take against take'].push(...pairsOf(real));
-        for (const take of real) {
+        for (const [tx, take] of real.entries()) {
+            const isTake = (recording) => recording.goal && recording.ix === ix && recording.fret === fret &&
+                recording.dynamic === dynamic && recording.take === all[tx].take;
+            if (real.length > 1) {
+                const others = {...given, 'own': given.own.filter((recording) => !isTake(recording))};
+                const guitarNote = played(withOwn(others, ix, fret, dynamic), pluckOf(own, ix, fret, dynamic));
+                rows['the learned guitar, given the note\'s other takes'].push(yardstick(take, guitarNote));
+            }
             rows['the next real note'].push(...neighbors.map((neighbor) => yardstick(take, neighbor, true)));
             for (const [row, guitarNote] of Object.entries(guitars)) { rows[row].push(yardstick(take, guitarNote)); }
         }
