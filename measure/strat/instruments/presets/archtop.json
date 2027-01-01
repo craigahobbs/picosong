@@ -2833,6 +2833,17 @@
                     "status": "learned",
                     "source": "fit/closedFit.js, from Shinyguitar - an archtop guitar, heard by its microphone"
                 },
+                "responseStart": {
+                    "value": [
+                        [
+                            1000,
+                            0
+                        ]
+                    ],
+                    "unit": "[Hz, dB] - a note's own (own.js)",
+                    "status": "learned",
+                    "source": "fit/closedFit.js, from Shinyguitar - an archtop guitar, heard by its microphone"
+                },
                 "responseComb": {
                     "value": [
                         [

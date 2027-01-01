@@ -7,18 +7,20 @@
 import {COUNT, noteCost, partialsAt, pluckPlace, pluckedPlaces, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
 import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
 import {agreed, describeOwn, noteStretches} from '../../measure/strat/fit/inharmonicity.js';
+import {bandOf, momentsOf, spectraOf} from '../../measure/ear.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {envelopeOf, glideOf, isPair, twoVibrations, withoutGlide} from '../../measure/strat/fit/twoVibrations.js';
 import {leftOf, likelyLeft, withOwn} from '../../measure/strat/fit/own.js';
-import {momentsOf, spectraOf} from '../../measure/ear.js';
 import {pluckOf, readPreset} from '../../measure/strat/fit/preset.js';
 import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
+import {aWeight} from '../../measure/dsp.js';
 import {strict as assert} from 'node:assert';
 import {editNote} from '../../measure/strat/fit/recording.js';
 import {join} from 'node:path';
 import process from 'node:process';
 import {renderNote} from '../../lib/instruments/stringModel.js';
+import {startOf} from '../../measure/strat/fit/start.js';
 import {tmpdir} from 'node:os';
 import {variedNote} from '../../measure/strat/fit/variation.js';
 import {yardstick} from '../../measure/strat/yardstick.js';
@@ -205,22 +207,43 @@ test('closedFit, a guitar with a body', async (context) => {
 });
 
 
+test('startOf', () => {
+    // Two partials' levels, 10 dB apart as they're heard - and what's between them, which is louder when there's a noise there
+    const samples = addTone(addTone(silence(0.1), 441, -10), 1323, -20), description = {'f1': 441, 'partials': [{'f': 441}, {'f': 1323}]};
+    const {levels, between} = startOf(samples, description), weightOf = (frequency) => 20 * Math.log10(aWeight(frequency));
+    assert.equal(Math.abs(levels[0] - levels[1] - 10 - weightOf(441) + weightOf(1323)) < 0.5, true, String(levels));
+    const noisy = startOf(addTone(samples, 3000, -30), description), most = (powers) => 10 * Math.log10(Math.max(...powers));
+    assert.equal(most(noisy.between) > most(between) + 20, true);
+    assert.equal(noisy.between.indexOf(Math.max(...noisy.between)), bandOf(3000));
+    assert.equal(Math.abs(noisy.levels[0] - levels[0]) < 0.5 && Math.abs(noisy.loudest - levels[0]) < 3, true);
+});
+
+
 test('leftOf', () => {
     // A partial that's 6 dB louder than the other's, re the rest, and fades twice as fast - one that's at its noise by 0.3 s has no fade,
     // one that's at its noise by 1 s has its first moments', one that neither has loud is not heard, and one that only one has isn't either
     const partial = (number, level, rate, floor = -200) => ({
         'n': number, 'decay1': -rate, 'levels': [0.02, 0.1, 0.3, 1, 2].map((time) => Math.max(floor, level - rate * (time - 0.1)))
     });
-    const modeled = {'partials': [1, 2, 3, 4, 5, 6].map((number) => partial(number, number === 6 ? -50 : 0, 10))};
-    const recorded = {'partials': [
+    const noteOf = (partials, levels, between) => ({'description': {partials}, 'start': {levels, between, 'loudest': 0}});
+    const others = [1, 2, 3, 4, 5, 6].map((number) => partial(number, number === 6 ? -50 : 0, 10));
+    const modeled = {...noteOf(others, [0, 0, 0, 0, 0, -70], [1, 1, 1, 1e-9, 2]), 'rings': [1, 1, 0.5, 1e-9, 1e-9]};
+    const partials = [
         partial(1, 20, 10), partial(2, 26, 20), partial(3, 20, 200, 18), partial(4, 20, 50, -10), partial(5, 20, 10), partial(6, -40, 10),
         partial(7, 20, 10)
-    ]};
-    recorded.partials[2].decay1 = 0;
-    recorded.partials[3].decay1 = -20;
-    const {levels, fades} = leftOf(recorded, modeled);
+    ];
+    partials[2].decay1 = 0;
+    partials[3].decay1 = -20;
+    // (the recording is 20 dB louder than the modeled note. Its starts are as they're recorded, and so is what's between its partials: as
+    // loud, 10 dB louder, its background's, not heard, and louder than the string's own where nothing rings)
+    const recorded = {
+        ...noteOf(partials, [20, 23, 20, 60, 20, -60, 20], [100, 1000, 100, 1e-7, 400]), 'background': [0, 0, 200, 0, 0]
+    };
+    const {levels, fades, starts, rings} = leftOf(recorded, modeled);
     assert.deepEqual(levels, [0, 6, 0, 0, 0]);
     assert.deepEqual(fades, [0, 0.69, null, 1.5, 0]);
+    assert.deepEqual(starts, [0, 3, 0, 20, 0]);
+    assert.deepEqual(rings, [0, 10, -20, null, 20]);
 });
 
 
@@ -229,32 +252,46 @@ test('likelyLeft', () => {
     // and nothing of another string's, or of a fret that's far from it
     const dynamics = ['p', 'mf', 'f'], place = {'ix': 2, 'fret': 5, 'dynamic': 'mf'};
     const leftBy = (...places) => {
-        const recordings = places.map((other) => ({...place, ...other, 'levels': [null, 10], 'fades': [1]}));
-        const {levels, fades} = likelyLeft(recordings, dynamics, place);
-        return [levels.get(2), fades.get(1)].map((value) => value && +value.toFixed(3));
+        const recordings = places.map((other) => ({...place, ...other, 'levels': [null, 10], 'fades': [1], 'starts': [10], 'rings': [10]}));
+        return Object.values(likelyLeft(recordings, dynamics, place)).map((values) => values.map((value) => +value.toFixed(2)));
     };
-    assert.deepEqual(leftBy({}), [7.7, 0.78]);
-    assert.deepEqual(leftBy({}, {}), [8.701, 0.876]);
-    assert.deepEqual(leftBy({'dynamic': 'f'}), [4.62, 0.608]);
-    assert.deepEqual(leftBy({'fret': 6}), [2.31, 0.273]);
-    assert.deepEqual(leftBy({'fret': 3}, {'fret': 7}), [2.31, 0.234]);
-    assert.deepEqual(leftBy({'ix': 3}, {'fret': 9}), [undefined, undefined]);
-    assert.deepEqual(leftBy(), [undefined, undefined]);
+    assert.deepEqual(leftBy({}), [[0, 7.7], [0.66], [7.7], [8.2]]);
+    assert.deepEqual(leftBy({}, {}), [[0, 8.7], [0.8], [8.7], [9.01]]);
+    assert.deepEqual(leftBy({'dynamic': 'f'}), [[0, 4.62], [0.46], [3.46], [4.92]]);
+    assert.deepEqual(leftBy({'fret': 6}), [[0, 2.31], [0.13], [1.92], [4.76]]);
+    assert.deepEqual(leftBy({'fret': 3}, {'fret': 7}), [[0, 2.31], [0.13], [1.54], [6.8]]);
+    assert.deepEqual(leftBy({'ix': 3}, {'fret': 9}), [[], [], [], []]);
+    assert.deepEqual(leftBy(), [[], [], [], []]);
 });
 
 
 test('withOwn', () => {
-    // Its second partial is louder than the laws have it, and its third fades faster - and its others are as they were
-    const recording = {'ix': 2, 'fret': 5, 'dynamic': 'mf', 'levels': [0, 10, 0], 'fades': [0, 0, 1]};
-    const guitar = {...gretsch, 'own': [recording]}, pluck = pluckOf(gretsch, 2, 5, 'mf');
-    const [laws, own] = [known, withOwn(guitar, 2, 5, 'mf')].map((instrument) => (
-        describeOwn(played(instrument, 2, 5, pluck), 60).partials.slice(0, 4)
+    // Its second partial is louder than the laws have it, its third fades faster, and its fourth starts louder than it goes on - and the
+    // others are as they were
+    const recording = {
+        'ix': 2, 'fret': 5, 'dynamic': 'mf', 'levels': [0, 10, 0], 'fades': [0, 0, 1], 'starts': [0, 10, 0, 10], 'rings': []
+    };
+    const guitar = {...gretsch, 'own': [recording]}, pluck = pluckOf(gretsch, 2, 5, 'mf'), own = withOwn(guitar, 2, 5, 'mf');
+    const notes = [known, own].map((instrument) => {
+        const samples = played(instrument, 2, 5, pluck), description = describeOwn(samples, 60);
+        return {'partials': description.partials.slice(0, 5), 'starts': startOf(samples, description).levels};
+    });
+    const [laws, its] = notes, changes = laws.partials.map(({levels, decay1}, ix) => (
+        [its.partials[ix].levels[1] - levels[1], its.partials[ix].decay1 / decay1, its.starts[ix] - laws.starts[ix]]
     ));
-    const changes = laws.map(({levels, decay1}, ix) => [own[ix].levels[1] - levels[1], own[ix].decay1 / decay1]);
     const near = (actual, expected, most) => assert.equal(Math.abs(actual - expected) < most, true, `${actual} isn't ${expected}`);
-    const [[common]] = changes;
-    [0, 7.7, 0, 0].forEach((expected, ix) => near(changes[ix][0] - common, expected, 0.5));
-    [1, 1, Math.exp(0.78), 1].forEach((expected, ix) => near(changes[ix][1], expected, 0.15));
+    const [[common, , commonStart]] = changes;
+    [0, 7.7, 0, 0, 0].forEach((expected, ix) => near(changes[ix][0] - common, expected, 0.5));
+    [1, 1, Math.exp(0.66), 1, 1].forEach((expected, ix) => near(changes[ix][1], expected, 0.15));
+    [0, 7.7, 0, 7.7, 0].forEach((expected, ix) => near(changes[ix][2] - commonStart, expected, 1));
+
+    // Its knock is as loud as the note's, in each of the ear's bands
+    const loud = withOwn({...gretsch, 'own': [{...recording, 'rings': Array.from({'length': 36}, () => 10)}]}, 2, 5, 'mf');
+    known.value('knockResonances').forEach(([frequency, , level], ix) => {
+        const [same, , louder] = loud.value('knockResonances')[ix];
+        assert.equal(same, frequency);
+        near(louder - level, 8.2, 1e-6);
+    });
 
     // A note that no recording is near is the laws'
     assert.equal(withOwn(guitar, 4, 5, 'mf'), known);

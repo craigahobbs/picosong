@@ -3625,6 +3625,17 @@
                     "status": "learned",
                     "source": "fit/closedFit.js, from Growlybass - a Squier Jazz bass, played with the fingers, its sustained notes"
                 },
+                "responseStart": {
+                    "value": [
+                        [
+                            1000,
+                            0
+                        ]
+                    ],
+                    "unit": "[Hz, dB] - a note's own (own.js)",
+                    "status": "learned",
+                    "source": "fit/closedFit.js, from Growlybass - a Squier Jazz bass, played with the fingers, its sustained notes"
+                },
                 "responseComb": {
                     "value": [
                         [

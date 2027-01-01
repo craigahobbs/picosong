@@ -2804,6 +2804,17 @@
                     "status": "learned",
                     "source": "fit/closedFit.js, from EGFxSet - clean notes"
                 },
+                "responseStart": {
+                    "value": [
+                        [
+                            1000,
+                            0
+                        ]
+                    ],
+                    "unit": "[Hz, dB] - a note's own (own.js)",
+                    "status": "learned",
+                    "source": "fit/closedFit.js, from EGFxSet - clean notes"
+                },
                 "responseComb": {
                     "value": [
                         [

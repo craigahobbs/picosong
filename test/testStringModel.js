@@ -992,9 +992,9 @@ test('renderNote, the learned response', () => {
     near(0.001 * hard, Math.hypot(0.001, 0.4));
 
     // A note through a response that's flat is as it was - and louder by its level
-    const flat = (level) => {
+    const flat = (level, more = {}) => {
         const linear = {'tensionModulation': false, 'pickupNonlinearity': false, 'response': true};
-        const curves = {'responseFrequency': [[100, level]], 'responseWavenumber': [[10, 0]], 'responseComb': [[1, 0]]};
+        const curves = {'responseFrequency': [[100, level]], 'responseWavenumber': [[10, 0]], 'responseComb': [[1, 0]], ...more};
         return renderNote(switched(linear, {...response, ...curves}), 2, 5, null, {'force': 1, 'seconds': 0.05}).samples;
     };
     const without = renderNote(
@@ -1002,6 +1002,13 @@ test('renderNote, the learned response', () => {
     ).samples;
     assert.deepEqual(flat(0), without);
     assert.equal(Math.abs(rms(flat(20)) / rms(without) - 10) < 1e-3, true);
+
+    // Its start is louder than it goes on - a curve of the frequency, too
+    const [started, same] = [20, 0].map((level) => flat(0, {'responseStart': [[100, level]]}));
+    const [held, gone] = [0.012, 0.045].map((time) => Math.round(time * 44100));
+    assert.equal(Math.abs(rms(started.slice(0, held)) / rms(without.slice(0, held)) - 10) < 1e-3, true);
+    assert.deepEqual(started.slice(gone + 1), without.slice(gone + 1));
+    assert.deepEqual(same, without);
 });
 
 

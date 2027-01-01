@@ -129,6 +129,7 @@ export function main([name = 'gretsch'], context) {
                     'responseFrequency': [re(curve('frequency'), 1000), '[Hz, dB]'],
                     'responseWavenumber': [re(curve('wavenumber'), 12), '[1/m, dB]'],
                     'responseTilt': [{'perDoubling': rounded(tilt, 3), 'force': middleForce, 'frequency': 1000}, 'dB an octave, N, Hz'],
+                    'responseStart': [[[1000, 0]], '[Hz, dB] - a note\'s own (own.js)'],
                     'responseComb': [dynamics.map((dynamic, dx) => [forces[dynamic], rounded(Math.exp(combs[dx]), 3)]), '[N, -]']
                 })
             },
@@ -152,9 +153,9 @@ export function main([name = 'gretsch'], context) {
     const path = `${folder}instruments/presets/${name}.json`;
     writeFileSync(path, `${JSON.stringify(preset, null, 4)}\n`);
     if (!guitar.split) {
-        const about = `What ${name}.json's laws leave of each recording's partials, by their numbers: their levels (dB), and their fades ` +
-            '(the logarithm of how many times as fast they are). Those of the goal\'s notes ("goal") are to be played, and not to be ' +
-            `judged. ${label}`;
+        const about = `What ${name}.json's laws leave of each recording: by its partials' numbers, their levels (dB), their fades (the ` +
+            'logarithm of how many times as fast they are), and how loud they start (dB), and by the ear\'s bands, how loud its knock ' +
+            `and its body ring (dB). Those of the goal's notes ("goal") are to be played, and not to be judged. ${label}`;
         const rows = leftOfAll(readPreset(name, path), read).map((row) => `        ${JSON.stringify(row)}`).join(',\n');
         writeFileSync(ownPath(path), `{\n    "about": ${JSON.stringify(about)},\n    "recordings": [\n${rows}\n    ]\n}\n`);
     }

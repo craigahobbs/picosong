@@ -2724,6 +2724,17 @@
                     "status": "learned",
                     "source": "fit/closedFit.js, from Black And Green Guitars - the Gretsch Anniversary (\"green\"), plucked"
                 },
+                "responseStart": {
+                    "value": [
+                        [
+                            1000,
+                            0
+                        ]
+                    ],
+                    "unit": "[Hz, dB] - a note's own (own.js)",
+                    "status": "learned",
+                    "source": "fit/closedFit.js, from Black And Green Guitars - the Gretsch Anniversary (\"green\"), plucked"
+                },
                 "responseComb": {
                     "value": [
                         [

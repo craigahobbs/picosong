@@ -8,7 +8,7 @@ const erbFrequency = (rate) => (10 ** (rate / 21.4) - 1) * 1000 / 4.37;
 export const BANDS = [];
 for (let rate = 2; rate < 38; rate++) { BANDS.push([erbFrequency(rate), erbFrequency(rate + 1)]); }
 
-const bandOf = (frequency) => Math.floor(erbRate(frequency)) - 2;
+export const bandOf = (frequency) => Math.floor(erbRate(frequency)) - 2;
 
 // A frame's bands' powers, A-weighted, each bin's as a share of the frame
 export function auditorySpectrum(samples, start, size) {
