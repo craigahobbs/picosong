@@ -122,8 +122,9 @@
     "spread": {
         "force": 0.15,
         "pluckAt": 0.013,
-        "angle": 20,
-        "cents": 0.2
+        "angle": 12,
+        "cents": 0.2,
+        "bright": 0.9
     },
     "spreadSource": "the archtop's - no note of this guitar was plucked twice"
 }

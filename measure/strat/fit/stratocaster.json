@@ -99,8 +99,9 @@
     "spread": {
         "force": 0.1,
         "pluckAt": 0.0045,
-        "angle": 13,
-        "cents": 0.6
+        "angle": 8,
+        "cents": 0.6,
+        "bright": 0.5
     },
     "spreadSource": "the Gretsch's player's - this recording has one take of each note",
     "forces": {

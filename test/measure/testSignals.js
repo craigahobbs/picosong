@@ -5,8 +5,8 @@
 
 import {BANDS, MOMENTS, auditorySpectrum, background, distance, momentsOf, profile, spectraOf} from '../../measure/ear.js';
 import {
-    SR, aWeight, dB, fft, findHit, findOnset, lineFit, mean, median, noteFrequency, noteName, noteNumber, peakNear, peakOf, pitchNumber,
-    powerSpectrum, rmsOf, spectrum
+    SR, aWeight, dB, fft, findHit, findOnset, findStart, lineFit, mean, median, noteFrequency, noteName, noteNumber, peakNear,
+    peakOf, pitchNumber, powerSpectrum, rmsOf, spectrum
 } from '../../measure/dsp.js';
 import {addNoise, addTone, assertNear, measureFolder, sampleRate, silence, testRandom} from './util.js';
 import {harmonicsText, main as protoMain, tineNote} from '../../measure/epiano/proto.js';
@@ -131,6 +131,16 @@ test('findOnset, findHit', () => {
     const click = silence(0.1);
     click[10] = 1;
     assert.equal(findOnset(click), 0);
+
+    // A note that swells, in a recording that starts with it: its onset is taken for its loudest moment, and its start isn't
+    const swelling = addTone(silence(0.5), 200, -40, 1000, 0, 0.03);
+    assertNear(findOnset(swelling) / SR, 0.03, 0.005);
+    assertNear(findStart(swelling) / SR, 0.03 - 0.012, 0.003);
+    assertNear(findStart(samples) / SR, 0.2, 0.002);
+    assert.equal(findStart(silence(0.1)), 0);
+
+    // A hand that's heard half a second before a note isn't its start
+    assertNear(findStart(addTone(addTone(silence(1), 300, -15, 0, 0.1, 0.12), 200, -10, -20, 0.6)) / SR, 0.6, 0.002);
 
     // A steady noise doesn't rise - its onset is just before its peak
     const noise = addNoise(silence(1), -20);

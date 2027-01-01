@@ -192,6 +192,23 @@ export function findOnset(samples, least = 0.03) {
     return Math.max(0, ixPeak - win);
 }
 
+// A note's start - the first sample by which the last 1.5 ms is as loud as a quarter of the note's loudest 1.5 ms, and no more than 0.2 s
+// before that (a note is at its loudest within 0.11 s, and its player's hand may be heard half a second before it). It needs no silence
+// before the note. (findOnset's noise is what's before the peak, and where a recording starts at its note, that's the note's own: it
+// finds nothing that's louder, and gives the peak's place, as much as a tenth of a second late)
+const START_LEAST = 0.25, START_BEFORE = 0.2;
+export function findStart(samples) {
+    const win = 64, powers = new Float64Array(samples.length);
+    let power = 0, loudest = 0;
+    for (let ix = 0; ix < samples.length; ix++) {
+        power += samples[ix] ** 2 - (ix >= win ? samples[ix - win] ** 2 : 0);
+        powers[ix] = power;
+        if (power > powers[loudest]) { loudest = ix; }
+    }
+    const from = Math.max(0, loudest - Math.round(START_BEFORE * SR));
+    return from + powers.subarray(from).findIndex((value) => value >= START_LEAST ** 2 * powers[loudest]);
+}
+
 // The hit - the first sample above a tenth of the peak, less "before" seconds
 export function findHit(samples, from = 0, before = 0) {
     const peak = peakOf(samples);

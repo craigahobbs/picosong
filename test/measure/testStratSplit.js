@@ -3,14 +3,13 @@
 
 // The split of Iowa's guitar's runs into notes (measure/strat/fit/splitRuns.js)
 
-import {SR, dB, noteFrequency, rmsOf} from '../../measure/dsp.js';
+import {SR, dB, findStart, noteFrequency, rmsOf} from '../../measure/dsp.js';
 import {addTone, measureFolder, pluckedRecording, silence} from './util.js';
 import {joinSamples, readWav, writeFloatWav} from '../../measure/wav.js';
 import {mkdirSync, readdirSync} from 'node:fs';
 import {runSounds, main as splitMain, withoutRumble} from '../../measure/strat/fit/splitRuns.js';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
-import {pluckOnset} from '../../measure/pluckedNote.js';
 import test from 'node:test';
 
 
@@ -37,7 +36,7 @@ test('runSounds', () => {
     assert.deepEqual(sounds.map(({note}) => note), [45, 46, 47]);
     for (const {samples} of sounds) {
         assert.equal(Math.abs(samples.length / SR - 1.98) < 0.04, true, `${samples.length / SR} s`);
-        assert.equal(pluckOnset(samples) < 0.045 * SR, true, `${pluckOnset(samples) / SR} s`);
+        assert.equal(findStart(samples) <= Math.round(0.02 * SR), true, `${findStart(samples) / SR} s`);
     }
 });
 

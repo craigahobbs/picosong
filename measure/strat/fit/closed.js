@@ -176,8 +176,8 @@ const WEIGHTS = {'attack': 0.3, 'levels': 0.6, 'decay': 0.15};
 const EASE = 0.5;
 const signOf = (error) => (Math.abs(error) < EASE ? error / EASE : Math.sign(error));
 
-// A note's errors at the learned values and a pluck's place - {cost, heard, attack, levels, decay} - its cost's gradient added
-// to "gradient", if there's one
+// A note's errors at the learned values and a pluck's place - {cost, heard, attack, levels, decay}, and its profile (ear.js) - its
+// cost's gradient added to "gradient", if there's one
 export function noteCost(target, values, pluckAt, gradient = null) {
     const played = partialsAt(target, values, pluckAt), byLevel = new Float64Array(played.length), byRate = new Float64Array(played.length);
     const powerOf = (ix, time, span) => powerAt(played[ix].rate, time, span);
@@ -211,7 +211,7 @@ export function noteCost(target, values, pluckAt, gradient = null) {
     const middle = median(levels.map(([, error]) => error));
     const errors = {
         'heard': total, 'attack': perMoment[0], 'levels': mean(levels.map(([, error]) => Math.abs(error - middle))),
-        'decay': mean(fades.map(([, error]) => Math.abs(error)))
+        'decay': mean(fades.map(([, error]) => Math.abs(error))), 'profile': heardBands
     };
     errors.cost = Object.entries(WEIGHTS).reduce((sum, [name, weight]) => sum + weight * errors[name], total);
     if (gradient === null) { return errors; }
@@ -284,13 +284,28 @@ export function pluckPlace(target, values) {
     return best.place;
 }
 
-// Where a player plucked some notes - the one place that fits them best together. (A note's own can be anywhere: a string that's plucked
-// this far from one end sounds as it does when it's plucked as far from the other, and a high fret's two places are near each other)
+// How far some notes lean together (dB) - each moment's and band's errors, with their signs, summed over the notes, each weighted as the
+// ear model's distance weighs it. (A guitar that's a little dull at every note is heard to be dull, and its notes' distances don't say so:
+// they're as far from the real ones when half of them are bright)
+function leanOf(pairs) {
+    const errors = pairs.flatMap(([real, modeled]) => real.flatMap((row, mx) => row.map((level, band) => {
+        const other = modeled[mx][band], weight = Math.max(0, Math.max(level, other) + 60) / 60;
+        return {'at': mx * BANDS.length + band, weight, 'error': weight * (other - level)};
+    })));
+    const sums = new Float64Array(Math.max(...errors.map(({at}) => at)) + 1);
+    for (const {at, error} of errors) { sums[at] += error; }
+    return sums.reduce((total, sum) => total + Math.abs(sum), 0) / errors.reduce((total, {weight}) => total + weight, 0);
+}
+
+// Where a player plucked some notes - the one place that fits them best together, and where they lean least. (A note's own can be
+// anywhere: a string that's plucked this far from one end sounds as it does when it's plucked as far from the other, and a high fret's two
+// places are near each other)
 const TOGETHER_LAST = 0.24, WITHIN = 0.92;
 export function pluckedTogether(targets, values) {
     let best = null;
     for (let place = PLUCK_FIRST; place <= TOGETHER_LAST; place += PLUCK_STEP) {
-        const cost = mean(targets.map((target) => noteCost(target, values, Math.min(place, WITHIN * target.vibrating)).cost));
+        const errors = targets.map((target) => noteCost(target, values, Math.min(place, WITHIN * target.vibrating)));
+        const cost = mean(errors.map((each) => each.cost)) + leanOf(errors.map(({profile: modeled}, ix) => [targets[ix].heard, modeled]));
         if (best === null || cost < best.cost) { best = {cost, place}; }
     }
     return best.place;

@@ -73,7 +73,7 @@ test('screen', async (context) => {
         {'fitting': ['Bridge'], 'heldOut': ['Neck']}, {'fitting': [1], 'heldOut': []}, {'fitting': [21], 'heldOut': [22]}
     );
     writeRecording(root, 'egfxset', spec, [
-        ['Bridge/1-21.wav', 0, 21, 2, []], ['Neck/1-21.wav', 0, 21, 10, []], ['Bridge/1-22.wav', 0, 22, 1, [], -40]
+        ['Bridge/1-21.wav', 0, 21, 2, []], ['Neck/1-21.wav', 0, 21, 14, []], ['Bridge/1-22.wav', 0, 22, 1, [], -40]
     ]);
     const rising = silence(3.2).map((unused, ix) => {
         const time = ix / sampleRate, cycles = 329.628 * 2 ** (22 / 12) * (time + 0.0003 * Math.exp(-time / 0.3));

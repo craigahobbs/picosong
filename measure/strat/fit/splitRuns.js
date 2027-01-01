@@ -9,13 +9,12 @@
 //
 // usage: node fit/splitRuns.js   -> classical/dl, and classicalTakes/dl   (after: node ../fetch.js guitar; node ../afconvert.js guitar)
 
-import {SR, dB, noteFrequency, noteName, rmsOf, spectrum} from '../../dsp.js';
+import {SR, dB, findStart, noteFrequency, noteName, rmsOf, spectrum} from '../../dsp.js';
 import {STRINGS, noteScores, runOf} from '../../runs.js';
 import {mkdirSync, readdirSync} from 'node:fs';
 import {readWav, writeWav24} from '../../wav.js';
 import {runScript, scriptContext} from '../../script.js';
 import {placeOf} from '../takes.js';
-import {pluckOnset} from '../../pluckedNote.js';
 
 // The goal's pitches are those that are a multiple of this
 const EVERY = 3;
@@ -77,7 +76,7 @@ export function runSounds(samples, notes) {
         sounds.splice(ix, 1, sounds[ix].subarray(0, at), sounds[ix].subarray(at));
     }
     return sounds.map((sound, ix) => (
-        {'note': notes[ix], 'samples': sound.subarray(Math.max(0, pluckOnset(sound) - Math.round(BEFORE * SR)))}
+        {'note': notes[ix], 'samples': sound.subarray(Math.max(0, findStart(sound) - Math.round(BEFORE * SR)))}
     ));
 }
 

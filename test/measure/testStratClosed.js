@@ -55,7 +55,7 @@ test('noteCost', () => {
     });
     const values = startValues().map((value, ix) => value + 0.2 * Math.sin(ix)), gradient = new Float64Array(COUNT);
     const {cost, ...errors} = noteCost(target, values, 0.1, gradient);
-    assert.deepEqual(Object.keys(errors), ['heard', 'attack', 'levels', 'decay']);
+    assert.deepEqual(Object.keys(errors), ['heard', 'attack', 'levels', 'decay', 'profile']);
     const step = 1e-4, slopes = Array.from({'length': COUNT}, (unused, ix) => {
         const [more, less] = [step, -step].map((change) => (
             noteCost(target, values.map((value, vx) => (vx === ix ? value + change : value)), 0.1).cost
@@ -193,7 +193,7 @@ test('closedFit, a guitar with a body', async (context) => {
 test('variedNote', () => {
     // A seed's pluck is the same each time, and another's isn't - and with no spread, it's the dynamic's own
     const learned = readPreset('gretsch'), options = {'seconds': 0.1, 'refuse': false};
-    const still = {'force': 0, 'pluckAt': 0, 'angle': 0, 'cents': 0};
+    const still = {'force': 0, 'pluckAt': 0, 'angle': 0, 'cents': 0, 'bright': 0};
     const pluck = (seed, spread) => (
         variedNote({...learned, 'preset': {...learned.preset, spread}}, 2, 5, 'mf', seed, options).samples
     );
@@ -201,6 +201,9 @@ test('variedNote', () => {
     assert.deepEqual(pluck(1, spread), pluck(1, spread));
     assert.notDeepEqual(pluck(1, spread), pluck(2, spread));
     assert.deepEqual(pluck(1, still), renderNote(known, 2, 5, null, {...plucks.mf, ...options}).samples);
+
+    // Each has a brightness of its own
+    assert.notDeepEqual(pluck(1, {...still, 'bright': 2}), pluck(2, {...still, 'bright': 2}));
 
     // However far it's spread, a string isn't plucked beyond its saddle
     for (const seed of [1, 2, 3, 4]) {

@@ -2,7 +2,7 @@
 // edited as the maker edited them - each note from its onset, its first 2.95 s (fit/README.md). The model's note is
 // edited the same way (editNote).
 
-import {SR, findOnset} from '../../dsp.js';
+import {SR, findStart} from '../../dsp.js';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
@@ -57,7 +57,7 @@ export function resample(samples, from, to) {
 
 // A note edited as the recording's were: from its onset, its first SECONDS, normalized to its peak
 export function editNote(samples) {
-    const onset = findOnset(samples);
+    const onset = findStart(samples);
     const cut = Float32Array.from(samples.subarray(onset, Math.min(samples.length, onset + Math.round(SECONDS * SR))));
     let peak = 0;
     for (const value of cut) { peak = Math.max(peak, Math.abs(value)); }
