@@ -121,10 +121,12 @@
     "forcesSource": "in N, by how sharp the notes start (pluckForce.js). Nylon stretches so much more easily than steel that they start only 1 to 3 cents sharp, so these are rough",
     "spread": {
         "force": 0.15,
-        "pluckAt": 0.013,
+        "pluckAt": 0.0075,
         "angle": 12,
         "cents": 0.2,
-        "bright": 0.9
+        "bright": 0.5,
+        "beat": 1.8,
+        "beatTurn": 31
     },
     "spreadSource": "the archtop's - no note of this guitar was plucked twice"
 }

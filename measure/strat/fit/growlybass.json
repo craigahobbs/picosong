@@ -127,12 +127,14 @@
     },
     "spread": {
         "force": 0.15,
-        "pluckAt": 0.02,
+        "pluckAt": 0.016,
         "angle": 12,
         "cents": 0.6,
-        "bright": 1.2
+        "bright": 0.95,
+        "beat": 2.5,
+        "beatTurn": 42
     },
-    "spreadSource": "two plucks of the modeled guitar are about as far apart as two real plucks at this, over every note that was plucked more than once - as they're heard, by their partials (../takes.js), and by how much a band's level differs 0.4 s in, where a pluck that's turned too far has swelled or gone - the force's (a share of it), the place's (m), the angle's (degrees), the string's tuning's (cents), and the brightness's (dB an octave), each a standard deviation. Its real plucks fade more unlike each other than this makes them, and what makes them so isn't the pluck's alone (README.md, \"A bass\")",
+    "spreadSource": "two plucks of the modeled guitar are about as far apart as two real plucks at this, over every note that was plucked more than once - as they're heard, by their partials (../takes.js), and by how much a band's level differs 0.4 s in, where a pluck that's turned too far has swelled or gone - the force's (a share of it), the place's (m), the angle's (degrees), the string's tuning's (cents), the brightness's (dB an octave), and its partials' beats' (how strong they are - dB - and how far around they are - degrees: as much as two real plucks' beats of a partial differ), each a standard deviation. Its real plucks fade more unlike each other than this makes them, and what makes them so isn't the pluck's alone (README.md, \"A bass\")",
     "forces": {
         "pp": 1.3,
         "p": 2.3,

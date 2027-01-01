@@ -10,11 +10,15 @@ import {parentPort, workerData} from 'node:worker_threads';
 import {Instrument} from '../instrument.js';
 import {describe} from '../describe.js';
 import {editNote} from './recording.js';
+import {findStart} from '../../dsp.js';
 
 export const FORCES = [0.25, 0.5, 1, 2, 4, 8, 16];
 export const SECONDS = 3.2;
 // A note's glide: its first two times' mean (30 and 100 ms - describe.js), cents
 export const glideOf = (description) => (description.glide[0] + description.glide[1]) / 2;
+
+// A modeled note, from where a recording's would be said to start (a pluck of 10 N or more swells, and is cut as its recording would be)
+const edited = ({samples}) => editNote(samples, findStart(samples));
 
 // The force whose glide is the target's, at an angle: the table's (log-log between its forces, linear between its
 // angles; beyond its ends, its end's slope) - null for a glide that's no pluck's (zero or less: softer than any)
@@ -50,7 +54,7 @@ if (parentPort) {
             const {modes} = noteModes(inst, ix, fret);
             return angles.map((angle) => FORCES.map((force) => {
                 const note = renderNote(inst, ix, fret, null, {force, angle, pluckAt, 'seconds': SECONDS, 'refuse': false});
-                return Math.round(glideOf(describe(editNote(note.samples), modes)) * 1000) / 1000;
+                return Math.round(glideOf(describe(edited(note), modes)) * 1000) / 1000;
             }));
         },
         'angle': ({ix, fret, pluckAt, relief, actions, actionNut, target, table, angles, range}) => {
@@ -87,7 +91,7 @@ if (parentPort) {
                     }
                 }
                 // (the check: the note as found - the frets on, no contact - and its glide, re the recorded note's)
-                const glide = found.note ? glideOf(describe(editNote(found.note.samples), found.note.modes)) : null;
+                const glide = found.note ? glideOf(describe(edited(found.note), found.note.modes)) : null;
                 out.push({'angle': found.angle, 'force': found.force === null ? null : Math.round(found.force * 1000) / 1000,
                     'glide': glide === null ? null : Math.round(glide * 100) / 100});
             }

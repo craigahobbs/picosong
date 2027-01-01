@@ -286,7 +286,14 @@
         "ownDirections": {
             "on": true,
             "about": "each partial's two vibrations are at an angle of their own",
-            "constants": {}
+            "constants": {
+                "ownVibrations": {
+                    "value": [],
+                    "unit": "[its number, Hz, 1/s, and two of a complex share] - a note's own (own.js)",
+                    "status": "learned",
+                    "source": "fit/closedFit.js, from Shinyguitar - an archtop guitar, heard by its microphone"
+                }
+            }
         },
         "measuredLoss": {
             "on": true,
@@ -5093,9 +5100,11 @@
     },
     "spread": {
         "force": 0.15,
-        "pluckAt": 0.013,
+        "pluckAt": 0.0075,
         "angle": 12,
         "cents": 0.2,
-        "bright": 0.9
+        "bright": 0.5,
+        "beat": 1.8,
+        "beatTurn": 31
     }
 }

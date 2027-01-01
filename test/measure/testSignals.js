@@ -139,6 +139,10 @@ test('findOnset, findHit', () => {
     assertNear(findStart(samples) / SR, 0.2, 0.002);
     assert.equal(findStart(silence(0.1)), 0);
 
+    // One that wasn't recorded is looked for from its first sample: it may be loudest long after its start
+    const late = addTone(addTone(silence(1), 200, -20), 200, -14, 0, 0.5);
+    assert.deepEqual([findStart(late) > 0.2 * SR, findStart(late, Infinity) < 0.01 * SR], [true, true]);
+
     // A hand that's heard half a second before a note isn't its start
     assertNear(findStart(addTone(addTone(silence(1), 300, -15, 0, 0.1, 0.12), 200, -10, -20, 0.6)) / SR, 0.6, 0.002);
 

@@ -962,6 +962,36 @@ test('renderNote, the partials\' own directions', () => {
     const [plain, own] = [false, true].map((ownDirections) => played({'inPlaneEnd': true, ownDirections}, longer, {}));
     assert.equal(far(plain, own) > 0.1, true);
 
+    // A partial's two vibrations may be given: the second is so far under the first, fades so much faster, and is so strong re it (a
+    // complex number) - and the partial's level swings as the two go in and out of step
+    const only = {
+        'tensionModulation': false, 'pickupNonlinearity': false, 'neck': false, 'nut': false, 'ownDirections': true
+    };
+    const {modes} = noteModes(switched(only, {'ownVibrations': [[1, 5, 1, 0.3, 0.4]]}), 2, 5);
+    const [first, second, next] = modes;
+    assert.deepEqual([first, second, next].map(({strength}) => strength), [[1, 0], [0.3, 0.4], undefined]);
+    assert.equal(second.k, first.k);
+    assert.equal(Math.abs(first.frequency - second.frequency - 5) < 1e-9, true);
+    assert.equal(Math.abs(second.sigma - first.sigma - 1) < 1e-9, true);
+    const levels = [[1, 5, 1, 0.3, 0.4], [1, 0, 0, 0, 0]].map((given) => {
+        const {samples} = renderNote(switched(only, {'ownVibrations': [given]}), 2, 5, null, {'force': 1, 'seconds': 0.5, 'refuse': false});
+        return [0.05, 0.15, 0.25, 0.35].map((time) => {
+            const size = Math.round(8 * 44100 / first.frequency), from = Math.round(time * 44100 - size / 2);
+            const [re, im] = [Math.cos, Math.sin].map((part) => samples.slice(from, from + size).reduce((sum, value, ix) => (
+                sum + value * part(2 * Math.PI * first.frequency * ix / 44100) * (1 - Math.cos(2 * Math.PI * ix / size))
+            ), 0));
+            return 20 * Math.log10(Math.hypot(re, im));
+        });
+    });
+    [0.05, 0.15, 0.25, 0.35].forEach((time, ix) => {
+        const size = Math.exp(-time), turn = -2 * Math.PI * 5 * time;
+        const expected = 20 * Math.log10(Math.hypot(
+            1 + size * (0.3 * Math.cos(turn) - 0.4 * Math.sin(turn)), size * (0.3 * Math.sin(turn) + 0.4 * Math.cos(turn))
+        ));
+        const beat = levels[0][ix] - levels[1][ix];
+        assert.equal(Math.abs(beat - expected) < 0.3, true, `${beat} dB at ${time} s isn't ${expected}`);
+    });
+
     // It isn't for a pick's motion
     assert.throws(() => renderNote(switched({'plectrum': true, 'ownDirections': true}), 2, 4, 'mf', {'seconds': 0.1}), {
         'message': 'The model doesn\'t have a pick\'s motion (the plectrum part) with its partials\' own directions'

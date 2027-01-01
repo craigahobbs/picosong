@@ -6,6 +6,7 @@
 // what the recordings near it say: its own, those at its other dynamics, and those of the frets beside it, each as much as it's been
 // found to say. So a note that wasn't recorded has a little of it, and one that was recorded four times has nearly all.
 
+import {SLOWER, beatLevel, beatsOf, coursesOf, frameOf} from './beats.js';
 import {SR, findStart} from '../../dsp.js';
 import {START_SIZE, startOf} from './start.js';
 import {auditorySpectrum, background, bandOf} from '../../ear.js';
@@ -85,28 +86,50 @@ export function leftOf(recorded, modeled) {
 // A learned guitar's note, as its laws have it -> {description, start, rings}
 const RINGS = ['knock', 'body'];
 function lawsNote(learned, note, ix, fret, dynamic) {
-    const {instrument} = learned, still = instrument.with({'off': RINGS.filter((part) => instrument.on(part))});
+    const instrument = withoutBeats(learned.instrument, ix, fret);
+    const still = instrument.with({'off': RINGS.filter((part) => instrument.on(part))});
     const options = {...pluckOf(learned, ix, fret, dynamic), 'refuse': false};
-    const {samples} = renderNote(instrument, ix, fret, null, {...options, 'seconds': RENDER_SECONDS}), from = findStart(samples);
+    const {samples} = renderNote(instrument, ix, fret, null, {...options, 'seconds': RENDER_SECONDS}), from = findStart(samples, Infinity);
     const quiet = renderNote(still, ix, fret, null, {...options, 'seconds': (from + START_SIZE) / SR}).samples;
     const played = samples.subarray(from), description = describeOwn(played, note);
     const ringing = quiet.subarray(from).map((value, tx) => played[tx] - value);
     return {description, 'start': startOf(played, description), 'rings': auditorySpectrum(ringing, 0, START_SIZE)};
 }
 
-// What's left of each of a guitar's recordings (readGuitar's - its notes, and the goal's)
+// A guitar's recordings (readGuitar's - its notes, and the goal's), each with how far its string stretches its partials (the fitting notes'
+// are from the fitting notes only), and whether it's the goal's
+export function stretchedNotes({notes, goal}) {
+    const all = [...notes, ...goal], stretches = [...noteStretches(notes), ...noteStretches(all).slice(notes.length)];
+    return all.map((each, at) => ({...each, 'stretch': stretches[at], 'goal': at >= notes.length}));
+}
+
+// What's left of each of a guitar's recordings
 // -> [{ix, fret, dynamic, take, goal, levels, fades, starts, rings}]
-export function leftOfAll(learned, {notes, goal}) {
-    const all = [...notes, ...goal], stretches = [...noteStretches(notes), ...noteStretches(all).slice(notes.length)], modeled = new Map();
-    return all.map(({path, cache, note, ix, fret, dynamic, take}, at) => {
+export function leftOfAll(learned, guitar) {
+    const modeled = new Map();
+    return stretchedNotes(guitar).map(({path, cache, note, ix, fret, dynamic, take, stretch, goal}) => {
         const key = `${ix} ${fret} ${dynamic}`;
         if (!modeled.has(key)) { modeled.set(key, lawsNote(learned, note, ix, fret, dynamic)); }
-        const samples = recordingNote(path, cache), description = describeOwn(samples, note, stretches[at]);
+        const samples = recordingNote(path, cache), description = describeOwn(samples, note, stretch);
         const noise = background(samples, description.partials.map((partial) => partial.f));
         const recorded = {description, 'start': startOf(samples, description), 'background': noise};
-        return {ix, fret, dynamic, take, 'goal': at >= notes.length, ...leftOf(recorded, modeled.get(key))};
+        return {ix, fret, dynamic, take, goal, ...leftOf(recorded, modeled.get(key))};
     });
 }
+
+// The beats of a note's partials, from its takes at a dynamic (stretchedNotes') -> {ix, fret, dynamic, goal, beats}
+export function noteBeats(takes) {
+    const [{ix, fret, dynamic, goal}] = takes, beats = beatsOf(takes.map(({path, cache, note, stretch}) => {
+        const samples = recordingNote(path, cache);
+        return coursesOf(samples, describeOwn(samples, note, stretch));
+    }));
+    return {ix, fret, dynamic, goal, 'beats': beats.map(([number, ...beat]) => [number, ...beat.map((value) => +value.toFixed(3))])};
+}
+
+// Those of each of a guitar's notes
+export const beatsOfAll = (guitar) => [
+    ...Map.groupBy(stretchedNotes(guitar), ({ix, fret, dynamic}) => `${ix} ${fret} ${dynamic}`).values()
+].map(noteBeats);
 
 // How much of it is the note's, and not the take's - and how much of the note's another dynamic has, by how many dynamics away it is, and
 // another fret (measured, over the five learned guitars' fitting notes). A note is told of by the frets this near to it
@@ -144,27 +167,45 @@ function curveAt(curve, frequency) {
     return from + (to - from) * Math.log(frequency / low) / Math.log(high / low);
 }
 
-// A learned guitar's (readPreset's) instrument, as it plays a note: each of the note's partials has its own level, fade, and start - a knot
-// of the learned response, of its string's loss, and of the response's start - and its knock and its body ring as loud as the note's. (A
-// fade is changed about the level's own time, and is never less than the bridge's share. A level and a fade change a partial's start, too,
-// and its own start is what it is with them)
-const NEPERS = 20 / Math.LN10, LEAST_LOSS = 0.02, START_MIDDLE = START_SIZE / 2 / SR;
-export function withOwn({instrument, own, 'preset': {plucks}}, ix, fret, dynamic) {
+// A learned guitar's note without its partials' beats, which its laws don't say
+const NONE = [0, 0, 0, 0];
+const withoutBeats = (instrument, ix, fret) => instrument.with({'overrides': {
+    'ownVibrations': noteModes(instrument, ix, fret).modes.filter(({direction}) => direction === 'z').map((mode) => [mode.n, ...NONE])
+}});
+
+// A learned guitar's (readPreset's) instrument, as it plays a note: each of the note's partials has its own level, fade, beat, and start -
+// knot of the learned response, of its string's loss, and of the response's start, and its two vibrations - and its knock and its body ring
+// as loud as the note's. (A partial's level is its own at the level's own time, and its start is its own in the ear's first frame, whatever
+// its fade and its beat do between. A partial that no recording has the beat of has none: one that's guessed is further from the note than
+// none is. A player's variation gives it one - variation.js)
+const LEAST_LOSS = 0.02, START_MIDDLE = START_SIZE / 2 / SR, FADES = 4;
+export function withOwn({instrument, own, beats, 'preset': {plucks}}, ix, fret, dynamic) {
+    if (own.length === 0) { return instrument; }
     const {levels, fades, starts, rings} = likelyLeft(own, Object.keys(plucks), {ix, fret, dynamic});
-    if (levels.length === 0) { return instrument; }
-    const curve = instrument.value('responseFrequency'), response = [], quality = [], responseStart = [];
-    for (const {n: number, direction, frequency, sigma, losses} of noteModes(instrument, ix, fret).modes) {
+    const learned = new Map((beats.find((each) => each.ix === ix && each.fret === fret && each.dynamic === dynamic)?.beats ?? []).map(
+        ([number, ...beat]) => [number, beat]
+    ));
+    const curve = instrument.value('responseFrequency'), response = [], quality = [], responseStart = [], ownVibrations = [];
+    const {modes} = noteModes(instrument, ix, fret), span = frameOf(modes[0].frequency), time = Math.max(SECONDS, span / 2);
+    for (const {n: number, direction, frequency, sigma, losses} of modes) {
         if (direction !== 'z') { continue; }
         const [level, fade, start] = [levels, fades, starts].map((values) => values[number - 1] ?? 0);
-        const faster = Math.max(sigma * Math.exp(fade), losses.bridge + LEAST_LOSS * sigma) - sigma;
-        response.push([frequency, curveAt(curve, frequency) + level + NEPERS * faster * SECONDS]);
-        quality.push([frequency, Math.PI * frequency / (losses.internal + faster)]);
-        responseStart.push([frequency, clipped(start - level - NEPERS * faster * (SECONDS - START_MIDDLE), MOST)]);
+        const [split, faster, re, im, fading = sigma * Math.exp(fade)] = learned.get(number) ?? NONE;
+        const faded = Math.max(losses.bridge + LEAST_LOSS * sigma, sigma / FADES, Math.min(FADES * sigma, fading));
+        const beat = [split, Math.max((SLOWER - 1) * faded, Math.min((1 / SLOWER - 1) * faded, faster)), re, im];
+        const louderAt = (when, frame) => beatLevel(beat, faded, when, frame) - beatLevel(NONE, sigma, when, frame);
+        const more = level - louderAt(time, span);
+        response.push([frequency, curveAt(curve, frequency) + more]);
+        quality.push([frequency, Math.PI * frequency / (losses.internal + faded - sigma)]);
+        responseStart.push([frequency, clipped(start - more - louderAt(START_MIDDLE, 2 * START_MIDDLE), MOST)]);
+        ownVibrations.push([number, ...beat]);
     }
     const isolatedQ = instrument.value('isolatedQ').map((each, sx) => (sx === ix ? quality : each));
     const ringing = RINGS.filter((part) => instrument.on(part)).map((part) => [
         `${part}Resonances`,
         instrument.value(`${part}Resonances`).map(([frequency, rate, level]) => [frequency, rate, level + (rings[bandOf(frequency)] ?? 0)])
     ]);
-    return instrument.with({'overrides': {'responseFrequency': response, isolatedQ, responseStart, ...Object.fromEntries(ringing)}});
+    return instrument.with({'overrides': {
+        'responseFrequency': response, isolatedQ, responseStart, ownVibrations, ...Object.fromEntries(ringing)
+    }});
 }

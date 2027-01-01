@@ -98,10 +98,12 @@
     },
     "spread": {
         "force": 0.1,
-        "pluckAt": 0.0045,
+        "pluckAt": 0.006,
         "angle": 8,
         "cents": 0.6,
-        "bright": 0.5
+        "bright": 0.7,
+        "beat": 1.5,
+        "beatTurn": 26
     },
     "spreadSource": "the Gretsch's player's - this recording has one take of each note",
     "forces": {

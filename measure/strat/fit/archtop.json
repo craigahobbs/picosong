@@ -118,10 +118,12 @@
     "forcesSource": "in N, by how sharp the notes start (pluckForce.js), which the microphone and the pickup agree on. The softest's is too little to measure well",
     "spread": {
         "force": 0.15,
-        "pluckAt": 0.013,
+        "pluckAt": 0.0075,
         "angle": 12,
         "cents": 0.2,
-        "bright": 0.9
+        "bright": 0.5,
+        "beat": 1.8,
+        "beatTurn": 31
     },
-    "spreadSource": "two plucks of the modeled guitar are about as far apart as two real plucks at this, over every note that was plucked more than once - as they're heard, by their partials (../takes.js), and by how much a band's level differs 0.4 s in, where a pluck that's turned too far has swelled or gone - the force's (a share of it), the place's (m), the angle's (degrees), the string's tuning's (cents), and the brightness's (dB an octave), each a standard deviation. Its plucks vary more than the Gretsch's"
+    "spreadSource": "two plucks of the modeled guitar are about as far apart as two real plucks at this, over every note that was plucked more than once - as they're heard, by their partials (../takes.js), and by how much a band's level differs 0.4 s in, where a pluck that's turned too far has swelled or gone - the force's (a share of it), the place's (m), the angle's (degrees), the string's tuning's (cents), the brightness's (dB an octave), and its partials' beats' (how strong they are - dB - and how far around they are - degrees: as much as two real plucks' beats of a partial differ), each a standard deviation. Its plucks vary more than the Gretsch's"
 }

@@ -55,9 +55,8 @@ export function resample(samples, from, to) {
     return out;
 }
 
-// A note edited as the recording's were: from its onset, its first SECONDS, normalized to its peak
-export function editNote(samples) {
-    const onset = findStart(samples);
+// A note that was rendered, edited as the recording's were: from its onset, its first SECONDS, normalized to its peak
+export function editNote(samples, onset = findStart(samples, Infinity)) {
     const cut = Float32Array.from(samples.subarray(onset, Math.min(samples.length, onset + Math.round(SECONDS * SR))));
     let peak = 0;
     for (const value of cut) { peak = Math.max(peak, Math.abs(value)); }
@@ -79,7 +78,7 @@ export function recordingNote(path, cache) {
         mkdirSync(cache, {'recursive': true});
         writeFileSync(cached, Buffer.from(samples.buffer));
     }
-    return editNote(samples);
+    return editNote(samples, findStart(samples));
 }
 
 // The spec's notes - each {config, string (1 - 6), ix (the model's string, 0 the highest), fret, file, set}

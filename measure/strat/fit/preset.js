@@ -37,8 +37,9 @@ export function readPreset(name, path = presetPath(name)) {
     for (const id of ['contactLimit', 'contactLimitPlayed', 'contactLimitGesture']) { delete spec.parts.frets.constants[id]; }
     const {pluckPosition, releaseTime, releaseAngle} = preset.player;
     const overrides = {...preset.overrides, pluckPosition, releaseTime, releaseAngle};
-    const own = existsSync(ownPath(path)) ? JSON.parse(readFileSync(ownPath(path), 'utf8')).recordings : [];
-    return {preset, 'instrument': new Instrument(spec, overrides, preset.off, [], preset.unvalidated), own};
+    const ownFile = ownPath(path);
+    const {'recordings': own, beats} = existsSync(ownFile) ? JSON.parse(readFileSync(ownFile, 'utf8')) : {'recordings': [], 'beats': []};
+    return {preset, 'instrument': new Instrument(spec, overrides, preset.off, [], preset.unvalidated), own, beats};
 }
 
 // A learned guitar's (readPreset's) pluck of a note at a dynamic -> {force, pluckAt}

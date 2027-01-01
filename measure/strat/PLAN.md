@@ -38,9 +38,9 @@ of the Gretsch (`takes/takes.json` - the median / the 90th percentile):
 | the next real note on its string, moved to its pitch | 0.6 / 3.4 | 4.2 / 6.1 | 3.7 / 5.8 | 3.5 / 5.9 | 4.9 / 8.5 | 0.7 / 2.7 |
 | picosong's measured guitar | 5.4 / 8.2 | 3.0 / 4.5 | 3.3 / 5.2 | 1.6 / 3.9 | 2.4 / 5.6 | 0.7 / 1.8 |
 | the measured guitar without these notes, each between the notes beside it (the row to beat) | 5.9 / 9.6 | 4.8 / 7.3 | 4.7 / 6.7 | 3.8 / 7.2 | 7.6 / 15.6 | 1.3 / 3.0 |
-| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.7 / 9.7 | 3.8 / 5.7 | 3.4 / 5.5 | 2.9 / 4.8 | 4.7 / 10.2 | 0.8 / 2.7 |
-| ... and given the note's other takes (`fit/own.js`) | 2.7 / 9.7 | 3.3 / 4.9 | 2.6 / 4.9 | 1.5 / 4.0 | 2.2 / 6.2 | 0.4 / 1.5 |
-| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.6 / 1.4 | 1.7 / 3.0 | 1.6 / 3.1 | 1.5 / 3.2 | 0.8 / 2.0 | 0.3 / 0.9 |
+| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.7 / 8.8 | 3.6 / 5.4 | 3.4 / 5.5 | 2.7 / 4.7 | 3.7 / 7.4 | 0.6 / 2.3 |
+| ... and given the note's other takes (`fit/own.js`) | 2.5 / 8.6 | 2.7 / 4.5 | 2.5 / 4.8 | 1.6 / 4.1 | 1.4 / 4.2 | 0.3 / 1.0 |
+| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.7 / 1.8 | 2.4 / 4.6 | 2.3 / 4.8 | 1.9 / 3.9 | 1.2 / 2.3 | 0.3 / 1.2 |
 | the modeled guitar, not fitted to this guitar | 4.3 / 8.5 | 8.9 / 11.3 | 6.8 / 11.1 | 6.9 / 9.3 | 10.3 / 18.2 | 1.7 / 3.4 |
 
 The measured guitar's row is of the very notes that it was measured from, and the learned guitar's is of notes that it never
@@ -49,13 +49,14 @@ every median, and by the fades' most of all: what physics knows carries from not
 little nearer to a note than the same guitar's next note on the string is.
 
 **Two tests, in place of one row** (2026-12-30). The bar was the measured guitar's own row, and part of what's in that is each
-take's own beats, which no guitar that hasn't heard the take can have. So a modeled guitar has two tests:
+note's own beats, which no guitar that hasn't heard the note can have. So a modeled guitar has two tests:
 
 1. *It's nearer than the measured guitar on notes that neither has heard* - by every median of the row above. The Gretsch is. (The
    Stratocaster has no measured guitar of its own to be judged against.)
 2. *It varies as a real guitar does*: its partials waver as unevenly (`fit/waver.js`), and two of its plucks are as far apart as two
-   real plucks are (the first row). The Gretsch does, and the bass and the archtop nearly do, but for how unlike each other two
-   plucks' fades are. The Stratocaster's partials do, nearly, and its plucks can't be judged: its recording has one of each note.
+   real plucks are (the first row). The archtop does, and the Gretsch and the bass nearly do: their plucks' fades are two
+   thirds as unlike as real ones' are. The Stratocaster's partials do, nearly, and its plucks can't be judged: its recording has one of
+   each note.
 
 And on the Stratocaster (`node fit/heldOut.js` - EGFxSet, 122 of the notes that nothing was fitted to; it has one take of each
 note, so it has no row for two plucks; each guitar has one pluck for every note):
@@ -65,7 +66,7 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 | the next real note on its string, moved to its pitch | 0.5 / 2.6 | 4.6 / 6.1 | 4.1 / 5.3 | 3.7 / 6.9 | 6.3 / 7.7 | 0.7 / 2.0 |
 | **the learned guitar** (`fit/closedFit.js`) | 2.4 / 7.4 | 5.4 / 7.3 | 4.8 / 7.7 | 4.1 / 6.2 | 5.8 / 10.3 | 1.2 / 3.0 |
 | the preset of the first fit (`fit/fit.js`) | 2.4 / 4.9 | 7.0 / 11.4 | 6.7 / 14.0 | 5.1 / 7.0 | 7.8 / 17.3 | 1.9 / 5.4 |
-| the modeled guitar, not fitted | 1.9 / 5.1 | 8.8 / 13.0 | 9.2 / 16.5 | 5.6 / 7.5 | 12.5 / 21.7 | 2.9 / 6.3 |
+| the modeled guitar, not fitted | 1.9 / 5.1 | 8.8 / 12.9 | 9.1 / 16.2 | 5.6 / 7.5 | 12.5 / 21.7 | 2.9 / 6.3 |
 | picosong's measured guitar (another guitar, the Gretsch) | 2.7 / 6.8 | 9.8 / 15.9 | 8.5 / 11.8 | 6.8 / 9.4 | 10.0 / 18.0 | 1.6 / 3.8 |
 
 - **The unfitted model is as far from a real guitar as another real guitar is.** So much of its error is which guitar it is - its
@@ -83,8 +84,8 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
 1. ~~**The yardstick**~~ - done (above).
 2. **A fast fitter** - built, and it meets the two tests above on the Gretsch, but for how much its loud plucks vary. What it is
    and what it found: `fit/README.md`, "The second fit". The Stratocaster took a file of its own (`fit/stratocaster.json`), and no
-   new code but what reads its notes. What's left is mostly how each partial's two vibrations beat, which no fit can give a note
-   that isn't recorded (`fit/README.md`, "Where the rest of the error is"), so the engine gives each partial its own. The first
+   new code but what reads its notes. How each partial's two vibrations beat is the note's, which no fit can give a note that
+   isn't recorded (`fit/README.md`, "A note's own beats"). The first
    30 ms was next, and it isn't worth its own part ("What didn't help"). What's left: the loud notes (the furthest - 4.8 dB as
    they're heard, where the others are 3.7 to 3.9), the sound between the partials, and the frets' own pitches. The step as it was
    written: predict an ordinary note's partials in closed form - the pluck's position, the pickup, the circuit, the decay - and fit
@@ -99,8 +100,8 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
    file of its own, and no new physics. What was the guitars' in the tool was its ranges (its curves began at 75 Hz, and a note
    had 60 partials), three dynamics, and one pickup - and how a string's stretch was measured, which was wrong for some of the
    guitars' notes, too. On notes that neither has heard, the learned bass is nearer than the library's by every median but the
-   pitch's and the early fall's (6.8 dB as it's heard, against 8.6; two real plucks are 4.1 apart, and two of its own 3.5).
-   What it doesn't have is how unlike two real plucks' fades are, and the exact harmonics that its fretted notes start with,
+   pitch's and the early fall's (6.4 dB as it's heard, against 8.6; two real plucks are 4.1 apart, and two of its own 3.8).
+   What it doesn't have is all of how unlike two real plucks' fades are, and the exact harmonics that its fretted notes start with,
    whose cause isn't known. (Neither the frets nor a finger's press is it - `fit/README.md`, "What didn't help".)
    *And on an acoustic guitar* (`fit/archtop.json`; `fit/README.md`, "An acoustic guitar"), which has the first new physics since:
    a body that rings by itself as a string is let go. It passes both tests by its microphone: 6.4 dB as it's heard on notes that
@@ -113,8 +114,8 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
    explained ("What didn't help").
    *And the library's own acoustic guitar*, a classical one with nylon strings (`fit/classical.json`; `fit/README.md`, "The
    library's classical guitar"), learned from the recordings that the library's was measured from (Iowa's), so the two are judged on
-   one guitar. It took no new physics, only nylon's. On notes that neither has heard, it's 6.5 dB as it's heard, where the library's
-   is 8.7, and it's nearer by every other median, too (its attack is 6.0, and 6.9). The library's guitar plays all of these notes, measured from them, at 5.4 -
+   one guitar. It took no new physics, only nylon's. On notes that neither has heard, it's 6.4 dB as it's heard, where the library's
+   is 8.7, and it's nearer by every other median, too (its attack is 5.9, and 6.9). The library's guitar plays all of these notes, measured from them, at 5.4 -
    so on a note that was recorded, a measured guitar is nearer, and it needs every note recorded. Played in a song, its bad notes are
    mended, and it's hardly dull any more (`fit/README.md`, "What a listener heard, again").
    *A note's own partials are learned, too* (`fit/own.js`; `fit/README.md`, "A note's own partials"): what the laws leave of each one's
@@ -123,7 +124,10 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
    from those very takes, by every median but the pitch's.
    *So is a note's own start* ("A note's own start"): given a note, a guitar's attack is 0.6 to 2.5 dB nearer another take's. By the
    median, the bass's and the archtop's pickup's are about as near as another real take's is, the archtop's microphone's 0.4 dB further, and
-   the Gretsch's 0.7. What's left is how its partials beat, and what makes a note's own sound.
+   the Gretsch's 0.7.
+   *And so are its partials' beats* ("A note's own beats"): given a note, a guitar is 0.4 to 0.7 dB nearer another take as it's heard than
+   it is when they beat at random, and its partials fade as another real take's do. Two of its plucks' beats are as unlike as two real ones',
+   which is much of why real plucks' fades differ. What's left is what makes a note's own sound.
    *Every recorded note's start was found late*, by 4 to 15 ms on most of the instruments, so they were learned without their plucks'
    first moments. That's mended (`fit/README.md`, "Where a note starts").
 5. **Judge music, not only notes.** What a recorded note can't do is a model's advantage: a ringing string plucked again,

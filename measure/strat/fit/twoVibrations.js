@@ -43,10 +43,10 @@ function solve([[aa, ab], [ba, bb]], [one, other]) {
 }
 
 // A partial's complex amplitude, every HOP - what's within its window's 60 Hz of its frequency
-export function envelopeOf(samples, frequency) {
+export function envelopeOf(samples, frequency, hop = HOP) {
     const window = hannWindow(WINDOW), turn = 2 * Math.PI * frequency / SR, envelope = [];
     const last = Math.min(samples.length - WINDOW, Math.round((START + SECONDS) * SR));
-    for (let from = Math.round(START * SR); from < last; from += HOP) {
+    for (let from = Math.round(START * SR); from < last; from += hop) {
         let re = 0, im = 0;
         for (let ix = 0; ix < WINDOW; ix++) {
             const value = samples[from + ix] * window[ix], phase = turn * (from + ix);

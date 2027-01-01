@@ -5,12 +5,14 @@
 // notes are fitted, and the fitted guitar plays a note that it wasn't given as the known guitar does
 
 import {COUNT, noteCost, partialsAt, pluckPlace, pluckedPlaces, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
-import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
+import {addNoise, addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
 import {agreed, describeOwn, noteStretches} from '../../measure/strat/fit/inharmonicity.js';
 import {bandOf, momentsOf, spectraOf} from '../../measure/ear.js';
+import {beatLevel, beatsOf, coursesOf, frameOf} from '../../measure/strat/fit/beats.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {envelopeOf, glideOf, isPair, twoVibrations, withoutGlide} from '../../measure/strat/fit/twoVibrations.js';
 import {leftOf, likelyLeft, withOwn} from '../../measure/strat/fit/own.js';
+import {noteModes, renderNote} from '../../lib/instruments/stringModel.js';
 import {pluckOf, readPreset} from '../../measure/strat/fit/preset.js';
 import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
@@ -19,7 +21,6 @@ import {strict as assert} from 'node:assert';
 import {editNote} from '../../measure/strat/fit/recording.js';
 import {join} from 'node:path';
 import process from 'node:process';
-import {renderNote} from '../../lib/instruments/stringModel.js';
 import {startOf} from '../../measure/strat/fit/start.js';
 import {tmpdir} from 'node:os';
 import {variedNote} from '../../measure/strat/fit/variation.js';
@@ -202,8 +203,11 @@ test('closedFit, a guitar with a body', async (context) => {
     assert.equal(given < learned && learned < measured, true, `${given} dB, ${learned} dB, ${measured} dB`);
 
     // What its laws leave of each recording is kept - and the goal's are said to be
-    const {'recordings': left} = JSON.parse(readFileSync(join(folder.root, 'strat/instruments/presets/archtopOwn.json')));
+    const {'recordings': left, beats} = JSON.parse(readFileSync(join(folder.root, 'strat/instruments/presets/archtopOwn.json')));
     assert.deepEqual([false, true].map((isGoal) => left.filter(({goal}) => goal === isGoal).length), [28, 2]);
+
+    // (and so are its notes' beats, each from all of its takes)
+    assert.deepEqual([false, true].map((isGoal) => beats.filter(({goal}) => goal === isGoal).length), [28, 1]);
 });
 
 
@@ -265,14 +269,61 @@ test('likelyLeft', () => {
 });
 
 
+test('beatsOf', () => {
+    // Two takes of a note's three partials. The first's two vibrations are 1.2 Hz apart, the second's second is the stronger one, and the
+    // third doesn't beat - and a fourth is too weak to say
+    const partials = [[220, 1.2, 0.6, 0.5, 1], [440, 0.8, 0.5, 2, -2], [660, 0.5, 0, 0, 0]], faint = 900, sigma = 1.5;
+    const noteOf = (turn) => {
+        const samples = addNoise(silence(3.2), -90);
+        for (let ix = 0; ix < samples.length; ix++) {
+            const time = ix / sampleRate;
+            for (const [frequency, split, faster, size, phase] of partials) {
+                const wave = 2 * Math.PI * frequency * time, other = wave - 2 * Math.PI * split * time + phase + turn;
+                samples[ix] += 0.05 * Math.exp(-sigma * time) * (Math.cos(wave) + size * Math.exp(-faster * time) * Math.cos(other));
+            }
+        }
+        return addTone(samples, faint, -90);
+    };
+    const description = {'f1': 220, 'partials': [...partials.map(([frequency]) => frequency), faint].map((frequency, ix) => (
+        {'n': ix + 1, 'f': frequency, 'levels': [0, frequency === faint ? -60 : 0]}
+    ))};
+    const takes = [-0.1, 0.1].map((turn) => coursesOf(noteOf(turn), description)), found = beatsOf(takes);
+    const near = (actual, expected, most) => assert.equal(Math.abs(actual - expected) < most, true, `${actual} isn't ${expected}`);
+    assert.deepEqual(found.map(([number]) => number), [1, 2, 3]);
+    const [[, split, faster, re, im, fade], [, otherSplit, slower, otherRe, otherIm, otherFade], [, , , none, nothing]] = found;
+    near(split, 1.2, 0.1);
+    near(faster, 0.6, 0.3);
+    near(Math.hypot(re, im), 0.5, 0.15);
+    near(fade, sigma, 0.2);
+
+    // (the stronger vibration is said to be the first - so its fade is the faster one, and the other's is half as strong)
+    near(otherSplit, 0.8, 0.1);
+    near(slower, -0.5, 0.3);
+    near(Math.hypot(otherRe, otherIm), 0.5, 0.15);
+    near(otherFade, sigma + 0.5, 0.3);
+    assert.equal(Math.hypot(none, nothing) < 0.1, true);
+
+    // A note that's too low has no early levels, and one partial that only one take has is that take's
+    const [first] = takes, alone = [first[0]];
+    assert.equal(beatsOf([first, alone]).length, 3);
+    const low = coursesOf(addTone(silence(3.2), 30, -20, -10), {'f1': 30, 'partials': [{'n': 1, 'f': 30, 'levels': [0, 0]}]});
+    assert.equal(low[0].times[0], 0.06);
+
+    // A beat's level, through a description's frame: none is its vibration's fade, and two that start in step are louder
+    near(beatLevel([0, 0, 0, 0], 2, 0.1, frameOf(220)), beatLevel([0, 0, 0, 0], 2, 0.2, frameOf(220)) + 0.2 * 20 / Math.LN10, 1e-6);
+    near(beatLevel([0.1, 0, 1, 0], 0, 0.05, frameOf(220)), 20 * Math.log10(2), 0.05);
+});
+
+
 test('withOwn', () => {
     // Its second partial is louder than the laws have it, its third fades faster, and its fourth starts louder than it goes on - and the
     // others are as they were
     const recording = {
         'ix': 2, 'fret': 5, 'dynamic': 'mf', 'levels': [0, 10, 0], 'fades': [0, 0, 1], 'starts': [0, 10, 0, 10], 'rings': []
     };
-    const guitar = {...gretsch, 'own': [recording]}, pluck = pluckOf(gretsch, 2, 5, 'mf'), own = withOwn(guitar, 2, 5, 'mf');
-    const notes = [known, own].map((instrument) => {
+    const guitar = {...gretsch, 'own': [recording], 'beats': []}, pluck = pluckOf(gretsch, 2, 5, 'mf');
+    const own = withOwn(guitar, 2, 5, 'mf'), plain = withOwn({...guitar, 'own': [{...recording, 'fret': 20}]}, 2, 5, 'mf');
+    const notes = [plain, own].map((instrument) => {
         const samples = played(instrument, 2, 5, pluck), description = describeOwn(samples, 60);
         return {'partials': description.partials.slice(0, 5), 'starts': startOf(samples, description).levels};
     });
@@ -293,23 +344,50 @@ test('withOwn', () => {
         near(louder - level, 8.2, 1e-6);
     });
 
-    // A note that no recording is near is the laws'
-    assert.equal(withOwn(guitar, 4, 5, 'mf'), known);
+    // Its second partial beats as its recordings' does - and is as loud at the level's own time, and starts as loud
+    const beats = [{'ix': 2, 'fret': 5, 'dynamic': 'mf', 'beats': [[2, 1, 0.5, 0.5, 0, 1]]}];
+    const beating = withOwn({...guitar, beats}, 2, 5, 'mf');
+    const [[, still], [, swung]] = [own, beating].map((instrument) => {
+        const samples = played(instrument, 2, 5, pluck), description = describeOwn(samples, 60);
+        return coursesOf(samples, description);
+    });
+    const levelAt = ({times, levels}, time) => levels[times.findIndex((at) => at >= time)];
+    near(levelAt(swung, 0.1), levelAt(still, 0.1), 0.6);
+    assert.equal(levelAt(swung, 1) - levelAt(swung, 0.5) > levelAt(still, 1) - levelAt(still, 0.5) + 3, true);
+
+    // A guitar that has no recordings' notes of their own plays as its laws say
+    assert.equal(withOwn({...guitar, 'own': []}, 2, 5, 'mf'), known);
 });
 
 
 test('variedNote', () => {
     // A seed's pluck is the same each time, and another's isn't - and with no spread, it's the dynamic's own
     const options = {'seconds': 0.1, 'refuse': false};
-    const still = {'force': 0, 'pluckAt': 0, 'angle': 0, 'cents': 0, 'bright': 0};
-    const pluck = (seed, spread) => (
-        variedNote({...gretsch, 'preset': {...gretsch.preset, spread}}, 2, 5, 'mf', seed, options).samples
+    const still = {'force': 0, 'pluckAt': 0, 'angle': 0, 'cents': 0, 'bright': 0, 'beat': 0, 'beatTurn': 0};
+    const pluck = (seed, spread, guitar = gretsch) => (
+        variedNote({...guitar, 'preset': {...gretsch.preset, spread}}, 2, 5, 'mf', seed, options).samples
     );
     const {spread} = gretsch.preset;
     assert.deepEqual(pluck(1, spread), pluck(1, spread));
     assert.notDeepEqual(pluck(1, spread), pluck(2, spread));
-    const own = withOwn(gretsch, 2, 5, 'mf');
-    assert.deepEqual(pluck(1, still), renderNote(own, 2, 5, null, {...pluckOf(gretsch, 2, 5, 'mf'), ...options}).samples);
+    const unbeaten = {...gretsch, 'beats': []}, own = withOwn(unbeaten, 2, 5, 'mf');
+    assert.deepEqual(pluck(1, still, unbeaten), renderNote(own, 2, 5, null, {...pluckOf(gretsch, 2, 5, 'mf'), ...options}).samples);
+
+    // A partial that no recording has the beat of beats as the guitar's others near it do - the same each time, as far as the pluck's do
+    const unheard = {...gretsch, 'beats': gretsch.beats.filter(({ix}) => ix !== 2)};
+    assert.notDeepEqual(pluck(1, still, unheard), pluck(1, still, unbeaten));
+    assert.deepEqual(pluck(1, still, unheard), pluck(2, still, unheard));
+    assert.notDeepEqual(pluck(1, {...still, 'beatTurn': 30}, unheard), pluck(2, {...still, 'beatTurn': 30}, unheard));
+
+    // One that a recording has the beat of beats as it does, as strong and as far around as the pluck's do. (Each of its partials has one
+    // here, so with no spread, it's the note's own)
+    const {modes} = noteModes(known, 2, 5), each = modes.filter(({direction}) => direction === 'z').map(({'n': number}) => number);
+    const heard = {...gretsch, 'beats': [
+        ...unheard.beats, {'ix': 2, 'fret': 5, 'dynamic': 'mf', 'beats': each.map((number) => [number, 1, 0.2, 0.3, 0.4, 2])}
+    ]};
+    const its = renderNote(withOwn(heard, 2, 5, 'mf'), 2, 5, null, {...pluckOf(gretsch, 2, 5, 'mf'), ...options}).samples;
+    assert.deepEqual(pluck(1, still, heard), its);
+    assert.notDeepEqual(pluck(1, {...still, 'beat': 3}, heard), its);
 
     // Each has a brightness of its own
     assert.notDeepEqual(pluck(1, {...still, 'bright': 2}), pluck(2, {...still, 'bright': 2}));

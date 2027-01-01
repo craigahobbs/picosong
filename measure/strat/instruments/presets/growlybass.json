@@ -274,7 +274,14 @@
         "ownDirections": {
             "on": true,
             "about": "each partial's two vibrations are at an angle of their own",
-            "constants": {}
+            "constants": {
+                "ownVibrations": {
+                    "value": [],
+                    "unit": "[its number, Hz, 1/s, and two of a complex share] - a note's own (own.js)",
+                    "status": "learned",
+                    "source": "fit/closedFit.js, from Growlybass - a Squier Jazz bass, played with the fingers, its sustained notes"
+                }
+            }
         },
         "measuredLoss": {
             "on": true,
@@ -4894,9 +4901,11 @@
     },
     "spread": {
         "force": 0.15,
-        "pluckAt": 0.02,
+        "pluckAt": 0.016,
         "angle": 12,
         "cents": 0.6,
-        "bright": 1.2
+        "bright": 0.95,
+        "beat": 2.5,
+        "beatTurn": 42
     }
 }

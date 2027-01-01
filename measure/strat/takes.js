@@ -30,6 +30,7 @@ import {RENDER_SECONDS, compact} from './fit/notes.js';
 import {editNote, recordingNote, resample} from './fit/recording.js';
 import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {median, quantile} from './fit/search.js';
+import {noteBeats, stretchedNotes, withOwn} from './fit/own.js';
 import {noteModes, renderNote} from '../../lib/instruments/stringModel.js';
 import {pluckOf, readPreset} from './fit/preset.js';
 import {pluckedData, pluckedInstrument} from '../../lib/instruments/plucked.js';
@@ -41,7 +42,6 @@ import {describe} from './describe.js';
 import {readGuitar} from './fit/guitar.js';
 import {readInstrument} from './instrument.js';
 import {variedNote} from './fit/variation.js';
-import {withOwn} from './fit/own.js';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
 const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff|vl\d)_rr(\d)(?:_\d)?(?:_s(\d))?\.wav$/;
@@ -135,10 +135,11 @@ export async function main([name = 'gretsch'], context) {
     const measured = await measuredGuitars(folder, name, guitar, goal), hash = measuredHash(measured, guitar.measured);
     const {dynamics} = guitar.measured;
     const given = readPreset(name, `${folder}instruments/presets/${name}.json`), {'instrument': learned} = given;
-    const own = {...given, 'own': given.own.filter((recording) => !recording.goal)};
+    const [ownNotes, ownBeats] = [given.own, given.beats].map((each) => each.filter((recording) => !recording.goal));
+    const own = {...given, 'own': ownNotes, 'beats': ownBeats};
 
     // Each of the goal's notes' takes, and the guitars' notes, described where the model looks for its partials
-    const takes = Map.groupBy(goal, ({note, dynamic}) => `${note} ${dynamic}`);
+    const takes = Map.groupBy(stretchedNotes({notes, goal}).filter((each) => each.goal), ({note, dynamic}) => `${note} ${dynamic}`);
     const rows = Object.fromEntries([
         'take against take', 'the next real note', ...Object.keys(measured), 'the learned guitar',
         'the learned guitar, given the note\'s other takes', 'the learned guitar, pluck against pluck',
@@ -180,7 +181,10 @@ export async function main([name = 'gretsch'], context) {
             const isTake = (recording) => recording.goal && recording.ix === ix && recording.fret === fret &&
                 recording.dynamic === dynamic && recording.take === all[tx].take;
             if (real.length > 1) {
-                const others = {...given, 'own': given.own.filter((recording) => !isTake(recording))};
+                const others = {
+                    ...given, 'own': given.own.filter((recording) => !isTake(recording)),
+                    'beats': [...ownBeats, noteBeats(all.filter((other) => other !== all[tx]))]
+                };
                 const guitarNote = played(withOwn(others, ix, fret, dynamic), pluckOf(own, ix, fret, dynamic));
                 rows['the learned guitar, given the note\'s other takes'].push(yardstick(take, guitarNote));
             }

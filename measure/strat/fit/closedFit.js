@@ -7,6 +7,7 @@
 // usage: node fit/closedFit.js [name]   (the guitar's file is fit/<name>.json; its recordings: node ../fetch.js strat/<name>)
 
 import {Instrument, readSpec} from '../instrument.js';
+import {beatsOfAll, leftOfAll} from './own.js';
 import {describeOwn, noteStretches} from './inharmonicity.js';
 import {knotsOf, noteCost, pluckedPlaces, targetOf, trainGuitar, valuesOf} from './closed.js';
 import {mean, noteFrequency} from '../../dsp.js';
@@ -14,7 +15,6 @@ import {median, quantile} from './search.js';
 import {ownPath, readPreset} from './preset.js';
 import {runScript, scriptContext} from '../../script.js';
 import {KNOCK} from './body.js';
-import {leftOfAll} from './own.js';
 import {noteModes} from '../../../lib/instruments/stringModel.js';
 import {readGuitar} from './guitar.js';
 import {recordingNote} from './recording.js';
@@ -118,7 +118,9 @@ export function main([name = 'gretsch'], context) {
                 'on': true, 'about': 'how much longer each string is in its plane',
                 'constants': stated('inPlaneDiameters', 'inPlaneNut')
             },
-            'ownDirections': {'on': true, 'about': 'each partial\'s two vibrations are at an angle of their own', 'constants': {}},
+            'ownDirections': {'on': true, 'about': 'each partial\'s two vibrations are at an angle of their own', 'constants': learned({
+                'ownVibrations': [[], '[its number, Hz, 1/s, and two of a complex share] - a note\'s own (own.js)']
+            })},
             'measuredLoss': {
                 'on': true, 'about': 'each string\'s own loss, learned',
                 'constants': learned({'isolatedQ': [isolatedQ, '[Hz, Q], by string']})
@@ -153,11 +155,18 @@ export function main([name = 'gretsch'], context) {
     const path = `${folder}instruments/presets/${name}.json`;
     writeFileSync(path, `${JSON.stringify(preset, null, 4)}\n`);
     if (!guitar.split) {
-        const about = `What ${name}.json's laws leave of each recording: by its partials' numbers, their levels (dB), their fades (the ` +
-            'logarithm of how many times as fast they are), and how loud they start (dB), and by the ear\'s bands, how loud its knock ' +
-            `and its body ring (dB). Those of the goal's notes ("goal") are to be played, and not to be judged. ${label}`;
-        const rows = leftOfAll(readPreset(name, path), read).map((row) => `        ${JSON.stringify(row)}`).join(',\n');
-        writeFileSync(ownPath(path), `{\n    "about": ${JSON.stringify(about)},\n    "recordings": [\n${rows}\n    ]\n}\n`);
+        const about = [
+            `What ${name}.json's laws leave of each recording: by its partials' numbers, their levels (dB), their fades (the`,
+            'logarithm of how many times as fast they are), and how loud they start (dB), and by the ear\'s bands, how loud its',
+            'knock and its body ring (dB). And each note\'s partials\' beats, from all of its recordings at a dynamic: by the',
+            'partial\'s number, how far its second vibration is under its first (Hz), how much faster it fades (1/s), its strength re',
+            'the first\'s (a complex number), and the first\'s fade (1/s). Those of the goal\'s notes ("goal") are to be played, and',
+            `not to be judged. ${label}`
+        ].join(' ');
+        const [rows, beats] = [leftOfAll(readPreset(name, path), read), beatsOfAll(read)].map((all) => (
+            `[\n${all.map((row) => `        ${JSON.stringify(row)}`).join(',\n')}\n    ]`
+        ));
+        writeFileSync(ownPath(path), `{\n    "about": ${JSON.stringify(about)},\n    "recordings": ${rows},\n    "beats": ${beats}\n}\n`);
     }
 
     const errors = targets.map((target, ix) => noteCost(target, values, places[ix]));
