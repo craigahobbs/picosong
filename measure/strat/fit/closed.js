@@ -14,7 +14,8 @@
 //   for a string plucked at x), re the string's partials. Their frequencies and fades are measured (body.js), and an instrument that
 //   has none has no such sound.
 // - "knock" - the knock part's: how loud the burst of noise that a hard pluck starts with is, by the third of an octave
-// - "kick" - how much more the body rings, and the knock, at each doubling of the pluck's force
+// - "kick" - how much louder the knock is, re the string, at each doubling of the pluck's force. (The body only rings as hard as it's
+//   pushed)
 //
 // They're fitted to what's heard: the ear model's bands (../../ear.js), computed from the partials - a partial's share of each band
 // is its frequency's alone - so that no weak or quick partial is missed because it wasn't measured. The cost is the yardstick's
@@ -37,7 +38,7 @@ export const knotsOf = (name) => {
 // Where each learned value is, in the array of them
 // (six strings, and four dynamics - an instrument that has fewer leaves the others' as they start)
 const SIZES = {
-    'frequency': 93, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1, 'body': 40, 'knock': 24, 'kick': 2
+    'frequency': 93, 'wavenumber': 17, 'bridge': 35, 'own': 2, 'string': 12, 'comb': 4, 'tilt': 1, 'body': 40, 'knock': 24, 'kick': 1
 };
 const AT = {};
 export const COUNT = Object.entries(SIZES).reduce((sum, [name, size]) => { AT[name] = sum; return sum + size; }, 0);
@@ -102,9 +103,9 @@ export function targetOf({samples, description, dynamic, force, ix, place, body,
         ix, dynamic, 'loudness': Math.log2(force), 'vibrating': place.vibrating, 'heard': profile(spectra),
         'background': background(samples, partials.map(({f: frequency}) => frequency)).map((power) => power / loudestOf(spectra)),
         'moments': moments.map(([start, frame]) => ({'time': start + frame / 2 / SR, 'span': frame / SR})),
-        'rings': [[body, AT.body, AT.kick], [knock, AT.knock, AT.kick + 1]].flatMap(([groups, first, kick]) => (
+        'rings': [[body, AT.body, false], [knock, AT.knock, true]].flatMap(([groups, first, isKicked]) => (
             groups.map((group, gx) => (
-                {'at': first + gx, kick, 'powers': moments.map(([start, frame]) => ringPowers(group, start, frame))}
+                {'at': first + gx, isKicked, 'powers': moments.map(([start, frame]) => ringPowers(group, start, frame))}
             ))
         )),
         'span': size / SR, times, 'slope': times.map((time) => (middle - time) / spread),
@@ -125,11 +126,11 @@ export function targetOf({samples, description, dynamic, force, ix, place, body,
     };
 }
 
-// The power in each band of a group of resonances that start at 0 dB, in a frame
+// The power in each band of a group of resonances that start at 0 dB, in a frame (from a time, s, and its samples)
 function ringPowers(group, start, frame) {
     const powers = new Map();
     for (const [frequency, rate] of group) {
-        const [power] = powerAt(rate, (start + frame / 2) / SR, frame / SR);
+        const [power] = powerAt(rate, start + frame / 2 / SR, frame / SR);
         for (const [band, share] of bandShares(frequency, frame)) { powers.set(band, (powers.get(band) ?? 0) + power * share); }
     }
     return [...powers];
@@ -166,8 +167,8 @@ export function partialsAt(target, values, pluckAt) {
 
 // The powers at the start of what rings beside the string - the body's groups, and the knock's - at the learned values and a pluck's
 // place
-const ringsAt = ({rings, loudness, vibrating}, values, pluckAt) => rings.map(({at, kick}) => (
-    10 ** ((values[at] + values[kick] * loudness + 20 * Math.log10(1 - pluckAt / vibrating)) / 10)
+const ringsAt = ({rings, loudness, vibrating}, values, pluckAt) => rings.map(({at, isKicked}) => (
+    10 ** ((values[at] + (isKicked ? values[AT.kick] * loudness : 0) + 20 * Math.log10(1 - pluckAt / vibrating)) / 10)
 ));
 
 // The errors' weights in the cost, beside the note as it's heard - and an error's sign, eased through zero
@@ -236,10 +237,10 @@ export function noteCost(target, values, pluckAt, gradient = null) {
             byLevel[ix] += amount * powerOf(ix, time, span)[0] * NEPERS;
             back(ix, amount, time, span);
         });
-        target.rings.forEach(({at, kick, powers}, ix) => {
+        target.rings.forEach(({at, isKicked, powers}, ix) => {
             const amount = powers[mx].reduce((sum, [band, share]) => sum + byBands[mx][band] * share, 0) * rings[ix] * NEPERS;
             gradient[at] += amount;
-            gradient[kick] += amount * target.loudness;
+            if (isKicked) { gradient[AT.kick] += amount * target.loudness; }
         });
     });
     // ... and through its own level and fade
@@ -285,14 +286,16 @@ export function pluckPlace(target, values) {
 
 // The learned values that fit the notes best (Adam's descent), each note's pluck where it fits best
 // -> {values, places}
-const RING_STEP = 0.3, KICK_STEP = 0.1, COMB_MOST = Math.log(2);
+// (a kick's most is in dB for each doubling of the force: the softest notes hardly say what it is, and with none it's 25, and two plucks
+// of a note are too far apart)
+const RING_STEP = 0.3, KICK_STEP = 0.1, KICK_MOST = 14, COMB_MOST = Math.log(2);
 export function trainGuitar(targets, {iterations = 900, replaced = 150} = {}) {
     const values = startValues(), steps = new Float64Array(COUNT).fill(0.03);
     const first = new Float64Array(COUNT), second = new Float64Array(COUNT);
     const placesOf = () => targets.map((target) => pluckPlace(target, values));
     for (const [name, {step, count}] of Object.entries(CURVES)) { steps.fill(step, AT[name], AT[name] + count); }
     steps.fill(RING_STEP, AT.body, AT.knock + SIZES.knock);
-    steps.fill(KICK_STEP, AT.kick, AT.kick + SIZES.kick);
+    steps[AT.kick] = KICK_STEP;
     let places = null;
     for (let iteration = 0; iteration < iterations; iteration++) {
         if (iteration % replaced === 0) { places = placesOf(); }
@@ -322,6 +325,7 @@ export function trainGuitar(targets, {iterations = 900, replaced = 150} = {}) {
         }
         // (a comb that's this washed out is flat)
         for (let ix = AT.comb; ix < AT.comb + SIZES.comb; ix++) { values[ix] = Math.min(values[ix], COMB_MOST); }
+        values[AT.kick] = Math.min(values[AT.kick], KICK_MOST);
     }
     return {values, places};
 }

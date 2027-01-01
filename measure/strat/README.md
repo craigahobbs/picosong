@@ -557,7 +557,7 @@ kept), so a run that opts in again with nothing of theirs changed doesn't wait o
   level and decay, and the ear's spectra (ERB bands) from its onset on
 - `audibility.js` - two descriptions' differences, and a benchmark's error, in thresholds
 - `yardstick.js` - how far a note is from a real guitar's recorded note: as it's heard (the ear model's distance, which judges the
-  library's measured instruments, too), and its partials' levels and fades
+  library's measured instruments, too), its partials' levels and fades, and its loudness in time
 - `exact.js` - the exact cases: an ideal and a stiff string's modes, energy's conservation, a known loss's decay, the
   circuit, reciprocity, the stretched string's statics, the joints' perturbation against a coupled string's exact
   modes, the stopped end against a continued string's exact modes

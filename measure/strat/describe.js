@@ -49,6 +49,19 @@ function phasor(samples, centre, frequency, size) {
     return [2 * re / sum, 2 * im / sum];
 }
 
+// How far a note's partials have fallen, together (dB), by some times (s) after its start - its loudness in time, without what
+// rings beside its string: each time's frame is this many of the note's periods -> {span (a frame's, s), falls: [{time (a frame's
+// middle, s), fallen}]} (the first is the note's start)
+const FALL_TIMES = [0, 0.05, 0.1, 0.2, 0.4, 0.8], FALL_PERIODS = 3.5;
+export function fallsOf(samples, {partials, f1}) {
+    const size = 2 ** Math.max(10, Math.ceil(Math.log2(FALL_PERIODS * SR / f1))), span = size / SR;
+    const levels = FALL_TIMES.map((time) => 10 * Math.log10(partials.reduce((sum, partial) => {
+        const [re, im] = phasor(samples, time + span / 2, partial.f, size);
+        return sum + re * re + im * im;
+    }, 1e-20)));
+    return {span, 'falls': FALL_TIMES.map((time, ix) => ({'time': time + span / 2, 'fallen': levels[0] - levels[ix]}))};
+}
+
 // A partial's frequency near a time: its phase's advance between two windows (gap) - iterated once
 function frequencyAt(samples, time, frequency, size) {
     const gap = Math.round(0.25 * size);

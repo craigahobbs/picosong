@@ -28,18 +28,19 @@ Two prototypes say that this works (2026-12-30, the Gretsch, each judged on pitc
 ## The yardstick
 
 `yardstick.js`, by two independent measures: the note as it's heard (the ear model that judges the library's measured
-instruments), over the whole note and its attack, and its partials - each one's level, and each strong one's fade. `node takes.js`
-measures the goal with it, on 48 notes of the Gretsch (`takes/takes.json` - the median / the 90th percentile):
+instruments), over the whole note and its attack, and its partials - each one's level, each strong one's fade, and how far they've
+fallen together by 50 ms to 0.8 s (`fall` - the note's loudness in time). `node takes.js` measures the goal with it, on 48 notes
+of the Gretsch (`takes/takes.json` - the median / the 90th percentile):
 
-| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
-|---|---|---|---|---|---|
-| two plucks of one real note (the goal) | 0.6 / 1.9 | 1.8 / 3.8 | 1.6 / 4.4 | 1.6 / 4.0 | 1.4 / 4.7 |
-| the next real note on its string, moved to its pitch | 0.6 / 4.6 | 4.2 / 6.4 | 3.8 / 7.0 | 3.5 / 5.9 | 4.9 / 8.5 |
-| picosong's measured guitar | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 |
-| the measured guitar without these notes, each between the notes beside it (the row to beat) | 6.1 / 9.6 | 4.8 / 7.3 | 4.6 / 6.7 | 3.8 / 7.1 | 7.6 / 15.6 |
-| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.6 / 9.7 | 3.9 / 6.4 | 3.8 / 7.1 | 3.3 / 5.7 | 4.7 / 9.5 |
-| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.6 / 1.7 | 1.8 / 3.5 | 1.7 / 3.9 | 1.4 / 3.8 | 1.3 / 3.6 |
-| the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 |
+| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) | fall (dB) |
+|---|---|---|---|---|---|---|
+| two plucks of one real note (the goal) | 0.6 / 1.9 | 1.8 / 3.8 | 1.6 / 4.4 | 1.6 / 4.0 | 1.4 / 4.7 | 0.2 / 0.8 |
+| the next real note on its string, moved to its pitch | 0.6 / 4.6 | 4.2 / 6.4 | 3.8 / 7.0 | 3.5 / 5.9 | 4.9 / 8.5 | 0.7 / 2.4 |
+| picosong's measured guitar | 5.6 / 8.3 | 2.9 / 4.6 | 3.3 / 5.4 | 1.6 / 3.7 | 2.5 / 5.7 | 0.7 / 1.8 |
+| the measured guitar without these notes, each between the notes beside it (the row to beat) | 6.1 / 9.6 | 4.8 / 7.3 | 4.6 / 6.7 | 3.8 / 7.1 | 7.6 / 15.6 | 1.3 / 3.0 |
+| **the learned guitar** (`fit/closedFit.js`), fitted to its other notes | 2.6 / 9.6 | 3.9 / 6.3 | 3.8 / 7.0 | 3.3 / 5.7 | 4.7 / 9.6 | 0.9 / 2.4 |
+| two plucks of the learned guitar (`fit/variation.js` - right when it's as the first row is) | 0.6 / 1.7 | 1.8 / 3.5 | 1.8 / 4.2 | 1.4 / 3.8 | 1.3 / 3.6 | 0.4 / 1.6 |
+| the modeled guitar, not fitted to this guitar | 4.5 / 8.5 | 8.9 / 11.6 | 6.9 / 11.3 | 7.1 / 9.3 | 10.1 / 18.3 | 1.8 / 3.5 |
 
 The measured guitar's row is of the very notes that it was measured from, and the learned guitar's is of notes that it never
 heard. Two rows say what that's worth. **On notes that neither has heard, the learned guitar is nearer than the measured one**, by
@@ -58,13 +59,13 @@ take's own beats, which no guitar that hasn't heard the take can have. So a mode
 And on the Stratocaster (`node fit/heldOut.js` - EGFxSet, 122 of the notes that nothing was fitted to; it has one take of each
 note, so it has no row for two plucks; each guitar has one pluck for every note):
 
-| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
-|---|---|---|---|---|---|
-| the next real note on its string, moved to its pitch | 0.7 / 3.1 | 4.5 / 6.2 | 4.3 / 6.1 | 4.1 / 6.8 | 5.9 / 7.7 |
-| **the learned guitar** (`fit/closedFit.js`) | 2.4 / 7.4 | 5.5 / 7.5 | 5.2 / 8.0 | 4.2 / 6.9 | 5.5 / 10.2 |
-| the preset of the first fit (`fit/fit.js`) | 2.4 / 5.1 | 7.0 / 11.8 | 7.1 / 14.6 | 5.2 / 7.1 | 7.8 / 17.3 |
-| the modeled guitar, not fitted | 1.8 / 5.4 | 8.8 / 13.3 | 9.9 / 17.2 | 5.5 / 7.4 | 12.2 / 21.5 |
-| picosong's measured guitar (another guitar, the Gretsch) | 2.8 / 6.9 | 10.0 / 16.1 | 8.3 / 11.9 | 6.8 / 9.2 | 10.0 / 17.9 |
+| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) | fall (dB) |
+|---|---|---|---|---|---|---|
+| the next real note on its string, moved to its pitch | 0.7 / 3.1 | 4.5 / 6.2 | 4.3 / 6.1 | 4.1 / 6.8 | 5.9 / 7.7 | 0.7 / 2.0 |
+| **the learned guitar** (`fit/closedFit.js`) | 2.4 / 7.4 | 5.5 / 7.5 | 5.2 / 8.0 | 4.3 / 6.7 | 5.6 / 10.2 | 1.2 / 2.7 |
+| the preset of the first fit (`fit/fit.js`) | 2.4 / 5.1 | 7.0 / 11.8 | 7.1 / 14.6 | 5.2 / 7.1 | 7.8 / 17.3 | 2.0 / 5.4 |
+| the modeled guitar, not fitted | 1.8 / 5.4 | 8.8 / 13.3 | 9.9 / 17.2 | 5.5 / 7.4 | 12.2 / 21.5 | 2.8 / 6.4 |
+| picosong's measured guitar (another guitar, the Gretsch) | 2.8 / 6.9 | 10.0 / 16.1 | 8.3 / 11.9 | 6.8 / 9.2 | 10.0 / 17.9 | 1.6 / 3.8 |
 
 - **The unfitted model is as far from a real guitar as another real guitar is.** So much of its error is which guitar it is - its
   pickups, its circuit, its player - and not what a guitar is. Fit a guitar before blaming the physics.
@@ -97,17 +98,21 @@ note, so it has no row for two plucks; each guitar has one pluck for every note)
    file of its own, and no new physics. What was the guitars' in the tool was its ranges (its curves began at 75 Hz, and a note
    had 60 partials), three dynamics, and one pickup - and how a string's stretch was measured, which was wrong for some of the
    guitars' notes, too. On notes that neither has heard, the learned bass is nearer than the library's by every median but the
-   pitch's (6.6 dB as it's heard, against 8.4; two real plucks are 4.5 apart). What it doesn't have is the real bass's
-   variation, and the exact harmonics that its fretted notes start with, whose cause isn't known. (Neither the frets nor a
-   finger's press is it - `fit/README.md`, "What didn't help".)
+   pitch's (6.2 dB as it's heard, against 8.4; two real plucks are 4.5 apart). What it doesn't have is the real bass's variation,
+   and the exact harmonics that its fretted notes start with, whose cause isn't known. (Neither the frets nor a finger's press is
+   it - `fit/README.md`, "What didn't help".)
    *And on an acoustic guitar* (`fit/archtop.json`; `fit/README.md`, "An acoustic guitar"), which has the first new physics since:
-   a body that rings by itself as a string is let go. It passes both tests by its microphone: 6.9 dB as it's heard on notes that it
-   never heard, where the same guitar measured as the library's are is 10.2, and two of its plucks as far apart as two real ones. By
-   its pickup it's 6.5 dB, from 10.1, and its attack is further than the measured one's (7.5 dB, from 5.7). By the medians,
-   that and the bass's pitch are all that a measured instrument is still nearer by, on the instruments that have one.
-   *It needs work as it's played*, though (a listener's words, of a solo - `fit/README.md`, "What a listener heard"). **Next: a note's
-   loudness in time**, which no row of the yardstick has: the archtop and the bass fall too little at first. Give the yardstick that
-   row, and mend the fall.
+   a body that rings by itself as a string is let go. It passes both tests by its microphone: 6.2 dB as it's heard on notes that
+   it never heard, where the same guitar measured as the library's are is 10.2, and two of its plucks as far apart as two real
+   ones. By its pickup it's 6.5 dB, from 10.1, and its attack is further than the measured one's (6.4 dB, from 5.7). By the
+   medians, that and the bass's pitch are all that a measured instrument is still nearer by, on the instruments that have one.
+   *It needs work as it's played*, though (a listener's words, of a solo - `fit/README.md`, "What a listener heard"). The
+   yardstick has a row for a note's loudness in time now (`fall`). What it found first was a fault of the fit's, and not of the
+   physics: the body's ring and the knock were learned far too quiet (`fit/README.md`, "The knock"). With that mended, a solo is
+   5.3 dB from one that's made of the real recordings, from 5.5. What's left of the early fall grows with the pluck, and isn't
+   explained ("What didn't help").
+   **Next: the library's own acoustic guitar**, a classical one with nylon strings, learned from the recordings that it was
+   measured from (Iowa's) - the two can be judged on the same guitar.
 5. **Judge music, not only notes.** What a recorded note can't do is a model's advantage: a ringing string plucked again,
    slides, bends, mutes, and chords. Compare with real played phrases - freely licensed ones are still to be found.
 6. **Then widen**: the acoustic guitar's other kinds (the library's is a classical one, with nylon strings) and the piano (a body's

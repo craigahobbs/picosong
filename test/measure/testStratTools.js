@@ -94,16 +94,18 @@ test('noteDistance', () => {
 test('yardstick', () => {
     // A note is no distance from itself, as a recording - and as a synthesized note, but for its background, which it hasn't
     const note = fadingSound(196, -12);
-    assert.deepEqual(yardstick(note, note, true), {'pitch': 0, 'heard': 0, 'attack': 0, 'levels': 0, 'decay': 0});
+    assert.deepEqual(yardstick(note, note, true), {'pitch': 0, 'heard': 0, 'attack': 0, 'levels': 0, 'decay': 0, 'fall': 0});
     assertWithin(yardstick(note, note).heard, 0, 0.1, 'a synthesized note');
 
     // Each change is what it is - a note that's only louder is as near
     const louder = yardstick(note, fadingSound(196, -12, {'level': 6}), true);
-    assertWithin(louder.heard + louder.levels + louder.decay, 0, 0.01, 'louder');
+    assertWithin(louder.heard + louder.levels + louder.decay + louder.fall, 0, 0.01, 'louder');
     assertWithin(yardstick(note, fadingSound(196 * 2 ** (5 / 1200), -12), true).pitch, 5, 0.1, 'sharper');
     const shorter = yardstick(note, fadingSound(196, -21), true);
     assertWithin(shorter.decay, 9, 0.1, 'shorter');
     assertWithin(shorter.levels, 0, 0.1, 'shorter - its levels');
+    // (9 dB/s more, by 0.05, 0.1, 0.2, 0.4, and 0.8 s)
+    assertWithin(shorter.fall, 9 * 0.31, 0.1, 'shorter - its loudness in time');
     assert.equal(shorter.heard > 1, true);
     const brighter = yardstick(note, fadingSound(196, -12, {'raised': 6}), true);
     assertWithin(brighter.levels, 3, 0.1, 'its even partials raised');

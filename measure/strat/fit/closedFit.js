@@ -79,13 +79,14 @@ export function main([name = 'gretsch'], context) {
     // and re what the response's curves are re
     const between = 20 * Math.log10(2 / Math.PI) -
         nearestTo(curve('frequency'), 1000)[1] - nearestTo(curve('wavenumber'), 12)[1];
-    const ringing = (id, groups, kick) => {
-        const levels = valuesOf(values, id), more = {'perDoubling': rounded(valuesOf(values, 'kick')[kick], 3), 'force': middleForce};
+    const ringing = (id, groups) => {
+        const levels = valuesOf(values, id);
         const resonances = groups.flatMap((group, ix) => (
             group.map(([frequency, rate]) => [frequency, rate, rounded(levels[ix] + between, 3)])
         ));
-        return learned({[`${id}Resonances`]: [resonances, '[Hz, dB/s, dB re the pluck\'s wave]'], [`${id}Kick`]: [more, 'dB, N']});
+        return {[`${id}Resonances`]: [resonances, '[Hz, dB/s, dB re the pluck\'s wave]']};
     };
+    const kick = {'perDoubling': rounded(valuesOf(values, 'kick')[0], 3), 'force': middleForce};
     const isolatedQ = openNotes.map((unused, ix) => {
         const {'s': string, modes} = noteModes(base, ix, 0);
         return modes.filter(({direction}) => direction === 'z').map(({frequency, losses}) => {
@@ -128,11 +129,13 @@ export function main([name = 'gretsch'], context) {
             },
             ...(body.length === 0 ? {} : {
                 'body': {
-                    'on': true, 'about': 'the body\'s own ringing as a string is let go, learned', 'constants': ringing('body', body, 0)
+                    'on': true, 'about': 'the body\'s own ringing as a string is let go, learned',
+                    'constants': learned(ringing('body', body))
                 }
             }),
             'knock': {
-                'on': true, 'about': 'the burst of noise that a hard pluck starts with, learned', 'constants': ringing('knock', KNOCK, 1)
+                'on': true, 'about': 'the burst of noise that a hard pluck starts with, learned',
+                'constants': learned({...ringing('knock', KNOCK), 'knockKick': [kick, 'dB, N']})
             }
         },
         'player': {

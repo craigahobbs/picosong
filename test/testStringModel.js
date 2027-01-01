@@ -1007,11 +1007,11 @@ test('renderNote, the learned response', () => {
 
 test('renderNote, the body and the knock', () => {
     // What a body adds to a note: its resonances, each at its own frequency, fading at its own rate, whatever the note is
-    const values = {'bodyResonances': [[200, 100, 0], [1500, 200, -6]], 'bodyKick': {'perDoubling': 0, 'force': 1}};
+    const values = {'bodyResonances': [[200, 100, 0], [1500, 200, -6]]};
     const free = {'neck': false, 'nut': false, 'tensionModulation': false, 'pickupNonlinearity': false};
-    const added = (ix, fret, options, more = {}) => {
+    const added = (ix, fret, options) => {
         const [plain, heard] = [false, true].map((body) => (
-            renderNote(switched({...free, body}, {...values, ...more}), ix, fret, null, {'seconds': 0.5, 'refuse': false, ...options})
+            renderNote(switched({...free, body}, values), ix, fret, null, {'seconds': 0.5, 'refuse': false, ...options})
         ));
         return heard.samples.map((value, tx) => value - plain.samples[tx]);
     };
@@ -1030,23 +1030,26 @@ test('renderNote, the body and the knock', () => {
     near(levelOf(body, 1500, 0) - levelOf(body, 1500, 0.1), 20);
     near(levelOf(added(4, 9, {'force': 1}), 200, 0) - levelOf(added(4, 9, {'force': 1}), 200, 0.1), 10);
 
-    // It rings as hard as the string pushed on the bridge - and more than that at a harder pluck, by its kick
+    // It rings as hard as the string pushed on the bridge
     const {'L': vibrating} = noteModes(switched(free, values), 2, 5);
-    const pushed = (options, more) => levelOf(added(2, 5, options, more), 200, 0);
+    const pushed = (options) => levelOf(added(2, 5, options), 200, 0);
     near(pushed({'force': 2}) - pushed({'force': 1}), 20 * Math.log10(2));
-    near(pushed({'force': 2}, {'bodyKick': {'perDoubling': 3, 'force': 1}}) - pushed({'force': 1}), 20 * Math.log10(2) + 3);
     near(pushed({'force': 1, 'pluckAt': vibrating / 2}) - pushed({'force': 1, 'pluckAt': vibrating / 10}), 20 * Math.log10(5 / 9));
 
-    // The knock is the same, with its own - and resonances that are near each other, and as far apart, aren't a pulse: over the first
-    // tenth of a second, which is four of their periods, no moment is much louder than the rest
+    // The knock is the same, but that it has a kick: how much louder than that it is at a harder pluck
     const hard = {'force': 2, 'seconds': 0.5, 'refuse': false};
-    const note = (parts, more) => renderNote(switched({...free, ...parts}, more), 2, 5, null, hard);
-    const knock = {'knockResonances': values.bodyResonances, 'knockKick': values.bodyKick};
-    assert.deepEqual(note({'knock': true}, knock).samples, note({'body': true}, values).samples);
-    const many = Array.from({'length': 100}, (unused, ix) => [2000 + 40 * ix, 1, 0]), [plain, noisy] = [false, true].map((isNoisy) => (
-        note({'knock': isNoisy}, {...knock, 'knockResonances': many}).samples
-    ));
-    const burst = noisy.map((value, tx) => value - plain[tx]).slice(0, 4410);
+    const note = (parts, more) => renderNote(switched({...free, ...parts}, more), 2, 5, null, hard).samples;
+    const knock = {'knockResonances': values.bodyResonances, 'knockKick': {'perDoubling': 0, 'force': 1}};
+    const plain = note({}, values), even = note({'knock': true}, knock);
+    const kicked = note({'knock': true}, {...knock, 'knockKick': {'perDoubling': 3, 'force': 1}});
+    assert.deepEqual(even, note({'body': true}, values));
+    const [evenLevel, kickedLevel] = [even, kicked].map((all) => levelOf(all.map((value, tx) => value - plain[tx]), 200, 0));
+    near(kickedLevel - evenLevel, 3);
+
+    // Resonances that are near each other, and as far apart, aren't a pulse: over the first tenth of a second, which is four of their
+    // periods, no moment is much louder than the rest
+    const many = Array.from({'length': 100}, (unused, ix) => [2000 + 40 * ix, 1, 0]);
+    const burst = note({'knock': true}, {...knock, 'knockResonances': many}).map((value, tx) => value - plain[tx]).slice(0, 4410);
     const loudest = burst.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
     assert.equal(loudest / rms(burst) < 4.5, true, `${loudest / rms(burst)}`);
 });

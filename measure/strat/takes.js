@@ -41,7 +41,7 @@ import {variedNote} from './fit/variation.js';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
 const FILE = /^(?:twang_)?([a-g]b?)(\d)_(pp|p|mf|f|ff|vl\d)_rr(\d)(?:_\d)?\.wav$/;
-const UNITS = {'pitch': 'cents', 'heard': 'dB', 'attack': 'dB', 'levels': 'dB', 'decay': 'dB/s'};
+const UNITS = {'pitch': 'cents', 'heard': 'dB', 'attack': 'dB', 'levels': 'dB', 'decay': 'dB/s', 'fall': 'dB'};
 
 // A real player's plucks (N): the 10th percentile, the median, and the 90th of the forces that the fitted preset's 686
 // recorded notes were plucked with (fit/egfxset-fit.json - from each note's glide)

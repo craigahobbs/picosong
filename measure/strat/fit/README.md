@@ -433,14 +433,14 @@ table).
 pitches, and `node takes.js growlybass` scores it on the four pitches (at four dynamics, with four takes of each) that it isn't
 learned from (the median / the 90th percentile):
 
-| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
-|---|---|---|---|---|---|
-| two plucks of one real note | 0.5 / 1.4 | 4.5 / 8.1 | 3.2 / 8.4 | 3.1 / 5.2 | 7.6 / 14.5 |
-| the next real note on its string | 0.4 / 1.8 | 8.9 / 11.6 | 7.0 / 11.6 | 8.0 / 10.0 | 9.9 / 17.3 |
-| picosong's measured bass | 2.5 / 9.0 | 6.3 / 8.7 | 5.2 / 8.0 | 4.5 / 6.4 | 9.4 / 21.7 |
-| the measured bass without these notes | 2.0 / 3.7 | 8.4 / 11.8 | 6.4 / 9.5 | 6.3 / 8.0 | 17.6 / 24.8 |
-| **the learned bass** | 3.9 / 8.0 | 6.6 / 8.6 | 5.0 / 8.3 | 5.2 / 6.6 | 10.2 / 15.1 |
-| two plucks of the learned bass | 0.7 / 2.4 | 2.3 / 4.6 | 2.1 / 5.5 | 2.3 / 4.2 | 1.7 / 4.1 |
+| | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) | fall (dB) |
+|---|---|---|---|---|---|---|
+| two plucks of one real note | 0.5 / 1.4 | 4.5 / 8.1 | 3.2 / 8.4 | 3.1 / 5.2 | 7.6 / 14.5 | 0.6 / 2.0 |
+| the next real note on its string | 0.4 / 1.8 | 8.9 / 11.6 | 7.0 / 11.6 | 8.0 / 10.0 | 9.9 / 17.3 | 1.3 / 3.3 |
+| picosong's measured bass | 2.5 / 9.0 | 6.3 / 8.7 | 5.2 / 8.0 | 4.5 / 6.4 | 9.4 / 21.7 | 1.4 / 3.2 |
+| the measured bass without these notes | 2.0 / 3.7 | 8.4 / 11.8 | 6.4 / 9.5 | 6.3 / 8.0 | 17.6 / 24.8 | 1.4 / 2.8 |
+| **the learned bass** | 3.9 / 7.9 | 6.2 / 8.5 | 4.7 / 8.1 | 5.1 / 6.5 | 10.5 / 15.1 | 1.8 / 3.5 |
+| two plucks of the learned bass | 0.7 / 2.4 | 2.3 / 4.3 | 2.1 / 5.8 | 2.1 / 3.8 | 1.7 / 3.6 | 0.3 / 1.2 |
 
 - *Where it was played* is read from the strings' stretch, which doubles every six frets: the player went up the neck, and not
   across it at the nut.
@@ -466,48 +466,48 @@ pitches, and `node takes.js archtop` scores it on the five (at four dynamics, wi
 None of the library's instruments was measured from it, so `node fit/measuredGuitar.js archtop` measures one by the library's own
 pipeline, from the notes that the learned one is fitted to (the median / the 90th percentile):
 
-| by the microphone | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
-|---|---|---|---|---|---|
-| two plucks of one real note | 0.5 / 2.3 | 3.0 / 5.0 | 3.0 / 5.5 | 3.3 / 5.0 | 2.4 / 6.5 |
-| the next real note on its string | 0.7 / 3.9 | 9.1 / 11.6 | 7.6 / 11.5 | 7.6 / 9.9 | 7.6 / 11.2 |
-| a measured archtop, without these notes | 4.5 / 164 | 10.2 / 12.7 | 7.0 / 8.8 | 7.7 / 9.2 | 19.5 / 28.9 |
-| **the learned archtop** | 1.8 / 4.8 | 6.9 / 8.2 | 6.6 / 8.4 | 5.4 / 7.1 | 5.8 / 8.4 |
-| ... with its response as coarse as it was | 1.9 / 4.6 | 7.0 / 8.5 | 6.8 / 8.9 | 5.5 / 7.1 | 5.9 / 8.6 |
-| ... nor its knock | 1.9 / 4.6 | 7.0 / 8.3 | 6.9 / 9.7 | 5.4 / 7.3 | 5.9 / 8.6 |
-| ... nor its body | 1.9 / 4.7 | 7.4 / 9.1 | 8.1 / 12.2 | 5.7 / 7.4 | 5.9 / 8.3 |
-| two plucks of the learned archtop | 0.3 / 1.7 | 2.5 / 5.1 | 2.3 / 3.9 | 2.7 / 4.7 | 1.4 / 5.4 |
+| by the microphone | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) | fall (dB) |
+|---|---|---|---|---|---|---|
+| two plucks of one real note | 0.5 / 2.3 | 3.0 / 5.0 | 3.0 / 5.5 | 3.3 / 5.0 | 2.4 / 6.5 | 0.4 / 1.7 |
+| the next real note on its string | 0.7 / 3.9 | 9.1 / 11.6 | 7.6 / 11.5 | 7.6 / 9.9 | 7.6 / 11.2 | 1.7 / 4.7 |
+| a measured archtop, without these notes | 4.5 / 164 | 10.2 / 12.7 | 7.0 / 8.8 | 7.7 / 9.2 | 19.5 / 28.9 | 2.5 / 7.6 |
+| **the learned archtop** | 1.8 / 4.3 | 6.2 / 7.3 | 6.0 / 6.8 | 5.6 / 7.6 | 5.4 / 8.4 | 1.1 / 3.0 |
+| ... with its response as coarse as it was | 1.9 / 4.6 | 7.0 / 8.5 | 6.8 / 8.9 | 5.5 / 7.1 | 5.9 / 8.6 | - |
+| ... nor its knock | 1.9 / 4.6 | 7.0 / 8.3 | 6.9 / 9.7 | 5.4 / 7.3 | 5.9 / 8.6 | - |
+| ... nor its body | 1.9 / 4.7 | 7.4 / 9.1 | 8.1 / 12.2 | 5.7 / 7.4 | 5.9 / 8.3 | - |
+| two plucks of the learned archtop | 0.3 / 1.5 | 2.6 / 6.2 | 2.4 / 7.2 | 2.9 / 4.4 | 1.4 / 5.8 | 0.5 / 2.7 |
 
-| by the pickup | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) |
-|---|---|---|---|---|---|
-| two plucks of one real note | 0.3 / 1.0 | 3.3 / 5.3 | 2.8 / 5.3 | 3.1 / 5.7 | 2.2 / 6.3 |
-| the next real note on its string | 0.4 / 1.7 | 8.4 / 10.0 | 6.5 / 8.6 | 7.1 / 8.9 | 7.4 / 11.4 |
-| a measured archtop, without these notes | 4.5 / 174 | 10.1 / 13.4 | 5.7 / 7.7 | 7.0 / 9.3 | 23.1 / 32.5 |
-| **the learned archtop** | 1.4 / 4.5 | 6.5 / 9.5 | 7.5 / 11.9 | 5.2 / 7.8 | 6.0 / 9.9 |
-| ... with its response as coarse as it was | 1.4 / 4.5 | 6.5 / 9.0 | 7.4 / 10.2 | 5.1 / 8.1 | 5.7 / 10.4 |
-| ... nor its knock | 1.4 / 4.3 | 6.9 / 9.1 | 7.7 / 12.7 | 5.2 / 7.9 | 5.7 / 10.1 |
-| two plucks of the learned archtop | 0.3 / 1.4 | 3.0 / 6.0 | 3.1 / 6.7 | 3.0 / 5.6 | 1.5 / 4.9 |
+| by the pickup | pitch (cents) | heard (dB) | attack (dB) | levels (dB) | decay (dB/s) | fall (dB) |
+|---|---|---|---|---|---|---|
+| two plucks of one real note | 0.3 / 1.0 | 3.3 / 5.3 | 2.8 / 5.3 | 3.1 / 5.7 | 2.2 / 6.3 | 0.5 / 1.9 |
+| the next real note on its string | 0.4 / 1.7 | 8.4 / 10.0 | 6.5 / 8.6 | 7.1 / 8.9 | 7.4 / 11.4 | 1.4 / 3.2 |
+| a measured archtop, without these notes | 4.5 / 174 | 10.1 / 13.4 | 5.7 / 7.7 | 7.0 / 9.3 | 23.1 / 32.5 | 3.4 / 6.5 |
+| **the learned archtop** | 1.4 / 4.3 | 6.5 / 8.8 | 6.4 / 9.7 | 5.3 / 7.8 | 5.9 / 9.5 | 1.1 / 3.6 |
+| ... with its response as coarse as it was | 1.4 / 4.5 | 6.5 / 9.0 | 7.4 / 10.2 | 5.1 / 8.1 | 5.7 / 10.4 | - |
+| ... nor its knock | 1.4 / 4.3 | 6.9 / 9.1 | 7.7 / 12.7 | 5.2 / 7.9 | 5.7 / 10.1 | - |
+| two plucks of the learned archtop | 0.3 / 1.5 | 2.9 / 6.6 | 3.2 / 7.0 | 2.9 / 5.5 | 1.6 / 5.4 | 0.6 / 2.9 |
 
-(The measured archtop's pitches are three to six semitones apart, where the Gretsch's are one or two: a note between two that far
-apart isn't much like either.)
+(The rows that start with dots are from before the rings were mended - "The knock", below. The measured archtop's pitches are
+three to six semitones apart, where the Gretsch's are one or two: a note between two that far apart isn't much like either.)
 
 - *A microphone is a pickup at the saddle*, in the tool: it hears the string's pull on the bridge, which has no comb. The rest of
   what's between the string and the microphone - the body, the air, and the room - is the learned response's.
-- *The body rings by itself* (the engine's `body` part). A string that's held pushes on the bridge, and as it's let go, the push is
-  gone at once. Under a high note's first partial, that's all that there is to hear, and the same peaks are there whatever the note
-  is: the loudest at 168 and 447 Hz, 35 dB under the note, and gone in a third of a second. `node fit/body.js` measures their
+- *The body rings by itself* (the engine's `body` part). A string that's held pushes on the bridge, and as it's let go, the push
+  is gone at once. Under a high note's first partial, that's all that there is to hear, and the same peaks are there whatever the
+  note is: the loudest at 168 and 447 Hz, 35 dB under the note, and gone in a third of a second. `node fit/body.js` measures their
   frequencies and fades. Above 868 Hz they're too near each other to be found, so they're put there evenly, each off its place a
-  little. How loud they are is learned. Before the knock was, it was worth 0.4 dB as
-  a note is heard, and 1.2 at its attack. (With a pitch left out at a time, the fit was 7.8 dB away with it, and 8.6 without.) The
-  pickup hears some of it, too, gone in 30 ms, and it isn't in its guitar.
+  little. How loud they are is learned, and a harder pluck makes them only as much louder as it pushes harder (when the fit could
+  choose, the softest notes were 1.2 dB further). Before the knock was learned, they were worth 0.4 dB as a note is heard, and 1.2
+  at its attack. (With a pitch left out at a time, the fit was 7.8 dB away with it, and 8.6 without.) The pickup hears some of it,
+  too, gone in 30 ms, and it isn't in its guitar.
 - *The microphone and the pickup agree* on what's the guitar's, and not theirs: how hard its notes were plucked (0.5, 1.4, 2.1, and
   2.7 N, within a tenth but for the softest), and how much longer its strings are in their plane (0.79 and 0.71 diameters). The low
   strings' stretch is the pickup's: the microphone hardly hears it.
 - *The pickup's place* is the fit's, 174 mm from the saddle (5.0 dB there, in closed form, 5.2 to 5.4 at 4 mm off, and 5.5 to 6.1
   at the other places tried, from 40 to 190 mm).
-- *Its attack is what it does worst.* By the microphone it's hardly nearer than the measured archtop's, and by the pickup it's further
-  (7.5 dB, from 5.7). The pickup's notes start too dull above 1 kHz, but for the softest. In closed form they don't, where each note's
-  pluck is where it fits best (4.6 dB) - but its places aren't a player's (from 20 to 190 mm, for one dynamic), so something else is in
-  them.
+- *Its attack is what it does worst.* By the microphone it's 6.0 dB, where the measured archtop's is 7.0, and by the pickup it's
+  still further than the measured one's (6.4, from 5.7). In closed form, where each note's pluck is where it fits best, it's
+  nearer - but its places aren't a player's (from 20 to 190 mm, for one dynamic), so something else is in them.
 
 **The knock** (the engine's `knock` part). A hard pluck starts with a burst of noise. It's between the partials, where the string has
 nothing, and it's gone in a moment. Every instrument has it that was recorded at more than one dynamic, and the archtop's pickup hears
@@ -521,15 +521,21 @@ each bin):
 | the Gretsch (p's is its recording's own noise) | | -74 to -66 | | -68 to -58 |
 | the bass | -85 to -37 | -48 to -32 | -41 to -29 | -37 to -24 |
 
-- *What's learned of it* is how loud it is, by the third of an octave from 200 Hz to 9.5 kHz, and how much more it is for each doubling
-  of the pluck's force: 12 dB by the archtop's pickup, 6 by its microphone, 20 on the Gretsch (whose f notes alone have it), and 2 on
-  the bass. It fades at 700 dB/s, on every instrument. (Measured over its first 16 ms, it's from 460 to 940 dB/s on the archtop's two
-  hardest dynamics; the fits are about as near at any from 500 to 900, and further at
-  1200, but for the Gretsch's.)
-- *What it's worth*, on notes that weren't fitted to, as they're heard and at their attack: 0.4 and 0.1 dB on the bass, 0.3 and 0.3
-  by the archtop's pickup, 0.1 and 0.1 on the Stratocaster, 0 and 0.1 by the archtop's microphone, and nothing on the Gretsch. With a
-  pitch left out at a time, in closed form, it's 0.6 and 0.8 on the bass, 0.3 and 0.4 by the pickup, and 0.1 and 0.7 by the
-  microphone; the Gretsch's are within 0.1, either way.
+- *What's learned of it* is how loud it is, by the third of an octave from 200 Hz to 9.5 kHz, and how much more it is for each
+  doubling of the pluck's force: 6 dB on the bass, and as much as it's let (14) on the archtop and the Gretsch. Let be, it's 20 to
+  25 there, which is no nearer with a pitch left out (the four instruments' distances, as they're heard, add up to 26.5 dB, and to
+  26.3 with the limit). It fades at 700 dB/s, on every instrument. (Measured over its first 16 ms, it's from 460 to 940 dB/s
+  on the archtop's two hardest dynamics, and the fits are about as near at any from 300 to 1000.)
+- *It was learned far too quiet at first*, and the body's ring was, too. The fit had a moment's start in samples, where it's in
+  seconds, so it took them to last 10 ms longer than they do at the second moment, and 50 at the third, and made them quiet, so
+  that they wouldn't be heard there. Mended, on the goal's notes, as they're heard and at their attack: the archtop is 6.2 and 6.0
+  dB by its microphone, from 6.9 and 6.6, and 6.5 and 6.4 by its pickup, from 6.5 and 7.5; the bass 6.2 and 4.7, from 6.6 and 5.0;
+  and the Gretsch and the Stratocaster are within 0.1. It was found by playing what the fit had learned, a part at a time, beside
+  what the fit takes it to be: *check a fit's picture of a part against the part, played* (the "noteCost" test does now).
+- *What it's worth* (before that was mended), on notes that weren't fitted to, as they're heard and at their attack: 0.4 and 0.1
+  dB on the bass, 0.3 and 0.3 by the archtop's pickup, 0.1 and 0.1 on the Stratocaster, 0 and 0.1 by the archtop's microphone, and
+  nothing on the Gretsch. With a pitch left out at a time, in closed form, it's 0.6 and 0.8 on the bass, 0.3 and 0.4 by the
+  pickup, and 0.1 and 0.7 by the microphone; the Gretsch's are within 0.1, either way.
 - *What makes it isn't known.* It grows faster than the string's motion does, so it isn't a share of the pluck: something that a soft
   pluck hardly has - the pick's scrape, or the string on a fret.
 - *It isn't the string's mass.* If the pick's or the finger's own noise went straight to the bridge, a heavy string's would be louder
@@ -543,18 +549,21 @@ each bin):
 - *About one pair of its plucks in ten was far too different.* Two of its plucks were 3.5 dB apart by the median, 5.3 at the 75th
   percentile, and 8.5 at the 90th, where two real ones are 3.0, 3.9, and 4.8. It was the pluck's angle, which varied by 31 degrees (a
   standard deviation), set by the median alone. At 20 they're 2.7, 3.6, and 5.0. *Judge a spread by its tail, too*: a song has hundreds
-  of plucks.
+  of plucks. (With the knock and the body's ring as loud as they should be, the tail is too wide again, and it isn't mended: 6.2 dB at
+  the 90th percentile by the microphone, where two real ones are 5.1, and 6.6 by the pickup, from 5.3.)
 - *Its response was too coarse.* A curve with three knots to the octave can't have a body's peaks. It has ten now (its smoothness was
   chosen with a pitch left out at a time: the archtop is 8.1 dB away by its microphone, from 8.5, and 7.6 by its pickup, from 7.8; the
   bass 6.7, from 6.9; and the Gretsch 3.8, as it was). On the goal's notes it's worth less: 0.1 dB as it's heard by the microphone, and
   0.2 at its attack. The bass is 0.1 further there as it's heard, and the others are within 0.03.
-- *It doesn't fall fast enough at first*, and that isn't mended. By the median, a real note of the archtop has fallen 2.2 dB by 50 ms,
-  5.6 by 200, and 16.7 by 800, and a learned one 0.9, 3.6, and 13.4. By the pickup it's the same, and the bass has it from 300 to 800 Hz
-  (5.5 dB by 200 ms, and 1.6). The Gretsch hardly does (2.7 and 2.6). *No row of the yardstick says so*: a note's loudness, in time,
-  isn't one. It's the fit's, and not the engine's: the closed form is as wrong. Tried, with a pitch left out: the string's two
-  vibrations, one that the bridge takes more of (from 0.2 dB nearer as it's heard to 0.3 further), and a part of each partial that fades
-  200 dB/s faster, with the note's loudness in the fit's cost (the archtop 0.1 dB nearer as it's heard and at its attack, and its
-  loudness 1.7 dB off, from 2.0; the bass 0.1 further as it's heard). Neither takes away more than a third of it.
+- *It doesn't fall fast enough at first*, and that isn't mended. By the median, a real note of the archtop has fallen 2.2
+  dB by 50 ms, 5.6 by 200, and 16.7 by 800, and a learned one 0.9, 3.6, and 13.4. By the pickup it's the same, and the bass has it
+  from 300 to 800 Hz (5.5 dB by 200 ms, and 1.6). The Gretsch hardly does (2.7 and 2.6). The yardstick has a row for it now
+  (`fall`). With the body's ring and the knock mended, the archtop's microphone is 1.1, 4.1, and 14.2, over all of its notes, but on
+  the goal's notes, the row is no better: 1.1 dB, from 1.0, the bass's 1.8, from 1.6, and the others' as they were. It's the fit's,
+  and not the engine's: the closed form is as wrong. Tried, with a pitch left out: the string's two vibrations, one that the bridge
+  takes more of (from 0.2 dB nearer as it's heard to 0.3 further), and a part of each partial that fades 200 dB/s faster, with the
+  note's loudness in the fit's cost (the archtop 0.1 dB nearer as it's heard and at its attack, and its loudness 1.7 dB off, from
+  2.0; the bass 0.1 further as it's heard). Neither takes away more than a third of it.
 
 *Most of what's left can't be learned.* With each partial's own level, and nothing else of its own, the archtop's fitting notes are 3.5 dB
 away, from 6.5 (with its own noise, 5.7; with its own fades, 5.0). But what the laws leave of a level is the pluck's: it's the same from
@@ -672,6 +681,27 @@ And the laws carry: in closed form, the Gretsch's held-out notes are 3.5 dB away
   7.9. The levels are nearer on three of the four. A place within 6 or 12 mm of the dynamic's is no better.
   With the knock, and places within 12 or 30 mm: the archtop's microphone 8.0 from 8.5, and its pickup 7.9 and 8.1 from 7.8; the bass
   6.8 and 6.6 from 6.9, and the Gretsch 3.9 and 3.8 from 3.8.
+- *Two speeds of fading*, for the early fall (2026-12-31): a partial's two vibrations, one of which fades faster, by a ratio
+  that's learned, with how far a note has fallen in the fit's cost. The closed form falls as it should, but with a pitch left out
+  it's no nearer as it's heard (the archtop 8.3 dB by its microphone, from 8.1, and 7.4 by its pickup, with either; the bass 7.3,
+  from 7.1; the Gretsch 3.8), and played by the engine, each partial's share of the two is its own, so its fade is, too, and not
+  the recording's: 0.1 to 1.1 dB further on all five guitars. *The early fall grows with the pluck*: by 200 ms, the bass's notes
+  have fallen 1.6, 3.0, 5.1, and 7.3 dB, from pp to ff, and the learned bass's 1.7 to 3.1. The softest notes fall as they should.
+  On the bass it's its upper partials', and not its first one's: by 200 ms, an ff note's first partial has fallen no more than a
+  pp note's, its 4th to 6th 7 dB more, and its 11th to 16th 12 dB more.
+- *The frets, for the bass's early fall*: with them on, loud notes fall faster, but they're further as they're heard at every
+  height (the f notes 6.6 dB, from 6.2, at 1.2 mm, and the ff notes 8.2, from 6.8, at 2 mm). (The learned `responseComb` was put
+  in the note's start for this, as is said above.) On the bass, tones at the sums of two partials' frequencies are as loud as its
+  own upper partials from p up, which is a pickup's distortion, or the string's stretch. They don't grow from there, so they
+  aren't the fall.
+- *A harder pluck on the thick strings*, for their dull loud notes: each dynamic's own brightness, or each string's at each
+  dynamic. With a pitch left out, none of the four is nearer by more than 0.03 dB as it's heard, and the bass is 0.3 to 0.4
+  further.
+- *More pitches.* The archtop was learned from 11, and the bass from 9, where the Gretsch has 31 - but the Gretsch learned from 9
+  is 4.0 dB from the pitches that it wasn't given, from 3.8, and from 5, 4.4. What the instruments' distances go with is how far
+  apart two of their real plucks are: the learned Gretsch is 2.2 times that, the archtop 2.1 and 2.0, and the bass 1.4.
+- *A last step of the fit through the engine* (a dozen broad changes of what's learned, each kept if the engine's notes are
+  nearer): it was how the rings' fault was found. With a third of the pitches left out, only the changes of the rings carried.
 - *A body that rings as the string's speed says* (re the bridge's force, and not the pluck's wave): 8.0 dB as it's heard, from 7.8,
   and its attack 7.5 with either. Both are the same physics but for how a string's tension and mass are in the learned response.
 

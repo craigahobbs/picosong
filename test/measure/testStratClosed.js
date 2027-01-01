@@ -9,6 +9,7 @@ import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.j
 import {agreed, describeOwn, noteStretches} from '../../measure/strat/fit/inharmonicity.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {envelopeOf, glideOf, isPair, twoVibrations, withoutGlide} from '../../measure/strat/fit/twoVibrations.js';
+import {momentsOf, spectraOf} from '../../measure/ear.js';
 import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
@@ -65,10 +66,20 @@ test('noteCost', () => {
     const sizeOf = (all) => all.reduce((sum, value) => sum + Math.abs(value), 0);
     assert.equal(sizeOf(slopes) > 10, true);
     assert.equal(sizeOf(slopes.map((slope, ix) => slope - gradient[ix])) < 0.06 * sizeOf(slopes), true);
-    // (the body's two groups, and the knock's one - and how much louder each is at a harder pluck)
-    const isRinging = slopes.map((slope, ix) => (ix < COUNT - 66 ? 0 : slope));
-    assert.equal(isRinging.filter((slope) => slope !== 0).length, 5);
+    // (the body's two groups, and the knock's one - and how much louder it is at a harder pluck)
+    const isRinging = slopes.map((slope, ix) => (ix < COUNT - 65 ? 0 : slope));
+    assert.equal(isRinging.filter((slope) => slope !== 0).length, 4);
     assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
+
+    // A resonance is as loud at each moment as the ear model hears it, played
+    const ringing = silence(3.2).map((unused, tx) => (
+        10 ** (-210 * tx / sampleRate / 20) * Math.sin(2 * Math.PI * 170 * tx / sampleRate)
+    ));
+    const heard = spectraOf(ringing, momentsOf(samples)), levelOf = (powers) => 10 * Math.log10(Math.max(...powers));
+    for (const mx of [0, 1, 2]) {
+        const expected = levelOf(target.rings[0].powers[mx].map(([, power]) => power));
+        assert.equal(Math.abs(levelOf(heard[mx]) - expected) < 0.5, true, `${mx}: ${expected} dB, and played, ${levelOf(heard[mx])}`);
+    }
 
     // A partial that's gone at once (the bridge takes all of it) has a rate that's as good as gone
     const gone = startValues();

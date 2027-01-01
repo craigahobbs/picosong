@@ -4,7 +4,8 @@
 // - as it's heard: the ear model's distance (dB - ../pluckedScore.js's, which judges the library's measured instruments, too),
 //   over the whole note ("heard") and over its first 23 ms ("attack"). A band is no quieter than 60 dB below the note's
 //   loudest, and a synthesized note has its recording's background added, so silence isn't an error.
-// - its partials: each one's level at 0.1 s re the others' ("levels", dB), and each strong one's fade to 1 s ("decay", dB/s)
+// - its partials: each one's level at 0.1 s re the others' ("levels", dB), each strong one's fade to 1 s ("decay", dB/s), and how
+//   far they've fallen, together, by 50 ms to 0.8 s ("fall", dB) - the note's loudness in time
 //
 // and its pitch (cents). (audibility.js's noteDistance is for two renders of the model: its spectrum is the largest band's
 // change at any moment, which finds a change, but doesn't say how near a recording a note is - it hardly moves when a note
@@ -14,9 +15,10 @@
 
 import {distance, momentsOf, profile, spectraOf} from '../ear.js';
 import {mean, median} from '../dsp.js';
+import {fallsOf} from './describe.js';
 import {noteDistance} from '../pluckedScore.js';
 
-export const ATTRIBUTES = ['pitch', 'heard', 'attack', 'levels', 'decay'];
+export const ATTRIBUTES = ['pitch', 'heard', 'attack', 'levels', 'decay', 'fall'];
 
 // The partials that are heard - those within 30 dB of the strongest at 0.1 s (LEVEL_TIMES' second) - and the least level
 // that one has, re the strongest: a comb's node is as deep as its recording's noise lets it be. A fade is measured of those
@@ -44,8 +46,10 @@ export function yardstick(recorded, played, isRecording = false) {
     } else {
         heard = noteDistance(recorded.samples, played.samples, recorded.description.partials.map((partial) => partial.f));
     }
+    const [course, coursePlayed] = [recorded, played].map(({samples, description}) => fallsOf(samples, description).falls.slice(1));
     return {
         'pitch': Math.abs(1200 * Math.log2(played.description.f1 / recorded.description.f1)),
-        'heard': heard.total, 'attack': heard.perMoment[0], ...partialErrors(recorded.description, played.description)
+        'heard': heard.total, 'attack': heard.perMoment[0], ...partialErrors(recorded.description, played.description),
+        'fall': mean(course.map(({fallen}, ix) => Math.abs(coursePlayed[ix].fallen - fallen)))
     };
 }
