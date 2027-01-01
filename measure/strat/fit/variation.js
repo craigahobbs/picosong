@@ -4,6 +4,7 @@
 // plucks: two plucks of the modeled guitar are as far apart as two real ones.)
 
 import {generator} from '../ensemble.js';
+import {pluckOf} from './preset.js';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
 
 // The nearest that a string is plucked to its saddle (m)
@@ -21,8 +22,9 @@ const normal = (random) => {
 
 // A note of a learned guitar (preset.js's {instrument, preset}), as one of its plucks - which one is its seed: the same seed's is the
 // same pluck
-export function variedNote({instrument, preset}, ix, fret, dynamic, seed, options) {
-    const {plucks, spread, 'player': {releaseAngle}} = preset, {force, pluckAt} = plucks[dynamic], random = generator(seed);
+export function variedNote(guitar, ix, fret, dynamic, seed, options) {
+    const {instrument, 'preset': {spread, 'player': {releaseAngle}}} = guitar, random = generator(seed);
+    const {force, pluckAt} = pluckOf(guitar, ix, fret, dynamic);
     const [harder, along, turned, stretched, brighter] = Array.from({'length': 5}, () => normal(random));
     const overrides = {
         'openFrequency': instrument.value('openFrequency').map((frequency) => frequency * 2 ** (spread.cents * stretched / 1200)),

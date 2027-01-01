@@ -13,6 +13,7 @@ import {RENDER_SECONDS, compact, selectionOf} from './notes.js';
 import {editNote, recordingNote, recordingNotes, resample} from './recording.js';
 import {instrumentGet, instrumentsLoad} from '../../../lib/instruments/index.js';
 import {noteModes, renderNote} from '../../../lib/instruments/stringModel.js';
+import {pluckOf, readPreset} from './preset.js';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {rowText, summary} from '../takes.js';
 import {runScript, scriptContext} from '../../script.js';
@@ -20,7 +21,6 @@ import {CACHE_ROOT} from '../pool.js';
 import {SR} from '../../dsp.js';
 import {describe} from '../describe.js';
 import {readInstrument} from '../instrument.js';
-import {readPreset} from './preset.js';
 
 const EVERY = 4;
 
@@ -31,11 +31,11 @@ export async function main(args, context) {
     const base = readInstrument(`${folder}instruments/strat.json`), openNotes = base.value('openNote');
     const all = recordingNotes(JSON.parse(readFileSync(`${folder}fit/egfxset.json`, 'utf8')));
     const notes = all.filter(({set}) => set === 'heldOut').filter((unused, ix) => ix % EVERY === 0);
-    const [learned, first] = ['stratocaster', 'egfxset'].map((name) => readPreset(name));
+    const [learned, first] = ['stratocaster', 'egfxset'].map((name) => readPreset(name)), {force} = learned.preset.plucks.mf;
     const guitars = {
-        'the learned guitar': [learned.instrument, learned.preset.plucks.mf],
-        'the preset of the first fit': [first.instrument, {'force': learned.preset.plucks.mf.force}],
-        'the modeled guitar': [base, {'force': learned.preset.plucks.mf.force}]
+        'the learned guitar': [learned.instrument, (ix, fret) => pluckOf(learned, ix, fret, 'mf')],
+        'the preset of the first fit': [first.instrument, () => ({force})],
+        'the modeled guitar': [base, () => ({force})]
     };
     const rows = Object.fromEntries(['the next real note', 'the measured guitar', ...Object.keys(guitars)].map((name) => [name, []]));
     for (const {config, ix, fret, file} of notes) {
@@ -55,9 +55,9 @@ export async function main(args, context) {
         ));
         const distances = plucked.map((samples) => yardstick(recorded, described(editNote(samples))));
         rows['the measured guitar'].push(distances.reduce((best, distance) => (distance.heard < best.heard ? distance : best)));
-        for (const [name, [guitar, pluck]] of Object.entries(guitars)) {
+        for (const [name, [guitar, pluckAs]] of Object.entries(guitars)) {
             const instrument = guitar.with({'overrides': {'pickupSelection': selectionOf(config)}});
-            const {samples} = renderNote(instrument, ix, fret, null, {...pluck, 'seconds': RENDER_SECONDS, 'refuse': false});
+            const {samples} = renderNote(instrument, ix, fret, null, {...pluckAs(ix, fret), 'seconds': RENDER_SECONDS, 'refuse': false});
             rows[name].push(yardstick(recorded, described(editNote(samples))));
         }
     }

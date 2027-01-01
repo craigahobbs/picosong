@@ -6,7 +6,7 @@
 
 import {Instrument, readSpec} from '../instrument.js';
 import {describeOwn, noteStretches} from './inharmonicity.js';
-import {knotsOf, noteCost, pluckedTogether, targetOf, trainGuitar, valuesOf} from './closed.js';
+import {knotsOf, noteCost, pluckedPlaces, targetOf, trainGuitar, valuesOf} from './closed.js';
 import {mean, noteFrequency} from '../../dsp.js';
 import {median, quantile} from './search.js';
 import {runScript, scriptContext} from '../../script.js';
@@ -59,8 +59,8 @@ export function main([name = 'gretsch'], context) {
     )));
     const openFrequency = openNotes.map((note, ix) => rounded(noteFrequency(note + tuning[ix]), 6));
     const plucks = Object.fromEntries(dynamics.map((dynamic, dx) => {
-        const pluckAt = pluckedTogether(targets.filter((target) => target.dynamic === dx), values);
-        return [dynamic, {'force': forces[dynamic], 'pluckAt': rounded(pluckAt)}];
+        const pluckAt = pluckedPlaces(targets.filter((target) => target.dynamic === dx), values, openNotes.length);
+        return [dynamic, {'force': forces[dynamic], 'pluckAt': pluckAt.map((place) => rounded(place))}];
     }));
 
     // What's learned, in the engine's parts. (A curve's level isn't heard - it's re its value at 1 kHz, or at a
@@ -139,7 +139,7 @@ export function main([name = 'gretsch'], context) {
             }
         },
         'player': {
-            'pluckPosition': rounded(median(Object.values(plucks).map(({pluckAt}) => pluckAt))), 'releaseTime': RELEASE,
+            'pluckPosition': rounded(median(Object.values(plucks).flatMap(({pluckAt}) => pluckAt))), 'releaseTime': RELEASE,
             releaseAngle
         },
         plucks, spread

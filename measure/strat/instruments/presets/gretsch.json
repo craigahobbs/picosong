@@ -3934,22 +3934,43 @@
         }
     },
     "player": {
-        "pluckPosition": 0.12,
+        "pluckPosition": 0.119,
         "releaseTime": 0.00005,
         "releaseAngle": 45
     },
     "plucks": {
         "p": {
             "force": 0.4,
-            "pluckAt": 0.12
+            "pluckAt": [
+                0.12,
+                0.12,
+                0.122,
+                0.122,
+                0.122,
+                0.12
+            ]
         },
         "mf": {
             "force": 0.8,
-            "pluckAt": 0.12
+            "pluckAt": [
+                0.116,
+                0.116,
+                0.12,
+                0.122,
+                0.12,
+                0.118
+            ]
         },
         "f": {
             "force": 1.8,
-            "pluckAt": 0.094
+            "pluckAt": [
+                0.048,
+                0.094,
+                0.094,
+                0.094,
+                0.094,
+                0.11
+            ]
         }
     },
     "spread": {

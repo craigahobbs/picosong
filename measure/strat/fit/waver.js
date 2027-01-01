@@ -8,11 +8,11 @@
 import {describeOwn, noteStretches} from './inharmonicity.js';
 import {editNote, recordingNote} from './recording.js';
 import {median, quantile} from './search.js';
+import {pluckOf, readPreset} from './preset.js';
 import {runScript, scriptContext} from '../../script.js';
 import {envelopeOf} from './twoVibrations.js';
 import {lineFit} from '../../dsp.js';
 import {readGuitar} from './guitar.js';
-import {readPreset} from './preset.js';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
 
 // A level's course's waver about a straight fade (dB rms)
@@ -34,13 +34,14 @@ function wavers(samples, note, stretch) {
 const SECONDS = 3.2, BANDS = [[0, 300], [300, 700], [700, 1500], [1500, 4000]];
 export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context), folder = `${root}/strat/`;
-    const {instrument, 'preset': {plucks}} = readPreset(name, `${folder}instruments/presets/${name}.json`);
+    const guitar = readPreset(name, `${folder}instruments/presets/${name}.json`), {instrument} = guitar;
     const recorded = [], modeled = [];
     const {notes} = readGuitar(folder, name, instrument.value('openNote'));
     const stretches = noteStretches(notes);
     for (const [at, {path, cache, note, ix, fret, dynamic, pickups}] of notes.entries()) {
         // (an instrument with two pickups on is its preset's)
-        const pluck = {...plucks[dynamic], ...(pickups.length === 1 && {'pickupAt': pickups[0]}), 'seconds': SECONDS, 'refuse': false};
+        const pickup = pickups.length === 1 && {'pickupAt': pickups[0]};
+        const pluck = {...pluckOf(guitar, ix, fret, dynamic), ...pickup, 'seconds': SECONDS, 'refuse': false};
         recorded.push(...wavers(recordingNote(path, cache), note, stretches[at]));
         modeled.push(...wavers(editNote(renderNote(instrument, ix, fret, null, pluck).samples), note, stretches[at]));
     }

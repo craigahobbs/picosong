@@ -4,19 +4,19 @@
 // The modeled electric guitar's fast fit (measure/strat/fit/closed.js, closedFit.js, twoVibrations.js): a known guitar's rendered
 // notes are fitted, and the fitted guitar plays a note that it wasn't given as the known guitar does
 
-import {COUNT, noteCost, partialsAt, pluckPlace, pluckedTogether, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
+import {COUNT, noteCost, partialsAt, pluckPlace, pluckedPlaces, startValues, targetOf, valuesOf} from '../../measure/strat/fit/closed.js';
 import {addTone, measureFolder, projectRoot, sampleRate, silence} from './util.js';
 import {agreed, describeOwn, noteStretches} from '../../measure/strat/fit/inharmonicity.js';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {envelopeOf, glideOf, isPair, twoVibrations, withoutGlide} from '../../measure/strat/fit/twoVibrations.js';
 import {momentsOf, spectraOf} from '../../measure/ear.js';
+import {pluckOf, readPreset} from '../../measure/strat/fit/preset.js';
 import {recordingSpec, writePcm24, writeRecording} from './stratFitUtil.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {editNote} from '../../measure/strat/fit/recording.js';
 import {join} from 'node:path';
 import process from 'node:process';
-import {readPreset} from '../../measure/strat/fit/preset.js';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 import {tmpdir} from 'node:os';
 import {variedNote} from '../../measure/strat/fit/variation.js';
@@ -36,7 +36,7 @@ const {'main': vibrationsMain} = await import('../../measure/strat/fit/twoVibrat
 const {'main': waverMain, waverOf} = await import('../../measure/strat/fit/waver.js');
 
 // The known guitar - the learned Gretsch
-const {'instrument': known, 'preset': {plucks}} = readPreset('gretsch');
+const gretsch = readPreset('gretsch'), {'instrument': known} = gretsch;
 const played = (instrument, ix, fret, pluck) => (
     editNote(renderNote(instrument, ix, fret, null, {...pluck, 'seconds': 3.2, 'refuse': false}).samples)
 );
@@ -71,9 +71,16 @@ test('noteCost', () => {
     assert.equal(isRinging.filter((slope) => slope !== 0).length, 4);
     assert.equal(noteCost(target, startValues(), pluckPlace(target, startValues())).cost <= cost, true);
 
-    // Notes that were plucked together were plucked where their costs are least together - with one note, that's its own place
-    const own = pluckPlace(target, startValues());
-    assert.equal(Math.abs(pluckedTogether([target], startValues()) - own) < 1e-9, true);
+    // Notes that were plucked together were plucked where their costs are least together - with one note, that's its own place, on its
+    // string and on the others. And a string with notes enough has a place of its own
+    const own = pluckPlace(target, startValues()), others = Array.from({'length': 40}, (unused, ox) => (
+        {...target, 'ix': 5, 'vibrating': target.vibrating + 1e-6 * ox}
+    ));
+    const isOwn = (at) => Math.abs(at - own) < 1e-9;
+    assert.equal(pluckedPlaces([target], startValues(), 6).every(isOwn), true);
+    const odd = {...target, 'heard': target.heard.map((row) => row.toReversed())}, oddPlaces = pluckedPlaces([odd], startValues(), 6);
+    assert.equal(isOwn(oddPlaces[5]), false);
+    assert.equal(isOwn(pluckedPlaces([odd, ...others], startValues(), 6)[5]), true);
 
     // A resonance is as loud at each moment as the ear model hears it, played
     const ringing = silence(3.2).map((unused, tx) => (
@@ -102,7 +109,7 @@ test('closedFit', (context) => {
     const nameOf = (note) => `${names[note % 12]}${Math.floor(note / 12)}`;
     for (const [ix, open] of known.value('openNote').entries()) {
         for (const [fret, dynamic] of [[1, 'mf'], [4, 'p'], [4, 'f']]) {
-            const {samples} = renderNote(known, ix, fret, null, {...plucks[dynamic], 'seconds': 3.4, 'refuse': false});
+            const {samples} = renderNote(known, ix, fret, null, {...pluckOf(gretsch, ix, fret, dynamic), 'seconds': 3.4, 'refuse': false});
             const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
             const path = join(folder.root, `strat/gretsch/dl/twang_${nameOf(open + fret)}_${dynamic}_rr1.wav`);
             writePcm24(path, samples.map((value) => 0.9 * value / peak), sampleRate);
@@ -113,12 +120,12 @@ test('closedFit', (context) => {
     assert.equal(Number(folder.lines[1].match(/^heard: (\S+) /)[1]) < 2, true, folder.lines[1]);
 
     // The fitted guitar, played by the engine - at a fret that it wasn't given
-    const {instrument, preset} = readPreset('gretsch', join(folder.root, 'strat/instruments/presets/gretsch.json'));
+    const fitted = readPreset('gretsch', join(folder.root, 'strat/instruments/presets/gretsch.json')), {instrument, preset} = fitted;
     assert.match(preset.label, /^LEARNED from a recording - /);
     assert.equal(instrument.on('response') && instrument.on('measuredLoss') && !instrument.on('neck'), true);
     for (const ix of [1, 4]) {
-        const notes = [[known, plucks.mf], [instrument, preset.plucks.mf]].map(([guitar, pluck]) => {
-            const samples = played(guitar, ix, 2, pluck);
+        const notes = [gretsch, fitted].map((guitar) => {
+            const samples = played(guitar.instrument, ix, 2, pluckOf(guitar, ix, 2, 'mf'));
             return {samples, 'description': describeOwn(samples, known.value('openNote')[ix] + 2)};
         });
         const {heard, pitch} = yardstick(...notes);
@@ -152,20 +159,21 @@ test('closedFit', (context) => {
 
 test('closedFit, a guitar with a body', async (context) => {
     // The known guitar is the learned archtop, by its microphone - some of its notes, at its four dynamics
-    const {'instrument': archtop, 'preset': {'plucks': layers}} = readPreset('archtop');
+    const guitar = readPreset('archtop'), {'instrument': archtop} = guitar;
     const {places} = JSON.parse(readFileSync(join(projectRoot, 'measure/strat/fit/archtop.json')));
     const folder = measureFolder(context, [...FILES.slice(0, 2), 'strat/fit/archtop.json']);
     const names = ['c', 'db', 'd', 'eb', 'e', 'f', 'gb', 'g', 'ab', 'a', 'bb', 'b'], open = archtop.value('openNote');
     mkdirSync(join(folder.root, 'strat/instruments/presets'));
     const write = (source, note, dynamic, take, scale = 1) => {
-        const pluck = {...layers[dynamic], 'force': scale * layers[dynamic].force}, options = {...pluck, 'seconds': 3.4, 'refuse': false};
-        const {samples} = renderNote(archtop, places[note], note - open[places[note]], null, options);
+        const ix = places[note], fret = note - open[ix], pluck = pluckOf(guitar, ix, fret, dynamic);
+        const options = {...pluck, 'force': scale * pluck.force, 'seconds': 3.4, 'refuse': false};
+        const {samples} = renderNote(archtop, ix, fret, null, options);
         const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
         const path = `strat/${source}/dl/${names[note % 12]}${Math.floor(note / 12) - 1}_${dynamic}_rr${take}_1.wav`;
         writePcm24(join(folder.root, path), samples.map((value) => 0.9 * value / peak), sampleRate);
     };
     for (const note of [45, 54, 63, 72, 75, 81, 84]) {
-        for (const dynamic of Object.keys(layers)) { write('archtop', note, dynamic, 1); }
+        for (const dynamic of Object.keys(guitar.preset.plucks)) { write('archtop', note, dynamic, 1); }
     }
     for (const [take, scale] of [[1, 1], [2, 1.03]]) { write('archtopTakes', 78, 'vl3', take, scale); }
 
@@ -192,15 +200,15 @@ test('closedFit, a guitar with a body', async (context) => {
 
 test('variedNote', () => {
     // A seed's pluck is the same each time, and another's isn't - and with no spread, it's the dynamic's own
-    const learned = readPreset('gretsch'), options = {'seconds': 0.1, 'refuse': false};
+    const options = {'seconds': 0.1, 'refuse': false};
     const still = {'force': 0, 'pluckAt': 0, 'angle': 0, 'cents': 0, 'bright': 0};
     const pluck = (seed, spread) => (
-        variedNote({...learned, 'preset': {...learned.preset, spread}}, 2, 5, 'mf', seed, options).samples
+        variedNote({...gretsch, 'preset': {...gretsch.preset, spread}}, 2, 5, 'mf', seed, options).samples
     );
-    const {spread} = learned.preset;
+    const {spread} = gretsch.preset;
     assert.deepEqual(pluck(1, spread), pluck(1, spread));
     assert.notDeepEqual(pluck(1, spread), pluck(2, spread));
-    assert.deepEqual(pluck(1, still), renderNote(known, 2, 5, null, {...plucks.mf, ...options}).samples);
+    assert.deepEqual(pluck(1, still), renderNote(known, 2, 5, null, {...pluckOf(gretsch, 2, 5, 'mf'), ...options}).samples);
 
     // Each has a brightness of its own
     assert.notDeepEqual(pluck(1, {...still, 'bright': 2}), pluck(2, {...still, 'bright': 2}));

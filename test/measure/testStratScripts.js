@@ -9,12 +9,12 @@ import {cpSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:f
 import {fitPluck, main as plectrumMain} from '../../measure/strat/plectrum.js';
 import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {measureFolder, projectRoot} from './util.js';
+import {pluckOf, readPreset} from '../../measure/strat/fit/preset.js';
 import test, {after} from 'node:test';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
 import {main as plainlossMain} from '../../measure/strat/plainloss.js';
 import process from 'node:process';
-import {readPreset} from '../../measure/strat/fit/preset.js';
 import {renderNote} from '../../lib/instruments/stringModel.js';
 import {main as terminationsMain} from '../../measure/strat/terminations.js';
 import {writePcm24} from './stratFitUtil.js';
@@ -199,10 +199,12 @@ test('takes', async (context) => {
 
     // A bass has strings of its own, and its notes are where its file says: F#1 is on its E string, and so is the E1 beside it
     folder.lines.length = 0;
-    const {'instrument': bass, 'preset': {'plucks': {p: pluck}}} = readPreset('growlybass');
+    const bass = readPreset('growlybass');
     for (const [file, fret, scale] of [['growlybassTakes/dl/gb2_p_rr1.wav', 2, 1], ['growlybassTakes/dl/gb2_p_rr2.wav', 2, 1.02],
         ['growlybass/dl/e2_p_rr1.wav', 0, 1]]) {
-        const {samples} = renderNote(bass, 3, fret, null, {...pluck, 'force': scale * pluck.force, 'seconds': 3.2, 'refuse': false});
+        const pluck = pluckOf(bass, 3, fret, 'p');
+        const options = {...pluck, 'force': scale * pluck.force, 'seconds': 3.2, 'refuse': false};
+        const {samples} = renderNote(bass.instrument, 3, fret, null, options);
         const peak = samples.reduce((most, value) => Math.max(most, Math.abs(value)), 0);
         writePcm24(join(folder.root, `strat/${file}`), samples.map((value) => 0.9 * value / peak), 44100);
     }

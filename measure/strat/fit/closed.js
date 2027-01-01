@@ -297,18 +297,32 @@ function leanOf(pairs) {
     return sums.reduce((total, sum) => total + Math.abs(sum), 0) / errors.reduce((total, {weight}) => total + weight, 0);
 }
 
-// Where a player plucked some notes - the one place that fits them best together, and where they lean least. (A note's own can be
-// anywhere: a string that's plucked this far from one end sounds as it does when it's plucked as far from the other, and a high fret's two
-// places are near each other)
-const TOGETHER_LAST = 0.24, WITHIN = 0.92;
-export function pluckedTogether(targets, values) {
-    let best = null;
-    for (let place = PLUCK_FIRST; place <= TOGETHER_LAST; place += PLUCK_STEP) {
-        const errors = targets.map((target) => noteCost(target, values, Math.min(place, WITHIN * target.vibrating)));
-        const cost = mean(errors.map((each) => each.cost)) + leanOf(errors.map(({profile: modeled}, ix) => [targets[ix].heard, modeled]));
-        if (best === null || cost < best.cost) { best = {cost, place}; }
-    }
-    return best.place;
+// A place on a string (m from the saddle), or as near to its other end as it's plucked, if that's nearer
+const WITHIN = 0.92;
+export const reached = (place, vibrating) => Math.min(place, WITHIN * vibrating);
+
+// Where a player plucked a dynamic's notes, on each string - the one place that fits the string's notes best together, and where they lean
+// least. (A note's own can be anywhere: a string that's plucked this far from one end sounds as it does when it's plucked as far from the
+// other, and a high fret's two places are near each other.) A player's hand isn't at one place for every string, but a few notes hardly
+// say where it was: so what a string's notes say counts by how many pitches they are, and what all of the dynamic's notes say, as
+// much as this many
+const TOGETHER_LAST = 0.24, TRUST = 12;
+export function pluckedPlaces(targets, values, strings) {
+    const places = Array.from({'length': Math.round((TOGETHER_LAST - PLUCK_FIRST) / PLUCK_STEP) + 1}, (unused, px) => (
+        PLUCK_FIRST + px * PLUCK_STEP
+    ));
+    const errors = places.map((place) => targets.map((target) => noteCost(target, values, reached(place, target.vibrating))));
+    const costsOf = (isIn) => errors.map((row) => {
+        const own = row.filter((unused, tx) => isIn(targets[tx])), heard = targets.filter(isIn).map((target) => target.heard);
+        return mean(own.map(({cost}) => cost)) + leanOf(own.map(({profile: modeled}, ox) => [heard[ox], modeled]));
+    });
+    const together = costsOf(() => true);
+    return Array.from({'length': strings}, (unused, ix) => {
+        const isOn = (target) => target.ix === ix, pitches = new Set(targets.filter(isOn).map(({vibrating}) => vibrating)).size;
+        const own = pitches > 0 ? costsOf(isOn) : together;
+        const costs = together.map((cost, px) => TRUST * cost + pitches * own[px]);
+        return places[costs.indexOf(Math.min(...costs))];
+    });
 }
 
 // The learned values that fit the notes best (Adam's descent), each note's pluck where it fits best

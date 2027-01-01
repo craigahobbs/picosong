@@ -5030,26 +5030,54 @@
         }
     },
     "player": {
-        "pluckPosition": 0.091,
+        "pluckPosition": 0.09,
         "releaseTime": 0.00005,
         "releaseAngle": 45
     },
     "plucks": {
         "vl1": {
             "force": 0.5,
-            "pluckAt": 0.146
+            "pluckAt": [
+                0.146,
+                0.146,
+                0.142,
+                0.15,
+                0.146,
+                0.146
+            ]
         },
         "vl2": {
             "force": 1.4,
-            "pluckAt": 0.092
+            "pluckAt": [
+                0.09,
+                0.092,
+                0.094,
+                0.09,
+                0.138,
+                0.138
+            ]
         },
         "vl3": {
             "force": 2.1,
-            "pluckAt": 0.09
+            "pluckAt": [
+                0.09,
+                0.09,
+                0.052,
+                0.052,
+                0.05,
+                0.092
+            ]
         },
         "vl4": {
             "force": 2.7,
-            "pluckAt": 0.088
+            "pluckAt": [
+                0.09,
+                0.088,
+                0.088,
+                0.088,
+                0.088,
+                0.09
+            ]
         }
     },
     "spread": {

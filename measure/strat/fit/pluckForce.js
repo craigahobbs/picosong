@@ -6,26 +6,27 @@
 // usage: node fit/pluckForce.js [name]   (its recordings: node ../fetch.js strat/<name>)
 
 import {editNote, recordingNote} from './recording.js';
+import {pluckOf, readPreset} from './preset.js';
 import {runScript, scriptContext} from '../../script.js';
 import {median} from './search.js';
 import {noteGlide} from './twoVibrations.js';
 import {noteStretches} from './inharmonicity.js';
 import {readGuitar} from './guitar.js';
-import {readPreset} from './preset.js';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
 
 const SECONDS = 3.2;
 
 export function main([name = 'gretsch'], context) {
     const {root, log} = scriptContext(context), folder = `${root}/strat/`;
-    const {instrument, 'preset': {plucks}} = readPreset(name, `${folder}instruments/presets/${name}.json`);
+    const guitar = readPreset(name, `${folder}instruments/presets/${name}.json`), {instrument, 'preset': {plucks}} = guitar;
     const {'notes': recordings} = readGuitar(folder, name, instrument.value('openNote')), stretches = noteStretches(recordings);
     const takes = Map.groupBy(
         recordings.map((take, at) => ({...take, 'stretch': stretches[at]})), ({ix, fret, dynamic}) => `${ix}, ${fret}, ${dynamic}`
     );
     const notes = [...takes.values()].map((all) => {
         const [{ix, fret, dynamic, note, stretch}] = all;
-        const {samples} = renderNote(instrument, ix, fret, null, {...plucks[dynamic], 'seconds': SECONDS, 'refuse': false});
+        const pluck = {...pluckOf(guitar, ix, fret, dynamic), 'seconds': SECONDS, 'refuse': false};
+        const {samples} = renderNote(instrument, ix, fret, null, pluck);
         return {
             dynamic, 'recorded': median(all.map(({path, cache}) => noteGlide(recordingNote(path, cache), note, stretch).depth)),
             'modeled': noteGlide(editNote(samples), note, stretch).depth

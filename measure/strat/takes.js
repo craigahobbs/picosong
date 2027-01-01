@@ -29,6 +29,7 @@ import {editNote, recordingNote, resample} from './fit/recording.js';
 import {instrumentGet, instrumentsLoad} from '../../lib/instruments/index.js';
 import {median, quantile} from './fit/search.js';
 import {noteModes, renderNote} from '../../lib/instruments/stringModel.js';
+import {pluckOf, readPreset} from './fit/preset.js';
 import {pluckedData, pluckedInstrument} from '../../lib/instruments/plucked.js';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {runScript, scriptContext} from '../script.js';
@@ -37,7 +38,6 @@ import {createHash} from 'node:crypto';
 import {describe} from './describe.js';
 import {readGuitar} from './fit/guitar.js';
 import {readInstrument} from './instrument.js';
-import {readPreset} from './fit/preset.js';
 import {variedNote} from './fit/variation.js';
 
 const PITCHES = {'c': 0, 'db': 1, 'd': 2, 'eb': 3, 'e': 4, 'f': 5, 'gb': 6, 'g': 7, 'ab': 8, 'a': 9, 'bb': 10, 'b': 11};
@@ -131,7 +131,7 @@ export async function main([name = 'gretsch'], context) {
     const {guitar, known, notes, goal} = readGuitar(folder, name, strat.value('openNote'));
     const measured = await measuredGuitars(folder, name, guitar, goal), hash = measuredHash(measured, guitar.measured);
     const {dynamics} = guitar.measured;
-    const own = readPreset(name, `${folder}instruments/presets/${name}.json`), {'preset': {plucks}, 'instrument': learned} = own;
+    const own = readPreset(name, `${folder}instruments/presets/${name}.json`), {'instrument': learned} = own;
 
     // Each of the goal's notes' takes, and the guitars' notes, described where the model looks for its partials
     const takes = Map.groupBy(goal, ({note, dynamic}) => `${note} ${dynamic}`);
@@ -150,7 +150,7 @@ export async function main([name = 'gretsch'], context) {
             ...Object.fromEntries(Object.entries(measured).map(([row, instrument]) => (
                 [row, described(editNote(measuredNote(instrument, note, dynamics[dynamic])))]
             ))),
-            'the learned guitar': played(learned, plucks[dynamic]),
+            'the learned guitar': played(learned, pluckOf(own, ix, fret, dynamic)),
             ...(known.openNote ? {} : {'the modeled guitar': played(strat, {'force': FORCES[dynamic]})})
         };
 

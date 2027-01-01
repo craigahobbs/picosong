@@ -2,12 +2,13 @@
 // with the preset's values over it, and its player's typical gesture. It's labelled fitted, with its recording named
 // (its "label") - the base instrument's own values, each with its source, are untouched. A learned preset (closedFit.js writes
 // it) switches parts of the base instrument off, and has parts of its own; its values may be outside the ranges that the base
-// instrument's are validated in ("unvalidated"), and its "plucks" are each dynamic's.
+// instrument's are validated in ("unvalidated"), and its "plucks" are each dynamic's - their force, and where each string is plucked.
 //
 // usage: node fit/preset.js [name] -> the preset's label, and a note of it rendered (a check that it plays)
 
 import {Instrument, instrumentPath, readSpec} from '../instrument.js';
 import {runScript, scriptContext} from '../../script.js';
+import {reached} from './closed.js';
 import {readFileSync} from 'node:fs';
 import {renderNote} from '../../../lib/instruments/stringModel.js';
 
@@ -33,6 +34,12 @@ export function readPreset(name, path = presetPath(name)) {
     const {pluckPosition, releaseTime, releaseAngle} = preset.player;
     const overrides = {...preset.overrides, pluckPosition, releaseTime, releaseAngle};
     return {preset, 'instrument': new Instrument(spec, overrides, preset.off, [], preset.unvalidated)};
+}
+
+// A learned guitar's (readPreset's) pluck of a note at a dynamic -> {force, pluckAt}
+export function pluckOf({instrument, 'preset': {plucks}}, ix, fret, dynamic) {
+    const {force, pluckAt} = plucks[dynamic];
+    return {force, 'pluckAt': reached(pluckAt[ix], instrument.value('length')[ix] / 2 ** (fret / 12))};
 }
 
 export function main([name = 'egfxset'], context) {
